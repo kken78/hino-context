@@ -76,6 +76,46 @@ class TestShitsugi(unittest.TestCase):
         self.assertTrue(any("「給食」" in b for b in bad))
 
 
+class TestZairyo(unittest.TestCase):
+    """材料の記録と照合（SCHEMA.md 7.10 の「台帳が直った区切りの読み直し」。2026-11-28）。"""
+    Q1, Q2 = "sq:0000003851_20170313_0005", "sq:0000003851_20170313_0043"
+
+    def zr(self, n, q, text):
+        return dict(taba=str(n), question=q, ban="4e59a70", sha256=st.sha256_of(text))
+
+    def test_tsukau(self):
+        self.assertEqual(st.tsukau([[self.Q1, self.Q2], [self.Q2]]), {self.Q1: 0, self.Q2: 1})
+        with self.assertRaises(st.ShitsugiError):
+            st.tsukau([[self.Q1, self.Q1]])
+
+    def test_check_zairyo(self):
+        taba = [[self.Q1, self.Q2], [self.Q2]]
+        texts = {"0000003851_20170313_0005": "本文1", "0000003851_20170313_0043": "本文2（直した台帳）"}
+        ok = [self.zr(0, self.Q1, "本文1"), self.zr(0, self.Q2, "本文2"), self.zr(1, self.Q2, "本文2（直した台帳）")]
+        bad, tw = st.check_zairyo(taba, ok, texts)
+        self.assertEqual((bad, tw), ([], [(0, self.Q2)]))
+        # 使う読み取りの材料が、作り直した材料と違う（入力の台帳が変わった）
+        bad, _ = st.check_zairyo(taba, ok[:2] + [self.zr(1, self.Q2, "本文2")], texts)
+        self.assertEqual(len(bad), 1)
+        self.assertIn("読み直しが要る", bad[0])
+        # 材料の変わっていない区切りを、後の束で読み直した
+        bad, _ = st.check_zairyo([[self.Q1], [self.Q1]], [self.zr(0, self.Q1, "本文1"), self.zr(1, self.Q1, "本文1")], texts)
+        self.assertEqual(len(bad), 1)
+        self.assertIn("2回読ませた", bad[0])
+        # 記録の行が足りない、余る
+        bad, _ = st.check_zairyo(taba, ok[:2] + [self.zr(2, self.Q1, "本文1")], texts)
+        self.assertTrue(any("行が無い" in b for b in bad) and any("taba.json に無い" in b for b in bad))
+
+    def test_check_musubi(self):
+        qp = {"0000003851_20170313_0043": {("0000003851_20170313_0043", 2): {"議第18号"},
+                                           ("0000003851_20170313_0043", 3): {"議第19号"}}}
+        yomi = dict(shudai=[sh("a", "確かな学力の育成", "sp:0000003851_20170313_0043/2"),
+                            sh("b", "確かな学力の育成", "sp:0000003851_20170313_0043/2-3")])
+        bad = st.check_musubi(yomi, qp)
+        self.assertEqual(len(bad), 1)
+        self.assertIn("0000003851_20170313_0043/3", bad[0])
+
+
 class TestRepo(unittest.TestCase):
     def test_repo(self):
         try:

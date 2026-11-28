@@ -8,10 +8,17 @@ tools/konkyo.py が、一般質問の行のあとに置く。このファイル�
 
 読むもの（taio/yomi-shitsugi/）：
   taba.json                 束の並び。束ごとに、読んだ質疑の区切りの ID（sq:<台帳の from>）の並び（0から数える）
+  zairyo.tsv                材料の記録。列 taba、question、ban、sha256（束と区切りの組ごとに、読み手に渡した材料の字の sha256）
   <読み手>-<束>-shudai.tsv  列 question、gian、point、hani、mayoi、riyu（point は総合計画の基本施策の名前）
   <読み手>-<束>-konkyo.tsv  列 question、gian、aite、hani
   <読み手>-<束>-kouho.tsv   列 question、gian、bunya、hani、namae、mayoi、riyu（bunya は分野の番号の2桁か空）
 候補の名前と入れ先の表 teigi/shitsugi-kouho.tsv：列 bunya、namae、saki、chu。
+
+材料の照合（SCHEMA.md 7.10 の「台帳が直った区切りの読み直し」。2026-11-28）：
+  lock の版の入力から、区切りの全部の材料（区切りの本文の字）を、前の読み取りと同じ作り方で作り直す（zairyo）。
+  同じ区切りが2つ以上の束にあれば、番号のいちばん大きい束の読み取り（使う読み取り）を使い、前の束のその区切りの行は使わない。
+  使う読み取りの sha256 が作り直した材料と違うか、使わない読み取りの sha256 が作り直した材料と同じなら止める。
+  使う読み取りの読み手の行の段落が、作り直した材料で行の議案に結び付いていなければ止める。
 
 行を作る決まり（SCHEMA.md 7.10）：
   問いの単位は、質疑の台帳の区切り（question）× 議案（行の n に、議案の番号の字を書く）。
@@ -28,7 +35,9 @@ tools/konkyo.py が、一般質問の行のあとに置く。このファイル�
   （tools/yomi.py の aite_of）。
 """
 import argparse
+import collections
 import csv
+import hashlib
 import json
 import os
 import re
@@ -44,6 +53,8 @@ import yomi as ym  # noqa: E402
 
 DIR = os.path.join(inputs.ROOT, "taio", "yomi-shitsugi")
 TABA_PATH = os.path.join(DIR, "taba.json")
+ZAIRYO_PATH = os.path.join(DIR, "zairyo.tsv")
+ZAIRYO_COLS = ["taba", "question", "ban", "sha256"]
 KOUHO_PATH = os.path.join(inputs.ROOT, "teigi", "shitsugi-kouho.tsv")
 KOUHO_COLS = ["bunya", "namae", "saki", "chu"]
 FILE_COLS = {"shudai": ["question", "gian", "point", "hani", "mayoi", "riyu"],
@@ -69,13 +80,22 @@ def read_taba(path=TABA_PATH):
         return json.load(f)
 
 
+def tsukau(taba):
+    """束の並び → 区切り → 使う読み取りの束の番号（その区切りがある束のうち、番号のいちばん大きい束）。
+    同じ束に同じ区切りが2回あれば ShitsugiError。"""
+    out = {}
+    for n, t in enumerate(taba):
+        dup = sorted({q for q in t if t.count(q) > 1})
+        if dup:
+            raise ShitsugiError(f"束 {n} に、同じ質疑の区切りが2回ある（{'、'.join(dup)}）")
+        for q in t:
+            out[q] = n
+    return out
+
+
 def shitsumon(path=TABA_PATH):
-    """読んだ質疑の区切りの ID の並び（束の順）。同じ区切りが2回あれば ShitsugiError。"""
-    qs = [q for t in read_taba(path) for q in t]
-    dup = sorted({q for q in qs if qs.count(q) > 1})
-    if dup:
-        raise ShitsugiError(f"質疑の区切りが束に2回ある（{'、'.join(dup)}）")
-    return qs
+    """読んだ質疑の区切りの ID の並び（はじめて出た束の順。2つ以上の束にある区切りも1回）。"""
+    return list(tsukau(read_taba(path)))
 
 
 def _read(path, cols):
@@ -89,20 +109,182 @@ def _read(path, cols):
 
 
 def read_yomi(d=DIR):
-    """読み手の出力 → {種類: [行（yomite、taba を付けたもの）]}。束の外の質問の行があれば ShitsugiError。"""
+    """読み手の出力 → {種類: [行（yomite、taba を付けたもの）]}。使う読み取り（区切りがある束のうち、番号のいちばん大きい束）の
+    行だけ。束の外の質問の行があれば ShitsugiError。"""
     out = {k: [] for k in FILE_COLS}
     bad = []
-    for n, qs in enumerate(read_taba(os.path.join(d, "taba.json"))):
+    taba = read_taba(os.path.join(d, "taba.json"))
+    use = tsukau(taba)
+    for n, qs in enumerate(taba):
         qs = set(qs)
         for y in YOMITE:
             for k, cols in FILE_COLS.items():
                 for i, r in enumerate(_read(os.path.join(d, f"{y}-{n}-{k}.tsv"), cols), 2):
                     if r["question"] not in qs:
                         bad.append(f"{y}-{n}-{k}.tsv {i} 行目：質問 {r['question']} が束 {n} に無い")
+                    elif use[r["question"]] != n:      # 後の束で読み直した区切りの、前の束の行は使わない
+                        continue
                     out[k].append(dict(r, yomite=y, taba=n))
     if bad:
         raise ShitsugiError(f"{len(bad)} 件\n" + "\n".join("  - " + b for b in bad))
     return out
+
+
+# ---- 材料（読み手に渡した区切りの本文）。作り方は前の読み取り（/home/claude/yomi/shitsugi/tsukuru.py）と同じ ----
+
+def _paras(text):
+    return [p for p in (text or "").split("\n") if p.strip()]
+
+
+def _idx(s):
+    return int(s.rsplit("_", 1)[1])
+
+
+def zairyo(inp):
+    """lock の版の入力 → (区切りの from → 材料の字, 区切りの from → {(sid, 段落の番号): 結び付いている議案の集まり})。
+    材料は、区切りの台帳の turns と answers の発言の段落。議員の名前を伏せ、議員の段落の頭に台帳の議案を〈〉で、答弁の見出しに
+    台帳の議案を付ける。"""
+    sp = inp.statements()
+    rows = list(inp.shitsugi().values())
+    gian = inp.read_json(inputs.HS, "public/data/gian.json")
+    members = {x["name"] for x in sp.values() if re.fullmatch(r"\d+番", x.get("role") or "") and x.get("name")}
+    members |= {r["member"] for r in rows}
+    corpus = "\n".join((sp[s].get("text") or "") for s in {t.split(":")[0] for r in rows for t in r["turns"].split(";")}
+                       | {a for r in rows for a in r["answers"].split(";") if a})
+    keisho = "(?=議員|君|委員長|副委員長)"
+    sei = set()
+    for m in members:
+        for L in range(1, min(4, len(m))):
+            if re.search("(?<![一-龥々])" + re.escape(m[:L]) + keisho, corpus):
+                sei.add(m[:L])
+    sei |= {x.replace("髙", "高") for x in sei}
+    names_re = re.compile("|".join(sorted(map(re.escape, members), key=len, reverse=True)))
+    sei_re = re.compile("(?<![一-龥々])(?:" + "|".join(sorted(map(re.escape, sei), key=len, reverse=True)) + ")" + keisho)
+
+    def mask(t):
+        return sei_re.sub("○○", names_re.sub("○○", t))
+
+    by = collections.OrderedDict()
+    for r in rows:
+        by.setdefault(r["from"], []).append(r)
+    texts, qpara = {}, {}
+    for fr, rs in by.items():
+        mid = fr.split("_")[0]
+        ag = {a["no"]: a for a in gian[mid]["agenda"]}
+        starts = collections.defaultdict(set)
+        for r in rs:
+            for t in r["turns"].split(";"):
+                s, p, _ = t.split(":")
+                starts[s].add(int(p) if p else 1)
+        pb = collections.defaultdict(set)
+        ans = collections.defaultdict(list)
+        for r in rs:
+            for t in r["turns"].split(";"):
+                s, p, _ = t.split(":")
+                p = int(p) if p else 1
+                nx = [q for q in starts[s] if q > p]
+                e = min(nx) - 1 if nx else len(_paras(sp[s]["text"]))
+                for i in range(p, e + 1):
+                    pb[(s, i)].add(r["bill"])
+            for a in r["answers"].split(";"):
+                if a:
+                    ans[a].append(r["bill"])
+                    for i in range(1, len(_paras(sp[a]["text"])) + 1):
+                        pb[(a, i)].add(r["bill"])
+        turn_sids = {t.split(":")[0] for r in rs for t in r["turns"].split(";")}
+        sids = sorted(turn_sids | set(ans), key=_idx)
+        border = [r["bill"] for r in rs]
+        out = [f"# 議案への質疑 sq:{fr}（{rs[0]['date']}、{gian[mid].get('meeting') or sp[fr].get('meeting', '')}）",
+               "区切りの ID：sq:" + fr, "", "この区切りで質疑された議案（gian に書く字）："]
+        for b in border:
+            if b in ag:
+                out.append(f"- {b}：{ag[b]['title']}（{ag[b]['kind']}）")
+            elif b == "議題外":
+                out.append("- 議題外：議題の議案に無いことを聞いた質疑")
+            elif b == "不明":
+                out.append("- 不明：1つの議案に決められない質疑")
+            else:
+                out.append(f"- {b}：（議案の名前は gian.json に無い）")
+        out.append("")
+        for s in sids:
+            x = sp[s]
+            ps = _paras(x["text"])
+            if s in turn_sids:
+                out.append(f"## sp:{s}　議員")
+                for i, p in enumerate(ps, 1):
+                    bs = [b for b in border if b in pb.get((s, i), ())]
+                    tag = "〈" + "・".join(bs) + "〉" if bs else "〈議案に結び付いていない段落〉"
+                    out.append(f"[{i}]{tag} {mask(p)}")
+            else:
+                ro = x.get("role") or ""
+                role = "議員（委員長・提出者としての答弁）" if re.fullmatch(r"\d+番", ro) else ro
+                bs = [b for b in border if b in ans[s]]
+                out.append(f"## sp:{s}　{role}（答弁：{'・'.join(bs)}）")
+                for i, p in enumerate(ps, 1):
+                    out.append(f"[{i}] {mask(p)}")
+            out.append("")
+        texts[fr] = "\n".join(out)
+        qpara[fr] = dict(pb)
+    return texts, qpara
+
+
+def sha256_of(text):
+    return hashlib.sha256(text.encode("utf-8")).hexdigest()
+
+
+def read_zairyo(path=ZAIRYO_PATH):
+    if not os.path.exists(path):
+        raise ShitsugiError(f"ファイルが無い（{os.path.relpath(path, inputs.ROOT)}）")
+    with open(path, encoding="utf-8") as f:
+        return inputs.read_tsv(f.read(), os.path.relpath(path, inputs.ROOT), ZAIRYO_COLS)
+
+
+def check_zairyo(taba, zrows, texts):
+    """材料の記録の検査 → (問題の並び, 使わない読み取りの (束, 区切り) の並び)。(1) 記録の束と区切りの組が taba.json と同じ、
+    (2) 使う読み取りの sha256 が作り直した材料と同じ、(3) 使わない読み取りの sha256 が作り直した材料と違う。"""
+    bad = []
+    use = tsukau(taba)
+    kumi = {(str(n), q) for n, t in enumerate(taba) for q in t}
+    rec = {}
+    for i, r in enumerate(zrows, 2):
+        k = (r["taba"], r["question"])
+        if k in rec:
+            bad.append(f"zairyo.tsv {i} 行目：束と区切りの組が2行ある（{k[0]} {k[1]}）")
+        if not re.fullmatch(r"[0-9a-f]{64}", r["sha256"]) or not re.fullmatch(r"[0-9a-f]{7}", r["ban"]):
+            bad.append(f"zairyo.tsv {i} 行目：sha256 か ban の形が違う")
+        rec[k] = r
+    bad += [f"zairyo.tsv に、束 {n} の区切り {q} の行が無い" for n, q in sorted(kumi - set(rec))]
+    bad += [f"zairyo.tsv の束 {n} の区切り {q} が、taba.json に無い" for n, q in sorted(set(rec) - kumi)]
+    tsukawanai = []
+    for (n, q), r in sorted(rec.items()):
+        if (n, q) not in kumi:
+            continue
+        t = texts.get(keys.sid_of(q))
+        if t is None:
+            bad.append(f"区切り {q} が、lock の版の質疑の台帳に無い")
+            continue
+        same = sha256_of(t) == r["sha256"]
+        if use[q] == int(n):
+            if not same:
+                bad.append(f"束 {n} の区切り {q}：読み手に渡した材料が、lock の版の台帳で作り直した材料と違う（読み直しが要る）")
+        else:
+            tsukawanai.append((int(n), q))
+            if same:
+                bad.append(f"束 {n} の区切り {q}：後の束 {use[q]} で読み直したが、材料は lock の版の材料と同じ（同じ材料を2回読ませた）")
+    return bad, sorted(tsukawanai)
+
+
+def check_musubi(yomi, qpara):
+    """使う読み取りの読み手の行の段落が、作り直した材料で、行の議案に結び付いていること → 問題の並び。"""
+    bad = []
+    for k, rows in yomi.items():
+        for r in rows:
+            pb = qpara.get(keys.sid_of(r["question"]), {})
+            for sid, i in keys.paras_of(r["hani"]):
+                if r["gian"] not in pb.get((sid, i), ()):
+                    bad.append(f"{r['yomite']}-{r['taba']}-{k}.tsv：{r['question']} {r['gian']} の段落 {sid}/{i} が、"
+                               f"台帳でその議案に結び付いていない")
+    return bad
 
 
 def read_kouho(path=KOUHO_PATH):
@@ -301,15 +483,24 @@ def check(inp, shudai, konkyo, qs):
 
 def tsukuru(inp, jiko_rows=None, namae=None, hiduke=None):
     """→ dict(shudai：taio/shudai.tsv の質疑の行, konkyo：taio/konkyo.tsv の質疑の行, qs：読んだ区切り, nai：入れなかった
-    行の内訳, konkyo_nashi：入れなかった資料と出来事の行の数, kouho：表の行)。合わなければ ShitsugiError。"""
+    行の内訳, konkyo_nashi：入れなかった資料と出来事の行の数, kouho：表の行, tsukawanai：使わない読み取りの (束, 区切り))。
+    合わなければ ShitsugiError。"""
     jiko_rows = jiko.read() if jiko_rows is None else jiko_rows
     namae = ym.read_namae() if namae is None else namae
     if hiduke is None:
         import konkyo
         hiduke = konkyo.bunsho_hiduke()
     import bunya as bu
-    qs = shitsumon()
+    taba = read_taba()
+    qs = list(tsukau(taba))
+    texts, qpara = zairyo(inp)
+    bad, tsukawanai = check_zairyo(taba, read_zairyo(), texts)
+    if bad:
+        raise ShitsugiError(f"taio/yomi-shitsugi/zairyo.tsv：{len(bad)} 件\n" + "\n".join("  - " + b for b in bad))
     yomi = read_yomi()
+    bad = check_musubi(yomi, qpara)
+    if bad:
+        raise ShitsugiError(f"読み手の行の段落と台帳の議案：{len(bad)} 件\n" + "\n".join("  - " + b for b in bad[:50]))
     kr = read_kouho()
     wadai = {r["id"] for r in bu.read_wadai()}
     bad = check_kouho(kr, yomi, {r["id"] for r in jiko_rows}, wadai)
@@ -323,7 +514,7 @@ def tsukuru(inp, jiko_rows=None, namae=None, hiduke=None):
     bad = check(inp, sh, ko, qs)
     if bad:
         raise ShitsugiError(f"{len(bad)} 件\n" + "\n".join("  - " + b for b in bad))
-    return dict(shudai=sh, konkyo=ko, qs=qs, nai=nai, konkyo_nashi=kn, kouho=kr)
+    return dict(shudai=sh, konkyo=ko, qs=qs, nai=nai, konkyo_nashi=kn, kouho=kr, tsukawanai=tsukawanai)
 
 
 # ---- 画面と応答の題（docs/design.md 4節） ----
@@ -358,6 +549,8 @@ def main(argv=None):
           f"区切りと議案の組 {len({(r['question'], r['n']) for r in sh})}、事項 {len({r['jiko'] for r in sh})}")
     print(f"資料と出来事の行 {len(ko)}（一致 {nk[ym.ICCHI]}、1回だけ {nk[ym.IKKAI]}）。入れなかった読み手の行 {x['konkyo_nashi']}")
     print(f"字の議案の印がある行 {sum(bool(ji_of_chu(r['chu'])) for r in sh)}")
+    tw = x["tsukawanai"]
+    print(f"使わない読み取り（後の束で読み直した区切りの、前の束の読み）{len(tw)}（束 {len({n for n, _ in tw})}）")
     for k, why in (("kihon_nashi", "当たる事項が無い基本施策の行"), ("wadai", "分野に無い話題の候補の行"),
                    ("nashi", "入れ先の無い候補の行")):
         d = nai[k]
