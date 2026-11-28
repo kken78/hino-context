@@ -375,12 +375,14 @@ def kensho_html(D, m, fid):
     D.dasanai("施策検証の取り組みと分野の対応の表 saisho")
     D.dasanai("施策検証の取り組みと分野の対応の表 bunya、shisaku")
     D.dasanai("施策検証シートの表 no、name、kihon_no、kihon")
-    D.dasanai("施策検証シートの表 tantou")
+    D.dasanai("施策検証シートの担当部署の欄の表 ji")
     D.dasanai("施策検証シートの表 houkou")
     D.dasanai("施策検証シートの表 tasseido、kekka")
     D.dasanai("施策検証の欄の表 midashi")
     D.dasanai("施策検証シートの検収の台帳 reviewer")
     mada = E(D.kotoba("施策検証シートの検収の台帳 note の段1 で合わない列"))
+    nikai = E(D.kotoba("施策検証シートの KPI の表 note、施策検証シートの項目の表 note に「2人の読みが違う」とある列"))
+    kugiri = E(D.kotoba("施策検証シートの担当部署の欄の表 n"))
     yomi = {ks.ICCHI: D.kotoba("施策検証の取り組みと分野の対応の表 yomi が「一致」"),
             ks.IKKAI: D.kotoba("施策検証の取り組みと分野の対応の表 yomi が「1回だけ」")}
     sh = dict(x["shisaku"])
@@ -404,6 +406,12 @@ def kensho_html(D, m, fid):
 
     def ji(t, c):
         return mada if c in t["_mada"] else S(t[c])
+
+    def tantou(rows):
+        ji_ = kugiri.join(mada if r["_mada"] else nikai if r["_chigau"] else S(r["ji"]) for r in rows)
+        if len(rows) > 1:
+            return D.bun("kensho-tantou-ran", kugiri=kugiri, tantou=ji_)
+        return D.bun("kensho-tantou", tantou=ji_)
 
     def aru(t, c):
         return bool(t[c]) or c in t["_mada"]
@@ -432,10 +440,14 @@ def kensho_html(D, m, fid):
         o.append("<ul>" + "".join(nai) + "</ul>")
     for k in naka:
         t, sr = K["tori"][k], K["sr"][k]
-        li = [f"<li>{D.bun('kensho-tantou', tantou=ji(t, 'tantou'))}"]
+        rows = K["tantou"][k][t["doc"]]
+        li = [f"<li>{tantou(rows)}"]
         hon = []
-        if "tantou" not in t["_mada"] and not ks.onaji(t["tantou"], sr["dept"]):
+        hk = ks.tantou_hikaku(rows, sr["dept"])
+        if hk == ks.HIKAKU_CHIGAU:
             hon.append(D.bun("kensho-tantou-honpen", tantou=S(sr["dept"])))
+        elif hk == ks.HIKAKU_JIKI:
+            hon.append(D.bun("kensho-tantou-honpen-jiki", tantou=S(sr["dept"]), jiki=S("」「".join(ks.jiki_ji(rows)))))
         li.append("<br>".join([""] + [f"<span class='m'>{h}</span>" for h in hon]) + "</li>" if hon else "</li>")
         li.append(f"<li>{D.bun('kensho-ichi', kihon_no=S(t['kihon_no']), kihon=S(t['kihon']), houkou=ji(t, 'houkou'))}")
         if "houkou" not in t["_mada"] and not ks.onaji(t["houkou"], sr["houkou"]):
@@ -479,6 +491,8 @@ def build(inp, D, kotoba, today, notes=None, bunya_notes=None):
         pages[theme] = (T, bn.Page(inp, T, model, D))
     m["ks"], more = ks.matome(inp)
     problems += [("(k) 施策検証", x) for x in more]
+    if m["ks"] is not None:
+        problems += [("(k) 施策検証", x) for x in ks.kugiri_problems(m["ks"], D.kotoba("施策検証シートの担当部署の欄の表 n"))]
     if problems:
         raise Stop(list(dict.fromkeys(problems)))
     m["inp"] = inp

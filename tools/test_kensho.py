@@ -50,21 +50,38 @@ class TestParts(unittest.TestCase):
         sh = dict(doc=ks.DOC, page="46", tasseido="41.3%", note="")
         kp = dict(doc=ks.DOC, page="46", shihyo_n="1", shu="nendo", nendo="令和３年度", note="")
         bn = dict(doc=ks.DOC, page="46", ran="jokyo", n="1", note="")
+        tn = dict(doc=ks.DOC, page="46", n="1", ji="図書館", note="")
 
         def au(table, row, checked="✓", reviewer="auto:pdftext", note=""):
             return dict(table=table, row=row, checked=checked, reviewer=reviewer, note=note)
-        st = dict(sheet=[sh], kpi=[kp], bun=[bn],
+        st = dict(sheet=[sh], kpi=[kp], bun=[bn], tantou=[tn],
                   audit=[au("senryaku-sheet", f"{ks.DOC}/46"),
                          au("senryaku-kpi", f"{ks.DOC}/46/1/nendo/令和３年度", "", note="要人確認:段1 nendo：合わない"),
-                         au("senryaku-bun", f"{ks.DOC}/46/jokyo/1")])
+                         au("senryaku-bun", f"{ks.DOC}/46/jokyo/1"), au("senryaku-tantou", f"{ks.DOC}/46/1", reviewer="auto:ai")])
         out, nashi, bad, hito = ks.kenshu(st)
-        self.assertEqual((len(out["sheet"]), len(out["kpi"]), len(out["bun"]), nashi, bad, hito),
-                         (1, 0, 1, {(ks.DOC, "46"): {"kpi": 1}}, [], {(ks.DOC, "46"): False}))
-        # 全部の行に人の印があれば、人の確認が済んだシート
+        self.assertEqual((len(out["sheet"]), len(out["kpi"]), len(out["bun"]), len(out["tantou"]), nashi, bad, hito),
+                         (1, 0, 1, 1, {(ks.DOC, "46"): {"kpi": 1}}, [], {(ks.DOC, "46"): False}))
+        # 全部の行（担当部署の欄の行を含む）に人の印があれば、人の確認が済んだシート
         st2 = dict(st, audit=[dict(a, reviewer="依頼者") for a in st["audit"]])
         self.assertEqual(ks.kenshu(st2)[3], {(ks.DOC, "46"): True})
+        st2["audit"][3]["reviewer"] = "auto:ai"
+        self.assertEqual(ks.kenshu(st2)[3], {(ks.DOC, "46"): False})
         # 台帳に行が無ければ問題
-        self.assertEqual(len(ks.kenshu(dict(st, audit=st["audit"][:1]))[2]), 2)
+        self.assertEqual(len(ks.kenshu(dict(st, audit=st["audit"][:1]))[2]), 3)
+        # checked が空の担当部署の欄の行は、欄を残して字を出さない
+        st7 = dict(st, audit=st["audit"][:3] + [au("senryaku-tantou", f"{ks.DOC}/46/1", "", note="要人確認:段1 ji：無い字")])
+        out, nashi, bad, _ = ks.kenshu(st7)
+        self.assertEqual((out["tantou"][0]["ji"], out["tantou"][0]["_mada"], nashi, bad),
+                         ("", ["ji"], {(ks.DOC, "46"): {"kpi": 1}}, []))
+        # 起票の2人の読みが違って空の欄は、空のまま出す。人が画像で決めた欄は、値を出す
+        tn2 = dict(tn, ji="", note="ji は2人の読みが違う（a「Ｒ３：住民課」、b「R3：住民課」）。書いていない")
+        st8 = dict(st, tantou=[tn2], audit=st["audit"][:3] + [au("senryaku-tantou", f"{ks.DOC}/46/1", "",
+                                                               note="要人確認:段1 ji：空")])
+        out, _, bad, _ = ks.kenshu(st8)
+        self.assertEqual((out["tantou"][0]["_chigau"], out["tantou"][0]["_mada"], bad), (["ji"], [], []))
+        tn3 = dict(tn2, ji="R3：住民課", note=tn2["note"] + "。人が画像で決めた：ji はページの字（2026-11-29、kken78）")
+        out, _, bad, _ = ks.kenshu(dict(st, tantou=[tn3]))
+        self.assertEqual((out["tantou"][0]["_chigau"], out["tantou"][0]["ji"], bad), ([], "R3：住民課", []))
         # checked が空のシートの行は、段1 で合わない列だけを空にして出す
         st3 = dict(st, audit=[au("senryaku-sheet", f"{ks.DOC}/46", "", note="要人確認:段1 tasseido：読み直せない。要人確認:H4 3点")]
                    + st["audit"][1:])
@@ -76,7 +93,8 @@ class TestParts(unittest.TestCase):
         # 起票の2人の読みが違って空の列があるだけの行は、空のまま出す
         kp2 = dict(kp, mokuhyo="", note="mokuhyo は2人の読みが違う（a「100%」、b「100」）。書いていない")
         st4 = dict(st, kpi=[kp2], audit=[st["audit"][0], au("senryaku-kpi", f"{ks.DOC}/46/1/nendo/令和３年度", "",
-                                                             note="要人確認:段1 note：2人の読みが違う"), st["audit"][2]])
+                                                             note="要人確認:段1 note：2人の読みが違う"), st["audit"][2],
+                                         st["audit"][3]])
         out, nashi, bad, _ = ks.kenshu(st4)
         self.assertEqual((len(out["kpi"]), out["kpi"][0]["_chigau"], nashi, bad), (1, ["mokuhyo"], {}, []))
         # 人が画像で決めた列は、空の列としない（2026-11-29）
@@ -84,7 +102,7 @@ class TestParts(unittest.TestCase):
                    "jisseki は2人の読みが違う（a「100%」、b「100」）。人が画像で決めた：mokuhyo・jisseki はページの字（2026-11-29、"
                    "kken78）")
         st5 = dict(st, kpi=[kp3], audit=[st["audit"][0], au("senryaku-kpi", f"{ks.DOC}/46/1/nendo/令和３年度", reviewer="kken78"),
-                                         st["audit"][2]])
+                                         st["audit"][2], st["audit"][3]])
         out, nashi, bad, _ = ks.kenshu(st5)
         self.assertEqual((len(out["kpi"]), out["kpi"][0]["_chigau"], nashi, bad), (1, [], {}, []))
         # 人が決めたと note にある列に値が無ければ問題。決めていない列に値があっても問題
@@ -94,7 +112,7 @@ class TestParts(unittest.TestCase):
         self.assertEqual(len(ks.kenshu(dict(st, bun=[dict(bn, note="新しい形の注")]))[2]), 1)
         # checked が空の行の台帳の note が、要人確認:段1 か段2 で始まらなければ問題
         st6 = dict(st, audit=[st["audit"][0], au("senryaku-kpi", f"{ks.DOC}/46/1/nendo/令和３年度", "", note="人が確認：違う"),
-                              st["audit"][2]])
+                              st["audit"][2], st["audit"][3]])
         self.assertEqual(len(ks.kenshu(st6)[2]), 1)
         st6["audit"][1]["note"] = "要人確認:段2"
         self.assertEqual(ks.kenshu(st6)[1:3], ({(ks.DOC, "46"): {"kpi": 1}}, []))
@@ -109,6 +127,12 @@ class TestParts(unittest.TestCase):
         self.assertEqual(ks.shiranai_note("senryaku-bun", MATOME.format("●実施できていないこと・困難なこと")), "")
         self.assertEqual(ks.shiranai_note("senryaku-bun", "項目 は2人の読みが違う（a「x。y」、b「x」）。書いていない。人が画像で"
                                                           "決めた：line は b の読みの字（2026-11-29、kken78）"), "")
+        self.assertEqual(ks.shiranai_note("senryaku-tantou", "ji は2人の読みが違う（a「Ｒ３：住民課、Ｒ４：交通環境政策課」、b「R3："
+                                                             "住民課、R4：交通環境政策課」）。書いていない。人が画像で決めた：ji は"
+                                                             "ページの字（2026-11-29、kken78）"), "")
+        # 列 tantou のときのシートの note の形は、もう知っている形ではない（2026-11-29 の入力で無くなった）
+        self.assertNotEqual(ks.shiranai_note("senryaku-sheet", "担当部署の欄が2つ以上あるかは、画像で確" "かめていない"), "")
+        self.assertNotEqual(ks.shiranai_note("senryaku-tantou", "担当部署の欄の数は2人の読みが違う（a 1、b 2）"), "")
         # 表の違う形と、知らない形は残る
         self.assertNotEqual(ks.shiranai_note("senryaku-kpi", MATOME.format("●実施できていないこと・困難なこと")), "")
         self.assertEqual(ks.shiranai_note("senryaku-sheet", "指標の数は2人の読みが違う（a 2、b 3）。KPI の行は書いていない"),
@@ -139,6 +163,35 @@ class TestParts(unittest.TestCase):
         # 注と表が合わなければ問題（注の無い同じ字の項目も）
         self.assertEqual(len(ks.onaji_kumi([dict(sh, note="")], buns)[1]), 1)
         self.assertEqual(len(ks.onaji_kumi([sh], buns[:2])[1]), 1)
+
+    def test_tantou(self):
+        sheets = [dict(doc="d", page="68"), dict(doc="d", page="69")]
+
+        def t(page, n, ji, mada=(), chigau=()):
+            return dict(doc="d", page=page, n=n, ji=ji, note="", _mada=list(mada), _chigau=list(chigau))
+        rows = [t("69", "2", "建設計画課"), t("68", "1", "住民課"), t("69", "1", "R3：住民課、R4：交通環境政策課")]
+        out, bad = ks.tantou_ran(sheets, rows)
+        self.assertEqual(([r["ji"] for r in out[("d", "69")]], bad), (["R3：住民課、R4：交通環境政策課", "建設計画課"], []))
+        # 欄の行の無いシート、n が 1 から順でないシート、シートの無い欄の行は問題
+        self.assertEqual(len(ks.tantou_ran(sheets, rows[:2])[1]), 1)
+        self.assertEqual(len(ks.tantou_ran(sheets, rows[1:])[1]), 0)
+        self.assertEqual(len(ks.tantou_ran(sheets, [rows[1], t("69", "2", "x")])[1]), 1)
+        self.assertEqual(len(ks.tantou_ran(sheets, rows + [t("70", "1", "x")])[1]), 1)
+        # 時期の字（全角と半角、「令和」も）
+        self.assertEqual(ks.jiki_ji(out[("d", "69")]), ["R3：", "R4："])
+        self.assertEqual(ks.jiki_ji([t("1", "1", "Ｒ３：住民課、令和4:交通環境政策課")]), ["Ｒ３：", "令和4:"])
+        self.assertEqual(ks.jiki_ji([t("1", "1", "住民課")]), [])
+        # 本編の担当課との比較：欄の字の集まりと、本編の字を「・」で分けた集まり
+        self.assertEqual(ks.tantou_hikaku([t("1", "1", "学校教育課"), t("1", "2", "生涯学習課")], "生涯学習課・学校教育課"),
+                         ks.HIKAKU_ONAJI)
+        self.assertEqual(ks.tantou_hikaku([t("1", "1", "企画振興課")], "企画振興課・建設計画課"), ks.HIKAKU_CHIGAU)
+        self.assertEqual(ks.tantou_hikaku(out[("d", "69")], "交通環境政策課・建設計画課"), ks.HIKAKU_JIKI)
+        self.assertEqual(ks.tantou_hikaku([t("1", "1", "", mada=["ji"])], "x"), ks.HIKAKU_MADA)
+        self.assertEqual(ks.tantou_hikaku([t("1", "1", "", chigau=["ji"])], "x"), ks.HIKAKU_MADA)
+        # 欄の字に区切りの字があれば問題
+        m = dict(tantou={"k": {"d": [t("1", "1", "a／b")]}})
+        self.assertEqual(len(ks.kugiri_problems(m, "／")), 1)
+        self.assertEqual(ks.kugiri_problems(m, "|"), [])
 
     def test_nikai_dan1(self):
         self.assertEqual(ks.nikai_cols("項目 は2人の読みが違う（a「x」、b「y」）"), ["line"])
@@ -207,12 +260,25 @@ class TestReal(unittest.TestCase):
         self.assertEqual(sum(len(rows) for v in m["bun"].values() for _, _, rows, _ in v[ks.DOC]), 1020)
         self.assertEqual(sum(len(rows) for v in m["bun"].values() for x in v.values() for _, _, rows, _ in x), 4772)
         self.assertEqual(m["nashi_kei"], 0)
-        self.assertEqual(sorted((d, t["page"], t["_mada"]) for v in m["sheet"].values() for d, t in v.items() if t["_mada"]),
-                         [("hyoka-r4-senryaku-kensho", "69", ["tantou"]), ("hyoka-r5-senryaku-kensho", "36", ["tantou"]),
-                          ("hyoka-r5-senryaku-kensho", "69", ["tantou"])])
+        # 2026-11-29（入力 b900906）：担当部署は欄ごとの表。checked が空の行は無い
+        self.assertFalse(any(t["_mada"] for v in m["sheet"].values() for t in v.values()))
         self.assertFalse(any(r["_chigau"] for v in m["kpi"].values() for x in v.values() for _, rows in x for r in rows))
-        self.assertEqual(sum(x for v in m["hito"].values() for x in v.values()), 17)
-        self.assertEqual([k for k, v in m["hito"].items() if all(v.get(d) for d in ks.DOCS)], ["node:senryaku2/e030"])
+        tan = [rs for v in m["tantou"].values() for rs in v.values()]
+        self.assertEqual((len(tan), sum(len(rs) for rs in tan)), (200, 282))
+        self.assertEqual(sorted(len(rs) for rs in tan).count(1), 132)
+        self.assertFalse(any(r["_mada"] or r["_chigau"] for rs in tan for r in rs))
+        self.assertEqual([r["ji"] for r in m["tantou"]["node:senryaku2/e038"][ks.DOC]],
+                         ["R3：住民課、R4：交通環境政策課", "建設計画課"])
+        self.assertEqual([r["ji"] for r in m["tantou"]["node:senryaku2/e040"][ks.DOC]], ["総務課", "建設計画課", "福祉保健課", "長寿福祉課"])
+        # 本編の担当課との比較：同じ 182、違う 8（どれも令和3年度の報告書）、時期の字のある欄があり比較しない 10
+        hk = [(d, ks.tantou_hikaku(rs, m["sr"][k]["dept"])) for k, v in m["tantou"].items() for d, rs in v.items()]
+        self.assertEqual({x: sum(h == x for _, h in hk) for x in (ks.HIKAKU_ONAJI, ks.HIKAKU_CHIGAU, ks.HIKAKU_JIKI)},
+                         {ks.HIKAKU_ONAJI: 182, ks.HIKAKU_CHIGAU: 8, ks.HIKAKU_JIKI: 10})
+        self.assertEqual({d for d, h in hk if h == ks.HIKAKU_CHIGAU}, {"hyoka-r3-senryaku-kensho"})
+        # 人の確認：シートの全部の行（担当部署の欄の行を含む）に人の印があるシートは1（令和5年度の報告書の70ページ）
+        self.assertEqual(sum(x for v in m["hito"].values() for x in v.values()), 1)
+        self.assertTrue(m["hito"]["node:senryaku2/e039"]["hyoka-r5-senryaku-kensho"])
+        self.assertEqual([k for k, v in m["hito"].items() if all(v.get(d) for d in ks.DOCS)], [])
         self.assertEqual(sum(ks.chigai(v)[0] for v in m["hikaku"].values()), 42)
         self.assertEqual(sum(ks.chigai(v)[1] for v in m["hikaku"].values()), 18)
         # まとめた見出しの5枚：2つの欄とも決まりの字の見出しで、同じ項目を出す
