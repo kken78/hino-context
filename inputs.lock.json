@@ -13,7 +13,7 @@
               "data/audit_log/*.tsv", "data/fuhyo/*.json"]
   },
   "hino-town-docs": {
-    "sha": "b90090679f2c14464eff23d062e97156bd72b9f6",
+    "sha": "6720b3cb8404997d68ed6301089d8fecdb828faf",
     "files": ["data/sources.tsv", "data/text/*.txt", "data/text_raw/*.txt", "data/struct/senryaku-sheet.tsv",
               "data/struct/senryaku-kpi.tsv", "data/struct/senryaku-bun.tsv", "data/struct/senryaku-tantou.tsv",
               "data/struct/audit/senryaku.tsv", "data/struct/hosei-kai.tsv", "data/struct/hosei-maru.tsv",

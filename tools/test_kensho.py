@@ -275,10 +275,11 @@ class TestReal(unittest.TestCase):
         self.assertEqual({x: sum(h == x for _, h in hk) for x in (ks.HIKAKU_ONAJI, ks.HIKAKU_CHIGAU, ks.HIKAKU_JIKI)},
                          {ks.HIKAKU_ONAJI: 182, ks.HIKAKU_CHIGAU: 8, ks.HIKAKU_JIKI: 10})
         self.assertEqual({d for d, h in hk if h == ks.HIKAKU_CHIGAU}, {"hyoka-r3-senryaku-kensho"})
-        # 人の確認：シートの全部の行（担当部署の欄の行を含む）に人の印があるシートは1（令和5年度の報告書の70ページ）
-        self.assertEqual(sum(x for v in m["hito"].values() for x in v.values()), 1)
+        # 人の確認：シートの全部の行（担当部署の欄の行を含む）に人の印があるシートは17（入力 6720b3c。担当部署の欄の行に
+        # 列 tantou のときの人の確認が引き継がれた）。5冊とも済んでいる取り組みは e030 の1つ
+        self.assertEqual(sum(x for v in m["hito"].values() for x in v.values()), 17)
         self.assertTrue(m["hito"]["node:senryaku2/e039"]["hyoka-r5-senryaku-kensho"])
-        self.assertEqual([k for k, v in m["hito"].items() if all(v.get(d) for d in ks.DOCS)], [])
+        self.assertEqual([k for k, v in m["hito"].items() if all(v.get(d) for d in ks.DOCS)], ["node:senryaku2/e030"])
         self.assertEqual(sum(ks.chigai(v)[0] for v in m["hikaku"].values()), 42)
         self.assertEqual(sum(ks.chigai(v)[1] for v in m["hikaku"].values()), 18)
         # まとめた見出しの5枚：2つの欄とも決まりの字の見出しで、同じ項目を出す
