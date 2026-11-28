@@ -1215,14 +1215,14 @@ class TestReal(unittest.TestCase):
         r = "\n".join(self.review_pages("node:senryaku2/e030"))
         self.assertIn(D.bun("kensho-onaji", kumi="4つめ・8つめ、5つめ・9つめ、6つめ・10つめ、7つめ・11つめ"), r)
         # 人の確認の文は、担当部署の欄の行を含めて、シートの全部の行に人の印があるシートにだけ出さない。2026-11-29
-        # （入力 b900906）は、令和5年度の報告書の70ページ（e039）の1つだけ
-        self.assertEqual(r.count(D.bun("kensho-hito")), 5)
+        # （入力 6720b3c）は17のシートで、e030 は5冊とも済んでいる
+        self.assertNotIn(D.bun("kensho-hito"), r)
         r = self.review_pages("node:senryaku2/e039")
         r5 = [p for p in r if "施策検証結果報告書（令和５年度）（" in p and "## 日野町" in p]
         self.assertTrue(r5)
         b = r5[0][r5[0].index("施策検証結果報告書（令和５年度）（"):]
         self.assertNotIn(D.bun("kensho-hito"), b[:b.index("\n- ")])
-        self.assertEqual("\n".join(r).count(D.bun("kensho-hito")), 4)
+        self.assertEqual("\n".join(r).count(D.bun("kensho-hito")), 3)
         # 令和3・4年度の報告書の④の1つめの見出しは「実施していること」
         r = "\n".join(self.review_pages("node:senryaku2/e010"))
         self.assertIn("#### 実施していること（41ページ）\n", r)
