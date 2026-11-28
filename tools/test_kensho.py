@@ -8,6 +8,9 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import inputs  # noqa: E402
 import kensho as ks  # noqa: E402
 
+# 入力のまとめた見出しの注の字の型（DOCS_SCHEMA.md §13.17）。字を2つに分けて書く（tools/kensho.py の RE_MATOME と同じ）
+MATOME = "原" "典では、見出し「{}」の下に、ひとまとめに書かれている"
+
 
 def inp_or_none():
     try:
@@ -76,6 +79,66 @@ class TestParts(unittest.TestCase):
                                                              note="要人確認:段1 note：2人の読みが違う"), st["audit"][2]])
         out, nashi, bad, _ = ks.kenshu(st4)
         self.assertEqual((len(out["kpi"]), out["kpi"][0]["_chigau"], nashi, bad), (1, ["mokuhyo"], {}, []))
+        # 人が画像で決めた列は、空の列としない（2026-11-29）
+        kp3 = dict(kp, mokuhyo="100%", jisseki="100%", note="mokuhyo は2人の読みが違う（a「100%」、b「100」）。書いていない。"
+                   "jisseki は2人の読みが違う（a「100%」、b「100」）。人が画像で決めた：mokuhyo・jisseki はページの字（2026-11-29、"
+                   "kken78）")
+        st5 = dict(st, kpi=[kp3], audit=[st["audit"][0], au("senryaku-kpi", f"{ks.DOC}/46/1/nendo/令和３年度", reviewer="kken78"),
+                                         st["audit"][2]])
+        out, nashi, bad, _ = ks.kenshu(st5)
+        self.assertEqual((len(out["kpi"]), out["kpi"][0]["_chigau"], nashi, bad), (1, [], {}, []))
+        # 人が決めたと note にある列に値が無ければ問題。決めていない列に値があっても問題
+        self.assertEqual(len(ks.kenshu(dict(st5, kpi=[dict(kp3, jisseki="")]))[2]), 1)
+        self.assertEqual(len(ks.kenshu(dict(st5, kpi=[dict(kp3, note=kp3["note"].replace("mokuhyo・jisseki", "mokuhyo"))]))[2]), 1)
+        # 知らない形の note は問題
+        self.assertEqual(len(ks.kenshu(dict(st, bun=[dict(bn, note="新しい形の注")]))[2]), 1)
+        # checked が空の行の台帳の note が、要人確認:段1 か段2 で始まらなければ問題
+        st6 = dict(st, audit=[st["audit"][0], au("senryaku-kpi", f"{ks.DOC}/46/1/nendo/令和３年度", "", note="人が確認：違う"),
+                              st["audit"][2]])
+        self.assertEqual(len(ks.kenshu(st6)[2]), 1)
+        st6["audit"][1]["note"] = "要人確認:段2"
+        self.assertEqual(ks.kenshu(st6)[1:3], ({(ks.DOC, "46"): {"kpi": 1}}, []))
+
+    def test_shiranai_note(self):
+        self.assertEqual(ks.shiranai_note("senryaku-sheet", "欄の見出しが決まりと違う：「●実施していること」。決まりの見出しが無い："
+                                                            "「●実施したことの成果や効果」・「●実施が困難なこと」"), "")
+        self.assertEqual(ks.shiranai_note("senryaku-sheet", "同じ欄に同じ字の項目がある：kongo 4・8、kongo 5・9"), "")
+        self.assertEqual(ks.shiranai_note("senryaku-kpi", "基準値の字の単位「人」が、単位の字の行に無い"), "")
+        self.assertEqual(ks.shiranai_note("senryaku-bun", "項目の区切りは2人の読みで違う（a の 4、b の 3）。項目の数が多いほうを"
+                                                          "書いた"), "")
+        self.assertEqual(ks.shiranai_note("senryaku-bun", MATOME.format("●実施できていないこと・困難なこと")), "")
+        self.assertEqual(ks.shiranai_note("senryaku-bun", "項目 は2人の読みが違う（a「x。y」、b「x」）。書いていない。人が画像で"
+                                                          "決めた：line は b の読みの字（2026-11-29、kken78）"), "")
+        # 表の違う形と、知らない形は残る
+        self.assertNotEqual(ks.shiranai_note("senryaku-kpi", MATOME.format("●実施できていないこと・困難なこと")), "")
+        self.assertEqual(ks.shiranai_note("senryaku-sheet", "指標の数は2人の読みが違う（a 2、b 3）。KPI の行は書いていない"),
+                         "指標の数は2人の読みが違う（a2、b3）KPIの行は書いていない")
+
+    def test_matome_midashi(self):
+        h = "●実施できていないこと・困難なこと"
+        sh = dict(doc="d", page="50", note=f"欄の見出しが決まりと違う：「{h}」")
+
+        def b(ran, n, line, note=MATOME.format(h)):
+            return dict(doc="d", page="50", ran=ran, n=str(n), line=line, note=note)
+        buns = [b("dekiteinai", 1, "x"), b("dekiteinai", 2, "y"), b("konnan", 1, "x"), b("konnan", 2, "y"),
+                b("jokyo", 1, "z", "")]
+        self.assertEqual(ks.matome_midashi([sh], buns), ({("d", "50"): h}, []))
+        # 2つの欄の項目が違う、注が欠けている、シートの note に無い見出しは問題
+        self.assertEqual(len(ks.matome_midashi([sh], buns[:3] + [b("konnan", 2, "w")])[1]), 1)
+        self.assertEqual(len(ks.matome_midashi([sh], buns[:3] + [b("konnan", 2, "y", "")])[1]), 1)
+        self.assertEqual(len(ks.matome_midashi([dict(sh, note="")], buns)[1]), 1)
+        self.assertEqual(ks.matome_midashi([sh], buns[4:]), ({}, []))
+
+    def test_onaji_kumi(self):
+        sh = dict(doc="d", page="61", note="同じ欄に同じ字の項目がある：kongo 1・3")
+
+        def b(ran, n, line):
+            return dict(doc="d", page="61", ran=ran, n=str(n), line=line)
+        buns = [b("kongo", 1, "x"), b("kongo", 2, "y"), b("kongo", 3, "x"), b("jokyo", 1, "x")]
+        self.assertEqual(ks.onaji_kumi([sh], buns), ({("d", "61"): {"kongo": [[1, 3]]}}, []))
+        # 注と表が合わなければ問題（注の無い同じ字の項目も）
+        self.assertEqual(len(ks.onaji_kumi([dict(sh, note="")], buns)[1]), 1)
+        self.assertEqual(len(ks.onaji_kumi([sh], buns[:2])[1]), 1)
 
     def test_nikai_dan1(self):
         self.assertEqual(ks.nikai_cols("項目 は2人の読みが違う（a「x」、b「y」）"), ["line"])
@@ -139,14 +202,34 @@ class TestReal(unittest.TestCase):
         r7 = {k: v[ks.DOC] for k, v in m["kpi"].items()}
         self.assertEqual(sum(len(rows) for v in r7.values() for _, rows in v), 390)
         self.assertEqual(sum(len(v) for v in r7.values()), 65)
-        self.assertEqual(sum(len(rows) for v in m["kpi"].values() for x in v.values() for _, rows in x), 1829)
-        self.assertEqual(sum(len(rows) for v in m["bun"].values() for _, _, rows, _ in v[ks.DOC]), 1018)
-        self.assertEqual(sum(len(rows) for v in m["bun"].values() for x in v.values() for _, _, rows, _ in x), 4761)
-        self.assertEqual(m["nashi_kei"], 33)
-        self.assertEqual(sum(bool(t["_mada"]) for v in m["sheet"].values() for t in v.values()), 18)
-        self.assertFalse(any(x for v in m["hito"].values() for x in v.values()))
-        self.assertEqual(sum(ks.chigai(v)[0] for v in m["hikaku"].values()), 41)
-        self.assertEqual(sum(ks.chigai(v)[1] for v in m["hikaku"].values()), 16)
+        # 2026-11-29（入力 45b7417）：依頼者の確認で、checked が空の行はシートの3行だけになった
+        self.assertEqual(sum(len(rows) for v in m["kpi"].values() for x in v.values() for _, rows in x), 1859)
+        self.assertEqual(sum(len(rows) for v in m["bun"].values() for _, _, rows, _ in v[ks.DOC]), 1020)
+        self.assertEqual(sum(len(rows) for v in m["bun"].values() for x in v.values() for _, _, rows, _ in x), 4772)
+        self.assertEqual(m["nashi_kei"], 0)
+        self.assertEqual(sorted((d, t["page"], t["_mada"]) for v in m["sheet"].values() for d, t in v.items() if t["_mada"]),
+                         [("hyoka-r4-senryaku-kensho", "69", ["tantou"]), ("hyoka-r5-senryaku-kensho", "36", ["tantou"]),
+                          ("hyoka-r5-senryaku-kensho", "69", ["tantou"])])
+        self.assertFalse(any(r["_chigau"] for v in m["kpi"].values() for x in v.values() for _, rows in x for r in rows))
+        self.assertEqual(sum(x for v in m["hito"].values() for x in v.values()), 17)
+        self.assertEqual([k for k, v in m["hito"].items() if all(v.get(d) for d in ks.DOCS)], ["node:senryaku2/e030"])
+        self.assertEqual(sum(ks.chigai(v)[0] for v in m["hikaku"].values()), 42)
+        self.assertEqual(sum(ks.chigai(v)[1] for v in m["hikaku"].values()), 18)
+        # まとめた見出しの5枚：2つの欄とも決まりの字の見出しで、同じ項目を出す
+        self.assertEqual(sorted((k, d) for k, v in m["matome"].items() for d in v),
+                         [("node:senryaku2/e004", "hyoka-r3-senryaku-kensho"), ("node:senryaku2/e004", "hyoka-r4-senryaku-kensho"),
+                          ("node:senryaku2/e004", "hyoka-r5-senryaku-kensho"), ("node:senryaku2/e010", ks.DOC),
+                          ("node:senryaku2/e029", "hyoka-r3-senryaku-kensho")])
+        self.assertEqual(m["matome"]["node:senryaku2/e010"][ks.DOC], "実施できていないこと・困難なこと")
+        bun = {r: (mi, [x["line"] for x in rs], aru) for r, mi, rs, aru in m["bun"]["node:senryaku2/e010"][ks.DOC]}
+        self.assertEqual((bun["dekiteinai"][0], bun["konnan"][0], bun["konnan"][2]), ("実施できていないこと", "実施が困難なこと", True))
+        self.assertEqual(bun["dekiteinai"][1], bun["konnan"][1])
+        # 同じ欄に同じ字の項目の3枚：まとめずに、どれも出す
+        self.assertEqual(m["onaji"], {"node:senryaku2/e030": {"hyoka-r5-senryaku-kensho": {"kongo": [[4, 8], [5, 9], [6, 10], [7, 11]]}},
+                                      "node:senryaku2/e040": {"hyoka-r6-senryaku-kensho": {"jokyo": [[3, 9]]}},
+                                      "node:senryaku2/e024": {ks.DOC: {"fumaete": [[3, 5]]}}})
+        bun = {r: [x["line"] for x in rs] for r, _, rs, _ in m["bun"]["node:senryaku2/e030"]["hyoka-r5-senryaku-kensho"]}
+        self.assertEqual((len(bun["kongo"]), bun["kongo"][3:7]), (11, bun["kongo"][7:11]))
         self.assertEqual(sorted(m["naka"]), sorted(m["tori"]))
         t = m["tori"]["node:senryaku2/e008"]
         self.assertEqual((t["kihon_no"], t["no"], t["name"], t["tasseido"], t["kekka"], t["page"]),

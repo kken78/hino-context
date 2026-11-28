@@ -1641,9 +1641,17 @@ class Tsukuru:
                 "gaibu": D.bun("kensho-dare", midashi=self.kensho_midashi("gaibu"),
                                dare=E(D.kotoba("施策検証の欄の表 kubun が「gaibu」")))}
 
+        mh = K["matome"].get(k, {}).get(doc)
+        oj = K["onaji"].get(k, {}).get(doc, {})
+
         def ran_block(top, ran):
             mi, rows, aru = bun[ran]
             head = top + [f"#### {S(mi)}（{pp}）"] + ([] if aru else [E(D.bun("kensho-midashi-nai"))])
+            if mh is not None and ran in ks.MATOME_RAN:
+                head.append(D.bun("kensho-matome", midashi=S(mh)))
+            if ran in oj:
+                head.append(D.bun("kensho-onaji", kumi=E("、".join(
+                    "・".join(D.bun("kensho-onaji-ban", n=n) for n in ns) for ns in oj[ran]))))
             return (head, [f"- {nikai}" if "line" in r["_chigau"] else f"- 「{S(r['line'])}」" for r in rows])
         top = [f"### {dare['naibu']}"]
         for ran in ks.NAIBU:

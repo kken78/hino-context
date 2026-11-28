@@ -1170,25 +1170,54 @@ class TestReal(unittest.TestCase):
         self.assertIn("  - 目標 37　実績 28　達成率 74.3%（報告書（令和７年度）の46ページ、報告書（令和４年度）の39ページ）\n"
                       "  - 目標 37　実績 28　達成率 75.7%（報告書（令和５年度）の39ページ）", hk)
         self.assertIn("  - 目標 8.7　実績 0.7　達成率 8.0%（報告書（令和５年度）の39ページ）", hk)
-        # 入力の検収で確認が済んでいないシートの列は、出さないことの言葉
+        # 入力の検収で確認が済んでいなかったシートの列（令和6年度の報告書の KPIの達成度）は、依頼者の確認で出すようになった
+        # （2026-11-29 の入力の変更）
         r6 = r[hon[1]:hon[2]]
-        self.assertIn("KPIの達成度【KPIが複数の場合は、平均点】：" + D.kotoba("施策検証シートの検収の台帳 note の段1 で合わない列"), r6)
-        # 起票の2回の読みが違って空の欄は、空のまま、その旨の言葉（令和6年度の報告書の母子手帳交付時の面談実施率）
+        self.assertIn("- KPIの達成度【KPIが複数の場合は、平均点】：40.3%（46〜47ページ）", r6)
+        # 起票の2回の読みが違って空にした欄に、人が画像で決めた値は、ふつうに出す（令和6年度の報告書の母子手帳交付時の面談
+        # 実施率。2026-11-29 の入力の変更）。2回の読みが違って空のままの欄は、2026-11-29 は無い
         r = "\n".join(self.review_pages("node:senryaku2/e001"))
         nikai = D.kotoba("施策検証シートの KPI の表 note、施策検証シートの項目の表 note に「2人の読みが違う」とある列")
-        self.assertIn(f"- 令和5年度　目標 {nikai}　実績 {nikai}　達成率 100%", r)
-        # 入力の検収で確認が済んでいない KPI の行は出さず、その数の文を出す（令和3年度の報告書の34ページ）
+        self.assertIn("- 令和5年度　目標 100%　実績 100%　達成率 100%", r)
+        self.assertFalse(any(nikai in self.data["bun"][i] for i in o["review"].values()))
+        # 入力の検収で確認が済んでいなかった KPI の行（令和3年度の報告書の34ページ）は、依頼者の確認で出すようになった。
+        # 出さない行の数の文は、2026-11-29 は無い
         r = "\n".join(self.review_pages("node:senryaku2/e003"))
-        self.assertIn(D.bun("kensho-nashi-kpi", midashi="KPI（重要業績評価指標）", n=12), r)
+        self.assertIn("#### 指標名：コミュニティ・スクールの実施校数（34ページ）\n- 基準値【R1・2】：0 校\n"
+                      "- 令和3年度　目標 2校　実績 0校　達成率 0.0%", r)
+        for x in ("kensho-nashi-kpi", "kensho-nashi-bun"):
+            head = D.bun(x, midashi="", n=0).split("0")[-1]
+            self.assertFalse(any(head in self.data["bun"][i] for i in o["review"].values()), x)
+        # 段1 で合わない列を出さないシートは3（どれも担当部署）
+        mada = D.kotoba("施策検証シートの検収の台帳 note の段1 で合わない列")
+        self.assertEqual(sum("\n".join(self.review_pages(x.split("=", 1)[1])).count(mada) for x in o["review"] if "page" not in x), 3)
         # 目標2・実績1で達成率100.0% の行も、字のまま（2026-11-28 の依頼者の決定）
         r = "\n".join(self.review_pages("node:senryaku2/e017"))
         self.assertIn("目標 2　実績 1　達成率 100.0%", r)
-        # 欄の見出しがシートによって違う欄は、そのシートの字
+        # まとめた見出しのシートは、2つの欄に同じ項目を出し、もとの資料ではひとまとめに書かれていることの文を添える
+        # （2026-11-29 の依頼者の決定）
         r = "\n".join(self.review_pages("node:senryaku2/e010"))
         r7 = r[:r.index("## " + D.bun("kensho-hikaku-midashi"))]
-        self.assertIn("#### 実施できていないこと・困難なこと（50〜51ページ）\n", r7)
-        self.assertNotIn("#### 実施が困難なこと", r7)
+        mt = D.bun("kensho-matome", midashi="実施できていないこと・困難なこと")
+        koumoku = "\n- 「文化財情報発信サイトの構築を開始しましたが、"
+        self.assertIn("#### 実施できていないこと（50〜51ページ）\n" + mt + koumoku, r7)
+        self.assertIn("#### 実施が困難なこと（50〜51ページ）\n" + mt + koumoku, r7)
+        self.assertNotIn("実施できていないこと・困難なこと（50", r7)
+        self.assertNotIn(D.bun("kensho-midashi-nai"), r7)
+        alls = "\n".join(self.data["bun"][i] for k, i in o["review"].items() if "page" in k or k + "&page=1" not in o["review"])
+        self.assertEqual(alls.count("ひとまとめに書かれています"), 10)          # 5枚の2つの欄
+        # 同じ欄に同じ字の項目は、もとの資料のとおり、どれも出し、その文を添える（2026-11-29）
+        r = "\n".join(self.review_pages("node:senryaku2/e024"))
+        oj = D.bun("kensho-onaji", kumi="3つめ・5つめ")
+        b = r[r.index("#### 基本目標、基本的方向を踏まえて（78〜79ページ）\n" + oj):]
+        b = b[:b.index("\n\n")].split("\n")[2:]
+        self.assertEqual((len(b), b[2], len(set(b))), (7, b[4], 6))
+        r = "\n".join(self.review_pages("node:senryaku2/e030"))
+        self.assertIn(D.bun("kensho-onaji", kumi="4つめ・8つめ、5つめ・9つめ、6つめ・10つめ、7つめ・11つめ"), r)
+        # 5冊とも人の確認が済んだ取り組みには、人の確認の文を出さない（2026-11-29 の入力の変更）
+        self.assertNotIn(D.bun("kensho-hito"), r)
         # 令和3・4年度の報告書の④の1つめの見出しは「実施していること」
+        r = "\n".join(self.review_pages("node:senryaku2/e010"))
         self.assertIn("#### 実施していること（41ページ）\n", r)
         # 見出しの字がシートに無い欄（令和6年度の報告書の88ページ）
         r = "\n".join(self.review_pages("node:senryaku2/e029"))

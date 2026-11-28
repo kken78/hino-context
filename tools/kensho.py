@@ -76,6 +76,29 @@ NENDO = "nendo"
 RE_NENDO_NO = re.compile(r"令和([0-9]+)年度")    # 年度の行の nendo の字（§3 の正規化のあと）→ 年度の番号
 NIKAI = "2人の読みが違う"              # 入力の行の note の、起票の2人の読みが違ったため値を書いていないことの字
 RE_NIKAI = re.compile(r"([a-z_]+|項目) は2人の読みが違う")   # その列（項目の表は「項目」の字で line を指す）
+# 入力の行の note の、2人の読みが違って空にした値を、人がページの画像で決めて書いたことの注（DOCS_SCHEMA.md §13.17
+# 「人が決めた値」）。挙げた列には値があり、ふつうの値として出す
+RE_KIMETA = re.compile(r"人が画像で決めた：([a-z_]+(?:・[a-z_]+)*) は")
+# 入力の項目の行の note の、まとめた見出しの注（DOCS_SCHEMA.md §13.17 の「まとめた見出し」。字の型はこの1つ。入力の注の字は
+# 「もとの資料」を指す語で始まるので、字を2つに分けて書く）
+RE_MATOME = re.compile("原" "典では、見出し「([^「」]+)」の下に、ひとまとめに書かれている")
+MATOME_RAN = ("dekiteinai", "konnan")   # まとめた見出しの項目が、両方に同じ字・同じ順で入る欄
+ONAJI = "同じ欄に同じ字の項目がある："   # 入力のシートの note の、同じ欄に同じ字の項目があることの注の頭の字
+RE_ONAJI = re.compile(ONAJI + r"([a-z]+ [0-9]+(?:・[0-9]+)+(?:、[a-z]+ [0-9]+(?:・[0-9]+)+)*)")
+RE_ONAJI_KUMI = re.compile(r"([a-z]+) ([0-9]+(?:・[0-9]+)+)")
+# 入力の表の行の note の、知っている形（SCHEMA.md 7.12）。表ごとに、この形を全部除いて、「。」のほかに字が残れば、
+# 知らない形の note として止まる。入力の注の字に、このリポジトリの文書で使わない語があるものは、[] で囲んで書く
+RE_DIFF = r"(?:[a-z_]+|項目) は2人の読みが違う（a「.*?」、b「.*?」）(?:。書いていない)?"
+RE_KIMETA_ZEN = r"人が画像で決めた：[a-z_]+(?:・[a-z_]+)* は[^。（）]*（[^（）]*）"
+NOTE_KATA = {
+    "senryaku-sheet": (r"欄の見出しが決まりと違う：「[^「」]+」(?:・「[^「」]+」)*",
+                       r"決まりの見出しが無い：「[^「」]+」(?:・「[^「」]+」)*",
+                       r"担当部署の欄が2つ以上あるかは、画像で確[か]めていない", RE_ONAJI.pattern, RE_DIFF, RE_KIMETA_ZEN),
+    "senryaku-kpi": (r"基準値の数と単位は data/text_raw で離れている", r"基準値の字の単位「[^「」]+」が、単位の字の行に無い",
+                     RE_DIFF, RE_KIMETA_ZEN),
+    "senryaku-bun": (r"項目の区切りは2人の読みで違う（a の [0-9]+、b の [0-9]+）。項目の数が多いほうを書いた",
+                     RE_MATOME.pattern, RE_DIFF, RE_KIMETA_ZEN)}
+RE_AUDIT_MADA = re.compile(r"^要人確認:段[12]")   # 検収の台帳で checked が空の行の note の頭（段1 か段2 で合わない）
 RE_DAN1 = re.compile(r"要人確認:段1 (.*?)(?:。要人確認:|$)")   # 検収の台帳の note の、段1 で合わない列と理由の部分
 RE_DAN1_COL = re.compile(r"(?:^|・)([a-z_]+)：")                 # その部分の列の名前
 KEY_COLS = ("doc", "page", "kihon_no", "kihon", "no", "name", "note")   # シートの行のうち、出さないことにできない列
@@ -186,14 +209,42 @@ def dan1_cols(note):
 
 
 def nikai_cols(note):
-    """入力の行の note → 起票の2人の読みが違ったため値を書いていない列の並び（項目の表の「項目」は line）。"""
+    """入力の行の note → 起票の2人の読みが違った列の並び（項目の表の「項目」は line）。"""
     return list(dict.fromkeys("line" if c == "項目" else c for c in RE_NIKAI.findall(note or "")))
+
+
+def kimeta_cols(note):
+    """入力の行の note → 「人が画像で決めた：」に挙げた列の並び。"""
+    return list(dict.fromkeys(c for m in RE_KIMETA.findall(note or "") for c in m.split("・")))
+
+
+def chigau_cols(table, r):
+    """入力の行 → (起票の2人の読みが違ったため値を書いていない列の並び, 問題の並び)。2人の読みが違った列のうち、人が
+    ページの画像で決めた列（「人が画像で決めた：」に挙げた列）は除く。挙げた列が、2人の読みが違った列でないか、値が
+    無ければ問題。残った列に値があっても問題。"""
+    nikai, kimeta = nikai_cols(r["note"]), kimeta_cols(r["note"])
+    bad = [f"{table} の行 {row_id(table, r)}：人が画像で決めたと note にある列 {c} が、2人の読みが違う列でないか、値が無い"
+           for c in kimeta if c not in nikai or not r.get(c)]
+    out = [c for c in nikai if c not in kimeta]
+    if any(r.get(c) for c in out):
+        bad.append(f"{table} の行 {row_id(table, r)}：2人の読みが違うと note にある列に、値がある")
+    return out, bad
+
+
+def shiranai_note(table, note):
+    """入力の表の行の note → 知っている形（NOTE_KATA）を全部除いて残った字（「。」と空白を除く）。空なら、知っている形だけ。"""
+    rest = note or ""
+    for k in NOTE_KATA[table]:
+        rest = re.sub(k, "", rest)
+    return re.sub(r"[。\s]", "", rest)
 
 
 def kenshu(st):
     """入力の表と台帳 → (表 → 出す行の並び, 出さない行の数, 問題の並び, (doc, page) → 人の確認が済んでいるか)。
     出す行は、入力の行の写しに、_mada（出さない列。シートの行で、検収の台帳で checked が空のときの、段1 で合わない列）と
-    _chigau（起票の2人の読みが違ったため空の列）を足したもの。検収の台帳で checked が空の行は、次のとおり（SCHEMA.md 7.12）。
+    _chigau（起票の2人の読みが違ったため空の列。人が画像で決めた列は除く）を足したもの。入力の行の note に知らない形の字が
+    あれば問題。検収の台帳で checked が空の行は、次のとおり（SCHEMA.md 7.12。note が「要人確認:段1」か「要人確認:段2」で
+    始まらなければ問題）。
       シートの行：段1 で合わない列だけを空にして出す（列が分からないか、シートを決める列なら問題）。
       KPI と項目の行：入力の note に「2人の読みが違う」があり、段1 で合わない列がその列と note だけなら、空のまま出す。
       ほかは出さない（出さない行の数は (doc, page) → 表 → 数）。
@@ -210,11 +261,18 @@ def kenshu(st):
                 continue
             sp = (r["doc"], r["page"])
             hito[sp] = hito.get(sp, True) and not a["reviewer"].startswith(AUTO)
-            x = dict(r, _mada=[], _chigau=nikai_cols(r["note"]) if NIKAI in r["note"] else [])
-            if any(x[c] for c in x["_chigau"]):
-                bad.append(f"{table} の行 {row_id(table, r)}：2人の読みが違うと note にある列に、値がある")
+            nokori = shiranai_note(table, r["note"])
+            if nokori:
+                bad.append(f"{table} の行 {row_id(table, r)}：note に、知らない形の字がある（{nokori}）")
+            chigau, more = chigau_cols(table, r)
+            bad += more
+            x = dict(r, _mada=[], _chigau=chigau)
             if a["checked"] == CHECKED:
                 out[key].append(x)
+                continue
+            if not RE_AUDIT_MADA.match(a["note"]):
+                bad.append(f"{table} の行 {row_id(table, r)}：検収の台帳で checked が空で、note が「要人確認:段1」か"
+                           f"「要人確認:段2」で始まらない（{a['note'][:40]}）")
                 continue
             cols = dan1_cols(a["note"])
             if table == "senryaku-sheet":
@@ -232,6 +290,72 @@ def kenshu(st):
                 d = nashi.setdefault(sp, {})
                 d[key] = d.get(key, 0) + 1
     return out, nashi, bad, hito
+
+
+def matome_midashi(sheets, buns):
+    """入力のシートの行と項目の行 → ((doc, page) → まとめた見出しの字（入力の注の字。「●」などを除かない）, 問題の並び)。
+    まとめた見出しのシート（DOCS_SCHEMA.md §13.17）は、項目の行の note に RE_MATOME の注があるシート。そのシートでは、
+    注は dekiteinai と konnan の全部の行にあり、見出しの字は1つで、2つの欄の項目が同じ字・同じ順で、シートの note の
+    「欄の見出しが決まりと違う：」にその見出しの字があること。合わなければ問題。"""
+    out, bad = {}, []
+    by = {}
+    for r in buns:
+        by.setdefault((r["doc"], r["page"]), []).append(r)
+    sh = {(r["doc"], r["page"]): r for r in sheets}
+    for sp, rs in by.items():
+        ms = [(r, RE_MATOME.search(r["note"])) for r in rs]
+        ms = [(r, m.group(1)) for r, m in ms if m]
+        if not ms:
+            continue
+        w = f"{sp[0]} のシート {sp[1]}"
+        heads = sorted({h for _, h in ms})
+        lines = {ran: [r["line"] for r in sorted((r for r in rs if r["ran"] == ran), key=lambda r: int(r["n"]))]
+                 for ran in MATOME_RAN}
+        if len(heads) != 1:
+            bad.append(f"{w}：まとめた見出しの注の見出しの字が2つ以上ある（{'、'.join(heads)}）")
+        elif any(r["ran"] not in MATOME_RAN for r, _ in ms) or len(ms) != sum(len(v) for v in lines.values()):
+            bad.append(f"{w}：まとめた見出しの注が、{'と'.join(MATOME_RAN)}の行の全部に無いか、ほかの欄の行にある")
+        elif not lines[MATOME_RAN[0]] or lines[MATOME_RAN[0]] != lines[MATOME_RAN[1]]:
+            bad.append(f"{w}：まとめた見出しのシートの{'と'.join(MATOME_RAN)}の項目が、同じ字・同じ順でない")
+        elif CHIGAU not in sh.get(sp, {}).get("note", "") or f"「{heads[0]}」" not in sh[sp]["note"].split(CHIGAU, 1)[1]:
+            bad.append(f"{w}：まとめた見出し「{heads[0]}」が、シートの note の「{CHIGAU}」に無い")
+        else:
+            out[sp] = heads[0]
+    return out, bad
+
+
+def onaji_kumi(sheets, buns):
+    """入力のシートの行と項目の行 → ((doc, page) → 欄の ID → 同じ字の項目の番号の組の並び, 問題の並び)。シートの note の
+    「同じ欄に同じ字の項目がある：」の注（DOCS_SCHEMA.md §13.17）を読み、注の組の項目が入力の表にあって同じ字であることと、
+    注の無い欄に同じ字の項目が無いことを確認する。合わなければ問題。項目は、まとめずに、どれも出す。"""
+    out, bad = {}, []
+    by = {}
+    for r in buns:
+        by.setdefault((r["doc"], r["page"]), {}).setdefault(r["ran"], {})[int(r["n"])] = r["line"]
+    for t in sheets:
+        sp = (t["doc"], t["page"])
+        w = f"{sp[0]} のシート {sp[1]}"
+        m = RE_ONAJI.search(t["note"])
+        kumi = {}
+        if m:
+            for ran, ns in RE_ONAJI_KUMI.findall(m.group(1)):
+                kumi.setdefault(ran, []).append([int(n) for n in ns.split("・")])
+        elif ONAJI in t["note"]:
+            bad.append(f"{w}：シートの note の「{ONAJI}」の注の形が違う")
+        jitsu = {}
+        for ran, d in by.get(sp, {}).items():
+            gs = {}
+            for n in sorted(d):
+                if d[n]:
+                    gs.setdefault(d[n], []).append(n)
+            g = [ns for ns in gs.values() if len(ns) > 1]
+            if g:
+                jitsu[ran] = sorted(g)
+        if {k: sorted(v) for k, v in kumi.items()} != jitsu:
+            bad.append(f"{w}：シートの note の「{ONAJI}」の注と、入力の項目の表の同じ字の項目が合わない")
+        elif kumi:
+            out[sp] = kumi
+    return out, bad
 
 
 def senryaku(inp):
@@ -453,6 +577,10 @@ def tsukuru(inp):
     st = read_struct(inp)
     tbl, nashi, more, hito = kenshu(st)
     bad += more
+    mm, more = matome_midashi(st["sheet"], st["bun"])
+    bad += more
+    oj, more = onaji_kumi(st["sheet"], st["bun"])
+    bad += more
     sr = senryaku(inp)
     key_of, more = musubi(tbl["sheet"], sr)
     bad += more
@@ -461,7 +589,8 @@ def tsukuru(inp):
     sheets = [r for r in tbl["sheet"] if r["doc"] == DOC]
     rows, more = bunya_rows(read_yomi(), sheets, {p: k for (d, p), k in key_of.items() if d == DOC}, sogo_shisaku(inp))
     bad += more
-    return rows, bad, dict(tbl=tbl, nashi=nashi, hito=hito, sr=sr, key_of=key_of, maisu=mai, ran=ran_tbl, kekka=kekka_tbl)
+    return rows, bad, dict(tbl=tbl, nashi=nashi, hito=hito, sr=sr, key_of=key_of, maisu=mai, ran=ran_tbl, kekka=kekka_tbl,
+                           matome=mm, onaji=oj)
 
 
 def nendo_no(nendo):
@@ -528,7 +657,9 @@ def matome(inp):
     無いのは、入力が、見出しの無い欄の項目をその欄に入れたシート）、hikaku（ID → hikaku の並び）、
     nashi（ID → doc → 表 → 出さない行の数）、hito（ID → doc → 人の確認が済んでいるか）、
     bunya（ID → 対応の表の行の並び）、naka（ID → 中身を出す分野の番号）、ran（欄の ID → 欄の表の行）、
-    kekka（検証結果の説明の表の行）、nashi_kei（出さない行の数の合計）。
+    kekka（検証結果の説明の表の行）、nashi_kei（出さない行の数の合計）、matome（ID → doc → まとめた見出しの字。「●」などを
+    除く。そのシートの dekiteinai と konnan の見出しは、決まりの字にしてある）、onaji（ID → doc → 欄の ID → 同じ字の項目の
+    番号の組の並び）。
     行は、入力の行の写しに _mada と _chigau を足したもの（kenshu）。"""
     rows, bad, x = tsukuru(inp)
     bad += check_setsumei(inp, x["kekka"])
@@ -550,13 +681,23 @@ def matome(inp):
     kpi = {k: {d: [(n, v[n]) for n in sorted(v, key=int)] for d, v in dv.items()} for k, dv in kpi.items()}
     for r in tbl["bun"]:
         bun.setdefault(key_of[(r["doc"], r["page"])], {}).setdefault(r["doc"], {}).setdefault(r["ran"], []).append(r)
+    mm, oj, rt = {}, {}, {r["ran"]: r for r in x["ran"]}
     for k, dv in sheet.items():
         for d, t in dv.items():
-            mi, more = midashi(t, x["ran"], sheet_text(inp, d, int(t["page"]), mai[d]))
+            text = sheet_text(inp, d, int(t["page"]), mai[d])
+            mi, more = midashi(t, x["ran"], text)
             bad += more
             b = bun.get(k, {}).get(d, {})
-            text = sheet_text(inp, d, int(t["page"]), mai[d])
-            bun.setdefault(k, {})[d] = [(ran, mi[ran], b[ran], norm(mi[ran]) in text) for ran in RAN if ran in b]
+            mh = x["matome"].get((d, t["page"]))
+            if mh is not None:
+                # まとめた見出しのシートは、2つの欄の見出しを決まりの字にし、まとめた見出しの字は kensho-matome の文で出す
+                for ran in MATOME_RAN:
+                    mi[ran] = kohos(rt[ran])[0]
+                mm.setdefault(k, {})[d] = midashi_ji(mh)
+            if (d, t["page"]) in x["onaji"]:
+                oj.setdefault(k, {})[d] = x["onaji"][(d, t["page"])]
+            bun.setdefault(k, {})[d] = [(ran, mi[ran], b[ran], (mh is not None and ran in MATOME_RAN) or norm(mi[ran]) in text)
+                                        for ran in RAN if ran in b]
     for (d, p), v in x["nashi"].items():
         nashi.setdefault(key_of[(d, p)], {})[d] = v
     for (d, p), v in x["hito"].items():
@@ -570,7 +711,7 @@ def matome(inp):
         return None, bad
     return dict(tori=tori, sheet=sheet, maisu=mai, sr=sr, kpi=kpi, bun=bun, hikaku={k: hikaku(v) for k, v in kpi.items()},
                 nashi=nashi, hito=hito, bunya=bunya, naka=naka, ran={r["ran"]: r for r in x["ran"]}, kekka=x["kekka"],
-                nashi_kei=sum(n for v in x["nashi"].values() for n in v.values())), []
+                nashi_kei=sum(n for v in x["nashi"].values() for n in v.values()), matome=mm, onaji=oj), []
 
 
 def main(argv=None):
@@ -594,7 +735,8 @@ def main(argv=None):
     chigau = sum(bool(r["_chigau"]) for k in ("kpi", "bun") for r in t[k])
     print(f"入力の表（{len(DOCS)}冊）：シート {len(t['sheet'])}、KPI の行 {len(t['kpi'])}、文の項目 {len(t['bun'])}（検収の台帳で"
           f" checked が空のため出さない行 {nashi}、列を空にして出すシート {mada}、2人の読みが違って空の列のある行 {chigau}。"
-          f"人の確認が済んだシート {sum(x['hito'].values())}）。結び付けた取り組み {len(set(x['key_of'].values()))}。"
+          f"人の確認が済んだシート {sum(x['hito'].values())}、まとめた見出しのシート {len(x['matome'])}、同じ欄に同じ字の項目がある"
+          f"シート {len(x['onaji'])}）。結び付けた取り組み {len(set(x['key_of'].values()))}。"
           f"分野との対応 {len(rows)}（一致 {n[ICCHI]}、1回だけ {n[IKKAI]}）")
     s = dumps(rows)
     if a.kensa:
