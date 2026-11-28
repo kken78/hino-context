@@ -1188,9 +1188,9 @@ class TestReal(unittest.TestCase):
         for x in ("kensho-nashi-kpi", "kensho-nashi-bun"):
             head = D.bun(x, midashi="", n=0).split("0")[-1]
             self.assertFalse(any(head in self.data["bun"][i] for i in o["review"].values()), x)
-        # 段1 で合わない列を出さないシートは3（どれも担当部署）
+        # 段1 で合わない列を出さないシートは、2026-11-29（入力 b900906）は無い（担当部署の欄の確認が済んだ）
         mada = D.kotoba("施策検証シートの検収の台帳 note の段1 で合わない列")
-        self.assertEqual(sum("\n".join(self.review_pages(x.split("=", 1)[1])).count(mada) for x in o["review"] if "page" not in x), 3)
+        self.assertEqual(sum("\n".join(self.review_pages(x.split("=", 1)[1])).count(mada) for x in o["review"] if "page" not in x), 0)
         # 目標2・実績1で達成率100.0% の行も、字のまま（2026-11-28 の依頼者の決定）
         r = "\n".join(self.review_pages("node:senryaku2/e017"))
         self.assertIn("目標 2　実績 1　達成率 100.0%", r)
@@ -1214,18 +1214,43 @@ class TestReal(unittest.TestCase):
         self.assertEqual((len(b), b[2], len(set(b))), (7, b[4], 6))
         r = "\n".join(self.review_pages("node:senryaku2/e030"))
         self.assertIn(D.bun("kensho-onaji", kumi="4つめ・8つめ、5つめ・9つめ、6つめ・10つめ、7つめ・11つめ"), r)
-        # 5冊とも人の確認が済んだ取り組みには、人の確認の文を出さない（2026-11-29 の入力の変更）
-        self.assertNotIn(D.bun("kensho-hito"), r)
+        # 人の確認の文は、担当部署の欄の行を含めて、シートの全部の行に人の印があるシートにだけ出さない。2026-11-29
+        # （入力 b900906）は、令和5年度の報告書の70ページ（e039）の1つだけ
+        self.assertEqual(r.count(D.bun("kensho-hito")), 5)
+        r = self.review_pages("node:senryaku2/e039")
+        r5 = [p for p in r if "施策検証結果報告書（令和５年度）（" in p and "## 日野町" in p]
+        self.assertTrue(r5)
+        b = r5[0][r5[0].index("施策検証結果報告書（令和５年度）（"):]
+        self.assertNotIn(D.bun("kensho-hito"), b[:b.index("\n- ")])
+        self.assertEqual("\n".join(r).count(D.bun("kensho-hito")), 4)
         # 令和3・4年度の報告書の④の1つめの見出しは「実施していること」
         r = "\n".join(self.review_pages("node:senryaku2/e010"))
         self.assertIn("#### 実施していること（41ページ）\n", r)
         # 見出しの字がシートに無い欄（令和6年度の報告書の88ページ）
         r = "\n".join(self.review_pages("node:senryaku2/e029"))
         self.assertIn("#### 基本目標、基本的方向を踏まえて（88〜89ページ）\n" + D.bun("kensho-midashi-nai"), r)
-        # 担当部署と取り組みの方向は、シートの字。本編と違うときは、本編の字も添える
+        # 担当部署は、欄ごとに分けて、区切りの言葉でつなぐ（2026-11-29 の依頼者の決定）。時期の字のある欄があるシートは、
+        # 本編の字と比較せずに、本編の字を添える
+        kugiri = D.kotoba("施策検証シートの担当部署の欄の表 n")
         r = "\n".join(self.review_pages("node:senryaku2/e038"))
-        self.assertIn("- " + D.bun("kensho-tantou", tantou="R3：住民課、R4：交通環境政策課・建設計画課") + "\n  - "
-                      + D.bun("kensho-tantou-honpen", tantou="交通環境政策課・建設計画課"), r)
+        self.assertIn("- " + D.bun("kensho-tantou-ran", kugiri=kugiri, tantou="R3：住民課、R4：交通環境政策課" + kugiri + "建設計画課")
+                      + "\n  - " + D.bun("kensho-tantou-honpen-jiki", tantou="交通環境政策課・建設計画課", jiki="R3：」「R4："), r)
+        # 令和4〜7年度の4冊は時期の字のある欄があるので比較せず、令和3年度の報告書（住民課と建設計画課の2つの欄）は本編と違う
+        self.assertEqual(r.count(D.bun("kensho-tantou-honpen-jiki", tantou="交通環境政策課・建設計画課", jiki="R3：」「R4：")), 4)
+        self.assertEqual(r.count(D.bun("kensho-tantou-honpen", tantou="交通環境政策課・建設計画課") + "\n"), 1)
+        r = "\n".join(self.review_pages("node:senryaku2/e037"))
+        self.assertIn("- " + D.bun("kensho-tantou", tantou="R3：住民課、R4：交通環境政策課") + "\n  - "
+                      + D.bun("kensho-tantou-honpen-jiki", tantou="交通環境政策課", jiki="R3：」「R4："), r)
+        # 令和3年度の報告書の5つの欄は、本編の担当課と違うので、本編の字を添える
+        self.assertIn("- " + D.bun("kensho-tantou-ran", kugiri=kugiri, tantou=kugiri.join(
+            ["住民課", "農林課", "企画振興課", "総務課", "学校教育課"])) + "\n  - "
+            + D.bun("kensho-tantou-honpen", tantou="交通環境政策課"), r)
+        # 欄の順が本編の字の課の順と違っても、課の集まりが同じなら、本編の字を添えない
+        r = "\n".join(self.review_pages("node:senryaku2/e003"))
+        self.assertIn("- " + D.bun("kensho-tantou-ran", kugiri=kugiri, tantou="生涯学習課" + kugiri + "学校教育課"), r)
+        self.assertNotIn(D.bun("kensho-tantou-honpen", tantou="生涯学習課・学校教育課"), r)
+        alls = "\n".join(self.data["bun"][i] for i in o["review"].values())
+        self.assertNotIn("（施策検証シート）：R3：住民課、R4：交通環境政策課・", alls)
         r = "\n".join(self.review_pages("node:senryaku2/e009"))
         self.assertIn("取り組みの方向（施策検証シート）「子育てにやさしい風土づくり」\n  - "
                       + D.bun("kensho-houkou-honpen", houkou="生涯にわたる学びと活躍の推進"), r)

@@ -4,7 +4,8 @@
 取り組みの番号と名前で結び付ける（合わないシートは結び付けず、止まる）。
 
 施策検証シートの表（シート、KPI、文の項目）と検収の台帳は、入力の hino-town-docs の構造化の層にある
-（data/struct/senryaku-sheet.tsv、senryaku-kpi.tsv、senryaku-bun.tsv、audit/senryaku.tsv。DOCS_SCHEMA.md §13.17）。
+（data/struct/senryaku-sheet.tsv、senryaku-kpi.tsv、senryaku-bun.tsv、senryaku-tantou.tsv、audit/senryaku.tsv。
+DOCS_SCHEMA.md §13.17）。
 このツールは、それを読むだけで、シートの字と本文の照合はしない（入力の側の段1 が行っている）。
 このリポジトリで作るのは、取り組みと、第6次日野町総合計画の分野・基本施策の対応の表（taio/kensho-bunya.tsv）だけで、
 生成AIの2回の読み取りの結果（taio/yomi-kensho/ の bunya）から作る。MCP の応答（tools/build_mcp.py の field と review）と
@@ -44,7 +45,10 @@ TAB = "torikumi"                     # 取り組みの tab（programs の groups
 HONPEN = "honpen"                    # 本編の source の id（programs の block の source「honpen p.14-16」）
 KIHON = "基本目標"                    # 取り組みの tab の heading の頭の字（「基本目標1 …」）
 KOME = "※"                           # 本編の、用語の説明を示す印（「創業・※コミュニティビジネスへの支援」）。ページを探すときだけ除く
-DEPT_SEP = "・"                      # 担当課・担当部署の、課の区切り（本編の dept と、入力のシートの tantou）
+DEPT_SEP = "・"                      # 総合戦略の本編の担当課（dept）の、課の区切り
+# 担当部署の欄の字の、時期の字（DOCS_SCHEMA.md §13.17 の H4 の決まり：「R」か「令和」と数字のあとに「：」か「:」。全角と
+# 半角を問わない）。この字のある欄は、本編の担当課の字と比較しない（SCHEMA.md 7.12）
+RE_JIKI = re.compile(r"(?:[RＲ]|令和)[0-9０-９]+[：:]")
 YOMI_DIR = os.path.join(inputs.ROOT, "taio", "yomi-kensho")
 RAN_PATH = os.path.join(inputs.ROOT, "teigi", "kensho-ran.tsv")
 KEKKA_PATH = os.path.join(inputs.ROOT, "teigi", "kensho-kekka.tsv")
@@ -56,14 +60,15 @@ KEKKA_COLS = ["shu", "kekka", "inyo", "tokoro", "chu"]
 SHEET_PATH = "data/struct/senryaku-sheet.tsv"
 KPI_PATH = "data/struct/senryaku-kpi.tsv"
 BUN_PATH = "data/struct/senryaku-bun.tsv"
+TANTOU_PATH = "data/struct/senryaku-tantou.tsv"
 AUDIT_PATH = "data/struct/audit/senryaku.tsv"
-SHEET_COLS = ["doc", "page", "insatsu_page", "kihon_no", "kihon", "no", "name", "houkou", "tantou", "tasseido", "kekka",
-              "note"]
+SHEET_COLS = ["doc", "page", "insatsu_page", "kihon_no", "kihon", "no", "name", "houkou", "tasseido", "kekka", "note"]
 KPI_COLS = ["doc", "page", "no", "shihyo_n", "shihyo", "shu", "nendo", "mokuhyo", "jisseki", "tasseiritsu", "tani", "note"]
 BUN_COLS = ["doc", "page", "no", "ran", "n", "line", "note"]
+TANTOU_COLS = ["doc", "page", "n", "ji", "note"]
 AUDIT_COLS = ["key", "table", "row", "cols", "value", "unit", "source", "checked", "reviewer", "date", "note"]
 TABLES = (("senryaku-sheet", "sheet", SHEET_PATH, SHEET_COLS), ("senryaku-kpi", "kpi", KPI_PATH, KPI_COLS),
-          ("senryaku-bun", "bun", BUN_PATH, BUN_COLS))
+          ("senryaku-bun", "bun", BUN_PATH, BUN_COLS), ("senryaku-tantou", "tantou", TANTOU_PATH, TANTOU_COLS))
 CHECKED = "✓"                        # 検収の台帳の checked（段1・段2 が通った行）
 AUTO = "auto:"                       # 検収の台帳の reviewer のうち、ツールの印の頭の字。これで始まらない reviewer は人の印
 CHIGAU = "欄の見出しが決まりと違う："    # 入力のシートの note の、欄の見出しが決まりと違うことの注の頭の字
@@ -93,11 +98,12 @@ RE_KIMETA_ZEN = r"人が画像で決めた：[a-z_]+(?:・[a-z_]+)* は[^。（�
 NOTE_KATA = {
     "senryaku-sheet": (r"欄の見出しが決まりと違う：「[^「」]+」(?:・「[^「」]+」)*",
                        r"決まりの見出しが無い：「[^「」]+」(?:・「[^「」]+」)*",
-                       r"担当部署の欄が2つ以上あるかは、画像で確[か]めていない", RE_ONAJI.pattern, RE_DIFF, RE_KIMETA_ZEN),
+                       RE_ONAJI.pattern, RE_DIFF, RE_KIMETA_ZEN),
     "senryaku-kpi": (r"基準値の数と単位は data/text_raw で離れている", r"基準値の字の単位「[^「」]+」が、単位の字の行に無い",
                      RE_DIFF, RE_KIMETA_ZEN),
     "senryaku-bun": (r"項目の区切りは2人の読みで違う（a の [0-9]+、b の [0-9]+）。項目の数が多いほうを書いた",
-                     RE_MATOME.pattern, RE_DIFF, RE_KIMETA_ZEN)}
+                     RE_MATOME.pattern, RE_DIFF, RE_KIMETA_ZEN),
+    "senryaku-tantou": (RE_DIFF, RE_KIMETA_ZEN)}
 RE_AUDIT_MADA = re.compile(r"^要人確認:段[12]")   # 検収の台帳で checked が空の行の note の頭（段1 か段2 で合わない）
 RE_DAN1 = re.compile(r"要人確認:段1 (.*?)(?:。要人確認:|$)")   # 検収の台帳の note の、段1 で合わない列と理由の部分
 RE_DAN1_COL = re.compile(r"(?:^|・)([a-z_]+)：")                 # その部分の列の名前
@@ -199,6 +205,8 @@ def row_id(table, r):
         return f"{r['doc']}/{r['page']}"
     if table == "senryaku-kpi":
         return f"{r['doc']}/{r['page']}/{r['shihyo_n']}/{r['shu']}/{r['nendo']}"
+    if table == "senryaku-tantou":
+        return f"{r['doc']}/{r['page']}/{r['n']}"
     return f"{r['doc']}/{r['page']}/{r['ran']}/{r['n']}"
 
 
@@ -241,15 +249,18 @@ def shiranai_note(table, note):
 
 def kenshu(st):
     """入力の表と台帳 → (表 → 出す行の並び, 出さない行の数, 問題の並び, (doc, page) → 人の確認が済んでいるか)。
-    出す行は、入力の行の写しに、_mada（出さない列。シートの行で、検収の台帳で checked が空のときの、段1 で合わない列）と
-    _chigau（起票の2人の読みが違ったため空の列。人が画像で決めた列は除く）を足したもの。入力の行の note に知らない形の字が
+    出す行は、入力の行の写しに、_mada（出さない列。シートの行で、検収の台帳で checked が空のときの、段1 で合わない列と、
+    担当部署の欄の行で、checked が空のときの ji）と_chigau（起票の2人の読みが違ったため空の列。人が画像で決めた列は除く）を
+    足したもの。入力の行の note に知らない形の字が
     あれば問題。検収の台帳で checked が空の行は、次のとおり（SCHEMA.md 7.12。note が「要人確認:段1」か「要人確認:段2」で
     始まらなければ問題）。
       シートの行：段1 で合わない列だけを空にして出す（列が分からないか、シートを決める列なら問題）。
-      KPI と項目の行：入力の note に「2人の読みが違う」があり、段1 で合わない列がその列と note だけなら、空のまま出す。
-      ほかは出さない（出さない行の数は (doc, page) → 表 → 数）。
-    台帳に行が無い表の行があれば問題。人の確認が済んでいるシートは、そのシートの全部の行（シート、KPI、文の項目）の台帳の
-    reviewer が、auto: で始まらない（人の印）もの。"""
+      KPI と項目と担当部署の欄の行：入力の note に「2人の読みが違う」があり、段1 で合わない列がその列と note だけなら、
+      空のまま出す。
+      担当部署の欄の行で、ほかのもの：ji を出さない（欄は残す。_mada に ji）。
+      KPI と項目の行で、ほかのもの：出さない（出さない行の数は (doc, page) → 表 → 数）。
+    台帳に行が無い表の行があれば問題。人の確認が済んでいるシートは、そのシートの全部の行（シート、KPI、文の項目、担当部署の
+    欄）の台帳の reviewer が、auto: で始まらない（人の印）もの。"""
     au = {(r["table"], r["row"]): r for r in st["audit"]}
     out, nashi, bad, hito = {}, {}, [], {}
     for table, key, _, _ in TABLES:
@@ -285,6 +296,9 @@ def kenshu(st):
                     x[c] = ""
                 out[key].append(x)
             elif x["_chigau"] and set(cols) <= {"note"} | set(x["_chigau"]):
+                out[key].append(x)
+            elif table == "senryaku-tantou":
+                x["_mada"], x["ji"] = ["ji"], ""
                 out[key].append(x)
             else:
                 d = nashi.setdefault(sp, {})
@@ -356,6 +370,55 @@ def onaji_kumi(sheets, buns):
         elif kumi:
             out[sp] = kumi
     return out, bad
+
+
+def tantou_ran(sheets, tantous):
+    """入力のシートの行と担当部署の欄の行（kenshu の出す行）→ ((doc, page) → 欄の行の並び（n の順）, 問題の並び)。
+    シートごとに、欄の行が1つ以上あり、n が 1 から順であること（DOCS_SCHEMA.md §13.17）。シートの無い欄の行も問題。"""
+    out, bad = {}, []
+    sh = {(r["doc"], r["page"]) for r in sheets}
+    for r in tantous:
+        if (r["doc"], r["page"]) not in sh:
+            bad.append(f"senryaku-tantou の行 {row_id('senryaku-tantou', r)}：シートの表に、そのシートが無い")
+            continue
+        out.setdefault((r["doc"], r["page"]), []).append(r)
+    for sp in sorted(sh):
+        rs = sorted(out.get(sp, []), key=lambda r: int(r["n"]) if r["n"].isdigit() else 0)
+        if not rs:
+            bad.append(f"{sp[0]} のシート {sp[1]}：担当部署の欄の行が無い")
+        elif [r["n"] for r in rs] != [str(i) for i in range(1, len(rs) + 1)]:
+            bad.append(f"{sp[0]} のシート {sp[1]}：担当部署の欄の n が 1 から順でない（{'、'.join(r['n'] for r in rs)}）")
+        out[sp] = rs
+    return out, bad
+
+
+def jiki_ji(rows):
+    """担当部署の欄の行の並び → 欄の字にある時期の字（RE_JIKI）の並び（出た順。重ねない）。"""
+    return list(dict.fromkeys(m for r in rows for m in RE_JIKI.findall(r["ji"])))
+
+
+def kugiri_problems(m, kugiri):
+    """まとめ（matome）と、担当部署の欄の区切りの字（docs/design.md 3節の言葉）→ 問題の並び。欄の字に区切りの字があれば、
+    欄の区切りと見分けられないので問題。"""
+    return [f"{d} の担当部署の欄 {r['n']}（{k}）：欄の字に、欄の区切りの字「{kugiri}」がある"
+            for k, dv in m["tantou"].items() for d, rs in dv.items() for r in rs if kugiri in r["ji"]]
+
+
+HIKAKU_MADA, HIKAKU_JIKI, HIKAKU_ONAJI, HIKAKU_CHIGAU = "mada", "jiki", "onaji", "chigau"
+
+
+def tantou_hikaku(rows, dept):
+    """担当部署の欄の行の並びと、総合戦略の本編の担当課（dept の字）→ 比較の結果（SCHEMA.md 7.12）。
+      HIKAKU_MADA：確認が済んでいないか、起票の2人の読みが違って空の欄がある（比較しない）
+      HIKAKU_JIKI：時期の字のある欄がある（本編の字と比較しない）
+      HIKAKU_ONAJI、HIKAKU_CHIGAU：欄の字の集まりと、本編の字を DEPT_SEP で分けた集まりが、§3 の正規化で同じか。"""
+    if any(r["_mada"] or r["_chigau"] for r in rows):
+        return HIKAKU_MADA
+    if jiki_ji(rows):
+        return HIKAKU_JIKI
+    a = sorted(norm(r["ji"]) for r in rows)
+    b = sorted(norm(d) for d in dept.split(DEPT_SEP) if d.strip())
+    return HIKAKU_ONAJI if a == b else HIKAKU_CHIGAU
 
 
 def senryaku(inp):
@@ -586,11 +649,13 @@ def tsukuru(inp):
     bad += more
     mai, more = maisu(tbl["sheet"])
     bad += more
+    tan, more = tantou_ran(tbl["sheet"], tbl["tantou"])
+    bad += more
     sheets = [r for r in tbl["sheet"] if r["doc"] == DOC]
     rows, more = bunya_rows(read_yomi(), sheets, {p: k for (d, p), k in key_of.items() if d == DOC}, sogo_shisaku(inp))
     bad += more
     return rows, bad, dict(tbl=tbl, nashi=nashi, hito=hito, sr=sr, key_of=key_of, maisu=mai, ran=ran_tbl, kekka=kekka_tbl,
-                           matome=mm, onaji=oj)
+                           matome=mm, onaji=oj, tantou=tan)
 
 
 def nendo_no(nendo):
@@ -651,6 +716,7 @@ def sheet_text(inp, doc, page, n):
 def matome(inp):
     """→ (まとめ, 問題の並び)。taio/kensho-bunya.tsv が作り直した行と同じかを確認してから、まとめる。
     まとめ：tori（取り組みの ID → いちばん新しい報告書のシートの行。シートの順）、sheet（ID → doc → シートの行）、
+    tantou（ID → doc → 担当部署の欄の行の並び。n の順）、
     maisu（doc → シート1枚のページの数）、sr（ID → 総合戦略の行。senryaku の形）、
     kpi（ID → doc → 指標の並び。指標ごとに (shihyo_n, 行の並び（入力の順。shu の順に並ぶ）)）、
     bun（ID → doc → [(欄の ID, そのシートの見出しの字, 行の並び, 見出しの字がシートのページの文字にあるか)]。欄の表の順。
@@ -672,8 +738,10 @@ def matome(inp):
     key_of, tbl, mai = x["key_of"], x["tbl"], x["maisu"]
     sr = {f"node:{PLAN}/{s['key']}": s for s in x["sr"].values()}
     sheet, kpi, bun, bunya, naka, nashi, hito = {}, {}, {}, {}, {}, {}, {}
+    tantou = {}
     for r in tbl["sheet"]:
         sheet.setdefault(key_of[(r["doc"], r["page"])], {})[r["doc"]] = r
+        tantou.setdefault(key_of[(r["doc"], r["page"])], {})[r["doc"]] = x["tantou"][(r["doc"], r["page"])]
     tori = {k: v[DOC] for k, v in sheet.items() if DOC in v}
     for r in tbl["kpi"]:
         k = key_of[(r["doc"], r["page"])]
@@ -709,7 +777,7 @@ def matome(inp):
             naka[r["torikumi"]] = r["bunya"]
     if bad:
         return None, bad
-    return dict(tori=tori, sheet=sheet, maisu=mai, sr=sr, kpi=kpi, bun=bun, hikaku={k: hikaku(v) for k, v in kpi.items()},
+    return dict(tori=tori, sheet=sheet, tantou=tantou, maisu=mai, sr=sr, kpi=kpi, bun=bun, hikaku={k: hikaku(v) for k, v in kpi.items()},
                 nashi=nashi, hito=hito, bunya=bunya, naka=naka, ran={r["ran"]: r for r in x["ran"]}, kekka=x["kekka"],
                 nashi_kei=sum(n for v in x["nashi"].values() for n in v.values()), matome=mm, onaji=oj), []
 
@@ -732,9 +800,11 @@ def main(argv=None):
     t = x["tbl"]
     nashi = sum(v for d in x["nashi"].values() for v in d.values())
     mada = sum(bool(r["_mada"]) for r in t["sheet"])
-    chigau = sum(bool(r["_chigau"]) for k in ("kpi", "bun") for r in t[k])
-    print(f"入力の表（{len(DOCS)}冊）：シート {len(t['sheet'])}、KPI の行 {len(t['kpi'])}、文の項目 {len(t['bun'])}（検収の台帳で"
-          f" checked が空のため出さない行 {nashi}、列を空にして出すシート {mada}、2人の読みが違って空の列のある行 {chigau}。"
+    tmada = sum(bool(r["_mada"]) for r in t["tantou"])
+    chigau = sum(bool(r["_chigau"]) for k in ("kpi", "bun", "tantou") for r in t[k])
+    print(f"入力の表（{len(DOCS)}冊）：シート {len(t['sheet'])}、KPI の行 {len(t['kpi'])}、文の項目 {len(t['bun'])}、担当部署の欄"
+          f" {len(t['tantou'])}（検収の台帳で checked が空のため出さない行 {nashi}、列を空にして出すシート {mada}、字を出さない担当"
+          f"部署の欄 {tmada}、2人の読みが違って空の列のある行 {chigau}。"
           f"人の確認が済んだシート {sum(x['hito'].values())}、まとめた見出しのシート {len(x['matome'])}、同じ欄に同じ字の項目がある"
           f"シート {len(x['onaji'])}）。結び付けた取り組み {len(set(x['key_of'].values()))}。"
           f"分野との対応 {len(rows)}（一致 {n[ICCHI]}、1回だけ {n[IKKAI]}）")

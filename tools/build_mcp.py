@@ -1494,18 +1494,39 @@ class Tsukuru:
         """入力のシートの行と列 → 字（S）。入力の検収で確認が済んでいない列は、kensho_mada の言葉。"""
         return self.kensho_mada() if c in t["_mada"] else S(t[c])
 
+    def kensho_tantou(self, rows):
+        """担当部署の欄の行の並び → 欄ごとの字を、欄の区切りの言葉でつないだもの（docs/design.md 3節）。入力の検収で確認が
+        済んでいない欄は kensho_mada の言葉、起票の2回の読みが違って空の欄は、その言葉。"""
+        D = self.D
+        D.dasanai("施策検証シートの担当部署の欄の表 ji")
+        nikai = E(D.kotoba("施策検証シートの KPI の表 note、施策検証シートの項目の表 note に「2人の読みが違う」とある列"))
+        return E(D.kotoba("施策検証シートの担当部署の欄の表 n")).join(
+            self.kensho_mada() if r["_mada"] else nikai if r["_chigau"] else S(r["ji"]) for r in rows)
+
     def kensho_ichi(self, k, t):
         """入力のシートの行 → 担当部署と総合戦略での位置の行の並び。シートの字を出し、総合戦略の本編の字と違うときは、本編の
-        字とそのページを添える（SCHEMA.md 7.12）。入力の検収で確認が済んでいない列は、本編と比較しない。"""
+        字とそのページを添える（SCHEMA.md 7.12）。入力の検収で確認が済んでいない列は、本編と比較しない。担当部署は、欄ごとに
+        出し、時期の字のある欄があるシートは、本編の字と比較せずに、本編の字を添える。"""
         D = self.D
         x = self.ks["sr"][k]
-        D.dasanai("施策検証シートの表 tantou")
+        rows = self.ks["tantou"][k][t["doc"]]
         D.dasanai("施策検証シートの表 houkou")
-        D.dasanai("施策検証シートの表 note、施策検証シートの KPI の表 note、施策検証シートの項目の表 note")
-        out = [f"- {D.bun('kensho-tantou', tantou=self.kensho_ji(t, 'tantou'))}"]
+        D.dasanai("施策検証シートの表 note、施策検証シートの KPI の表 note、施策検証シートの項目の表 note、"
+                  "施策検証シートの担当部署の欄の表 note")
+        tantou = self.kensho_tantou(rows)
+        if len(rows) > 1:
+            kugiri = E(D.kotoba("施策検証シートの担当部署の欄の表 n"))
+            out = [f"- {D.bun('kensho-tantou-ran', kugiri=kugiri, tantou=tantou)}"]
+        else:
+            out = [f"- {D.bun('kensho-tantou', tantou=tantou)}"]
         hon = False
-        if "tantou" not in t["_mada"] and not ks.onaji(t["tantou"], x["dept"]):
+        hk = ks.tantou_hikaku(rows, x["dept"])
+        if hk == ks.HIKAKU_CHIGAU:
             out.append(f"  - {D.bun('kensho-tantou-honpen', tantou=S(x['dept']))}")
+            hon = True
+        elif hk == ks.HIKAKU_JIKI:
+            jiki = S("」「".join(ks.jiki_ji(rows)))
+            out.append(f"  - {D.bun('kensho-tantou-honpen-jiki', tantou=S(x['dept']), jiki=jiki)}")
             hon = True
         out.append(f"- {D.bun('kensho-ichi', kihon_no=S(t['kihon_no']), kihon=S(t['kihon']), houkou=self.kensho_ji(t, 'houkou'))}")
         if "houkou" not in t["_mada"] and not ks.onaji(t["houkou"], x["houkou"]):
@@ -2143,6 +2164,8 @@ def build(inp, tables, kotoba, read_problems=(), design=None, skill=None, notes=
     except (ks.KenshoError, bu.BunyaError, inputs.InputError) as e:
         raise Stop([("(k) 施策検証", str(e))])
     problems += [("(k) 施策検証", m) for m in more]
+    if tk.ks is not None:
+        problems += [("(k) 施策検証", m) for m in ks.kugiri_problems(tk.ks, D.kotoba("施策検証シートの担当部署の欄の表 n"))]
     problems += [("(k) 施策検証", f"資料の一覧の表の doc:{d} の namae に、報告書の年度の字（「（令和…年度）」）が無い")
                  for d in ks.DOCS if ks.hokoku_nendo(tk.by.get(f"doc:{d}", {}).get("namae")) is None]
     if problems:

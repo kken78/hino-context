@@ -216,6 +216,12 @@ class TestReal(unittest.TestCase):
         self.assertIn("<section id='b1' class='page'>", page)
         self.assertIn("<section id='wadai-kokuho' class='page'>", page)
         self.assertIn(D.bun("bunya-link"), page)
+        # 町の検証の担当部署は、欄ごとに分けて、区切りの言葉でつなぐ。時期の字のある欄があるシートは、本編の字と比較せずに
+        # 添える（SCHEMA.md 7.12。2026-11-29）
+        kugiri = D.kotoba("施策検証シートの担当部署の欄の表 n")
+        self.assertIn(D.bun("kensho-tantou-ran", kugiri=kugiri, tantou="総務課" + kugiri + "建設計画課" + kugiri + "福祉保健課"
+                            + kugiri + "長寿福祉課"), page)
+        self.assertIn(D.bun("kensho-tantou-honpen-jiki", tantou="交通環境政策課", jiki="R3：」「R4："), page)
 
 
 if __name__ == "__main__":
