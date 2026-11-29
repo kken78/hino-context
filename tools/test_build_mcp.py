@@ -472,7 +472,7 @@ class TestReal(unittest.TestCase):
         mid = "b33-k1:職員の育成と人事評価"
         t = "\n".join(self.issue_pages(mid))
         self.assertIn(f"# 職員の育成と人事評価（issue：{mid}）", t)
-        self.assertIn(D.bun("ronten-matome-setsumei-an"), t)
+        self.assertIn(D.bun("ronten-matome-setsumei"), t)           # 2026-11-29 に確認のページで決めたまとまり
         ronten = [x for x in t.split("\n") if x.startswith("## ") and x != "## " + D.bun("mcp-midashi-matome-tsunagari")]
         self.assertEqual([re.sub("（issue：.*", "", x[3:]) for x in ronten],
                          ["職員研修とOJT", "メンター制度", "人事評価", "職員のメンタルヘルス", "職場の風土づくり", "職員のやりがい",
@@ -599,10 +599,10 @@ class TestReal(unittest.TestCase):
             self.assertIn(f"issue=hoiku{i}", self.data["outou"]["issue"])
         # 章立てに入らない論点のうち、資料の外のまとまりがあるものは、まとまりの名前の見出しにまとめる（2026-11-28）
         nashi = part[part.index("### " + D.bun("ronten-nashi", keikaku=keikaku)):]
-        # 依頼者が決めたまとまり（園の安全）と、生成AIの案のまとまり（地域と子育てなど）で、見出しの下の文が違う。まとまりの名前の
+        # 依頼者が決めたまとまり（園の安全。地域と子育ては 2026-11-29 に確認のページで決めた）は、決定の文。まとまりの名前の
         # あとに、まとまりの ID を付ける（2026-11-28）
         self.assertIn("\n#### 園の安全（issue：hoiku:園の安全）\n" + D.bun("ronten-matome-setsumei") + "\n", nashi)
-        self.assertIn("\n#### 地域と子育て（issue：hoiku:地域と子育て）\n" + D.bun("ronten-matome-setsumei-an") + "\n", nashi)
+        self.assertIn("\n#### 地域と子育て（issue：hoiku:地域と子育て）\n" + D.bun("ronten-matome-setsumei") + "\n", nashi)
         anzen = nashi[nashi.index("#### 園の安全"):nashi.index("#### 保育士の勤務と配置")]
         self.assertEqual([re.sub("　質問 .*", "", x) for x in anzen.split("\n") if x.startswith("- ")],
                          ["- 園の施設の修繕と安全対策（issue：hoiku33）　種類：取り組み",
@@ -1081,8 +1081,11 @@ class TestReal(unittest.TestCase):
                       "- 利用しやすい公共交通の充実（issue：b25-k1）　" + D.bun("ronten-kihon-jishin") + "　質問 ", t)
         # まとまりの名前が計画の見出しの字のものは、その資料とページを示す（2026-11-28）
         self.assertIn("#### 運賃体系の再編（issue：b25-k1:運賃体系の再編）\n"
-                      + D.bun("ronten-matome-setsumei-moto", moto="日野町地域公共交通計画 38ページ") + "\n", t)
-        self.assertIn("#### チョイソコひのの運行（issue：b25-k1:チョイソコひのの運行）\n" + D.bun("ronten-matome-setsumei-an") + "\n", t)
+                      + D.bun("ronten-matome-setsumei-moto-kettei", moto="日野町地域公共交通計画 38ページ") + "\n", t)
+        # 2026-11-29 に確認のページで決めたまとまりは決定の文、原案なしで案のまま残したまとまり（㉙のオープンデータ）は案の文
+        self.assertIn("#### チョイソコひのの運行（issue：b25-k1:チョイソコひのの運行）\n" + D.bun("ronten-matome-setsumei") + "\n", t)
+        t29 = "\n".join(self.data["bun"][i] for k, i in self.data["outou"]["field"].items() if k.startswith("field=㉙&page="))
+        self.assertIn("#### オープンデータ（issue：b29-k2:オープンデータ）\n" + D.bun("ronten-matome-setsumei-an") + "\n", t29)
         self.assertIn("- チョイソコひのの導入（issue：b25-23）　種類：取り組み　質問 ", t)
         self.assertIn("## " + D.kotoba("資料と出来事の名前の表 shu が「出来事」"), t)
         self.assertIn("（event：b25-e", t)

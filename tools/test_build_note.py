@@ -436,12 +436,13 @@ class TestReal(unittest.TestCase):
         self.assertEqual(top.count("議会での質問と町の資料の記述は、まだ入れていません</td>"), 35)   # 2026-11-28 の計画の読み取りの前は 44。予算の資料の事業を入れる前は 17
         self.assertIn("<th colspan='4'>日野町幼児教育保育施設再編整備計画の章立てに入らない論点</th>", top)
         # 資料の外のまとまり（事項の表の matome）は、章立てに入らない論点の中で、まとまりの名前の見出しと、誰が決めたかの文を
-        # 付けてまとめる（2026-11-28）。依頼者が決めたまとまり（園の安全）と、生成AIの案のまとまりで、文が違う
+        # 付けてまとめる（2026-11-28）。依頼者が決めたまとまり（園の安全。地域と子育ては 2026-11-29 に確認のページで決めた）は、
+        # 決定の文
         D = bs_design()
         m = top.index("<tr><th colspan='4'>園の安全</th></tr>"
                       f"<tr><td colspan='4' class='m'>{D.bun('ronten-matome-setsumei')}</td></tr>")
         a = top.index("<tr><th colspan='4'>地域と子育て</th></tr>"
-                      f"<tr><td colspan='4' class='m'>{D.bun('ronten-matome-setsumei-an')}</td></tr>")
+                      f"<tr><td colspan='4' class='m'>{D.bun('ronten-matome-setsumei')}</td></tr>")
         self.assertLess(top.index("章立てに入らない論点</th>"), a)
         self.assertLess(a, m)
         for P in ("園の施設の修繕と安全対策", "園での感染症対策", "園児の安全対策"):
@@ -483,7 +484,7 @@ class TestReal(unittest.TestCase):
         self.assertEqual(idx, sorted(idx))
         self.assertNotIn(D.bun("ronten-matome-nashi"), k)        # 2026-11-28 の案で、全部の論点がまとまりに入った
         # 名前が計画の見出しの字のまとまりは、資料とページと、もとの資料へのリンクを出す
-        self.assertIn(D.bun("ronten-matome-setsumei-moto", moto="日野町公共施設等総合管理計画（改定） 38ページ"), k)
+        self.assertIn(D.bun("ronten-matome-setsumei-moto-kettei", moto="日野町公共施設等総合管理計画（改定） 38ページ"), k)   # 2026-11-29 に決定
         c = tops["chiiki"]
         i1, i2, i3 = (c.index(f"<tr><th colspan='4'>{x}</th></tr>")
                       for x in ("公民館", "協働のまちづくり", bn.jiko.HOKA))
