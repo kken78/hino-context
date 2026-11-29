@@ -123,6 +123,8 @@ class Outou:
     """1つの組の応答。title は題（HTML の断片）、intro は題の下の行、blocks は (頭の行の並び, 項目の並び) の並び。
     項目は、改行を含んでよい（分けるときは、項目の途中では分けない）。
     ブロックに3つ目の要素 True を付けると、そのブロックは新しい応答から始める（論点の、質問ごとの部分）。
+    ブロックに4つ目の要素（行の並び）を付けると、そのブロックが応答の頭から始まるときと、応答をまたいで続くときに、頭の行の
+    前に、その行を置く（論点の、資料ごとにまとめた記述の、2つめからの資料。節の見出しを置くため。2026-11-30）。
     pages を呼んだあと、hajime に、新しい応答から始めたブロックの、始まりの応答の番号（1から）が入る。"""
 
     def __init__(self, title, intro=(), blocks=()):
@@ -141,28 +143,29 @@ class Outou:
         out, cur, aru = [], atama + self.intro, False      # aru：いまの応答に、ブロックの中身が入っているか
         for blk in self.blocks:
             head, items = blk[0], blk[1]
+            kashira = list(blk[3]) if len(blk) > 3 else []
             if len(blk) > 2 and blk[2]:
                 if aru:
                     out.append(cur)
                     cur, aru = list(atama), False
                 self.hajime.append(len(out) + 1)
-            cand = cur + [""] + head + items
+            cand = cur + [""] + (head if aru else kashira + head) + items
             if nagasa(cand) <= JOGEN:
                 cur, aru = cand, True
                 continue
             if aru:
                 out.append(cur)
                 cur, aru = list(atama), False
-                cand = cur + [""] + head + items
+                cand = cur + [""] + kashira + head + items
                 if nagasa(cand) <= JOGEN:
                     cur, aru = cand, True
                     continue
-            cur = cur + [""] + head
+            cur = cur + [""] + (head if aru else kashira + head)
             n0 = len(cur)
             for it in items:
                 if len(cur) > n0 and nagasa(cur + [it]) > JOGEN:
                     out.append(cur)
-                    cur = list(atama) + [""] + head
+                    cur = list(atama) + [""] + kashira + head
                     n0 = len(cur)
                 cur.append(it)
             aru = True
@@ -971,7 +974,12 @@ class Tsukuru:
             wa = bn.wariate_bun(D, R["docs"], self.by)
             if wa:
                 head.append(wa)
-        ditems = [(x, self.kijutsu(pg, x, False)) for x in R["docs"]]
+        if R["shiryo"]:
+            head.append(E(D.bun("mcp-issue-shiryo-narabi")))
+        # 論点の資料（mcp-midashi-issue-shiryo-ichiran。資料ごとに、名前と ID、記述の数、取り上げた質問の数。docs/design.md 4節の issue の2。2026-11-30）
+        ichiran = ([f"## {E(D.bun('mcp-midashi-issue-shiryo-ichiran'))}", E(D.bun("shiryo-ichiran-setsumei"))],
+                   [f"- {self.shiryo_ichiran_gyo(d)}" for d in R["shiryo"]])
+        sitems = [(d, [self.kijutsu(pg, x, False) for x in d["items"]]) for d in R["shiryo"]]
         ato_blocks = [([f"## {E(D.bun('mcp-midashi-issue-setsumei'))}"], [self.kijutsu(pg, x) for x in R["ko"]])]
         if R["tome"]:
             ato_blocks.append(([f"## {E(D.bun('mcp-midashi-issue-kongo'))}"],
@@ -982,14 +990,27 @@ class Tsukuru:
         qs = R["qs"]
         matome_blocks = self.issue_matome(slug, theme)
 
+        def shiryo_blocks(xs, atama, shin=False):
+            """資料と記述の組 xs（(資料, 項目の並び) の並び）→ ブロックの並び。資料ごとに、資料の名前の見出し（### ）を置き、
+            2つめからの資料のブロックは、応答の頭から始まるときに、節の見出し atama[0] を置く。"""
+            out = []
+            for i, (d, its) in enumerate(xs):
+                mi = f"### {self.shiryo_mei(d['bunsho'])}"
+                if i == 0:
+                    out.append((list(atama) + [mi], its, shin))
+                else:
+                    out.append(([mi], its, False, [atama[0]]))
+            return out
+
         def tsukuru(gentei):
             # gentei：資料の記述（mcp-midashi-issue-shiryo）を、資料ごとに最初の SHIRYO_SAISHO つまでにし、残りを続きの応答で返す（docs/design.md 4節）。
             # SCHEMA.md 7.16 の事業（mcp-midashi-issue-yosan）も、種類と対象の年度ごとに最初の YOSAN_SAISHO つまでにし、残りを続きの応答で返す
-            items, nokori, kazu = [], [], {}
-            for x, it in ditems:
-                b = x.get("bunsho") or sj.bunsho_of(x["source"]) or x["source"]
-                kazu[b] = kazu.get(b, 0) + 1
-                (items if not gentei or kazu[b] <= SHIRYO_SAISHO else nokori).append(it)
+            mae_x, ato_x = [], []
+            for d, its in sitems:
+                mae_x.append((d, its[:SHIRYO_SAISHO] if gentei else its))
+                if gentei and its[SHIRYO_SAISHO:]:
+                    ato_x.append((d, its[SHIRYO_SAISHO:]))
+            nokori = [it for _, its in ato_x for it in its]
             ymae, yato = [], []
             for shu, xs in R["yosan"]:
                 a, z = ys.saisho(xs, YOSAN_SAISHO) if gentei else (xs, [])
@@ -999,7 +1020,7 @@ class Tsukuru:
             ynokori = sum(len(z) for _, z in yato)
             tsuzuki_blocks = []
             if nokori:
-                tsuzuki_blocks.append(([f"## {E(D.bun('mcp-midashi-issue-shiryo-tsuzuki'))}"], nokori, True))
+                tsuzuki_blocks += shiryo_blocks(ato_x, [f"## {E(D.bun('mcp-midashi-issue-shiryo-tsuzuki'))}"], True)
             if yato:
                 # 種類の見出しは、項目の1つとして置く（続きの応答は、ブロックごとに新しい応答から始めるため、1つのブロックにする）
                 tsuzuki_blocks.append(([f"## {E(D.bun('mcp-midashi-issue-yosan-tsuzuki'))}"],
@@ -1007,16 +1028,16 @@ class Tsukuru:
                                         + [self.yosan_item(x) for x in z]], True))
 
             def blocks_of(bango):
-                its = list(items) or [E(D.bun("mcp-issue-shiryo-nashi"))]
+                sb = shiryo_blocks([(d, list(its)) for d, its in mae_x], head) or [(head, [E(D.bun("mcp-issue-shiryo-nashi"))])]
                 if nokori:
-                    its.append(self.kagi_ji(E(D.bun("mcp-issue-shiryo-tsuzuki", n=len(nokori), m=SHIRYO_SAISHO)),
-                                            TSUZUKI, str(bango[0])))
+                    sb[-1][1].append(self.kagi_ji(E(D.bun("mcp-issue-shiryo-tsuzuki", n=len(nokori), m=SHIRYO_SAISHO)),
+                                                  TSUZUKI, str(bango[0])))
                 yb = self.yosan_blocks(R, short, ymae)
                 if ynokori:
                     n = bango[1 if nokori else 0]
                     yb[-1][1].append(self.kagi_ji(E(D.bun("mcp-issue-yosan-tsuzuki", n=ynokori, m=YOSAN_SAISHO)),
                                                   TSUZUKI, str(n)))
-                return [(head, its)] + yb + ato_blocks
+                return [ichiran] + sb + yb + ato_blocks
             mae = (blocks_of, tsuzuki_blocks)
             return self.gikai(self.kagi_ji(E(P), "issue", slug), intro, None, qs, short, lambda q: pg,
                               f"## {E(D.bun('mcp-midashi-issue-gikai', n=len(qs)))}", hani, slug,
@@ -1029,6 +1050,14 @@ class Tsukuru:
             if wake:
                 return o2
         return o
+
+    def shiryo_mei(self, b):
+        """資料の ID → 資料の名前（資料の一覧の表 bunsho.tsv にある資料は、名前のあとの括弧に ID。document で引けるため）。"""
+        return self.bunsho_kagi(b) if b in self.by else self.namae.bunsho(b)
+
+    def shiryo_ichiran_gyo(self, d):
+        """論点の資料の1行（shiryo-ichiran-gyo。docs/design.md 4節の issue の2。2026-11-30）。"""
+        return self.D.bun("shiryo-ichiran-gyo", shiryo=self.shiryo_mei(d["bunsho"]), n=len(d["items"]), q=d["shitsumon"])
 
     def yosan_item(self, x):
         """SCHEMA.md 7.16 の事業1つ → 項目（docs/design.md 4節）。"""
@@ -1218,7 +1247,7 @@ class Tsukuru:
         mae_fn, mae_blocks = mae if mae else (None, [])
 
         def tsukuru(bango):
-            nm = len(mae_blocks)
+            nm = sum(1 for b in mae_blocks if len(b) > 2 and b[2])      # 新しい応答から始めるブロックの数（hajime の数）
             items = [f"- {shitsumon(q)}\n  - {kakunin(q)}" + "".join(f"\n  - {x}" for x in ji(q))
                      + f"\n  - {self.kagi_ji(bubun(q), TSUZUKI, str(n))}"
                      f"\n  - {zentai}：{E(keys.source_url(inp, q['question']))}" for q, n in zip(qs, bango[nm:])]
