@@ -1139,6 +1139,26 @@ class TestReal(unittest.TestCase):
             self.assertIn("\n### " + no, t)
         # 分野だけ（「①」）に置いた論点は、基本施策の下に分けていない論点の見出しの下
         self.assertIn("\n### " + D.bun("ronten-kihon-nashi", keikaku=kei) + "\n", t)
+        # 関連する個別計画の章の論点（2026-11-30）：章立てで論点が分かる計画（第9期の介護の計画）を、論点がいちばん多い⑱でない
+        # ⑯に出す。⑱（その分野自身）と、章立てで論点が分からない計画だけの①③には出さない
+        def zenbu(f):
+            return "\n".join(self.data["bun"][i] for k, i in sorted(o["field"].items()) if k.startswith(f"field={f}&page="))
+        midashi_k = "## " + D.bun("kanren-ronten-midashi") + "\n"
+        self.assertIn(midashi_k + D.bun("kanren-ronten-setsumei", keikaku=kei) + "\n- 日野町高齢者福祉・介護保険事業計画：この計画の章の論点（43件）を、"
+                      + D.bun("annai-kono-bunya", n=10), zenbu("⑯"))
+        self.assertIn("⑱高齢者福祉（field：⑱）に38件", zenbu("⑯"))
+        for f in ("①", "③", "⑱", "㉜"):
+            self.assertNotIn(midashi_k, zenbu(f), f)
+        # ほかの分野にも論点があるグループと計画の章立て（2026-11-30）：㉜から、再編整備計画の章立ての論点が①にあることが分かる
+        t32 = zenbu("㉜")
+        self.assertIn("### " + D.bun("annai-midashi") + "\n" + D.bun("annai-setsumei") + "\n- ", t32)
+        self.assertIn("- 「日野町幼児教育保育施設再編整備計画」の章立てに入る論点は、" + D.bun("annai-kono-bunya", n=10)
+                      + "、①子ども・子育て（field：①）に21件", t32)
+        self.assertIn("- グループ「園の運営と保護者（issue：hoiku:園の運営と保護者）」の論点は、" + D.bun("annai-kono-bunya", n=1)
+                      + "、①子ども・子育て（field：①）に9件あります。", t32)
+        # ⑯には介護の計画の章立ての行を出さない（関連する個別計画の章の論点に出したため）
+        self.assertNotIn("「日野町高齢者福祉計画・介護保険事業計画（第９期）」の章立て", zenbu("⑯"))
+        self.assertIn("「日野町高齢者福祉計画・介護保険事業計画（第９期）」の章立て", zenbu("⑱"))
         # 読んだ分野（㉖）は、分野の論点のあとに、置いたテーマの論点を、読みの言葉を添えて並べ、説明の文を足す
         t = "\n".join(self.data["bun"][i] for k, i in sorted(o["field"].items()) if k.startswith("field=㉖&page="))
         self.assertIn(D.bun("mcp-ronten-setsumei-bunya", keikaku=kei) + "\n" + D.bun("ronten-ichi-setsumei") + "\n"

@@ -1330,6 +1330,12 @@ class Tsukuru:
                 sub = bb.kanren_gyo(D, self.bu, k, self.bunsho_kagi)
                 items.append(f"- {S(k['namae'])}" + "".join(f"\n  - {y}" for y in sub))
             out.append(([f"## {S(kr['h'])}", E(D.bun("kanren-setsumei", keikaku=S(kk["name"]))), moto(kr["tokoro"])], items))
+        xs = bb.kanren_ronten(self.bu, fid, self.note)
+        if xs:
+            D.dasanai("事項の表 taikei")
+            out.append(([f"## {E(D.bun('kanren-ronten-midashi'))}", E(D.bun("kanren-ronten-setsumei", keikaku=S(kk["name"])))],
+                        ["- " + D.bun("kanren-ronten", keikaku=S(namae), n=n, oki=bb.oki_ji(D, fid, oki, self.field_kagi))
+                         for namae, _, n, oki in xs]))
         for i, h in enumerate(x["shihyo"]):
             head = ([f"## {E(D.bun('bunya-midashi-shihyo'))}"] if i == 0 else []) + [moto(h["tokoro"])]
             items = [f"- {S(r[0])}：" + "　".join(D.bun("hyo-kijutsu-ran", midashi=S(c), atai=S(v))
@@ -1420,6 +1426,17 @@ class Tsukuru:
                 oku(self.matome_head("###", th, th, mi), [self.ronten_item(r) for r in rs])
         if not out:
             return []
+        xs = bb.annai(self.bu, fid, self.note, self.bu["_gun"], self.bu["_taikei_names"])
+        if xs:
+            D.dasanai("事項の表 taikei")
+            items = []
+            for shu, k, name, oki in xs:
+                if shu == "group":
+                    items.append("- " + D.bun("annai-group", group=self.kagi_ji(E(name), "issue", k),
+                                              oki=bb.oki_ji(D, fid, oki, self.field_kagi)))
+                else:
+                    items.append("- " + D.bun("annai-taikei", keikaku=S(name), oki=bb.oki_ji(D, fid, oki, self.field_kagi)))
+            out.append(([f"### {E(D.bun('annai-midashi'))}", E(D.bun("annai-setsumei"))], items))
         if yonda == "ichi":
             atama = [E(x) for x in bb.ichi_setsumei(D, True, bb.ichi_nokori(self.bu, fid, self.bunya_ronten))]
         else:
@@ -2218,6 +2235,9 @@ def build(inp, tables, kotoba, read_problems=(), design=None, skill=None, notes=
     tk.issue_ari = {slug for theme, (T, _) in tk.note.items() for _, slug, _, _ in T["topics"]
                     if jiko_th.get(slug, [theme])[0] == theme}
     tk.gun = bb.midashi_gun(inp, tk.note, tk.bu)
+    # kanren-ronten と annai の行に使うもの（docs/design.md 4節の field の2・8。2026-11-30）
+    tk.bu.setdefault("inp", inp)
+    bb.annai_jumbi(tk.bu, tk.note)
     tk.matome, tk.row_matome = {}, {}
     for g in tk.gun:
         if g["id"]:
