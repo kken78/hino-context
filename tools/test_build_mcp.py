@@ -1002,6 +1002,7 @@ class TestReal(unittest.TestCase):
         self.assertIn("## " + D.bun("mcp-midashi-issue-shiryo-tsuzuki"), nokori)
         self.assertEqual(nokori.count(jinji), 13)
         self.assertIn("\n### 日野町人材育成基本方針（2021年4月）（document：doc:jinji-ikusei-hoshin）\n", nokori)
+        self.assertIn("## " + D.bun("mcp-midashi-issue-gikai", n=7), "\n".join(pages))    # 議案への質疑の読み取りで1件加わった（2026-11-28）
 
     def test_shiryo_narabi(self):
         """論点の町の資料の一覧と、資料ごとの記述（docs/design.md 4節の issue の2。2026-11-30）。歴史遺産の保存・継承・活用の
@@ -1026,7 +1027,6 @@ class TestReal(unittest.TestCase):
             self.assertIn(f"記述 {kazu[b]}件", g)
         midashi = [x for x in first[z:].split("\n") if x.startswith("### ")]
         self.assertEqual(midashi[0], "### " + bunkazai)
-        self.assertIn("## " + D.bun("mcp-midashi-issue-gikai", n=7), "\n".join(pages))    # 議案への質疑の読み取りで1件加わった（2026-11-28）
 
     def test_kisai_shihyo(self):
         """指標の表の段落で、計画ライブラリの指標の表とページで結べるものは、表の字を、事項とページごとに1つ出す
