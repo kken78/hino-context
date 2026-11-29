@@ -474,7 +474,7 @@ class TestReal(unittest.TestCase):
         top = page[page.index("<section id='top'"):page.index("</section>")]
         # 議案への質疑の読み取りの候補から足した24は、読み取りの行を入れない形では、まだ入れていない（2026-11-28）
         self.assertEqual(top.count(bs_design().bun("ronten-mada") + "</td>"), 35)   # 2026-11-28 の計画の読み取りの前は 44。予算の資料の事業を入れる前は 17
-        self.assertIn("<th colspan='4'>日野町幼児教育保育施設再編整備計画の章立てに入らない論点</th>", top)
+        self.assertIn("<th colspan='4'>日野町幼児教育保育施設再編整備計画の章立てに該当しない論点</th>", top)
         # 資料の外のまとまり（事項の表の matome）は、章立てに入らない論点の中で、まとまりの名前の見出しと、誰が決めたかの文を
         # 付けてまとめる（2026-11-28）。依頼者が決めたまとまり（園の安全。地域と子育ては 2026-11-29 に確認のページで決めた）は、
         # 決定の文
@@ -483,7 +483,7 @@ class TestReal(unittest.TestCase):
                       f"<tr><td colspan='4' class='m'>{D.bun('ronten-matome-setsumei')}</td></tr>")
         a = top.index("<tr><th colspan='4'>地域と子育て</th></tr>"
                       f"<tr><td colspan='4' class='m'>{D.bun('ronten-matome-setsumei')}</td></tr>")
-        self.assertLess(top.index("章立てに入らない論点</th>"), a)
+        self.assertLess(top.index("章立てに該当しない論点</th>"), a)
         self.assertLess(a, m)
         for P in ("園の施設の修繕と安全対策", "園での感染症対策", "園児の安全対策"):
             self.assertIn(P, top[m:])      # 計画の読み取り（2026-11-28）で記述が付き、論点の名前はリンクになった
@@ -516,7 +516,7 @@ class TestReal(unittest.TestCase):
             page, _ = bn.build(self.inp, T, th, self.kotoba, TODAY)
             tops[th] = page[page.index("<section id='top'"):page.index("</section>")]
             self.assertIn(f"<p class='m'>{D.bun('ronten-matome-jiko-setsumei')}</p>", tops[th])
-            self.assertNotIn("章立てに入らない論点", tops[th])
+            self.assertNotIn("章立てに該当しない論点", tops[th])
         k = tops["kokyo"]
         heads = ["総合管理計画と基本方針", "老朽化と更新費用", "公民館の施設と利用", "公民館の制度と運営", "学校の施設",
                  "跡地と使わなくなった施設", "公園の施設"]
