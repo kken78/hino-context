@@ -141,7 +141,7 @@ class TestRepo(unittest.TestCase):
         # 議案への質疑の読み取りの行（2026-11-28。tools/shitsugi.py）は、一般質問の読み取りの行のあと。n は議案の番号
         self.assertTrue(all(r["question"].startswith("sq:") and r["n"] for r in rows[1680:]))
         self.assertTrue(all(r["n"] == "" for r in rows[:441]))
-        self.assertEqual(len(rows), 2478)     # 議案への質疑の読み取りの前は 1680
+        self.assertEqual(len(rows), 2490)     # 議案への質疑の読み取りの前は 1680。台帳が直った区切りの読み直しの前は 2478
         # 資料の日付が質問の日より後の行は、ID を付けない（2026-11-28）
         u = {(t, n): (ids, c) for t, n, ids, c in konkyo.uchiwake(rows, konkyo.ym.read_namae())}
         self.assertEqual(u[("hoiku", "計画")], ({"pt:youho/honpen-202503": 4, "pt:youho/honpen": 0}, 1))
@@ -154,7 +154,7 @@ class TestRepo(unittest.TestCase):
         self.assertEqual(u[("kokyo", "公共施設等総合管理計画")], ({"pt:kokyo-kanri/honpen": 6}, 6))     # 議案への質疑の読み取りの前は 5
         self.assertEqual(u[("kokyo", "総合計画")], ({"plan:sogo6": 1}, 4))
         self.assertEqual(u[("chiiki", "自治会活動に関するアンケート調査")], ({"doc:chiiki-jichikai-chosa": 4}, 0))     # 議案への質疑の読み取りの前は 3
-        self.assertEqual(u[("kokyo", "学校施設の長寿命化計画")], ({}, 9))     # 議案への質疑の読み取りの前は 7
+        self.assertEqual(u[("kokyo", "学校施設の長寿命化計画")], ({}, 10))     # 議案への質疑の読み取りの前は 7。台帳が直った区切りの読み直しの前は 9
         # 資料の一覧の表に足した「いま、私たちができること 2025」（令和８年２月。2026-11-28）。前の読み取りの2026年3月10日の
         # 質問の行も、この資料に結び付く
         self.assertEqual(u[("chiiki", "いま、私たちができること2025")], ({"doc:chiiki-jichikai-forum-shiryo": 2}, 0))

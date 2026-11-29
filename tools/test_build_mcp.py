@@ -145,8 +145,8 @@ class TestReal(unittest.TestCase):
                          2103)   # 議案への質疑の読み取りの論点と行を入れて 1868 → 2103（2026-11-28）。2026-11-28 に資料の段落の候補から18の論点の issue ができた（広域行政と行政評価は、出す記述が無い）。
         # 計画の読み取りの候補から足した論点などで 1194 → 1868（2026-11-28）
         ev = sorted(k for k in o["event"] if "page" not in k and not re.fullmatch(r"event=b[0-9]{2}-.+", k))
-        self.assertEqual(len(ev), 51)    # 議案への質疑の読み取りの出来事を足した（2026-11-28）。前は 33
-        self.assertEqual(sum(1 for k in o["event"] if "page" not in k and re.fullmatch(r"event=b[0-9]{2}-.+", k)), 416)   # 前は 295
+        self.assertEqual(len(ev), 49)    # 議案への質疑の読み取りの出来事を足した（2026-11-28）。前は 33。台帳が直った区切りの読み直しの前は 51
+        self.assertEqual(sum(1 for k in o["event"] if "page" not in k and re.fullmatch(r"event=b[0-9]{2}-.+", k)), 410)   # 前は 295。台帳が直った区切りの読み直しの前は 416
         # 引数の説明に並べるのは、テーマの論点と出来事だけ。選べる値（erabu）には、分野の論点と出来事も入る
         self.assertNotIn("b25-23", d["tools"][1]["args"][0]["description"])
         self.assertIn("b25-23", d["tools"][1]["args"][0]["erabu"])
@@ -155,7 +155,7 @@ class TestReal(unittest.TestCase):
                           "event=hoiku-e04", "event=hoiku-genba-bukai", "event=hoiku-kousou-sakutei-iinkai",
                           "event=hoiku-sekkei-proposal", "event=kaigo-choisoko-wg",
                           "event=kaigo-dai10ki-sakutei", "event=kaigo-dai8ki-sakutei", "event=kaigo-e01", "event=kaigo-e02",
-                          "event=kaigo-e03", "event=kaigo-e04", "event=kaigo-pabukome",
+                          "event=kaigo-e03", "event=kaigo-pabukome",      # 台帳が直った区切りの読み直しの前は kaigo-e04 があった
                           "event=kaigo-setsumeikai", "event=kaigo-unei-kyogikai",
                           "event=konwakai", "event=pabukome", "event=setsumeikai"])
         for k in ("issue=hiyo", "issue=menseki", "issue=teiin", "issue=yochi", "issue=kaigo23", "issue=chiiki05"):
@@ -906,12 +906,12 @@ class TestReal(unittest.TestCase):
         # 2回めの読み取りの前は、30件、188か所）
         # 総合計画の分野の読み取り（2026-11-28）で、新こども園の整備費用と財源（hiyo）に、分野の読み取りの質問が3件（14か所）加わった
         # 議案への質疑の読み取り（2026-11-28）で、質問9件、関する部分42か所が加わった
-        self.assertEqual((nq, nb), (44, 263))
+        self.assertEqual((nq, nb), (43, 262))   # 台帳が直った区切りの読み直しの前は (44, 263)
         # 試作のページは、幼保の57の論点の全部（2026-11-28 に候補から11を足した。37の論点のときは 2052。さらに2を足す前の
         # 48の論点のときは 2189。2回めの読み取りの前の50の論点のときは 2196。総合計画の分野の読み取りの前は 2576。分野の読み取りの
         # 候補を入れた幼保の論点に、分野の読み取りの部分が加わった）（確定済みの記録だけのときは、13の論点で121か所）
         # 議案への質疑の読み取り（2026-11-28）の前は 2615
-        self.assertEqual(sum(int(x) for x in re.findall(r"に関する部分を表示（(\d+)か所）", page)), 3344)
+        self.assertEqual(sum(int(x) for x in re.findall(r"に関する部分を表示（(\d+)か所）", page)), 3346)   # 台帳が直った区切りの読み直しの前は 3344
 
     def test_issue_namae(self):
         # 発言者の名前（議員と、答弁した人）を出さない。区分は発言者の役職から決める（委員長の報告は議員の発言）
@@ -967,7 +967,7 @@ class TestReal(unittest.TestCase):
         first = pages[k]
         mi = D.kotoba("質問と事項の対応の表 question")
         self.assertIn(D.bun("yomi-setsumei", short="保育士等の不足"), first)
-        self.assertEqual(first.count(f"  - {mi}\n"), 29)                    # 議案への質疑の読み取りの前は26、2回めの読み取りの前は24
+        self.assertEqual(first.count(f"  - {mi}\n"), 28)                    # 議案への質疑の読み取りの前は26、2回めの読み取りの前は24。台帳が直った区切りの読み直しの前は29
         # テーマの定義に無い質問の題は、論点に付いた段落の発言を含む問いの題名だけ（SCHEMA.md 7.10。2026-11-28）
         # 議案への質疑の読み取り（2026-11-28）で質問が増え、質問の一覧は次の応答に続く
         q3 = re.compile(r"\n### [0-9]{4}年")
@@ -999,10 +999,10 @@ class TestReal(unittest.TestCase):
                           # 議案への質疑の読み取りで足した出来事（2026-11-28。ID は作業者の案）
                           "- 行政懇談会（event：hoiku-e01）　" + D.bun("mcp-dekigoto-kazu", n=1),
                           "- 在り方検討委員会の準備会（event：hoiku-e02）　" + D.bun("mcp-dekigoto-kazu", n=1),
-                          "- 公民館のワークショップ（event：hoiku-e03）　" + D.bun("mcp-dekigoto-kazu", n=2),
+                          "- 公民館のワークショップ（event：hoiku-e03）　" + D.bun("mcp-dekigoto-kazu", n=3),    # 台帳が直った区切りの読み直しの前は 2
                           "- 日野町少子化対策・子ども未来戦略会議（event：hoiku-e04）　" + D.bun("mcp-dekigoto-kazu", n=2)])
         # 公共施設の再編と地域のあり方の出来事（2026-11-28）。行政懇談会と意見交換会は、テーマごとに ID が違う
-        for th, n in (("kokyo", 18), ("chiiki", 12)):        # 議案への質疑の読み取りの前は 12、8（2026-11-28）
+        for th, n in (("kokyo", 18), ("chiiki", 11)):        # 議案への質疑の読み取りの前は 12、8（2026-11-28）。台帳が直った区切りの読み直しの前は 18、12
             # 2回めの読み取りのあと、地域のあり方の出来事は、theme の続き（page=2）に入る（2026-11-28）
             t = "\n".join(self.data["bun"][i] for k, i in sorted(self.data["outou"]["theme"].items())
                           if k.startswith(f"theme={th}&page="))
@@ -1025,8 +1025,8 @@ class TestReal(unittest.TestCase):
                           "- チョイソコのワーキンググループ（event：kaigo-choisoko-wg）　" + D.bun("mcp-dekigoto-kazu", n=1),
                           "- 地域医療・介護・福祉検討推進会議（event：kaigo-e01）　" + D.bun("mcp-dekigoto-kazu", n=1),
                           "- 第9期の計画の策定（event：kaigo-e02）　" + D.bun("mcp-dekigoto-kazu", n=1),
-                          "- 令和6年4月の介護報酬改定（event：kaigo-e03）　" + D.bun("mcp-dekigoto-kazu", n=1),
-                          "- 知事要望（event：kaigo-e04）　" + D.bun("mcp-dekigoto-kazu", n=1)])
+                          "- 令和6年4月の介護報酬改定（event：kaigo-e03）　" + D.bun("mcp-dekigoto-kazu", n=1)])
+        # 知事要望（kaigo-e04）は、台帳が直った区切りの読み直しで、介護の行が無くなった（読み直しの前は1件）
         # 第10期の計画の策定は、入力の確定済みの記録（3件。人が内容を確認した質問）と、読み取り（1件）
         e = self.bun("event", "event=kaigo-dai10ki-sakutei")
         self.assertIn("\n## " + D.bun("mcp-midashi-event-konkyo", n=4) + "\n", e)
