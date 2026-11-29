@@ -1128,7 +1128,8 @@ class TestReal(unittest.TestCase):
         t = "\n".join(self.data["bun"][i] for k, i in sorted(o["field"].items()) if k.startswith("field=㉕&page="))
         a, b, c = t.index("## 基本施策"), t.index("## " + D.bun("mcp-midashi-ronten")), t.index("## " + D.bun("kensho-midashi"))
         self.assertTrue(a < b < c < t.index("## " + D.bun("bunya-midashi-dai", n=0)[:-4]))
-        self.assertIn(D.bun("mcp-ronten-setsumei-bunya", keikaku=kei) + "\n" + D.bun("ronten-kazu-setsumei")
+        self.assertIn(D.bun("mcp-ronten-setsumei-bunya", keikaku=kei) + "\n" + D.bun("ronten-ichi-setsumei") + "\n"
+                      + D.bun("ronten-kazu-setsumei")
                       + "\n### (1)利用しやすい公共交通の充実\n"
                       "- 利用しやすい公共交通の充実（issue：b25-k1）　" + D.bun("ronten-kihon-jishin") + "　質問 ", t)
         # まとまりの名前が計画の見出しの字のものは、その資料とページを示す（2026-11-28）
@@ -1141,10 +1142,47 @@ class TestReal(unittest.TestCase):
         self.assertIn("- チョイソコひのの導入（issue：b25-23）　種類：取り組み　質問 ", t)
         self.assertIn("## " + D.kotoba("資料と出来事の名前の表 shu が「出来事」"), t)
         self.assertIn("（event：b25-e", t)
-        # 読んでいない分野（①）は、題の一覧の題に付いたテーマの論点を、テーマごとに並べる
+        # テーマの中心の分野（①）は、テーマの論点と分野の対応の表（SCHEMA.md 7.17）で、テーマの論点を基本施策ごとに並べ、
+        # 読みの言葉を添える。題の一覧の題に付いたテーマの論点をテーマごとに並べる形（mcp-ronten-bunya-yomanai）は使わない（2026-11-29）
         t = "\n".join(self.data["bun"][i] for k, i in sorted(o["field"].items()) if k.startswith("field=①&page="))
-        self.assertIn("## " + D.bun("mcp-midashi-ronten") + "\n" + D.bun("mcp-ronten-bunya-yomanai") + "\n### ", t)
-        self.assertIn("\n### 幼児教育・保育施設の再編\n- ", t)
+        self.assertNotIn(D.bun("mcp-ronten-bunya-yomanai"), t)
+        self.assertNotIn("\n### 幼児教育・保育施設の再編\n", t)
+        self.assertIn("## " + D.bun("mcp-midashi-ronten") + "\n" + D.bun("mcp-ronten-bunya-ichi") + "\n"
+                      + D.bun("mcp-ronten-bunya-ichi-nokori", n=23) + "\n" + D.bun("ronten-kazu-setsumei")
+                      + "\n### (1)出産前から育児への切れ目のない支援の推進\n#### 子育て支援（issue：hoiku:子育て支援）\n", t)
+        itchi = "　（" + D.kotoba("テーマの論点と分野の対応の表 yomi が「一致」") + "）"
+        ikkai = "　（" + D.kotoba("テーマの論点と分野の対応の表 yomi が「1回だけ」") + "）"
+        self.assertIn("- 子どもの医療費助成（issue：hoiku126）　種類：取り組み　質問 9件（2017年3月13日〜2023年12月13日）" + itchi + "\n", t)
+        self.assertIn("- 子育て短期支援事業（issue：hoiku72）　種類：取り組み　質問 0件" + ikkai + "\n", t)
+        for no in ("(1)", "(2)", "(3)", "(4)"):
+            self.assertIn("\n### " + no, t)
+        # 分野だけ（「①」）に置いた論点は、基本施策の下に分けていない論点の見出しの下
+        self.assertIn("\n### " + D.bun("ronten-kihon-nashi", keikaku=kei) + "\n", t)
+        # 関連する個別計画の章の論点（2026-11-30）：章立てで論点が分かる計画（第9期の介護の計画）を、論点がいちばん多い⑱でない
+        # ⑯に出す。⑱（その分野自身）と、章立てで論点が分からない計画だけの①③には出さない
+        def zenbu(f):
+            return "\n".join(self.data["bun"][i] for k, i in sorted(o["field"].items()) if k.startswith(f"field={f}&page="))
+        midashi_k = "## " + D.bun("kanren-ronten-midashi") + "\n"
+        self.assertIn(midashi_k + D.bun("kanren-ronten-setsumei", keikaku=kei) + "\n- 日野町高齢者福祉・介護保険事業計画：この計画の章の論点（43件）を、"
+                      + D.bun("annai-kono-bunya", n=10), zenbu("⑯"))
+        self.assertIn("⑱高齢者福祉（field：⑱）に38件", zenbu("⑯"))
+        for f in ("①", "③", "⑱", "㉜"):
+            self.assertNotIn(midashi_k, zenbu(f), f)
+        # ほかの分野にも論点があるグループと計画の章立て（2026-11-30）：㉜から、再編整備計画の章立ての論点が①にあることが分かる
+        t32 = zenbu("㉜")
+        self.assertIn("### " + D.bun("annai-midashi") + "\n" + D.bun("annai-setsumei") + "\n- ", t32)
+        self.assertIn("- 「日野町幼児教育保育施設再編整備計画」の章立てに入る論点は、" + D.bun("annai-kono-bunya", n=10)
+                      + "、①子ども・子育て（field：①）に21件", t32)
+        self.assertIn("- グループ「園の運営と保護者（issue：hoiku:園の運営と保護者）」の論点は、" + D.bun("annai-kono-bunya", n=1)
+                      + "、①子ども・子育て（field：①）に9件あります。", t32)
+        # ⑯には介護の計画の章立ての行を出さない（関連する個別計画の章の論点に出したため）
+        self.assertNotIn("「日野町高齢者福祉計画・介護保険事業計画（第９期）」の章立て", zenbu("⑯"))
+        self.assertIn("「日野町高齢者福祉計画・介護保険事業計画（第９期）」の章立て", zenbu("⑱"))
+        # 読んだ分野（㉖）は、分野の論点のあとに、置いたテーマの論点を、読みの言葉を添えて並べ、説明の文を足す
+        t = "\n".join(self.data["bun"][i] for k, i in sorted(o["field"].items()) if k.startswith("field=㉖&page="))
+        self.assertIn(D.bun("mcp-ronten-setsumei-bunya", keikaku=kei) + "\n" + D.bun("ronten-ichi-setsumei") + "\n"
+                      + D.bun("ronten-kazu-setsumei") + "\n", t)
+        self.assertIn(itchi, t)
         # 基本施策の論点：ほかの論点に入らない部分だけを出すことの文。範囲の文は、読んだ題の数
         k1 = self.bun("issue", "issue=b25-k1")
         self.assertIn(D.bun("mcp-issue-kihon", keikaku=kei), k1)

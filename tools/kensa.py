@@ -18,6 +18,8 @@
        あることを確認する。読み手に渡した段落と、入力から作り直した段落が同じであることを含む）
   3.49 予算の事業と事項の対応の表の検査（tools/yosan.py --kensa。読み取りの結果から作り直して、taio/yosan.tsv と同じで
        あることを確認する。読み手に渡した事業の字と、入力から作り直した事業の字が同じであることを含む）
+  3.495 テーマの論点と分野の対応の表の検査（tools/ichi.py --kensa。読み手に渡した材料を lock の版で作り直して照合し、
+       読み取りの結果の形を検査し、読み取りの結果から作り直して、taio/ichi.tsv と同じであることを確認する。SCHEMA.md 7.17）
   3.5 設計の物と関係に当たる表の検査（tools/sekkei.py。当たる表が無い物と関係の数と名前を出す）
   3.6 物の種類をまたいで ID が重ならないことの検査（tools/kasanari.py。SCHEMA.md §2。2026-11-29）
   4. 試作のページの作成（tools/build_note.py hoiku、kaigo、kokyo、chiiki）と、分野の試作のページの作成（tools/build_bunya.py）
@@ -57,6 +59,7 @@ STEPS = [
     ("施策検証結果報告書の記述の表の検査", PY + [os.path.join(TOOLS, "kensho.py"), "--kensa"]),
     ("資料の段落と事項の対応の表の検査", PY + [os.path.join(TOOLS, "kisai.py"), "--kensa"]),
     ("予算の事業と事項の対応の表の検査", PY + [os.path.join(TOOLS, "yosan.py"), "--kensa"]),
+    ("テーマの論点と分野の対応の表の検査", PY + [os.path.join(TOOLS, "ichi.py"), "--kensa"]),
     ("設計の物と関係に当たる表の検査", PY + [os.path.join(TOOLS, "sekkei.py")]),
     ("物の種類をまたいで ID が重ならないことの検査", PY + [os.path.join(TOOLS, "kasanari.py")]),
     ("試作のページの作成（幼保）", PY + [os.path.join(TOOLS, "build_note.py"), "hoiku"]),

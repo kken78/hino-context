@@ -24,6 +24,7 @@ import build_note as bn  # noqa: E402
 import build_suji as bs  # noqa: E402
 import build_theme as bt  # noqa: E402
 import bunya as bu  # noqa: E402
+import ichi  # noqa: E402
 import kensho as ks  # noqa: E402
 import inputs  # noqa: E402
 import jiko  # noqa: E402
@@ -55,6 +56,8 @@ def yomu(inp):
     except sk.KanrenError as e:
         return None, [str(e)]
     m["bunsho_namae"] = {r["bunsho"]: r["namae"] for r in bunsho}
+    # テーマの論点と分野の対応の表（SCHEMA.md 7.17。2026-11-29）。表が無いあいだは None（docs/design.md 4節の field の8 の現行の形）
+    m["ichi"] = ichi.read() if os.path.exists(ichi.PATH) else None
     return m, []
 
 
@@ -78,7 +81,209 @@ def yomi_go(D, r):
     return f"{y}　{c}"
 
 
-def ronten_ichiran(m, fid, notes, ronten):
+def ichi_go(D, yomi):
+    """テーマの論点と分野の対応の表（taio/ichi.tsv。SCHEMA.md 7.17）の yomi → 言葉（docs/design.md 3節）。テーマの論点を
+    分野の応答に置く出し方（docs/design.md 4節の field の8。段階1）で使う。表ができるまでは呼ばない。"""
+    D.dasanai("テーマの論点と分野の対応の表 oku")
+    D.dasanai("テーマの論点と分野の対応の表 riyu、chu")
+    return {ichi.ICCHI: D.kotoba("テーマの論点と分野の対応の表 yomi が「一致」"),
+            ichi.IKKAI: D.kotoba("テーマの論点と分野の対応の表 yomi が「1回だけ」")}[yomi]
+
+
+def ichi_setsumei(D, chushin, nokori):
+    """テーマの論点を置いた分野の応答の、論点の節の頭の文の並び（docs/design.md 4節の field の8。段階1）。chushin は、4つの
+    テーマの中心の分野（①⑱㉚㉜）か。nokori は、その分野の主な分野の題のうち、添える論点が無い題の数。表ができるまでは呼ばない。"""
+    if not chushin:
+        return [D.bun("ronten-ichi-setsumei")]
+    out = [D.bun("mcp-ronten-bunya-ichi")]
+    if nokori:
+        out.append(D.bun("mcp-ronten-bunya-ichi-nokori", n=nokori))
+    return out
+
+
+def ichi_oki(m, fid, notes):
+    """テーマの論点と分野の対応の表（m["ichi"]）のうち、置く先の分野が fid の行 → 置く先の字（「①(3)」か、分野だけの「①」）→
+    (事項の行, yomi) の並び（表の順。表の順は事項の表の順）。事項の行は、論点の試作のページと同じ行（aru を持つ。2つのテーマに
+    共通の論点は、事項の表の theme の列で先のテーマの行）。"""
+    by = {}
+    for th in jiko_themes(notes):
+        for r in notes[th][0]["jiko"]:
+            by.setdefault(r["id"], r)
+    out = {}
+    for x in m["ichi"]:
+        if x["oku"] and ichi.oku_bunya(x["oku"]) == fid:
+            out.setdefault(x["oku"], []).append((by[x["jiko"]], x["yomi"]))
+    return out
+
+
+def jiko_themes(notes):
+    """notes のテーマのうち、総合計画の分野のテーマでないもの（4つのテーマ）。並びは notes の順。"""
+    return [th for th in notes if not jiko.is_bunya(th)]
+
+
+def ichi_group_theme(notes, r):
+    """テーマの論点の行 → その matome を持つテーマ（事項の表の theme の列で、まとまりの表にその名前があるテーマのうち、先のもの）。
+    matome が空か、どのテーマのまとまりの表にも無ければ None。"""
+    mt = r.get("matome")
+    if not mt:
+        return None
+    return next((t for t in jiko.themes_of(r) if t in notes and not jiko.is_bunya(t) and mt in notes[t][0]["matome"]), None)
+
+
+def ichi_wake(notes, pairs):
+    """置いたテーマの論点の (事項の行, yomi) の並び → [(テーマ, まとまりの名前, (行, yomi) の並び)]。まとまりの無い論点を先に
+    （テーマは None、名前は空。無ければ置かない）、そのあとに、テーマのまとまりごとに、表で最初に出る順に並べる
+    （docs/design.md 4節の field の8。2026-11-29）。"""
+    kara, gs = [], {}
+    for r, y in pairs:
+        t = ichi_group_theme(notes, r)
+        if t is None:
+            kara.append((r, y))
+        else:
+            gs.setdefault((t, r["matome"]), []).append((r, y))
+    return ([(None, "", kara)] if kara else []) + [(t, mt, xs) for (t, mt), xs in gs.items()]
+
+
+def ichi_nokori(m, fid, ronten):
+    """分野 fid の題のうち、主な分野がその分野の題（質問の題と分野の対応の表の chushin が空でない行）で、添える論点（ronten。
+    tools/bunya.py の ronten_of_dai）が1つも無い題の数（docs/design.md の mcp-ronten-bunya-ichi-nokori）。"""
+    n = 0
+    for k in m["by"].get(fid, []):
+        mine = [x for x in m["of"][k] if x["bunya"] == fid]
+        if mine and mine[0]["chushin"] and not ronten.get(k):
+            n += 1
+    return n
+
+
+def deru(m, fid, notes):
+    """分野 fid の field の8 の節（テーマの論点の置き方のとき）に出る論点 → 生成AIの判断の2回のうち1回だけでその分野に
+    出ているか（真なら1回だけ）。分野の論点と、ronten-theme-ronten の節の論点は偽。読んでいない分野で表が無ければ空。
+    分野ごとに m["_deru"] にためる（同じ m と notes で何度も呼ぶため）。"""
+    memo = m.setdefault("_deru", {})
+    if fid in memo:
+        return memo[fid]
+    yonda, secs = ronten_ichiran(m, fid, notes, {}, True)
+    out = {}
+    if yonda:
+        for kind, _, rs in secs:
+            if kind == "kihon":
+                xs = ([rs[0]] if rs[0] else []) + [r for _, ys in rs[1:] for r in ys]
+            elif kind == "nashi":
+                xs = [r for _, ys in rs for r in ys]
+            elif kind in ("theme", "hoka"):
+                xs = rs
+            else:
+                for _, _, ys in rs:
+                    for r, y in ys:
+                        out[r["id"]] = out.get(r["id"], True) and y != ichi.ICCHI
+                continue
+            for r in xs:
+                out[r["id"]] = False
+    memo[fid] = out
+    return out
+
+
+def oki_kazu(m, fid, notes, ids):
+    """論点の ID の集まり → 出る分野ごとの (分野, 数, 1回だけの数) の並び。この分野を先に、ほかは数の多い順、同じ数は分野の順
+    （docs/design.md 4節の field の2 と8。2026-11-30）。"""
+    jun = {f: i for i, f in enumerate(m["bunya"])}
+    out = []
+    for f in m["bunya"]:
+        d = deru(m, f, notes)
+        hit = [j for j in ids if j in d]
+        if hit:
+            out.append((f, len(hit), sum(1 for j in hit if d[j])))
+    return sorted(out, key=lambda x: (x[0] != fid, -x[1], jun[x[0]]))
+
+
+def taikei_ronten(m, notes):
+    """計画の章立ての体系（例 kaigo9）→ 章立てに入る論点の ID の並び（事項の表の taikei。表の順）。"""
+    out = {}
+    for th in jiko_themes(notes):
+        for r in notes[th][0]["jiko"]:
+            if r["taikei"] != "nashi":
+                ids = out.setdefault(r["taikei"].split(":", 1)[1].split("/", 1)[0], [])
+                if r["id"] not in ids:
+                    ids.append(r["id"])
+    return out
+
+
+def kanren_ronten(m, fid, notes):
+    """kanren-ronten の行（docs/design.md 4節の field の2。2026-11-30）→ [(総合計画の計画の名前, 章立ての体系, 論点の数,
+    oki_kazu の並び)]。章立てで論点が分かり、論点がいちばん多く出る分野がこの分野でない計画だけ。"""
+    x = (m["kanren"].get(fid) or {}).get("kanren")
+    if not x:
+        return []
+    tk = taikei_ronten(m, notes)
+    out = []
+    for k in x["keikaku"]:
+        for pid, _, _ in k["plans"]:
+            ids = tk.get(pid)
+            if not ids:
+                continue
+            oki = oki_kazu(m, fid, notes, ids)
+            if not oki or max(n for _, n, _ in oki) == next((n for f, n, _ in oki if f == fid), 0):
+                continue
+            out.append((k["namae"], pid, len(ids), oki))
+    return out
+
+
+def annai(m, fid, notes, gun, taikei_names):
+    """annai-group と annai-taikei の行（docs/design.md 4節の field の8。2026-11-30）→
+    [("group", グループの ID, グループの名前, oki_kazu の並び) か ("taikei", 体系, 計画の名前, oki_kazu の並び)]。
+    gun は midashi_gun の並び。taikei_names は体系 → 計画の名前（章立ての表の番号 0 の要素の name）。"""
+    if not deru(m, fid, notes):
+        return []
+    out = []
+    seen = set()
+    for g in gun:
+        if not g["id"] or g["id"] in seen:
+            continue
+        seen.add(g["id"])
+        oki = oki_kazu(m, fid, notes, list(dict.fromkeys(r["id"] for r in g["rows"])))
+        if len(oki) >= 2 and oki[0][0] == fid:
+            out.append(("group", g["id"], g["mt"], oki))
+    kanren = {pid for _, pid, _, _ in kanren_ronten(m, fid, notes)}
+    for sys_, ids in taikei_ronten(m, notes).items():
+        if sys_ in kanren:
+            continue
+        oki = oki_kazu(m, fid, notes, ids)
+        if len(oki) >= 2 and oki[0][0] == fid:
+            out.append(("taikei", sys_, taikei_names[sys_], oki))
+    return out
+
+
+def oki_ji(D, fid, oki, bunya_ji):
+    """oki_kazu の並び → {oki} の字（annai-kono-bunya か annai-bunya の文と annai-ikkai の文を「、」でつないだもの）。
+    bunya_ji は分野の番号 → 分野の名前の字（HTML。MCP は ID 付き、試作のページはリンク）。"""
+    out = []
+    for f, n, k in oki:
+        t = E(D.bun("annai-kono-bunya", n=n)) if f == fid else D.bun("annai-bunya", bunya=bunya_ji(f), n=n)
+        out.append(t + (E(D.bun("annai-ikkai", k=k)) if k else ""))
+    return "、".join(out)
+
+
+def midashi_ids(m, fid, notes):
+    """分野 fid の field の8 の節（テーマの論点の置き方のとき）に出る、グループの見出しの ID の並び（出る順。重なりを除く）。"""
+    yonda, secs = ronten_ichiran(m, fid, notes, {}, True)
+    if not yonda:
+        return []
+    th = jiko.bunya_theme(fid)
+    out = []
+    for kind, mi, rs in secs:
+        if kind == "kihon":
+            ue = kihon_midashi_id(th, rs[0], mi[0])
+            out += [jiko.matome_id(ue, mt) for mt, xs in rs[1:] if mt and xs]
+        elif kind == "nashi":
+            out += [jiko.matome_id(th, mt) for mt, _ in rs if mt]
+        elif kind == "hoka":
+            out.append(jiko.matome_id(th, mi))
+        elif kind == "ichi":
+            out += [jiko.matome_id(t, mt) for t, mt, _ in rs if mt]
+    return list(dict.fromkeys(out))
+
+
+def ronten_ichiran(m, fid, notes, ronten, ichi_dasu=False):
     """分野の論点を基本施策ごとに並べたもの（docs/design.md 4節の field の8。2026-11-28）。MCP の応答（field）と試作のページが使う。
     notes は、テーマ → (論点の表, build_note.Page)（分野のテーマを含む）。ronten は、題 → 論点の (名前, ID, テーマ) の並び。
     → (読んだ分野か, 節の並び)。読んだ分野（事項の表に、その分野のテーマの行がある分野）の節は (種類, 見出し, 行の並び) で、
@@ -86,8 +291,23 @@ def ronten_ichiran(m, fid, notes, ronten):
     その基本施策に入る論点の行を、まとまり（matome）が空の行、まとまりごとの行の順に (まとまり, 行) で並べる）、
     "nashi"（基本施策に入れていない論点。(まとまり, 行) の並び。まとまりを先に、空のものをあとに）、
     "theme"（テーマの読み取りで作った事項で、この分野のテーマも付いたもの。行の並び）、"hoka"（ほかの分野にかかわる話題。行の並び）。
-    読んでいない分野の節は ("yomanai", テーマの ID, [(名前, ID)])。題の一覧の題に付いた論点の名前と ID の組は、テーマの順。"""
+    読んでいない分野の節は ("yomanai", テーマの ID, [(名前, ID)])。題の一覧の題に付いた論点の名前と ID の組は、テーマの順。
+    ichi_dasu が真で、テーマの論点と分野の対応の表（m["ichi"]）があるときは、テーマの論点の置き方（docs/design.md 4節の field の8。
+    2026-11-29）にする：読んだ分野は、"kihon" の節のあとに ("ichi", 基本施策の (番号, 名前), ichi_wake の並び) を、分野だけに
+    置いた論点があれば "nashi" の節（無ければ行の無い節を作る）のあとに ("ichi", None, ichi_wake の並び) を足し、"theme" の節から、
+    表で fid に置いた論点を除く。読んでいない分野（①⑱㉚㉜）は、("ichi", 節の並び) を返し、節は、基本施策ごとに
+    ("kihon", (番号, 名前), [None]) と ("ichi", (番号, 名前), …)、分野だけに置いた論点があれば ("nashi", None, []) と ("ichi", None, …)。
+    midashi_gun（まとまりの ID）は ichi_dasu を使わない（issue の応答を変えないため）。"""
     th = jiko.bunya_theme(fid)
+    oki = ichi_oki(m, fid, notes) if ichi_dasu and m.get("ichi") is not None else None
+    if th not in notes and oki is not None:
+        out = []
+        for no, name in m["bunya"][fid]["shisaku"]:
+            out.append(("kihon", (no, name), [None]))
+            out.append(("ichi", (no, name), ichi_wake(notes, oki.get(fid + no, []))))
+        if oki.get(fid):
+            out += [("nashi", None, []), ("ichi", None, ichi_wake(notes, oki[fid]))]
+        return "ichi", out
     if th not in notes:
         out = {}
         for k in m["by"].get(fid, []):
@@ -108,11 +328,18 @@ def ronten_ichiran(m, fid, notes, ronten):
         jishin = next((r for r in own if r["id"] in T["kihon"] and jiko.kihon_of(r) == [k]), None)
         rs = [r for r in own if k in jiko.kihon_of(r) and r is not jishin]
         out.append(("kihon", (no, name), [jishin] + bn.nashi_wake(rs)))
+        if oki is not None:
+            out.append(("ichi", (no, name), ichi_wake(notes, oki.get(k, []))))
     mine = {fid + no for no, _ in x["shisaku"]}
     nashi = [r for r in own if not mine & set(jiko.kihon_of(r))]
-    if nashi:
-        out.append(("nashi", None, bn.nashi_wake(nashi, True)))
+    if nashi or (oki and oki.get(fid)):
+        out.append(("nashi", None, bn.nashi_wake(nashi, True) if nashi else []))
+    if oki and oki.get(fid):
+        out.append(("ichi", None, ichi_wake(notes, oki[fid])))
     th_rows = [r for r in rows if not all(jiko.is_bunya(t) for t in jiko.themes_of(r))]
+    if oki is not None:
+        oita = {r["id"] for xs in oki.values() for r, _ in xs}
+        th_rows = [r for r in th_rows if r["id"] not in oita]
     if th_rows:
         out.append(("theme", None, th_rows))
     if hoka:
@@ -187,14 +414,22 @@ def ronten_html(D, m, fid, notes, ronten):
     """分野のページの論点（MCP の field の応答と同じ中身。ID は出さない。docs/design.md 4節の field の8）。"""
     kei = S(m["kk"]["name"])
     D.dasanai("事項の表 kihon")
-    yonda, secs = ronten_ichiran(m, fid, notes, ronten)
-    out = [f"<h2>{E(D.bun('mcp-midashi-ronten'))}</h2>"]
+    yonda, secs = ronten_ichiran(m, fid, notes, ronten, True)
+    out = [f"<h2 id='{E(page_id(m, fid))}-ronten'>{E(D.bun('mcp-midashi-ronten'))}</h2>"]
+    tsukatta = set()
+
+    def h4(mid, text):
+        """グループの見出し。同じ ID の最初の見出しに、ページの中の場所の ID を付ける（docs/design.md 4節の field の8。2026-11-30）。"""
+        if mid in tsukatta:
+            return f"<h4>{text}</h4>"
+        tsukatta.add(mid)
+        return f"<h4 id='{E(group_anchor(m, fid, mid))}'>{text}</h4>"
     jiko_th = {}
     for th, (T, _) in notes.items():
         for _, slug, _, _ in T["topics"]:
             jiko_th.setdefault(slug, th)
 
-    def li(r, ato=""):
+    def li(r, ato="", ushiro=""):
         name = ronten_link(r["name"], r["id"], jiko_th.get(r["id"], "")) if r["aru"] else E(r["name"])
         # 名前がまだ案の論点には、名前のすぐあとに「事項の表 jotai が「案」」の言葉を付ける（docs/design.md 3節。2026-11-29）
         if r.get("jotai") == jiko.JOTAI[0]:
@@ -204,37 +439,75 @@ def ronten_html(D, m, fid, notes, ronten):
         if r["aru"]:
             k = bn.ronten_kazu(D, notes[jiko_th[r["id"]]][1].ronten(r["name"])["qs"])
             kazu = f"　<span class='m'>{E(k)}</span>" if k else ""
-        return f"<li>{name}{mada}{ato}{kazu}</li>"
+        return f"<li>{name}{mada}{ato}{kazu}{ushiro}</li>"
 
     def matome_p(th, mt):
         bun, url = bn.matome_bun(D, m["inp"], notes[th][0]["matome"].get(mt))
         link = f"　<a href='{E(url)}' target='_blank'>{E(D.bun('matome-moto-link'))}</a>" if url else ""
         return f"<p class='m'>{bun}{link}</p>"
+    def ichi_html(groups, mae_matome):
+        """置いたテーマの論点（ichi_wake の並び）の HTML。論点の項目のあとに、読みの言葉を括弧で添える。まとまりの無い論点は、
+        前にまとまりの見出しがあるとき（mae_matome）だけ ronten-matome-nashi の見出しを付ける。"""
+        h = []
+        for t, mt, xs in groups:
+            items = "".join(li(r, ushiro=f"　（{E(ichi_go(D, y))}）") for r, y in xs)
+            if mt:
+                h.append(f"{h4(jiko.matome_id(t, mt), E(mt))}{matome_p(t, mt)}<ul>{items}</ul>")
+            elif mae_matome:
+                h.append(f"<h4>{E(D.bun('ronten-matome-nashi'))}</h4><ul>{items}</ul>")
+            else:
+                h.append(f"<ul>{items}</ul>")
+        return "".join(h)
+
     th = jiko.bunya_theme(fid)
+    if yonda == "ichi":
+        # ①⑱㉚㉜（docs/design.md 4節の field の8。2026-11-29）
+        out += [f"<p class='m'>{E(b)}</p>" for b in ichi_setsumei(D, True, ichi_nokori(m, fid, ronten))]
+        out.append(f"<p class='m'>{E(D.bun('ronten-kazu-setsumei'))}</p>")
+        for kind, mi, rs in secs:
+            if kind == "kihon":
+                out.append(f"<h3>{S(mi[0] + mi[1])}</h3>")
+            elif kind == "nashi":
+                out.append(f"<h3>{E(D.bun('ronten-kihon-nashi', keikaku=kei))}</h3>")
+            else:
+                out.append(ichi_html(rs, False))
+        out.append(annai_html(D, m, fid, notes))
+        return "".join(out)
     if not yonda:
         out.append(f"<p class='m'>{E(D.bun('mcp-ronten-bunya-yomanai'))}</p>")
         for _, t, ps in secs:
             out.append(f"<h3>{S(bt.Theme(m['inp'], t).namae[0])}</h3><ul>"
                        + "".join(f"<li>{ronten_link(P, slug, t)}</li>" for P, slug in ps) + "</ul>")
         return "".join(out)
-    out.append(f"<p class='m'>{D.bun('mcp-ronten-setsumei-bunya', keikaku=kei)}</p><p class='m'>{E(D.bun('ronten-kazu-setsumei'))}</p>")
+    out.append(f"<p class='m'>{D.bun('mcp-ronten-setsumei-bunya', keikaku=kei)}</p>")
+    if any(kind == "ichi" and rs for kind, _, rs in secs):
+        out += [f"<p class='m'>{E(b)}</p>" for b in ichi_setsumei(D, False, 0)]
+    out.append(f"<p class='m'>{E(D.bun('ronten-kazu-setsumei'))}</p>")
+    mae_matome = False
     for kind, mi, rs in secs:
+        if kind == "ichi":
+            out.append(ichi_html(rs, mae_matome))
+            continue
+        mae_matome = False
         if kind == "kihon":
             jishin, subs = rs[0], rs[1:]
+            mae_matome = any(mt and xs for mt, xs in subs)
             out.append(f"<h3>{S(mi[0] + mi[1])}</h3><ul>")
             if jishin:
                 out.append(li(jishin, f"　<span class='m'>{E(D.bun('ronten-kihon-jishin'))}</span>" if jishin["aru"] else ""))
             out += [li(r) for mt, xs in subs if not mt for r in xs]
             out.append("</ul>")
+            ue = kihon_midashi_id(th, jishin, mi[0])
             for mt, xs in subs:
                 if mt and xs:
-                    out.append(f"<h4>{E(mt)}</h4>{matome_p(th, mt)}<ul>"
+                    out.append(f"{h4(jiko.matome_id(ue, mt), E(mt))}{matome_p(th, mt)}<ul>"
                                + "".join(li(r) for r in xs) + "</ul>")
         elif kind == "nashi":
             out.append(f"<h3>{E(D.bun('ronten-kihon-nashi', keikaku=kei))}</h3>")
+            mae_matome = bool(rs) and bool(rs[-1][0])
             for mt, xs in rs:
                 if mt:
-                    out.append(f"<h4>{E(mt)}</h4>{matome_p(th, mt)}")
+                    out.append(f"{h4(jiko.matome_id(th, mt), E(mt))}{matome_p(th, mt)}")
                 elif len(rs) > 1:
                     out.append(f"<h4>{E(D.bun('ronten-matome-nashi'))}</h4>")
                 out.append("<ul>" + "".join(li(r) for r in xs) + "</ul>")
@@ -242,9 +515,40 @@ def ronten_html(D, m, fid, notes, ronten):
             out.append(f"<h3>{E(D.bun('ronten-theme-ronten'))}</h3><p class='m'>{E(D.bun('ronten-theme-ronten-setsumei'))}</p><ul>"
                        + "".join(li(r, "　" + D.bun("ronten-theme-mei", theme=S(theme_namae(m, r)))) for r in rs) + "</ul>")
         else:
-            out.append(f"<h3>{E(mi)}</h3>{matome_p(th, mi)}<ul>"
+            out.append(f"<h3 id='{E(group_anchor(m, fid, jiko.matome_id(th, mi)))}'>{E(mi)}</h3>{matome_p(th, mi)}<ul>"
                        + "".join(li(r) for r in rs) + "</ul>")
+    out.append(annai_html(D, m, fid, notes))
     return "".join(out)
+
+
+def taikei_names(inp):
+    """計画の章立ての体系 → 計画の名前（入力の章立ての表の番号 0 の要素の name）。"""
+    import ronten
+    return {k.split(":", 1)[1].split("/", 1)[0]: v["name"] for k, v in ronten.taikei(inp).items() if k.endswith("/0")}
+
+
+def annai_jumbi(m, notes):
+    """案内（field の2 と8。2026-11-30）に使うものを m に入れる：midashi_gun の並び、計画の名前、分野ごとのグループの見出しの ID。"""
+    if notes:
+        m["_gun"] = midashi_gun(m["inp"], notes, m)
+        m["_taikei_names"] = taikei_names(m["inp"])
+        m["_midashi"] = {f: set(midashi_ids(m, f, notes)) for f in m["bunya"]}
+
+
+def annai_html(D, m, fid, notes):
+    """annai-midashi の節（docs/design.md 4節の field の8。2026-11-30）。"""
+    xs = annai(m, fid, notes, m["_gun"], m["_taikei_names"])
+    if not xs:
+        return ""
+    D.dasanai("事項の表 taikei")
+    li = []
+    for shu, k, name, oki in xs:
+        if shu == "group":
+            li.append(D.bun("annai-group", group=E(name), oki=oki_ji(D, fid, oki, lambda f: bunya_link(m, f, k))))
+        else:
+            li.append(D.bun("annai-taikei", keikaku=S(name), oki=oki_ji(D, fid, oki, lambda f: bunya_link(m, f))))
+    return (f"<h3>{E(D.bun('annai-midashi'))}</h3><p class='m'>{E(D.bun('annai-setsumei'))}</p><ul>"
+            + "".join(f"<li>{x}</li>" for x in li) + "</ul>")
 
 
 def theme_namae(m, r):
@@ -259,6 +563,7 @@ def render(D, m, ronten, today, notes=None):
     notes = notes or {}
     kk = m["kk"]
     kei = S(kk["name"])
+    annai_jumbi(m, notes)
 
     def namae(fid):
         x = m["bunya"].get(fid)
@@ -297,7 +602,7 @@ def render(D, m, ronten, today, notes=None):
                         + "".join(f"<li>{S(no + name)}</li>" for no, name in x["shisaku"]) + "</ul>")
             body.append(f"<p class='m'>{E(D.kotoba('資料の一覧の表 namae と、shiryo のページ'))}："
                         f"<a href='{E(keys.source_url(m['inp'], t[0]))}' target='_blank'>{kei}　{E(D.bun('page', n=pp))}</a></p>")
-            body.append(kanren_html(D, m, fid))
+            body.append(kanren_html(D, m, fid, notes))
             body.append(ronten_html(D, m, fid, notes, ronten))
             body.append(kensho_html(D, m, fid))
         else:
@@ -348,7 +653,32 @@ def kanren_gyo(D, m, k, link):
     return out or [E(D.bun("kanren-nashi"))]
 
 
-def kanren_html(D, m, fid):
+def bunya_link(m, f, mid=None):
+    """分野の名前の、その分野のページの field の8 の節へのリンク（mid があれば、そのグループの見出しへのリンク）。"""
+    x = m["bunya"][f]
+    saki = group_anchor(m, f, mid) if mid and mid in m.get("_midashi", {}).get(f, ()) else f"{page_id(m, f)}-ronten"
+    return f"<a href='#{E(saki)}'>{S(x['no'] + x['name'])}</a>"
+
+
+def group_anchor(m, f, mid):
+    """分野のページの、グループの見出しの、ページの中の場所の ID（分野のページの ID と、グループの ID の sha256 の頭12字）。"""
+    import hashlib
+    return f"{page_id(m, f)}-g{hashlib.sha256(mid.encode('utf-8')).hexdigest()[:12]}"
+
+
+def kanren_ronten_html(D, m, fid, notes):
+    """kanren-ronten-midashi の節（docs/design.md 4節の field の2。2026-11-30）。"""
+    xs = kanren_ronten(m, fid, notes)
+    if not xs:
+        return ""
+    D.dasanai("事項の表 taikei")
+    kei = S(m["kk"]["name"])
+    return (f"<h2>{E(D.bun('kanren-ronten-midashi'))}</h2><p class='m'>{E(D.bun('kanren-ronten-setsumei', keikaku=kei))}</p><ul>"
+            + "".join(f"<li>{D.bun('kanren-ronten', keikaku=S(namae), n=n, oki=oki_ji(D, fid, oki, lambda f: bunya_link(m, f)))}</li>"
+                      for namae, _, n, oki in xs) + "</ul>")
+
+
+def kanren_html(D, m, fid, notes=None):
     """分野のページの、関連する個別計画と、指標の表（SCHEMA.md 7.15、docs/design.md 4節の field の2。2026-11-28）。"""
     x = m["kanren"].get(fid)
     if not x:
@@ -367,6 +697,8 @@ def kanren_html(D, m, fid):
             out.append(f"<li>{S(k['namae'])}<br><span class='m'>"
                        + "<br>".join(kanren_gyo(D, m, k, lambda b: S(m["bunsho_namae"][b]))) + "</span></li>")
         out.append("</ul>" + link_p(kr["tokoro"]))
+    if notes is not None:
+        out.append(kanren_ronten_html(D, m, fid, notes))
     if x["shihyo"]:
         out.append(f"<h2>{E(D.bun('bunya-midashi-shihyo'))}</h2>")
         for h in x["shihyo"]:

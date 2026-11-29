@@ -1,6 +1,7 @@
 """tools/bunya.py と tools/build_bunya.py のテスト（SCHEMA.md 7.11）。"""
 import datetime
 import os
+import re
 import sys
 import unittest
 
@@ -222,6 +223,12 @@ class TestReal(unittest.TestCase):
         self.assertIn(D.bun("kensho-tantou-ran", kugiri=kugiri, tantou="総務課" + kugiri + "建設計画課" + kugiri + "福祉保健課"
                             + kugiri + "長寿福祉課"), page)
         self.assertIn(D.bun("kensho-tantou-honpen-jiki", tantou="交通環境政策課", jiki="R3：」「R4："), page)
+        # ページの中のリンクの行き先（分野、グループの見出し、論点の一覧）は、どれもページにある（2026-11-30）
+        ids = set(re.findall(r" id='([^']+)'", page))
+        saki = set(re.findall(r"href='#([^']+)'", page))
+        self.assertEqual(sorted(saki - ids), [])
+        self.assertIn(D.bun("annai-midashi"), page)
+        self.assertIn(D.bun("kanren-ronten-midashi"), page)
 
 
 if __name__ == "__main__":
