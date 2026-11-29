@@ -188,6 +188,9 @@ def ronten_html(D, m, fid, notes, ronten):
 
     def li(r, ato=""):
         name = ronten_link(r["name"], r["id"], jiko_th.get(r["id"], "")) if r["aru"] else E(r["name"])
+        # 名前がまだ案の論点には、名前のすぐあとに「事項の表 jotai が「案」」の言葉を付ける（docs/design.md 3節。2026-11-29）
+        if r.get("jotai") == jiko.JOTAI[0]:
+            name += E(D.kotoba("事項の表 jotai が「案」"))
         mada = "" if r["aru"] else f"（{E(D.bun('ronten-mada'))}）"
         kazu = ""
         if r["aru"]:

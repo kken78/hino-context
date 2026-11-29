@@ -650,8 +650,9 @@ class Page:
             li.append(E(D.bun("nosete-inai-kankei")))
         if not li:
             return ""
+        # どの項目も、作業がまだ進んでいないもの（読んだが無かったものではない）なので、理由の文を添える（2026-11-29）
         return (f"<h2>{E(D.bun('midashi-nosete-inai'))}</h2>\n<ul>"
-                + "".join(f"<li>{x}</li>" for x in li) + "</ul>")
+                + "".join(f"<li>{x}</li>" for x in li) + f"</ul>\n<p>{E(D.bun('nosete-inai-riyu'))}</p>")
 
     def render(self, today):
         D = self.D
