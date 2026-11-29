@@ -992,14 +992,41 @@ class TestReal(unittest.TestCase):
         返す（docs/design.md 4節。2026-11-28）。行政運営の「職員研修とOJT」で確認する。"""
         pages = self.issue_pages("b33-07")
         first = pages[0]
-        jinji = "日野町人材育成基本方針（2021年4月）"
+        # 記述ごとの「もとの資料」の行で数える（資料の名前は、この論点の町の資料の一覧と、資料ごとの見出しにも出る。2026-11-30）
+        jinji = "  - もとの資料：日野町人材育成基本方針（2021年4月）"
         self.assertEqual(first.count(jinji), bm.SHIRYO_SAISHO)
+        self.assertEqual(first.count("### 日野町人材育成基本方針（2021年4月）（document：doc:jinji-ikusei-hoshin）"), 1)
         m = re.search(re.escape(D.bun("mcp-issue-shiryo-tsuzuki", n=13, m=bm.SHIRYO_SAISHO)) + "（page：([0-9]+)）", first)
         self.assertIsNotNone(m)
         nokori = pages[int(m.group(1)) - 1]
         self.assertIn("## " + D.bun("mcp-midashi-issue-shiryo-tsuzuki"), nokori)
         self.assertEqual(nokori.count(jinji), 13)
+        self.assertIn("\n### 日野町人材育成基本方針（2021年4月）（document：doc:jinji-ikusei-hoshin）\n", nokori)
         self.assertIn("## " + D.bun("mcp-midashi-issue-gikai", n=7), "\n".join(pages))    # 議案への質疑の読み取りで1件加わった（2026-11-28）
+
+    def test_shiryo_narabi(self):
+        """論点の町の資料の一覧と、資料ごとの記述（docs/design.md 4節の issue の2。2026-11-30）。歴史遺産の保存・継承・活用の
+        推進（b06-k2）は、議会の質問が取り上げた日野町文化財保存活用地域計画が先頭。一覧の記述の数は、資料の段落と事項の
+        対応の表の、その資料の範囲の数と同じ。"""
+        first = self.issue_pages("b06-k2")[0]
+        a = first.index("## " + D.bun("mcp-midashi-issue-shiryo-ichiran"))
+        z = first.index("## " + D.bun("mcp-midashi-issue-shiryo") + "\n")
+        gyo = [x for x in first[a:z].split("\n") if x.startswith("- ")]
+        bunkazai = "日野町文化財保存活用地域計画（2024年12月）（document：plan:bunkazai）"
+        self.assertEqual(gyo[0], "- " + D.bun("shiryo-ichiran-gyo", shiryo=bunkazai, n=9, q=3))
+        self.assertEqual([g.split("（document：")[1].split("）")[0] for g in gyo], ["plan:bunkazai", "plan:kyoiku4", "plan:kyoiku3"])
+        # 記述の数は、taio/kisai.tsv の b06-k2 の行の範囲（「,」で区切った続いた段落）の数
+        import kisai as ks
+        kazu = {}
+        for r in ks.read():
+            if r["jiko"] == "b06-k2":
+                b = ks.bunsho_of(r["shiryo"])
+                kazu[b] = kazu.get(b, 0) + len(ks.hanchi(r["hani"]))
+        for g in gyo:
+            b = g.split("（document：")[1].split("）")[0]
+            self.assertIn(f"記述 {kazu[b]}件", g)
+        midashi = [x for x in first[z:].split("\n") if x.startswith("### ")]
+        self.assertEqual(midashi[0], "### " + bunkazai)
 
     def test_kisai_shihyo(self):
         """指標の表の段落で、計画ライブラリの指標の表とページで結べるものは、表の字を、事項とページごとに1つ出す
