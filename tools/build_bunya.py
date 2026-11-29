@@ -59,7 +59,7 @@ def yomu(inp):
 
 
 def giin_ji(D, inp, r):
-    """一般質問の台帳の題の行 → 題のあとに続ける、質問した議員の氏名（全角の空白と shitsumon-giin の文。HTML）。台帳の member を、
+    """台帳（data/ippan.tsv）の題の行 → 題のあとに続ける、質問した議員の氏名（全角の空白と shitsumon-giin の文。HTML）。台帳の member を、
     区切りの最初の発言の会議録の索引の name と確認する（build_note.giin_of）。取れなければ空（docs/design.md 4節の field の4。
     2026-11-29）。MCP の応答（tools/build_mcp.py の field_dai）も使う。"""
     name = bn.giin_of(inp, "iq:" + r["from"])
