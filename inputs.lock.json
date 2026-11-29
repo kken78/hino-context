@@ -4,7 +4,7 @@
     "files": []
   },
   "hino-council-search": {
-    "sha": "62f4ed809c204c48133ca153f6dab76b5a903162",
+    "sha": "4e59a70e36b75ca218b5b200901d42774f8406d8",
     "files": ["public/data/index-manifest.json", "public/data/index/*.json", "data/ippan.tsv", "data/shitsugi.tsv", "public/data/gian.json"]
   },
   "shiga-hino-plans": {

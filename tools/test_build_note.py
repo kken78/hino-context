@@ -354,9 +354,9 @@ class TestReal(unittest.TestCase):
         # （前は (13, 9)）
         # 構造にしていない記載（SCHEMA.md 7.14。2026-11-28）で、記述が (13, 12) → (15, 12)、(8, 9) → (17, 9)
         # 議案への質疑の読み取り（2026-11-28）で、質問が (12, 6, 9, 8) → (16, 6, 13, 9)
-        self.assertEqual([(n, k) for _, n, k in info["counts"][:4]], [(15, 16), (9, 6), (17, 13), (6, 9)])
+        self.assertEqual([(n, k) for _, n, k in info["counts"][:4]], [(15, 15), (9, 6), (17, 13), (6, 9)])   # 台帳が直った区切りの読み直しの前は (15, 16)
         # 分野の読み取りの質問が、幼保の論点（分野の読み取りの候補を入れた論点）に7件加わった（前は 66。2026-11-28）
-        self.assertEqual(info["questions"], 169)     # 議案への質疑の読み取り（2026-11-28。区切りと議案ごとに数える）の前は 73
+        self.assertEqual(info["questions"], 170)     # 議案への質疑の読み取り（2026-11-28。区切りと議案ごとに数える）の前は 73。台帳が直った区切りの読み直しの前は 169
         self.assertEqual(info["paras"].mismatched, [])
 
     def test_kihon_nokori(self):
