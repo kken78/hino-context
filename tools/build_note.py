@@ -694,10 +694,10 @@ YOSAN_TATAMU = 6                                          # 内訳の行がこ�
 
 
 def keta(gaku):
-    """額の字の桁区切り（docs/design.md 4節の issue の13。表示だけ）：数字だけ（頭の「-」を含む）の字に、3桁ごとの「,」を入れる。
-    ほかの字は入力の字のまま。数は変えない。"""
+    """額の字の桁区切りと減額の印（docs/design.md 4節の issue の13。表示だけ）：数字だけ（頭の「-」を含む）の字に、3桁ごとの「,」を
+    入れ、頭の「-」は、もとの資料の字の「△」にする。ほかの字は入力の字のまま。数は変えない。"""
     if RE_KETA.fullmatch(gaku) and str(int(gaku)) == gaku:
-        return f"{int(gaku):,}"
+        return f"△{-int(gaku):,}" if gaku.startswith("-") else f"{int(gaku):,}"
     return gaku
 
 
@@ -725,7 +725,7 @@ def tatamu(dan):
 
 def uchiwake_html(D, uchi):
     """内訳の (字下げの印, 字の HTML, 色を付けるか) の並び → 内訳の欄の HTML（docs/design.md 4節の issue の13）。行が YOSAN_TATAMU を
-    超え、見出しの行がある内訳は、初めは小見出しと見出しの行だけを出し、開くと全部の行を出す（たたむ）。"""
+    超え、見出しの行がある内訳は、初めは小見出しと見出しの行と色のある行だけを出し、開くと全部の行を出す（たたむ）。"""
     def ul(rows, cls):
         li = []
         for d, t, iro in rows:
@@ -734,7 +734,8 @@ def uchiwake_html(D, uchi):
         return f"<ul class='{cls}'>{''.join(li)}</ul>"
     zen = ul(uchi, "uchi")
     if tatamu([d for d, _, _ in uchi]):
-        mi = ul([r for r in uchi if r[0] in ("ko", "midashi")], "uchi mi")
+        # 初めは、小見出しと見出しの行と、色のある行（字下げのまま）だけを出す（2026-11-30 の依頼者の決定）
+        mi = ul([r for r in uchi if r[0] in ("ko", "midashi") or r[2]], "uchi mi")
         zen = f"<details class='uchi-z'><summary>{E(D.bun('yosan-uchiwake-zenbu', n=len(uchi)))}</summary>{zen}</details>{mi}"
     iro = f"<div class='m'>{E(D.bun('yosan-iro'))}</div>" if any(r[2] for r in uchi) else ""
     return f"<div class='m'><b>{E(D.bun('yosan-uchiwake'))}</b></div>{zen}{iro}"

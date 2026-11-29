@@ -163,7 +163,7 @@ class TestYosanHyoji(unittest.TestCase):
     def test_keta(self):
         # 数字だけの字に桁区切り。頭の「-」も。ほかの字は入力の字のまま
         self.assertEqual(bn.keta("121401"), "121,401")
-        self.assertEqual(bn.keta("-40390"), "-40,390")
+        self.assertEqual(bn.keta("-40390"), "△40,390")      # 減額は、もとの資料の字の「△」（2026-11-30）
         self.assertEqual(bn.keta("500"), "500")
         self.assertEqual(bn.keta("1,000"), "1,000")
         self.assertEqual(bn.keta("約100"), "約100")
@@ -183,8 +183,10 @@ class TestYosanHyoji(unittest.TestCase):
         uchi = [("ko", "【主な事業】", False), ("midashi", "1.見出し", False)] + [("sageru", f"①行{i}", i == 2) for i in range(5)]
         h = bn.uchiwake_html(D, uchi)
         self.assertIn(D.bun("yosan-uchiwake-zenbu", n=7), h)
-        self.assertIn("<ul class='uchi mi'><li class='u-ko'>【主な事業】</li><li class='u-midashi'>1.見出し</li></ul>", h)
-        self.assertEqual(h.count("class='u-sageru iro'"), 1)
+        # たたんだときも、色のある行は、字下げのまま出す（2026-11-30）
+        self.assertIn("<ul class='uchi mi'><li class='u-ko'>【主な事業】</li><li class='u-midashi'>1.見出し</li>"
+                      "<li class='u-sageru iro'>①行2</li></ul>", h)
+        self.assertEqual(h.count("class='u-sageru iro'"), 2)       # 全部の行と、たたんだときの行の両方
         self.assertIn(D.bun("yosan-iro"), h)
         # 6行までは、たたまず、色の無い内訳には色の文を出さない
         h = bn.uchiwake_html(D, uchi[:6])

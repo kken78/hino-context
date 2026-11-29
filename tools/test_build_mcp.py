@@ -105,6 +105,9 @@ class TestReal(unittest.TestCase):
         self.assertIn("\n      - ①わたむき自動車プロジェクト関連", it)
         self.assertIn("\n      - ・古地図の電子化", it)
         self.assertNotIn("内訳：", t)
+        # 補正予算の減額は、もとの資料の字の「△」で出す（2026-11-30）
+        self.assertIn("  - 額（補正予算の概要）：△40,390千円\n", self.bun("issue", "issue=b27-21&page=1"))
+        self.assertEqual([v for v in self.data["bun"] if re.search(r"額（[^）]*）：-[0-9]", v)], [])
 
     def review_pages(self, k):
         """review の応答の全部（1回めから順に）。"""
