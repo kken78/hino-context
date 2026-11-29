@@ -1171,7 +1171,7 @@ class TestReal(unittest.TestCase):
         # ほかの分野にも論点があるグループと計画の章立て（2026-11-30）：㉜から、再編整備計画の章立ての論点が①にあることが分かる
         t32 = zenbu("㉜")
         self.assertIn("### " + D.bun("annai-midashi") + "\n" + D.bun("annai-setsumei") + "\n- ", t32)
-        self.assertIn("- 「日野町幼児教育保育施設再編整備計画」の章立てに入る論点は、" + D.bun("annai-kono-bunya", n=10)
+        self.assertIn("- 「日野町幼児教育保育施設再編整備計画」の章立てに該当する論点は、" + D.bun("annai-kono-bunya", n=10)
                       + "、①子ども・子育て（field：①）に21件", t32)
         self.assertIn("- グループ「園の運営と保護者（issue：hoiku:園の運営と保護者）」の論点は、" + D.bun("annai-kono-bunya", n=1)
                       + "、①子ども・子育て（field：①）に9件あります。", t32)
