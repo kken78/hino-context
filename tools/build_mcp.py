@@ -1136,8 +1136,7 @@ class Tsukuru:
             qs = pg.ronten(r["name"])["qs"]
             items = []
             for q in qs:
-                shu_q = D.bun("mcp-issue-shitsugi") if q["sitsugi"] else D.bun("mcp-issue-ippan")
-                items.append(f"- {D.bun('mcp-issue-shitsumon', hi=E(bs.hi_str(D, q['date'])), shu=E(shu_q), dai=bn.S_kagi(q['dai']))}"
+                items.append(f"- {bn.qhead(D, q['question'], q['giin'], q['dai'])}"
                              f"　{E(D.bun('mcp-matome-bubun', n=len(q['paras'])))}\n  - {E(bn.kakunin_go(D, q))}")
             blocks.append(([f"## {self.kagi_ji(E(r['name']) + self.an(r), 'issue', r['id'])}　{shu}{self.kazu(r)}"],
                            items or [E(D.bun("mcp-matome-shitsumon-nashi"))]))
@@ -1181,11 +1180,8 @@ class Tsukuru:
         zentai = E(D.bun("mcp-issue-zentai"))
 
         def shitsumon(q):
-            if q["sitsugi"]:
-                shu = D.bun("mcp-issue-shitsugi")
-            else:
-                shu = D.bun("mcp-issue-ippan")
-            return D.bun("mcp-issue-shitsumon", hi=E(bs.hi_str(D, q["date"])), shu=E(shu), dai=bn.S_kagi(q["dai"]))
+            # 質問の見出しと、質問した議員の氏名（docs/design.md 4節の issue の8。試作のページと同じ関数。2026-11-29）
+            return bn.qhead(D, q["question"], q["giin"], q["dai"])
 
         def bubun(q):
             return E(D.bun("mcp-issue-bubun", short=E(short), n=len(q["paras"])))
@@ -1429,7 +1425,8 @@ class Tsukuru:
         D.dasanai("質問の題と分野の対応の表 chu")
         mine = next(x for x in rows if (x["bunya"] or m["m2id"][x["wadai"]]) == fid)
         dai = S("「" + r["title"] + "」") if r["title"].strip() else E(D.bun("bunya-dai-nashi"))
-        lines = [f"- {E(bs.hi_str(D, r['date']))}　{dai}", "  - " + E(bb.yomi_go(D, mine))]
+        # 質問した議員の氏名（台帳の member。docs/design.md 4節の field の4。2026-11-29）
+        lines = [f"- {E(bs.hi_str(D, r['date']))}　{dai}{bb.giin_ji(D, self.inp, r)}", "  - " + E(bb.yomi_go(D, mine))]
         hoka = [x for x in rows if x is not mine]
         if hoka:
             lines.append("  - " + D.bun("bunya-hoka", hoka="、".join(
@@ -2040,7 +2037,6 @@ def konkyo_problems(inp, tk, tables, rows, namae=None, yomi_qs=None):
         for (q, sn), x in qd.items():
             if sn and q in kakutei_q:
                 continue
-            who = "" if sn else bn.qhead_parts(qsrc[q])[0]
             # 同じ資料（出来事）と質問に、入力の確定済みの行と読み取りの行があるときは、確定済みの行だけを出す
             # （SCHEMA.md 7.10。論点の応答の、確定済みの対応の記録と同じ扱い。案）
             mi = konkyo.NYURYOKU not in x["ys"]
@@ -2049,7 +2045,7 @@ def konkyo_problems(inp, tk, tables, rows, namae=None, yomi_qs=None):
             # 題は、aite に付いた段落が範囲に入る題の題名（SCHEMA.md 7.10。2026-11-28）
             dai = st.dai(inp, q, sn) if sn else bn.dai_of(inp, q, qsrc, set(x["yomi"]), tk.D.bun("bunya-dai-nashi"))
             paras = [(sid, i, inputs.paragraphs(inp.statement_text(sid))[i - 1]) for sid, i in sorted(x["yomi"])]
-            out.append(dict(question=q, date=bn.qdate(q), sitsugi=q.startswith("sq:"), who=who, dai=dai, paras=paras,
+            out.append(dict(question=q, date=bn.qdate(q), sitsugi=q.startswith("sq:"), giin=bn.giin_of(inp, q), dai=dai, paras=paras,
                             mikakunin=mi, yomi=x["yomi"] if mi else {}, theme=kumi_th[((shu, aite), (q, sn))], gian=sn))
             th_q = kumi_th[((shu, aite), (q, sn))] if sn else qtheme[q]
             if th_q in tk.note and q not in tk.konkyo_pg:
@@ -2073,6 +2069,8 @@ def build(inp, tables, kotoba, read_problems=(), design=None, skill=None, notes=
     konkyo_rows は taio/konkyo.tsv の行（None なら読む）。
     """
     D = design or bs.read_design()
+    bn.GIIN_NASHI.clear()          # 質問した議員の氏名を取れなかった質問（docs/design.md 3節。2026-11-29）
+    D.dasanai("一般質問の台帳と質疑の台帳の member")
     problems = [("(e) デザインシステムとの対応", m) for m in design_problems(D)]
     if problems:
         raise Stop(problems)
@@ -2275,7 +2273,8 @@ def build(inp, tables, kotoba, read_problems=(), design=None, skill=None, notes=
                 nai=nai, outou=outou, bun=[owari(x) for x in bun])
     info = dict(kumi=sum(len(v) for v in outou.values()), bun=len(bun), nagai=max(len(owari(x)) for x in bun),
                 kaisei_shinai=tk.kaisei.shinai, kaisei_hoka=tk.kaisei.hoka,
-                dasenai=dasenai, kazu={k: len(v) for k, v in outou.items()}, katei_dasanai=katei_dasanai)
+                dasenai=dasenai, kazu={k: len(v) for k, v in outou.items()}, katei_dasanai=katei_dasanai,
+                giin_nashi=sorted(bn.GIIN_NASHI))
     return data, info
 
 
@@ -2335,6 +2334,8 @@ def main(argv=None, teigi_dir=None):
           f"いちばん長い応答 {info['nagai']} 字")
     for theme, step, riyu in info["katei_dasanai"]:
         print(f"出さない過程の記録 {theme} step {step}：{riyu}")
+    print(f"質問した議員の氏名を出せなかった質問 {len(info['giin_nashi'])}"
+          + (f"（{'、'.join(info['giin_nashi'][:5])}{' ほか' if len(info['giin_nashi']) > 5 else ''}）" if info["giin_nashi"] else ""))
     print(f"一部改正の前後の数値で、組み合わせなかった行 {info['kaisei_shinai']}"
           f"（ほかのページの行が組み合わされているので出さない行 {info['kaisei_hoka']}）")
     if a.hikaku:

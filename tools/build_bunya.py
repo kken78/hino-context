@@ -58,6 +58,14 @@ def yomu(inp):
     return m, []
 
 
+def giin_ji(D, inp, r):
+    """台帳（data/ippan.tsv）の題の行 → 題のあとに続ける、質問した議員の氏名（全角の空白と shitsumon-giin の文。HTML）。台帳の member を、
+    区切りの最初の発言の会議録の索引の name と確認する（build_note.giin_of）。取れなければ空（docs/design.md 4節の field の4。
+    2026-11-29）。MCP の応答（tools/build_mcp.py の field_dai）も使う。"""
+    name = bn.giin_of(inp, "iq:" + r["from"])
+    return f"　{D.bun('shitsumon-giin', shimei=S(name))}" if name else ""
+
+
 def yomi_go(D, r):
     """表の1行 → 読みの言葉。分野の行は、そのあとに中心の分野かの言葉を続ける（docs/design.md 3節）。"""
     y = {bu.ICCHI: D.kotoba("質問の題と分野の対応の表 yomi が「一致」"),
@@ -300,7 +308,7 @@ def render(D, m, ronten, today, notes=None):
             r, rows = m["dai"][k], m["of"][k]
             mine = next(y for y in rows if (y["bunya"] or m["m2id"][y["wadai"]]) == fid)
             ttl = S("「" + r["title"] + "」") if r["title"].strip() else E(D.bun("bunya-dai-nashi"))
-            li = [f"<b>{E(keys.ymd(r['date']))}</b>　{ttl}", f"<span class='m'>{E(yomi_go(D, mine))}</span>"]
+            li = [f"<b>{E(keys.ymd(r['date']))}</b>　{ttl}{giin_ji(D, m['inp'], r)}", f"<span class='m'>{E(yomi_go(D, mine))}</span>"]
             hoka = [y for y in rows if y is not mine]
             if hoka:
                 li.append(D.bun("bunya-hoka", hoka="、".join(link(y["bunya"] or m["m2id"][y["wadai"]]) for y in hoka)))

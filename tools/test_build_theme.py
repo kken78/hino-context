@@ -278,17 +278,23 @@ class TestPage(unittest.TestCase):
         self.assertIn(D.bun("owari-theme"), page)
 
     def test_kaigiroku_kubun(self):
-        # 会議録は、発言者の役職から、町の答弁か議員の発言かを決める。発言者の名前は出さない
+        # 会議録は、発言者の役職から、町の答弁か議員の発言かを決め、発言者の職名と氏名を、索引の字のまま出す
+        # （docs/design.md 3節。2026-11-29 の依頼者の決定）
         page, _ = self.build()
-        giin = bs.RE_KAGIKAKKO.search(D.kotoba("会議録の発言者の役職が「数字＋番」")).group(1)
-        toben = bs.RE_KAGIKAKKO.search(D.kotoba("会議録の発言者の役職が、議長でも「数字＋番」でもない")).group(1)
-        self.assertIn(D.bun("kaigiroku-kubun", hi="2025年3月10日", kubun=giin), page)
-        self.assertIn(D.bun("kaigiroku-kubun", hi="2026年3月9日", kubun=toben), page)
-        for name in ("山田太郎", "森次郎"):
-            self.assertNotIn(name, page)
+        self.assertIn(D.bun("kaigiroku-giin", hi="2025年3月10日", shimei="山田太郎"), page)
+        self.assertIn(D.bun("kaigiroku-toben", hi="2026年3月9日", yakushoku="子ども支援課長",
+                            shimei="森次郎"), page)
+        self.assertNotIn("3番", page)                       # 議員の席の番号は出さない
         # 全角の番号も議員とする
         page, _ = self.build(inp=fake(roles={SID_G: "１２番", SID_T: "町長"}))
-        self.assertIn(D.bun("kaigiroku-kubun", hi="2025年3月10日", kubun=giin), page)
+        self.assertIn(D.bun("kaigiroku-giin", hi="2025年3月10日", shimei="山田太郎"), page)
+        self.assertIn(D.bun("kaigiroku-toben", hi="2026年3月9日", yakushoku="町長", shimei="森次郎"), page)
+        # 氏名が空の発言は、名前を出せないので止まる
+        inp = fake()
+        inp._st[SID_T] = ("", inp._st[SID_T][1])
+        kinds, p = self.stop(inp=inp)
+        self.assertEqual(kinds, {"(f) 資料の名前"})
+        self.assertIn(f"sp:{SID_T}", p[0][1])
         # 役職が議長か空の発言は、区分を決められないので止まる
         for role in ("議長", "", "副議長"):
             with self.subTest(role=role):

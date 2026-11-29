@@ -54,7 +54,7 @@ hino-context のデータを、使う人の生成AIから呼べる、読み取�
 ## 2. 応答
 
 - 文（見出しと箇条書き）。HTML は入れない。型は docs/design.md 4節の「MCP の応答」。
-- どの数値と引用にも、資料の名前、ページ、もとの資料の URL を付ける。会議録は、日付と、議会での答弁か議会での議員の発言かを出し、発言者の名前は出さない。会議録の全文は入れない。引用は、数値と内容の表の inyo、hino-ronten の記録の quote と、issue の続きで返す、論点に関する会議録の段落（hino-ronten の質問と論点の対応の記録の、段落の範囲。幼保の論点4つで96か所。試作のページに出している段落と同じ）と、document の続きで返す、質問が取り上げた資料の表（taio/konkyo.tsv）の段落だけである。hino-ronten の記録の quote には、つながりの記録（目的と手段）の quote を含む（2026-11-27）。
+- どの数値と引用にも、資料の名前、ページ、もとの資料の URL を付ける。会議録は、日付と、発言者の職名と氏名（町の答弁は職名と氏名、議員の発言は氏名）を出す。質問の見出しには、質問した議員の氏名を出す（2026-11-29 の依頼者の決定。形は docs/design.md 4節の issue の8）。議員の名前で絞り込む引数と、議員ごとの一覧は作らない。会議録の全文は入れない。引用は、数値と内容の表の inyo、hino-ronten の記録の quote と、issue の続きで返す、論点に関する会議録の段落（hino-ronten の質問と論点の対応の記録の、段落の範囲。幼保の論点4つで96か所。試作のページに出している段落と同じ）と、document の続きで返す、質問が取り上げた資料の表（taio/konkyo.tsv）の段落だけである。hino-ronten の記録の quote には、つながりの記録（目的と手段）の quote を含む（2026-11-27）。
 - 確認の記録（数値と内容の表の chu の「人が PDF で確認（…）」「生成AIが画像を2回読んで一致（…）」、資料の中の場所の表の shisetsu_kakunin）を付ける。未確認の印は、ページと同じ条件で付ける（tools/suji.py の mikakunin）。
 - 数値を計算しない。良し悪しを書かない。
 
@@ -94,6 +94,7 @@ hino-context のデータを、使う人の生成AIから呼べる、読み取�
 | bun | 応答の文の並び |
 
 - 引数の組の字は、ツールの引数の順に、値がある引数を「名前=値」にして「&」でつないだ字（例：`item=taiki&document=pt:youho/honpen&breakdown=1&page=2`）。引数なしは空の字。
+- 組の数（2026-11-29 の、会議録の発言者の職名と氏名と、質問した議員の氏名を出したあと。docs/design.md 3節・4節）：theme 18、issue 14005、item 183、facility 26、document 263、event 1745、field 228、review 280（合わせて 16748）。応答の文は13136。mcp/data/outou.json.gz は 13,494,593 バイト（展開した JSON は 81,756,883 バイト）。変わった組は13490（issue 11450、event 1743、field 130、document 119、facility 26、item 19、theme 3）。組が増えたのは、文が長くなって続きに分かれた組（issue 21、event 2、field 2）。ツールの説明が変わったのは theme、issue、event、field で、ツールと引数の名前と型は変えていない。サーバーの instructions は、SKILL.md §1 の議員の行が変わった。引用の行と URL は、前と同じ。
 - 組の数（2026-11-29 の、画面と応答の言葉を直したあと。docs/design.md 2節・3節）：theme 18、issue 13984、item 183、facility 26、document 263、event 1743、field 226、review 280（合わせて 16723）。応答の文は13111。mcp/data/outou.json.gz は 13,310,709 バイト（展開した JSON は 80,900,379 バイト）。前の組（16664）のうち、文が変わらなかった組は409。組が増えたのは、文が長くなって続きに分かれた組（issue 54、field 4、document 1）。ツールの説明が変わったのは issue、document、event、field、review で、ツールと引数の名前と型は変えていない。サーバーの instructions は、SKILL.md §1 の2つの行（グループと質問項目の言い方）と、扱っている範囲の文（mcp-hani-nai）と、mcp-hani-bunya の文が変わった
 - 組の数（2026-11-29 の、入力の hino-council-search の版を bbd2906 に上げて、材料が変わった87の区切りを読み直したあと）：theme 18、issue 13930、item 183、facility 26、document 262、event 1743、field 223、review 280（合わせて 16665）。応答の文は13053。mcp/data/outou.json.gz は 13,237,553 バイト（展開した JSON は 79,548,486 バイト）。前（組 16630、応答の文 13002）から、無くなった組は issue 64（行が無くなった論点2の組と、続きの組）、event 58（行が無くなった出来事15の組と、続きの組）、増えた組は issue 150、document 1、event 6。変わった組は、theme 13、issue 2832、document 34、event 94、field 75。item、facility、review の応答は変わっていない。質疑が出る論点は853から850、字の議案の文（shitsugi-ji）が出る論点は6から8。
 - 組の数（2026-11-29 の、入力の hino-council-search の版を 4e59a70 に上げて、台帳が直った36の区切りを読み直したあと）：theme 18、issue 13844、item 183、facility 26、document 261、event 1795、field 223、review 280（合わせて 16630）。応答の文は13002。mcp/data/outou.json.gz は 13,203,634 バイト（展開した JSON は 79,381,360 バイト）。前（組 16728、応答の文 13092）から、無くなった組は issue 164（論点の続きの組）、document 1、event 28（行が無くなった出来事8の組と、続きの組）、増えた組は issue 92、event 3。変わった組は、theme 14、issue 2691、document 10、event 64、field 68。item、facility、review の応答は変わっていない。質疑が出る論点は852から853、字の議案の文（shitsugi-ji）が出る論点は76から6。

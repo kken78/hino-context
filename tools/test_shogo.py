@@ -31,6 +31,14 @@ class FakeInputs:
     def speaker(self, sid):
         return self._st.get(sid, ("", ""))[0]
 
+    def role(self, sid):
+        """発言者の役職。テスト用の入力は、_roles（あれば）に無い発言を「町長」とする。発言が無ければ None。"""
+        return getattr(self, "_roles", {}).get(sid, "町長") if sid in self._st else None
+
+    def shitsugi_from(self):
+        """議案への質疑の台帳。テスト用の入力には無い。"""
+        return {}
+
     def docs(self):
         return self._docs
 

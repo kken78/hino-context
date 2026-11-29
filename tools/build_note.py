@@ -522,15 +522,90 @@ def qhead_parts(src):
     return who, dai
 
 
+# 会議録の発言者の役職の区分（hino-council-search の区分と同じ）。「数字＋番」は議員、議長を含む役職は議長
+RE_GIIN = re.compile(r"[0-9０-９]+番")
+GICHO = "議長"
+
+
+def hatsugensha(inp, sid):
+    """会議録の発言 → (giin, yakushoku, shimei)。giin は、発言者の役職が「数字＋番」か。yakushoku と shimei は、会議録の索引の
+    role と name の字のまま（docs/design.md 3節。2026-11-29）。発言が索引に無いとき、役職が空か議長を含むとき（区分を決められない）、
+    氏名が空のときは None。"""
+    role = inp.role(sid)
+    if role is None:
+        return None
+    name = inp.speaker(sid)
+    if not role.strip() or GICHO in role or not name.strip():
+        return None
+    return bool(RE_GIIN.fullmatch(role.strip())), role, name
+
+
+def kaigiroku_mei(D, inp, sid, hi):
+    """会議録の発言 → 資料の名前（HTML。職名と氏名は資料からの文の印で囲む）。役職が「数字＋番」でない発言は kaigiroku-toben、「数字＋番」の発言は
+    kaigiroku-giin の文（docs/design.md 3節の「会議録の発言者の役職が…」の2行。2026-11-29）。hi は日付の字（エスケープ済み）。
+    発言者を決められなければ None。"""
+    h = hatsugensha(inp, sid)
+    if h is None:
+        return None
+    giin, yaku, name = h
+    if giin:
+        return D.bun("kaigiroku-giin", hi=hi, shimei=S(name))
+    return D.bun("kaigiroku-toben", hi=hi, yakushoku=S(yaku), shimei=S(name))
+
+
+def shitsumon_giin(inp, q):
+    """質問（iq: か sq:）→ (質問した議員の氏名, 問題の文)。docs/design.md 3節の「一般質問の台帳と質疑の台帳の member」の行。
+    一般質問は一般質問の台帳の member（質問の発言が区切りの最初の発言でなければ、その発言を turns に含む題の member）、議案への
+    質疑は質疑の台帳の member。台帳に無い質問は、質問の最初の発言の索引の name（役職が「数字＋番」のときだけ）。取れなければ
+    氏名は空。台帳の member が、その区切りの最初の発言の索引の name と、SCHEMA.md §3 の正規化をかけて違うときと、1つの質問の
+    台帳の member が2つ以上あるときは、問題の文を返す（氏名は空）。"""
+    sid = keys.sid_of(q)
+    if q.startswith("iq:"):
+        froms = [sid] if sid in inp.ippan() else list(dict.fromkeys(f for f, _ in inp.ippan_turn().get(sid, [])))
+        rows = [(f, r) for f in froms for r in inp.ippan()[f]]
+    else:
+        rows = [(sid, r) for r in inp.shitsugi_from().get(sid, [])]
+    if rows:
+        names = list(dict.fromkeys(r["member"] for _, r in rows))
+        if len(names) != 1:
+            return "", f"{q}：台帳の member が1つでない（{'、'.join(names)}）"
+        for f in dict.fromkeys(f for f, _ in rows):
+            h = hatsugensha(inp, f)
+            if h is None or not h[0] or shogo.norm(h[2]) != shogo.norm(names[0]):
+                return "", (f"{q}：台帳の member「{names[0]}」が、区切りの最初の発言（{f}）の会議録の索引の name と合わない"
+                            f"（索引：{'' if h is None else h[1] + ' ' + h[2]}）")
+        return names[0], None
+    h = hatsugensha(inp, sid)
+    if h is not None and h[0]:
+        return h[2], None
+    return "", None
+
+
+GIIN_NASHI = set()     # 質問した議員の氏名を取れなかった質問（build_mcp.py が数を出す。docs/design.md 3節）
+
+
+def giin_of(inp, q):
+    """質問 → 質問した議員の氏名（shitsumon_giin）。台帳の member が索引と合わないときは Stop。取れなければ空にして、
+    GIIN_NASHI に入れる。"""
+    name, mondai = shitsumon_giin(inp, q)
+    if mondai:
+        raise Stop([("(f) 質問した議員", mondai)])
+    if not name:
+        GIIN_NASHI.add(q)
+    return name
+
+
 def qdate(q):
     """質問の日（inputs.hatsugen_hi。sid が日付で始まらない質疑の区切りは、会議録の索引の発言の日。2026-11-28）。"""
     return inputs.hatsugen_hi(keys.sid_of(q))
 
 
-def qhead(q, who, dai):
-    kind = "議案への質疑" if q.startswith("sq:") else "一般質問"
-    # 議案への質疑の読み取りの質問は、発言者の名前を出さない（who が空。2026-11-28）
-    return f"{keys.ymd(qdate(q))}　{kind}" + (f"（{S(who)}）" if who else "　") + S_kagi(dai)
+def qhead(D, q, giin, dai):
+    """質問の見出し（HTML）：mcp-issue-shitsumon の文と、質問した議員の氏名（shitsumon-giin の文）。氏名が空なら出さない
+    （docs/design.md 4節の issue の8。MCP の応答と試作のページで同じ。2026-11-29）。"""
+    shu = D.bun("mcp-issue-shitsugi") if q.startswith("sq:") else D.bun("mcp-issue-ippan")
+    out = D.bun("mcp-issue-shitsumon", hi=E(keys.ymd(qdate(q))), shu=E(shu), dai=S_kagi(dai))
+    return out + (f"　{D.bun('shitsumon-giin', shimei=S(giin))}" if giin else "")
 
 
 def yomi_go(D, yomi):
@@ -699,6 +774,18 @@ class Page:
     def srcname(self, key):
         return keys.source_name(self.inp, key.split("「")[0])
 
+    def srcname_html(self, key):
+        """資料の ID → 資料の名前（HTML）。会議録の発言は、発言者の職名と氏名の文（kaigiroku_mei。docs/design.md 3節。
+        2026-11-29）。ほかは srcname を資料からの文として出す。"""
+        k = key.split("「")[0]
+        if k.startswith("sp:"):
+            sid = keys.sid_of(k)
+            mei = kaigiroku_mei(self.D, self.inp, sid, E(keys.ymd(inputs.hatsugen_hi(sid))))
+            if mei is None:
+                raise Stop([("(f) 資料の名前", f"会議録の発言者を、索引の役職と氏名から決められない（{k}）")])
+            return mei
+        return S(self.srcname(key))
+
     def url(self, x):
         p = None
         if x["source"].startswith("sp:"):
@@ -706,7 +793,7 @@ class Page:
         return keys.source_url(self.inp, x["source"], p)
 
     def link(self, x):
-        return f"<a href='{E(self.url(x))}' target='_blank'>{S(self.srcname(x['source']))}</a>"
+        return f"<a href='{E(self.url(x))}' target='_blank'>{self.srcname_html(x['source'])}</a>"
 
     def atai_shu(self, x):
         """記述の値 → ("kingaku", 単位を付けた字) か ("suchi", 字) か None。MCP の応答（tools/build_mcp.py）も使う。"""
@@ -738,7 +825,7 @@ class Page:
             f, t = x["from"], x["to"]
             return keys.ymd(f) + ("〜" + keys.ymd(t) if t and t != f else "") if f else ""
         return "".join(f"<tr><td class='nw'>{kikan(x)}</td><td>{E(x['name'])}</td>"
-                       f"<td>{'、'.join(S(self.srcname(s)) for s in x['sources'].split(',')[:2])}</td></tr>"
+                       f"<td>{'、'.join(self.srcname_html(s) for s in x['sources'].split(',')[:2])}</td></tr>"
                        for x in sorted(self.m["katei"], key=lambda x: x.get("from") or "", reverse=True))
 
     def chu_list(self, sid_or_source, text):
@@ -767,7 +854,7 @@ class Page:
         """論点 P の記述と質問を集める（試作のページと MCP の応答の、共通の集め方）。
         → dict(ko：記述（新しい順）, docs：町の資料の記述（新しい順）, tome：今後検討・決定するとされていること,
                jisseki：実績の記述があるか, qs：質問（日付の新しい順）。質問ごとに question、date、sitsugi（議案への質疑か）、
-               who、dai、paras（(sid, 段落の番号, 段落の文) の並び）,
+               giin（質問した議員の氏名。取れなければ空）、dai、paras（(sid, 段落の番号, 段落の文) の並び）,
                mokuteki：目的と手段の相手ごとに、gawa（相手の側。"upper" は目的、"lower" は手段）、name（相手の名前）、
                slug（相手の論点の ID。論点のページと issue が無い相手は空）、rows（つながりの記録の行。資料の日付の新しい順）)"""
         if not hasattr(self, "_ronten"):
@@ -788,10 +875,10 @@ class Page:
         qs = []
         for r in ta:
             q = r["question"]
-            who = qhead_parts(self.m["qsrc"].get(q, ""))[0]
+            giin = giin_of(self.inp, q)
             paras = [(sid, i, inputs.paragraphs(self.inp.statement_text(sid))[i - 1]) for sid, i in keys.paras_of(r["hani"])]
             dai = self.dai(q, {(sid, i) for sid, i, _ in paras})
-            qs.append(dict(question=q, date=qdate(q), sitsugi=q.startswith("sq:"), who=who, dai=dai, paras=paras,
+            qs.append(dict(question=q, date=qdate(q), sitsugi=q.startswith("sq:"), giin=giin, dai=dai, paras=paras,
                            mikakunin=False, yomi={}))
         # 生成AIの2回の読み取りの行（SCHEMA.md 7.10）。質問ごとに段落をまとめ、段落ごとに一致か1回だけかを持つ。
         # 同じ質問と論点に、入力の確定済みの対応の記録があるときは、確定済みの記録だけを出す（SCHEMA.md 7.10。案）
@@ -807,11 +894,8 @@ class Page:
                 ji.setdefault(k, []).extend(x for x in st.ji_of_chu(r.get("chu", "")) if x not in ji.get(k, []))
         for (q, n), fl in yq.items():
             paras = [(sid, i, inputs.paragraphs(self.inp.statement_text(sid))[i - 1]) for sid, i in sorted(fl)]
-            if n:
-                who, dai = "", st.dai(self.inp, q, n)
-            else:
-                who, dai = qhead_parts(self.m["qsrc"].get(q, ""))[0], self.dai(q, set(fl))
-            qs.append(dict(question=q, date=qdate(q), sitsugi=q.startswith("sq:"), who=who, dai=dai, paras=paras,
+            dai = st.dai(self.inp, q, n) if n else self.dai(q, set(fl))
+            qs.append(dict(question=q, date=qdate(q), sitsugi=q.startswith("sq:"), giin=giin_of(self.inp, q), dai=dai, paras=paras,
                            mikakunin=True, yomi=fl, gian=n, ji=ji.get((q, n), [])))
         qs.sort(key=lambda x: x["date"], reverse=True)
         slugs = {p: k for p, k, _, _ in self.t["topics"]}
@@ -861,11 +945,14 @@ class Page:
             for sid, i, para in ps:
                 if sid != cur:
                     cur = sid
-                    body.append(f"<div class='spk'>{S(inp.speaker(sid))}</div>")
+                    mei = kaigiroku_mei(D, inp, sid, E(keys.ymd(inputs.hatsugen_hi(sid))))
+                    if mei is None:
+                        raise Stop([("(f) 資料の名前", f"会議録の発言者を、索引の役職と氏名から決められない（sp:{sid}）")])
+                    body.append(f"<div class='spk'>{mei}</div>")
                 yl = f"<span class='m'>（{E(self.yomi_go(r['yomi'][(sid, i)]))}）</span>" if r["mikakunin"] else ""
                 body.append(f"<div class='para'>{S(para)}　<a href='{E(keys.search_url(sid, i))}' target='_blank'>会議録</a>{yl}{self.chu('sp:' + sid, para)}</div>")
             jg = f"<p class='m'>{E(shitsugi_ji_go(D, r))}</p>" if r.get("ji") else ""
-            blocks.append(f"<div class='qa'><h3>{qhead(q, r['who'], r['dai'])}</h3><p class='m'>{E(self.kakunin_go(r))}</p>{jg}"
+            blocks.append(f"<div class='qa'><h3>{qhead(D, q, r['giin'], r['dai'])}</h3><p class='m'>{E(self.kakunin_go(r))}</p>{jg}"
                           f"<details><summary>{E(short)}に関する部分を表示（{len(ps)}か所）</summary>"
                           f"{''.join(body)}</details><p class='m'><a href='{E(keys.source_url(inp, q))}' target='_blank'>"
                           f"会議録でこの質問の全体を見る</a></p></div>")
@@ -906,7 +993,7 @@ class Page:
             h.append(f"<h3>{E(yosan_shurui(D, shu))}</h3>")
             for x in xs:
                 name, gyo = yosan_gyo(D, x)
-                link = f"<a href='{E(keys.source_url(self.inp, x['source']))}' target='_blank'>{S(self.srcname(x['source']))}</a>"
+                link = f"<a href='{E(keys.source_url(self.inp, x['source']))}' target='_blank'>{self.srcname_html(x['source'])}</a>"
                 h.append(f"<div class='now'><div>{name}</div><div class='m'>{'<br>'.join(gyo)}</div><div class='m'>{link}</div></div>")
         return "".join(h)
 
@@ -986,7 +1073,7 @@ class Page:
                 qmap.setdefault(q, []).append((P, slug))
                 qsids.setdefault(q, set()).update(sids)
         # 題は、その質問が付いた論点の全部の段落で選ぶ（docs/design.md 4節。2026-11-28）
-        qrows = "".join(f"<tr><td>{qhead(q, qhead_parts(qsrc.get(q, ''))[0], self.dai(q, qsids[q]))}</td><td>{'、'.join(f'<a href=#{s}>{E(p)}</a>' for p, s in ps)}</td>"
+        qrows = "".join(f"<tr><td>{qhead(self.D, q, giin_of(self.inp, q), self.dai(q, qsids[q]))}</td><td>{'、'.join(f'<a href=#{s}>{E(p)}</a>' for p, s in ps)}</td>"
                         f"<td><a href='{E(keys.source_url(self.inp, q))}' target='_blank'>会議録</a></td></tr>"
                         for q, ps in sorted(qmap.items(), key=lambda kv: qdate(kv[0]), reverse=True))
         ichiran, ichiran_setsumei = self.ichiran_html(rows)
