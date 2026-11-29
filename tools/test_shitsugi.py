@@ -125,15 +125,16 @@ class TestRepo(unittest.TestCase):
         x = st.tsukuru(inp)
         self.assertEqual(len(x["qs"]), 520)
         sh_, kn = x["shudai"], x["konkyo"]
-        self.assertEqual((len(sh_), sum(r["yomi"] == "一致" for r in sh_)), (5128, 3216))   # 読み直しの前は (5209, 3256)
-        self.assertEqual(len({(r["question"], r["n"]) for r in sh_}), 1010)   # 読み直しの前は 1027
-        self.assertEqual(len(kn), 810)   # 読み直しの前は 798
-        self.assertEqual(sum(bool(st.ji_of_chu(r["chu"])) for r in sh_), 16)   # 読み直しの前は 234
+        self.assertEqual((len(sh_), sum(r["yomi"] == "一致" for r in sh_)), (5335, 3281))   # 読み直しの前は (5209, 3256)。読み直し（その2。2026-11-29）の前は (5128, 3216)
+        self.assertEqual(len({(r["question"], r["n"]) for r in sh_}), 1012)   # 読み直しの前は 1027。読み直し（その2）の前は 1010
+        self.assertEqual(len(kn), 775)   # 読み直しの前は 798。読み直し（その2）の前は 810
+        self.assertEqual(sum(bool(st.ji_of_chu(r["chu"])) for r in sh_), 18)   # 読み直しの前は 234。読み直し（その2）の前は 16
         # 入れなかった読み手の行（2026-11-28）：中心の分野①⑱㉜の基本施策の行、分野に無い話題、入れ先なし
-        self.assertEqual({k: sum(v.values()) for k, v in x["nai"].items()}, dict(kihon_nashi=450, wadai=192, nashi=141))   # 読み直しの前は 493、200、141
-        self.assertEqual(len(x["nai"]["nashi"]), 16)   # 読み直しの前は 14
+        self.assertEqual({k: sum(v.values()) for k, v in x["nai"].items()}, dict(kihon_nashi=441, wadai=182, nashi=149))   # 読み直しの前は 493、200、141。読み直し（その2）の前は 450、192、141
+        self.assertEqual(len(x["nai"]["nashi"]), 23)   # 読み直しの前は 14。読み直し（その2）の前は 16
         # 台帳が直った区切りの読み直し（2026-11-28）：36区切りを束72〜79で読み直し、前の束（31）のその区切りの読みは使わない
-        self.assertEqual((len(x["tsukawanai"]), len({n for n, _ in x["tsukawanai"]})), (36, 31))
+        # 読み直し（その2。2026-11-29）：87区切りを束80〜94で読み直した。前は (36, 31)
+        self.assertEqual((len(x["tsukawanai"]), len({n for n, _ in x["tsukawanai"]})), (123, 60))
         # 題は、議案の番号と、議案の一覧の、その会議の題（12月の決算の議案は、番号ごとの題）
         self.assertEqual(st.dai(inp, "sq:0000003851_20170313_0043", "議第18号"), "議第18号 平成２９年度日野町一般会計予算")
         self.assertEqual(st.dai(inp, "sq:0000004466_20181213_0182", "議第91号"), "議第91号 平成３０年度日野町一般会計補正予算（第４号）")
