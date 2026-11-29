@@ -212,6 +212,16 @@ class Inputs:
             self._cache["shitsugi"] = out
         return self._cache["shitsugi"]
 
+    def shitsugi_from(self):
+        """議案への質疑の台帳 → 区切りの最初の発言の sid（from）→ 行の並び（台帳の順）。質問した議員（member）を引くのに使う
+        （docs/design.md 3節の「一般質問の台帳と質疑の台帳の member」。2026-11-29）。"""
+        if "shitsugi_from" not in self._cache:
+            out = {}
+            for (f, _), r in self.shitsugi().items():
+                out.setdefault(f, []).append(r)
+            self._cache["shitsugi_from"] = out
+        return self._cache["shitsugi_from"]
+
     def gian_title(self, sid, no):
         """発言の sid と議案の番号（「議第18号」など）→ 議案の一覧（public/data/gian.json）の、その発言の会議の議案の題。
         12月の決算の議案は、番号ごとの題（title。範囲の題 rangeTitle は使わない）。会議か議案が無ければ None。"""

@@ -1,7 +1,7 @@
 """MCP の応答を作るツール（tools/build_mcp.py）。
 
 JSON の形（ツール6つ、引数の説明）、論点（issue）が試作のページと同じ集め方の結果から作られていること、応答に資料の名前と URL が付くこと、項目が案であることの表示、上限と続き、
-該当する組が無いときの文、使わない言葉で止まること、議員の名前が出ないこと。
+該当する組が無いときの文、使わない言葉で止まること、会議録の発言者の職名と氏名と、質問した議員の氏名が、入力の索引の字と合うこと。
 """
 import copy
 import json
@@ -185,7 +185,7 @@ class TestReal(unittest.TestCase):
         self.assertIn("生成AIが画像を2回読んで一致（2026-11-23）", t)
         self.assertNotIn("対応づけ", self.bun("item", "item=nozoku"))      # chu の作業の注は出さない
         t = self.bun("item", "item=kaien")
-        self.assertIn("会議録 2025年9月11日（議会での答弁）", t)
+        self.assertIn("会議録 2025年9月11日　子ども支援課長　森弘一郎の答弁", t)        # 職名と氏名は索引の字（2026-11-29）
         self.assertIn("https://kken78.github.io/hino-council-search/#sid=", t)
         t = self.bun("item", "item=juto")                                    # 外部の公的な資料
         self.assertIn("総務省自治財政局財務調査課「", t)
@@ -257,23 +257,52 @@ class TestReal(unittest.TestCase):
         self.assertIn(D.bun("mcp-hyo-dasenai"), self.bun("document", "document=doc:shingi-youho-teigen&table=16"))
 
     def test_giin(self):
-        # 議会での議員の発言の、発言者の名前を出さない
-        sids = set()
-        for r in self.tables["atai"]:
-            if r["shiryo"].startswith("sp:"):
-                sids.add(keys.parse(r["shiryo"])[1][0])
-        for r in ronten.katei(self.inp, "hoiku"):
-            sids |= {keys.parse(s.strip())[1][0] for s in r["sources"].split(",") if s.strip().startswith("sp:")}
-        for r in self.inp.shisetsu_kiroku():
-            if r["source"].startswith("sp:"):
-                sids.add(keys.parse(r["source"])[1][0])
-        names = {self.inp.speaker(s) for s in sids if re.fullmatch(r"[0-9０-９]+番", (self.inp.role(s) or "").strip())}
-        self.assertTrue(names)
-        # 会議録の段落の引用（「」の中）は、もとの資料の字のまま出すので、除いて見る（議員が自分の名前を挙げた段落がある。2026-11-28）
+        # 会議録の行は、発言者の職名と氏名を、会議録の索引の role と name の字のまま出す（docs/design.md 3節。2026-11-29）。
+        # 応答の全部の、段落ごとの会議録の行（URL の sid と段落）を、索引から作った字と照合する
+        st = self.inp.statements()
+        pat = re.compile(r"  - (会議録 [^\n]*?)　" + re.escape(D.bun("danraku", n=0)).replace("0", r"(\d+)")
+                         + r"\n(?:  - [^\n]*\n)*?  - [^\n]*#sid=([^&\s]+)&p=(\d+)")
+        n, kinds = 0, set()
+        for t in self.data["bun"]:
+            for m in pat.finditer(t):
+                mei, p, sid, p2 = m.groups()
+                self.assertEqual(p, p2)
+                e = st[sid]
+                hi = bs.hi_str(D, inputs.hatsugen_hi(sid))
+                if re.fullmatch(r"[0-9０-９]+番", e["role"].strip()):
+                    self.assertEqual(mei, D.bun("kaigiroku-giin", hi=hi, shimei=e["name"]))
+                    kinds.add("giin")
+                else:
+                    self.assertEqual(mei, D.bun("kaigiroku-toben", hi=hi, yakushoku=e["role"], shimei=e["name"]))
+                    kinds.add("toben")
+                n += 1
+        self.assertGreater(n, 40000)
+        self.assertEqual(kinds, {"giin", "toben"})
+        # 議員の席の番号（「3番」など）は出さない
         alltext = re.sub(r"「[^\n]*」", "", "\n".join(self.data["bun"]))
-        for n in names:
-            self.assertNotIn(n, alltext)
-        self.assertIn("（議会での議員の発言）", alltext)
+        self.assertNotRegex(alltext, r"会議録 [^\n]*　[0-9０-９]+番　")
+
+    def test_shitsumon_giin(self):
+        # 質問の見出しの最後に、質問した議員の氏名を出す。台帳の member（無ければ索引の name）で、質問の最初の発言の
+        # 索引の name と、正規化をかけて同じ（docs/design.md 4節の issue の8。2026-11-29）
+        import shogo
+        st = self.inp.statements()
+        pat = re.compile(r"### (\d{4}年\d{1,2}月\d{1,2}日　(?:一般質問|議案への質疑)　[^\n]*?)　([^　\n]+)議員　[^\n]*\n"
+                         r"(?:[^\n]*\n)*?" + re.escape(D.bun("mcp-issue-zentai")) + r"：[^\n]*#sid=([^&\s]+)")
+        n = 0
+        for t in self.data["bun"]:
+            for m in pat.finditer(t):
+                _, name, sid = m.groups()
+                self.assertEqual(shogo.norm(name), shogo.norm(st[sid]["name"]), (name, sid))
+                n += 1
+        self.assertGreater(n, 1000)
+        self.assertEqual(self.info["giin_nashi"], [])
+        # 議員の名前で絞り込む引数は無い
+        self.assertEqual({tool["name"]: [x["name"] for x in tool["args"]] for tool in self.data["tools"]},
+                         {"theme": ["theme", "page"], "issue": ["issue", "page"],
+                          "item": ["item", "document", "breakdown", "page"], "facility": ["facility", "page"],
+                          "document": ["document", "table", "page"], "event": ["event", "page"], "field": ["field", "page"],
+                          "review": ["review", "page"]})
 
     def test_shisetsu(self):
         t = self.bun("facility", "facility=fa:nishioji-yo")
@@ -347,7 +376,7 @@ class TestReal(unittest.TestCase):
         self.assertEqual(t.count(midashi), 1)
         part = t[t.index(midashi):t.index(f"## {D.bun('mcp-midashi-suji', nakami=D.kotoba('数値と内容の表 atai'))}")]
         self.assertIn("- 2018年4月：1（", part)
-        self.assertIn("なし（会議録 2019年6月14日（議会での答弁））", part)
+        self.assertIn("なし（会議録 2019年6月14日　町長　藤澤直広の答弁）", part)
         self.assertEqual(part.count("\n- "), 1)
         self.assertIn(D.bun("chigau-setsumei"), part)
         for k, i in self.data["outou"]["item"].items():
@@ -481,7 +510,7 @@ class TestReal(unittest.TestCase):
                           "職員の知識と経験の組織での共有", "職員の配置と異動",
                           # 資料の段落の候補から足した論点（SCHEMA.md 7.9・7.13。2026-11-28）
                           "「業務目標」の取組", "管理監督者のマネジメント能力", "能力開発と連携した人事", "派遣研修および人事交流の推進"])
-        self.assertIn("- 2017年12月13日　一般質問　「人材育成の方針」　" + D.bun("mcp-matome-bubun", n=13), t)
+        self.assertIn("- 2017年12月13日　一般質問　「人材育成の方針」　山田人志議員　" + D.bun("mcp-matome-bubun", n=13), t)
         # field ㉝ の論点の一覧に、まとまりの ID がある
         f = "\n".join(self.data["bun"][i] for k, i in sorted(self.data["outou"]["field"].items()) if k.startswith("field=㉝&page="))
         self.assertIn(f"#### 職員の育成と人事評価（issue：{mid}）", f)
@@ -657,11 +686,11 @@ class TestReal(unittest.TestCase):
         part = self.setsu(t, "## " + D.bun("mcp-midashi-konkyo", n=13))
         # 題は、テーマの定義にある質問も、一般質問の台帳の題（SCHEMA.md 7.10。2026-11-28）
         # 2025年3月10日の質問には、入力の確定済みの行と、2回めの読み取り（2026-11-28）の行がある。確定済みの行だけを出す
-        self.assertIn("- 2025年3月10日　一般質問　「幼児教育保育施設再編整備計画（案）について」\n  - "
+        self.assertIn("- 2025年3月10日　一般質問　「幼児教育保育施設再編整備計画（案）について」　松田洋子議員\n  - "
                       + D.bun("shitsumon-kakutei") + "\n  - この資料に関する部分（8か所）（page：5）", part)
         self.assertEqual(part.count("  - " + D.kotoba("質問と事項の対応の表 question") + "\n"), 12)   # 読み取りの質問
-        self.assertIn("- 2024年3月7日　議案への質疑　議第29号 令和６年度日野町一般会計予算\n  - "
-                      + D.kotoba("質問と事項の対応の表 question"), part)
+        self.assertRegex(part, "- 2024年3月7日　議案への質疑　議第29号 令和６年度日野町一般会計予算　[^　\n]+議員\n  - "
+                         + re.escape(D.kotoba("質問と事項の対応の表 question")))
         self.assertNotIn("2023年", part)
         self.assertIn(D.bun("keisai-yomi", short="この資料"), part)
         rest = self.data["bun"][o["document=doc:shingi-youho-teigen&page=5"]]
@@ -756,7 +785,7 @@ class TestReal(unittest.TestCase):
         self.assertEqual(len(heads), 9)
         self.assertEqual([D.bun("shitsumon-kakutei") in x for x in re.findall(r"\n- .+\n  - (.+)\n", gikai)],
                          [False, True, False, True, True, False, False, False, False])
-        self.assertEqual(heads[-1][0], "2024年3月7日　議案への質疑　議第29号 令和６年度日野町一般会計予算")
+        self.assertEqual(heads[-1][0], "2024年3月7日　議案への質疑　議第29号 令和６年度日野町一般会計予算　後藤勇樹議員")   # 議員の氏名は 2026-11-29
         hi = [tuple(int(x) for x in re.match(r"(\d+)年(\d+)月(\d+)日", h).groups()) for h, _ in heads]
         self.assertEqual(hi, sorted(hi, reverse=True))                          # 日付の新しい順
         for (h, p), k in zip(heads, (3, 20, 3, 7, 5, 10, 7, 2, 2)):
@@ -917,7 +946,7 @@ class TestReal(unittest.TestCase):
         self.assertEqual(sum(int(x) for x in re.findall(r"に関する部分を表示（(\d+)か所）", page)), 3318)   # 台帳が直った区切りの読み直しの前は 3344。読み直し（その2。2026-11-29）の前は 3346
 
     def test_issue_namae(self):
-        # 発言者の名前（議員と、答弁した人）を出さない。区分は発言者の役職から決める（委員長の報告は議員の発言）
+        # 発言者の職名と氏名を出す。区分は発言者の役職から決める（委員長の報告は議員の発言。2026-11-29）
         sids = set()
         for th, T in bm.read_notes(self.inp).items():                                   # 4つのテーマの全部
             model, _, _ = bn.collect(self.inp, T, th)
@@ -931,12 +960,13 @@ class TestReal(unittest.TestCase):
         # 公共施設の答弁者の名前が、介護の質問の段落の原文にある）。引用の外に出ないことを確認する
         soto = "\n".join(x for x in alltext.split("\n") if not x.startswith("- 「"))
         for nm in names:
-            self.assertNotIn(nm, soto)
+            self.assertIn(nm, soto)
         self.assertNotIn("議員）", alltext)
         t = self.bun("issue", "issue=yochi&page=2")    # 構造にしていない記載（SCHEMA.md 7.14）で、1回めの応答が長くなった
         i = t.index("「園舎、園庭、駐車場を含め、8,000平米から１万平米程度を想定しているとの答弁でした。」")
         self.assertIn("  - " + D.bun("mcp-issue-jiki-kubun", jiki="2025年3月24日", kubun="議会での議員の発言"), t[i:i + 200])
-        self.assertIn("（議会での答弁）", alltext)
+        self.assertNotIn("（議会での答弁）", alltext)
+        self.assertNotIn("（議会での議員の発言）", alltext)
 
     def test_kisai_tsuzuki(self):
         """町の資料の記述が多い論点（1回めの応答に入りきらないもの）は、資料ごとに最初の3つまでを1回めに出し、残りは続きで
@@ -970,12 +1000,12 @@ class TestReal(unittest.TestCase):
         first = pages[k]
         mi = D.kotoba("質問と事項の対応の表 question")
         self.assertIn(D.bun("yomi-setsumei", short="保育士等の不足"), first)
-        self.assertEqual(first.count(f"  - {mi}\n"), 28)                    # 議案への質疑の読み取りの前は26、2回めの読み取りの前は24。台帳が直った区切りの読み直しの前は29
+        self.assertEqual(first.count(f"  - {mi}\n"), 27)                    # 議案への質疑の読み取りの前は26、2回めの読み取りの前は24。台帳が直った区切りの読み直しの前は29。質問の見出しに議員の氏名を足す前（2026-11-29）は28
         # テーマの定義に無い質問の題は、論点に付いた段落の発言を含む問いの題名だけ（SCHEMA.md 7.10。2026-11-28）
         # 議案への質疑の読み取り（2026-11-28）で質問が増え、質問の一覧は次の応答に続く
         q3 = re.compile(r"\n### [0-9]{4}年")
         ichiran = "\n".join(p for p in pages[k:] if not q3.search(p))
-        self.assertIn("- 2017年9月14日　一般質問　「待機児童問題」\n  - " + mi, ichiran)
+        self.assertIn("- 2017年9月14日　一般質問　「待機児童問題」　池元法子議員\n  - " + mi, ichiran)
         self.assertNotIn("松尾公園テニスコート", ichiran)
         rest = "\n".join(p for p in pages[k + 1:] if q3.search(p))
         n = rest.count("\n- 「")
@@ -1057,14 +1087,14 @@ class TestReal(unittest.TestCase):
         self.assertIn("## 柱1 未来を担うひとづくり\n- ①子ども・子育て（field：①）　" + D.bun("bunya-kazu", n=103), t)
         self.assertIn("## " + D.kotoba("質問の題と分野の対応の表 wadai") + "\n", t)
         self.assertIn("- 国民健康保険と医療保険制度（field：wadai-kokuho）　" + D.bun("bunya-kazu", n=20), t)
-        # 分野：基本施策は入力の字のまま。題ごとに、読みの言葉、会議録の URL。発言者の名前は出さない
+        # 分野：基本施策は入力の字のまま。題ごとに、質問した議員の氏名、読みの言葉、会議録の URL（議員の氏名は 2026-11-29）
         t = "\n".join(self.data["bun"][i] for k, i in sorted(o.items()) if k.startswith("field=①&page="))
         self.assertIn("## 基本施策\n" + D.bun("sogo-gazou", keikaku="第6次日野町総合計画")
                       + "\n- (1)出産前から育児への切れ目のない支援の推進\n", t)
         self.assertIn("\n## " + D.bun("bunya-midashi-dai", n=103) + "\n", t)
         self.assertEqual(t.count("\n  - " + D.bun("bunya-link") + "："), 103)
         self.assertIn("（issue：", t)
-        self.assertNotIn("議員", t)
+        self.assertEqual(len(re.findall(r"^- \d{4}年\d{1,2}月\d{1,2}日　[^\n]*　[^　\n]+議員$", t, re.M)), 103)
         # 中心の分野の言葉は、分野の題にだけ付ける。話題の題には付けない
         self.assertIn(D.kotoba("質問の題と分野の対応の表 chushin が「一致」"), t)
         w = self.bun("field", "field=wadai-kokuho")

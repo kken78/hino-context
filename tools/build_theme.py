@@ -19,7 +19,7 @@ e の資料と、2つの資料の数値の組み合わせ（tools/suji.py の ka
   (d) lock と入力が合わない
   (e) docs/design.md 3節の表と、このツールが合わない（tools/build_suji.py の design_problems）
   (f) 過程の記録と施設の記録の quote が、source の資料の本文に無い（SCHEMA.md §3）。会議録の発言者の役職から、
-      町の答弁か議員の発言かを決められない（役職が空か、議長を含む）。資料の名前を作れない。過程の記録の from・to の形が違う
+      会議録の区分を決められない（役職が空か、議長を含む）。資料の名前を作れない。過程の記録の from・to の形が違う
   (g) 施設の表に、施設の割り当てが未確認の行（tools/suji.py の shisetsu_mikakunin）がある。施設の表の施設が、
       テーマの施設に無い。施設ごとの欄に出す資料の表の行か列に、施設の割り当てが未確認の行がある
 """
@@ -51,9 +51,8 @@ RE_THEME = re.compile(r"[a-z0-9-]+")
 KIND_SHISETSU, KIND_SHIRYO, KIND_KEIRETSU = "施設", "資料", "系列"
 # 施設の記録の aspect のうち、施設の表の欄に出すもの（docs/design.md 3節）
 UNEI = "運営"
-# 会議録の発言者の役職の区分（hino-council-search の区分と同じ）。「数字＋番」は議員、議長を含む役職は議長
-RE_GIIN = re.compile(r"[0-9０-９]+番")
-GICHO = "議長"
+# 会議録の発言者の役職の区分（hino-council-search の区分と同じ。build_note.py の1か所に書く）
+RE_GIIN, GICHO = bn.RE_GIIN, bn.GICHO
 
 
 def design_problems(D, src=None):
@@ -148,7 +147,7 @@ class Namae:
         return S(name)
 
     def kubun(self, sid):
-        """会議録の発言 → 区分の字（町の答弁か、議員の発言か）。発言者の役職から決める。決められなければ None。"""
+        """会議録の発言 → 区分の字（docs/design.md 3節の「会議録の発言者の役職が…」の2行の区分）。発言者の役職から決める。決められなければ None。"""
         role = self.inp.role(sid)
         if role is None or not role.strip() or GICHO in role:
             self.stop(f"会議録の発言者の役職から、区分を決められない（sp:{sid}、役職「{role or ''}」）")
@@ -167,9 +166,14 @@ class Namae:
             self.stop(f"資料の ID の形が違う（{key}）")
             return S(key), ""
         if kind == "sp":
+            # 区分は発言者の役職から決め、決められなければ止める。名前は、職名と氏名（docs/design.md 3節。2026-11-29）
             kubun = self.kubun(g[0])
             hi = inputs.hatsugen_hi(g[0])     # sid が日付で始まらない発言は、会議録の索引の日（2026-11-28）
-            name = self.D.bun("kaigiroku-kubun", hi=bs.hi_str(self.D, hi) if hi else "", kubun=E(kubun or ""))
+            name = bn.kaigiroku_mei(self.D, self.inp, g[0], E(bs.hi_str(self.D, hi)) if hi else "") if kubun else None
+            if name is None:
+                if kubun:
+                    self.stop(f"会議録の発言者の氏名が無い（sp:{g[0]}）")
+                name = ""
             text = self.inp.statement_text(g[0])
             p = shogo.para_of_quote(text, quote) if text and quote else None
             return name, keys.source_url(self.inp, key, p)

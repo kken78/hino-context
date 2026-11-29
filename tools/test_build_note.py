@@ -340,7 +340,7 @@ class TestReal(unittest.TestCase):
         # 答弁の発言は、題の発言の範囲で結び付ける（2026-11-28 の修正）
         self.assertEqual(bn.qhead_parts(bn.ippan_src(self.inp, q, {"0000006505_20220311_0339"}))[1], "「幼児教育・保育のあり方」")
         page, _ = self.build(self.inp)
-        self.assertRegex(page, "2017年9月14日　一般質問（[^）]*）「待機児童問題」</h3>")       # 質問した議員の段落がある論点
+        self.assertRegex(page, "2017年9月14日　一般質問　「待機児童問題」　[^　<]+議員</h3>")   # 質問した議員の段落がある論点。議員の氏名は見出しの最後（2026-11-29）
 
     def test_counts_yomi(self):
         """生成AIの2回の読み取りの行を入れると、50の論点の全部にページができ、質問は48（確定済み7と、読んだ41）。
@@ -408,13 +408,13 @@ class TestReal(unittest.TestCase):
         n1 = sec.count(f"（{D.kotoba('質問と事項の対応の表 yomi が「一致」')}）")
         n2 = sec.count(f"（{D.kotoba('質問と事項の対応の表 yomi が「1回だけ」')}）")
         self.assertEqual(n1 + n2, 3 + 3 + 10 + 7 + 2 + 2)
-        self.assertIn("2024年3月7日　議案への質疑　議第29号 令和６年度日野町一般会計予算</h3>", sec)
+        self.assertRegex(sec, "2024年3月7日　議案への質疑　議第29号 令和６年度日野町一般会計予算　[^　<]+議員</h3>")
         self.assertIn(D.bun("keisai-yomi", short="定員"), sec)
         self.assertIn(D.bun("yomi-setsumei", short="定員"), sec)
         # 一般質問の題は、付いた段落が範囲に入る台帳の題名だけ（段落の単位。SCHEMA.md 7.10。2026-11-28）。
         # 2017年9月14日の質問は、前は、次の題の start の発言の全体が前の題にも入って「松尾公園テニスコート」も出ていた
         self.assertNotIn("「松尾公園テニスコート」「待機児童問題」", page)
-        self.assertIn("2017年9月14日　一般質問（", page)
+        self.assertIn("2017年9月14日　一般質問　「待機児童問題」　", page)
 
     def test_jiko(self):
         """事項の表から作る論点の一覧（SCHEMA.md 7.9）：記録のある13の論点にページを作り、記録の無い24は、一覧に名前と
@@ -580,3 +580,73 @@ class TestReal(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class FakeGiin(FakeInputs):
+    """発言者の役職と、一般質問と質疑の台帳を持つ、テスト用の入力。"""
+
+    def __init__(self, roles, ippan=None, shitsugi=None, **kw):
+        super().__init__(**kw)
+        self._roles, self._ippan, self._shitsugi = roles, ippan or {}, shitsugi or {}
+
+    def ippan(self):
+        return self._ippan
+
+    def shitsugi_from(self):
+        return self._shitsugi
+
+
+class TestHatsugensha(unittest.TestCase):
+    """会議録の発言者の職名と氏名、質問した議員の氏名（docs/design.md 3節・4節の issue の8。2026-11-29）。"""
+    Q, A, T, G = "0000000001_20250310_0001", "0000000001_20250310_0002", "0000000001_20250310_0003", "0000000001_20250310_0004"
+
+    def inp(self, **kw):
+        st = {self.Q: ("谷成\uf9dc", "問います。"), self.A: ("森弘一郎", "答えます。"), self.T: ("谷成\uf9dc", "再び問います。"),
+              self.G: ("川田三郎", "休憩します。")}
+        roles = {self.Q: "5番", self.A: "子ども支援課長", self.T: "5番", self.G: "議長"}
+        return FakeGiin(roles, statements=st, **kw)
+
+    def test_kaigiroku_mei(self):
+        D = bn_design()
+        inp = self.inp()
+        # 職名と氏名は、索引の字のまま（互換用の漢字も変えない）
+        self.assertEqual(bn.kaigiroku_mei(D, inp, self.A, "2025年3月10日"),
+                         D.bun("kaigiroku-toben", hi="2025年3月10日", yakushoku=bn.S("子ども支援課長"), shimei=bn.S("森弘一郎")))
+        self.assertEqual(bn.kaigiroku_mei(D, inp, self.Q, "2025年3月10日"),
+                         D.bun("kaigiroku-giin", hi="2025年3月10日", shimei=bn.S("谷成\uf9dc")))
+        self.assertIsNone(bn.kaigiroku_mei(D, inp, self.G, "x"))                 # 議長は区分を決められない
+        self.assertIsNone(bn.kaigiroku_mei(D, inp, "0000000001_20250310_0009", "x"))   # 索引に無い発言
+
+    def test_shitsumon_giin(self):
+        ip = {self.Q: [dict(member="谷成隆", n="1", turns=f"{self.Q}:q;{self.T}:rq")]}
+        # 台帳の字（U+9686）と索引の字（U+F9DC）は、正規化をかけて同じなので、台帳の字を出す
+        inp = self.inp(ippan=ip)
+        self.assertEqual(bn.shitsumon_giin(inp, "iq:" + self.Q), ("谷成隆", None))
+        # 区切りの最初の発言でない質問は、その発言を turns に含む題の member
+        self.assertEqual(bn.shitsumon_giin(inp, "iq:" + self.T), ("谷成隆", None))
+        # 台帳に無い質問は、索引の name（役職が「数字＋番」のときだけ）
+        self.assertEqual(bn.shitsumon_giin(self.inp(), "iq:" + self.Q), ("谷成\uf9dc", None))
+        self.assertEqual(bn.shitsumon_giin(self.inp(), "iq:" + self.A), ("", None))
+        # 質疑の台帳の member
+        inp = self.inp(shitsugi={self.Q: [dict(member="谷成隆", bill="議第1号"), dict(member="谷成隆", bill="議第2号")]})
+        self.assertEqual(bn.shitsumon_giin(inp, "sq:" + self.Q), ("谷成隆", None))
+        # 台帳の member が索引の name と合わないときは、問題の文を返し、氏名を出さない
+        inp = self.inp(shitsugi={self.Q: [dict(member="山田太郎", bill="議第1号")]})
+        name, mondai = bn.shitsumon_giin(inp, "sq:" + self.Q)
+        self.assertEqual(name, "")
+        self.assertIn("索引の name と合わない", mondai)
+        with self.assertRaises(bn.Stop):
+            bn.giin_of(inp, "sq:" + self.Q)
+
+    def test_qhead(self):
+        D = bn_design()
+        h = bn.qhead(D, "iq:" + self.Q, "谷成隆", "「題」")
+        self.assertEqual(bn.drop_marked(h), "2025年3月10日　一般質問　\n　\n議員")
+        self.assertEqual(h.replace(bn.A, "").replace(bn.B, ""), "2025年3月10日　一般質問　「題」　谷成隆議員")
+        self.assertEqual(bn.qhead(D, "sq:" + self.Q, "", "議第1号 題").replace(bn.A, "").replace(bn.B, ""),
+                         "2025年3月10日　議案への質疑　議第1号 題")
+
+
+def bn_design():
+    import build_suji as bs
+    return bs.read_design()

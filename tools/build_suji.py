@@ -94,14 +94,16 @@ RE_HYO_RETSU = re.compile("(" + "|".join(sorted((re.escape(h) for h, _ in HYO_CO
 RE_KANKEI = re.compile(r"時点の関係 (\S+)")
 KANKEI_NASHI = "無し"
 # 上の形に当てはまらない左の列（決めた形の一覧）→ その字が指す、表の列の組（表の名前, 列）の並び。
-# 会議録の発言者の役職は、入力の会議録の索引の role で、SCHEMA.md の表の列ではないので、組を持たない
+# 会議録の発言者の役職は、入力の会議録の索引の role、一般質問の台帳と質疑の台帳の member は入力の台帳の列で、
+# SCHEMA.md の表の列ではないので、組を持たない
 KATACHI = {"shiryo が発言": (("数値と内容の表", "shiryo"),),
            "shiryo が計画・町の資料": (("数値と内容の表", "shiryo"),),
            "資料の中の場所（bubun・retsu から親をたどった並び）": (("数値と内容の表", "bubun"), ("数値と内容の表", "retsu")),
            "bubun が空": (("数値と内容の表", "bubun"),),
            "同じ項目の数値がある、ほかの資料": (("数値と内容の表", "suji"), ("数値と内容の表", "shiryo")),
            "会議録の発言者の役職が「数字＋番」": (),
-           "会議録の発言者の役職が、議長でも「数字＋番」でもない": ()}
+           "会議録の発言者の役職が、議長でも「数字＋番」でもない": (),
+           "一般質問の台帳と質疑の台帳の member": ()}
 # docs/design.md 3節の表を引く、ページを作るツール。表の行は、このどれかが引いていればよい
 PAGE_TOOLS = ("build_suji.py", "build_hyo.py", "build_theme.py", "build_mcp.py", "build_note.py", "build_bunya.py")
 
@@ -426,9 +428,9 @@ class Entry:
             return
         kind, g = keys.parse(sh)
         if self.sp:
+            # 会議録は、発言者の職名と氏名（docs/design.md 3節の「会議録の発言者の役職が…」の2行。2026-11-29）
             d = keys.sid_date(g[0])
-            sp_name = inp.speaker(g[0])
-            self.namae = D.bun("kaigiroku", hi=hi_str(D, d), hito=S(sp_name)) if d and sp_name else ""
+            self.namae = (bn.kaigiroku_mei(D, inp, g[0], E(hi_str(D, d))) or "") if d else ""
         else:
             row = by.get(sj.bunsho_of(sh))
             if row and row["namae"]:
