@@ -1003,7 +1003,7 @@ class TestIchiShinai(unittest.TestCase):
         """実際の表：定員と園児在籍数は、同じ時点の10園の数値が一致しないとはしない。待機児童数は変わらない。"""
         t = real_tables()
         by = {(r["bunsho"], r["n"]): r for r in t["bubun"]}
-        for sid in ("teiin", "zaiseki"):
+        for sid in ("shisetsu-teiin", "zaiseki"):
             rows = [r for r in t["atai"] if r["suji"] == sid]
             self.assertEqual(len(rows), 10)
             self.assertEqual(len({suji.atai_shisetsu(r, by) for r in rows}), 10)

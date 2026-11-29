@@ -19,6 +19,7 @@
   3.49 予算の事業と事項の対応の表の検査（tools/yosan.py --kensa。読み取りの結果から作り直して、taio/yosan.tsv と同じで
        あることを確認する。読み手に渡した事業の字と、入力から作り直した事業の字が同じであることを含む）
   3.5 設計の物と関係に当たる表の検査（tools/sekkei.py。当たる表が無い物と関係の数と名前を出す）
+  3.6 物の種類をまたいで ID が重ならないことの検査（tools/kasanari.py。SCHEMA.md §2。2026-11-29）
   4. 試作のページの作成（tools/build_note.py hoiku、kaigo、kokyo、chiiki）と、分野の試作のページの作成（tools/build_bunya.py）
   5. 数値のページの作成（tools/build_suji.py taiki）
   6. 資料の表のページの作成（tools/build_hyo.py pt:youho/honpen 4）
@@ -57,6 +58,7 @@ STEPS = [
     ("資料の段落と事項の対応の表の検査", PY + [os.path.join(TOOLS, "kisai.py"), "--kensa"]),
     ("予算の事業と事項の対応の表の検査", PY + [os.path.join(TOOLS, "yosan.py"), "--kensa"]),
     ("設計の物と関係に当たる表の検査", PY + [os.path.join(TOOLS, "sekkei.py")]),
+    ("物の種類をまたいで ID が重ならないことの検査", PY + [os.path.join(TOOLS, "kasanari.py")]),
     ("試作のページの作成（幼保）", PY + [os.path.join(TOOLS, "build_note.py"), "hoiku"]),
     ("試作のページの作成（高齢者福祉・介護）", PY + [os.path.join(TOOLS, "build_note.py"), "kaigo"]),
     ("試作のページの作成（公共施設の再編）", PY + [os.path.join(TOOLS, "build_note.py"), "kokyo"]),
