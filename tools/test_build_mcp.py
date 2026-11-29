@@ -279,7 +279,7 @@ class TestReal(unittest.TestCase):
         t = self.bun("facility", "facility=fa:nishioji-yo")
         self.assertIn("# 西大路幼稚園（facility：fa:nishioji-yo）", t)
         self.assertEqual(t.count("〇町立幼児教育保育施設の再編整備について"), 2)
-        self.assertIn("定員（item：teiin）：90", t)
+        self.assertIn("定員（item：shisetsu-teiin）：90", t)
         self.assertNotIn("延床面積（item：", t)                               # 資料の表での記述に出した欄は除く
 
     def test_shisetsu_danraku(self):
