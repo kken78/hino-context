@@ -4,6 +4,9 @@
 使い方：
   python3 -B tools/ichi.py --taba               材料を作り、束の並び（taio/yomi-ichi/taba.json）と材料の記録
                                                 （taio/yomi-ichi/zairyo.tsv）を書く。taba.json があれば止まる
+  python3 -B tools/ichi.py --naoshi <ID,ID,…> --riyu <理由>
+                                                決まり（SKILL.md 4.12）を改めて読み直す論点の束を、taba.json に足す
+                                                （番号は最大の次。束の riyu に理由。材料の記録にも足す。SCHEMA.md 7.17）
   python3 -B tools/ichi.py --shiji <フォルダ>    lock の版で材料を作り直し、taba.json と同じであることを確認してから、
                                                 共通の材料、束ごとの材料、束と読み手ごとの読み手への指示の文を、フォルダに書く
   python3 -B tools/ichi.py                      読み取りの結果（taio/yomi-ichi/<読み手>-<束>.tsv）から taio/ichi.tsv を作る
@@ -340,6 +343,7 @@ def check_zairyo(taba, zrows, kyo, texts, ids):
     bad += [f"zairyo.tsv に、束 {n} の論点 {j} の行が無い" for n, j in sorted(kumi - set(rec))]
     bad += [f"zairyo.tsv の束 {n} の論点 {j} が、taba.json に無い" for n, j in sorted(set(rec) - kumi)]
     use = tsukau(taba)
+    riyu = {t["n"]: t.get("riyu", "") for t in taba["taba"]}    # 決まりを改めて読み直した束（SCHEMA.md 7.17。2026-11-30）
     for (n, j), r in sorted(rec.items()):
         if (n, j) not in kumi:
             continue
@@ -351,7 +355,7 @@ def check_zairyo(taba, zrows, kyo, texts, ids):
         if use[j] == int(n):
             if not same:
                 bad.append(f"束 {n} の論点 {j}：読み手に渡した材料が、lock の版で作り直した材料と違う（読み直しが要る）")
-        elif same:
+        elif same and not riyu.get(use[j]):
             bad.append(f"束 {n} の論点 {j}：後の束 {use[j]} で読み直したが、材料は作り直した材料と同じ（同じ材料を2回読ませた）")
     if taba.get("kyotsu") != sha256_of(kyo):
         bad.append("共通の材料が、lock の版で作り直した共通の材料と違う（読み直しが要る）")
@@ -383,6 +387,26 @@ def write_tsv(path, cols, rows):
         w.writerow([r[c] for c in cols])
     with open(path, "w", encoding="utf-8") as f:
         f.write(buf.getvalue())
+
+
+def naoshi_tasu(taba, zrows, texts, jikos, riyu):
+    """決まりを改めて読み直す論点の束を足す（SCHEMA.md 7.17。2026-11-30）。→ (taba.json の中身, zairyo.tsv の行)。"""
+    if not riyu:
+        raise IchiError("--riyu が空")
+    aru = {j for t in taba["taba"] for j in t["jiko"]}
+    nai = [j for j in jikos if j not in aru or j not in texts]
+    if nai or not jikos or len(set(jikos)) != len(jikos):
+        raise IchiError(f"読み直す論点が、束に無いか、重なっている：{nai or jikos}")
+    n = max(t["n"] for t in taba["taba"]) + 1
+    taba = dict(taba, taba=taba["taba"] + [dict(n=n, jiko=list(jikos), sha256=sha256_of(taba_ji(texts, jikos)), riyu=riyu)])
+    zrows = list(zrows) + [dict(taba=str(n), jiko=j, sha256=sha256_of(texts[j])) for j in jikos]
+    return taba, zrows
+
+
+def write_taba(taba):
+    with open(TABA_PATH, "w", encoding="utf-8") as f:
+        json.dump(taba, f, ensure_ascii=False, indent=1)
+        f.write("\n")
 
 
 # ---- 読み手への指示の文 ----
@@ -563,6 +587,8 @@ def main(argv=None):
     g.add_argument("--taba", action="store_true")
     g.add_argument("--shiji")
     g.add_argument("--kensa", action="store_true")
+    g.add_argument("--naoshi")
+    ap.add_argument("--riyu", default="")
     a = ap.parse_args(argv)
     import bunya as bu
     try:
@@ -574,9 +600,7 @@ def main(argv=None):
                 raise IchiError("taio/yomi-ichi/taba.json がある（読み直しの束の足し方は、まだ決めていない）")
             taba, zrows = taba_tsukuru(kyo, texts, ids, lock_ban(inp))
             os.makedirs(DIR, exist_ok=True)
-            with open(TABA_PATH, "w", encoding="utf-8") as f:
-                json.dump(taba, f, ensure_ascii=False, indent=1)
-                f.write("\n")
+            write_taba(taba)
             write_tsv(ZAIRYO_PATH, ZAIRYO_COLS, zrows)
             for t in taba["taba"]:
                 print(f"束 {t['n']}：論点 {len(t['jiko'])}、材料 {len(taba_ji(texts, t['jiko']))} 字")
@@ -586,6 +610,13 @@ def main(argv=None):
         bad = check_zairyo(taba, read_zairyo(), kyo, texts, ids)
         if bad:
             raise IchiError(f"材料：{len(bad)} 件\n" + "\n".join(f"  - {m}" for m in bad))
+        if a.naoshi is not None:
+            jikos = [x for x in a.naoshi.split(",") if x]
+            taba, zrows = naoshi_tasu(taba, read_zairyo(), texts, jikos, a.riyu)
+            write_taba(taba)
+            write_tsv(ZAIRYO_PATH, ZAIRYO_COLS, zrows)
+            print(f"束 {taba['taba'][-1]['n']}（論点 {len(jikos)}）を、taio/yomi-ichi/taba.json と zairyo.tsv に足した")
+            return 0
         if a.shiji:
             fs = shiji_kaku(os.path.abspath(a.shiji), kyo, texts, taba)
             print(f"{len(fs)} のファイルを書いた（{os.path.abspath(a.shiji)}）")

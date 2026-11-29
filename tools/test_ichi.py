@@ -79,6 +79,25 @@ class TestYomi(unittest.TestCase):
         self.assertIn("読み手 a の束 1：論点 p1 の分野が 3 を超える", ichi.check_yomi(t, many, set(BJUN), KIHON))
 
 
+class TestNaoshi(unittest.TestCase):
+    def test_naoshi(self):
+        # 決まりを改めて読み直す束（riyu のある束）は、同じ材料でも止めない。riyu の無い束は止まる（SCHEMA.md 7.17。2026-11-30）
+        texts = {"p1": "## p1 a\n", "p2": "## p2 b\n"}
+        t0 = dict(kyotsu=ichi.sha256_of("k"), ban={}, taba=[dict(n=1, jiko=["p1", "p2"], sha256=ichi.sha256_of(ichi.taba_ji(texts, ["p1", "p2"])))])
+        z0 = [dict(taba="1", jiko=j, sha256=ichi.sha256_of(texts[j])) for j in ("p1", "p2")]
+        t, z = ichi.naoshi_tasu(t0, z0, texts, ["p2"], "P7 の改定")
+        self.assertEqual((t["taba"][-1]["n"], t["taba"][-1]["jiko"], t["taba"][-1]["riyu"]), (2, ["p2"], "P7 の改定"))
+        self.assertEqual(ichi.check_zairyo(t, z, "k", texts, ["p1", "p2"]), [])
+        self.assertEqual(ichi.tsukau(t)["p2"], 2)
+        t["taba"][-1]["riyu"] = ""
+        self.assertIn("束 1 の論点 p2：後の束 2 で読み直したが、材料は作り直した材料と同じ（同じ材料を2回読ませた）",
+                      ichi.check_zairyo(t, z, "k", texts, ["p1", "p2"]))
+        with self.assertRaises(ichi.IchiError):
+            ichi.naoshi_tasu(t0, z0, texts, ["p9"], "x")
+        with self.assertRaises(ichi.IchiError):
+            ichi.naoshi_tasu(t0, z0, texts, ["p1"], "")
+
+
 class TestZairyo(unittest.TestCase):
     def setUp(self):
         self.texts = {"p1": "一\n", "p2": "二\n", "p3": "三\n"}
