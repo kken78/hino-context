@@ -157,6 +157,44 @@ class TestFake(unittest.TestCase):
         self.assertEqual(kinds(c.exception), {"定義"})
 
 
+class TestYosanHyoji(unittest.TestCase):
+    """予算の事業の表示の決まり（docs/design.md 4節の issue の13。2026-11-30）。"""
+
+    def test_keta(self):
+        # 数字だけの字に桁区切り。頭の「-」も。ほかの字は入力の字のまま
+        self.assertEqual(bn.keta("121401"), "121,401")
+        self.assertEqual(bn.keta("-40390"), "△40,390")      # 減額は、もとの資料の字の「△」（2026-11-30）
+        self.assertEqual(bn.keta("500"), "500")
+        self.assertEqual(bn.keta("1,000"), "1,000")
+        self.assertEqual(bn.keta("約100"), "約100")
+        self.assertEqual(bn.keta("0123"), "0123")
+
+    def test_dan(self):
+        # 「【…】」だけは小見出し、「数字.」「数字．」は見出し、①・（数字）は前に見出しがあるときだけ下げる
+        lines = ["・前に見出しが無い行", "【主な事業】", "1.見出し", "①下げる", "・下げる", "（2）下げる", "【新規】字が続く行",
+                 "7．全角の点", "ふつうの行"]
+        self.assertEqual(bn.uchiwake_dan(lines), ["", "ko", "midashi", "sageru", "sageru", "sageru", "", "midashi", ""])
+        self.assertFalse(bn.tatamu(["midashi"] * 6))
+        self.assertTrue(bn.tatamu(["ko", "midashi", "sageru", "sageru", "sageru", "sageru", "sageru"]))
+        self.assertFalse(bn.tatamu([""] * 7))
+
+    def test_uchiwake_html(self):
+        D = bs_design()
+        uchi = [("ko", "【主な事業】", False), ("midashi", "1.見出し", False)] + [("sageru", f"①行{i}", i == 2) for i in range(5)]
+        h = bn.uchiwake_html(D, uchi)
+        self.assertIn(D.bun("yosan-uchiwake-zenbu", n=7), h)
+        # たたんだときも、色のある行は、字下げのまま出す（2026-11-30）
+        self.assertIn("<ul class='uchi mi'><li class='u-ko'>【主な事業】</li><li class='u-midashi'>1.見出し</li>"
+                      "<li class='u-sageru iro'>①行2</li></ul>", h)
+        self.assertEqual(h.count("class='u-sageru iro'"), 2)       # 全部の行と、たたんだときの行の両方
+        self.assertIn(D.bun("yosan-iro"), h)
+        # 6行までは、たたまず、色の無い内訳には色の文を出さない
+        h = bn.uchiwake_html(D, uchi[:6])
+        self.assertNotIn("<details", h)
+        h = bn.uchiwake_html(D, [(d, t, False) for d, t, _ in uchi])
+        self.assertNotIn(D.bun("yosan-iro"), h)
+
+
 class TestTeigi(unittest.TestCase):
     def write(self, text):
         f = tempfile.NamedTemporaryFile("w", suffix=".tsv", delete=False, encoding="utf-8")
@@ -323,9 +361,11 @@ class TestReal(unittest.TestCase):
         h = sec[sec.index(f"<h2>{D.bun('mcp-midashi-issue-yosan')}</h2>"):sec.index("<h2>これまでの説明と答弁")]
         self.assertIn(D.bun("yosan-kakutei", n=2), h)
         self.assertIn(f"<h3>{bn.yosan_shurui(D, 'maru')}</h3>", h)
-        self.assertEqual(h.count("19000"), 1)
-        self.assertEqual(h.count("36000"), 1)
-        self.assertNotIn("3000000", h)
+        # 額は桁区切りを付けて出す（表示だけ。2026-11-30）
+        self.assertEqual(h.count("19,000千円"), 1)
+        self.assertEqual(h.count("36,000千円"), 1)
+        self.assertNotIn("3,000,000", h)
+        self.assertNotIn("19000", h)
         self.assertLess(sec.index("町の資料の記述"), sec.index(D.bun("mcp-midashi-issue-yosan")))
 
     def test_ippan_dai(self):

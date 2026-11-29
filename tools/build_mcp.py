@@ -1033,9 +1033,15 @@ class Tsukuru:
     def yosan_item(self, x):
         """SCHEMA.md 7.16 の事業1つ → 項目（docs/design.md 4節）。"""
         D = self.D
-        name, gyo = bn.yosan_gyo(D, x)
+        g = bn.yosan_gyo(D, x)
         nm, url = self.moto(x["source"])
-        lines = [f"- {name}"] + [f"  - {g}" for g in gyo]
+        # 欄の順（docs/design.md 4節の issue の13）：名前、区分、年度、額（と額の検収の文）、款、担当課、説明、内訳、照合の文、読みの言葉、資料の名前と URL
+        gyo = [g["kubun_gyo"]] + g["kihon"][:2] + [g["kakunin"]] + g["kihon"][2:] + [g["tantou"], g["gaiyo"]]
+        lines = [f"- {g['name']}"] + [f"  - {t}" for t in gyo if t]
+        if g["uchiwake"]:
+            lines.append(f"  - {E(D.bun('yosan-uchiwake'))}")
+            lines += [("      - " if d == "sageru" else "    - ") + t for d, t, _ in g["uchiwake"]]
+        lines += [f"  - {t}" for t in (g["nashi"], g["yomi"]) if t]
         lines.append(f"  - {E(D.kotoba('資料の一覧の表 namae と、shiryo のページ'))}：{nm}" + (f"　{E(url)}" if url else ""))
         return "\n".join(lines)
 
