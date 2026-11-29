@@ -411,13 +411,17 @@ class Tsukuru:
         k = bn.ronten_kazu(self.D, pg.ronten(r["name"])["qs"])
         return f"　{E(k)}" if k else ""
 
+    def an(self, r):
+        """事項の表の1行 → 名前がまだ案の論点なら、名前のすぐあとに付ける字（docs/design.md 3節。2026-11-29）。"""
+        return E(self.D.kotoba("事項の表 jotai が「案」")) if r.get("jotai") == jiko.JOTAI[0] else ""
+
     def ronten_item(self, r):
         """事項の表の1行 → theme の応答の、論点の項目の行。"""
         D = self.D
         shu = f"{E(D.kotoba('事項の表 shurui'))}：{E(self.shurui(r))}"
         if r["aru"]:
-            return f"- {self.kagi_ji(E(r['name']), 'issue', r['id'])}　{shu}{self.kazu(r)}"
-        return f"- {E(r['name'])}　{shu}　（{E(D.bun('ronten-mada'))}）"
+            return f"- {self.kagi_ji(E(r['name']) + self.an(r), 'issue', r['id'])}　{shu}{self.kazu(r)}"
+        return f"- {E(r['name'])}{self.an(r)}　{shu}　（{E(D.bun('ronten-mada'))}）"
 
     def ronten_ichiran_matome(self, rows, midashi, theme):
         """章立てが無いテーマ（kokyo と chiiki）の theme の応答の、論点のブロックの並び（docs/design.md 4節。2026-11-28）。まとまり（事項の表の matome）
@@ -910,14 +914,16 @@ class Tsukuru:
         if not (tz or sz):
             return []
         # 記録がある問いか質疑が0のテーマでも、文として読める形にする（docs/design.md 4節。2026-11-27）
+        # テーマの名前は、題の下の mcp-issue-lead の文と同じ字（テーマの定義の名前）
+        tm = self.note[theme][0]["theme"]
         if tz and sz:
-            out = [E(D.bun("mcp-issue-hani", toi=len(toi), shitsugi=len(shitsugi), toi_zumi=len(tz),
+            out = [E(D.bun("mcp-issue-hani", theme=tm, toi=len(toi), shitsugi=len(shitsugi), toi_zumi=len(tz),
                            kikan=E(kikan(tz)), shitsugi_zumi=len(sz)))]
         elif tz:
-            out = [E(D.bun("mcp-issue-hani-toi-dake", toi=len(toi), shitsugi=len(shitsugi), toi_zumi=len(tz),
+            out = [E(D.bun("mcp-issue-hani-toi-dake", theme=tm, toi=len(toi), shitsugi=len(shitsugi), toi_zumi=len(tz),
                            kikan=E(kikan(tz))))]
         else:
-            out = [E(D.bun("mcp-issue-hani-shitsugi-dake", toi=len(toi), shitsugi=len(shitsugi),
+            out = [E(D.bun("mcp-issue-hani-shitsugi-dake", theme=tm, toi=len(toi), shitsugi=len(shitsugi),
                            shitsugi_zumi=len(sz)))]
         if yomi:
             out.append(E(D.bun("mcp-issue-hani-yomi", n=len(yomi), kikan=E(kikan(yomi)),
@@ -1066,8 +1072,8 @@ class Tsukuru:
     def ronten_mei(self, r, theme=None):
         """事項の行 → 論点の名前の項目（issue がある論点は ID を付ける。theme と違うテーマの論点は、テーマの名前を添える）。"""
         D = self.D
-        name = self.kagi_ji(E(r["name"]), "issue", r["id"]) if r["id"] in self.issue_ari \
-            else f"{E(r['name'])}　（{E(D.bun('ronten-mada'))}）"
+        name = self.kagi_ji(E(r["name"]) + self.an(r), "issue", r["id"]) if r["id"] in self.issue_ari \
+            else f"{E(r['name'])}{self.an(r)}　（{E(D.bun('ronten-mada'))}）"
         th = jiko.themes_of(r)[0]
         if theme is not None and th != theme and th in self.note:
             name += "　" + D.bun("ronten-theme-mei", theme=self.theme_ji(th))
@@ -1124,7 +1130,7 @@ class Tsukuru:
         for r in g["rows"]:
             shu = f"{E(D.kotoba('事項の表 shurui'))}：{E(self.shurui(r))}"
             if r["id"] not in self.issue_ari:
-                blocks.append(([f"## {E(r['name'])}　{shu}"], [E(D.bun("ronten-mada"))]))
+                blocks.append(([f"## {E(r['name'])}{self.an(r)}　{shu}"], [E(D.bun("ronten-mada"))]))
                 continue
             T, pg = self.note[jiko.themes_of(r)[0]]
             qs = pg.ronten(r["name"])["qs"]
@@ -1133,7 +1139,7 @@ class Tsukuru:
                 shu_q = D.bun("mcp-issue-shitsugi") if q["sitsugi"] else D.bun("mcp-issue-ippan")
                 items.append(f"- {D.bun('mcp-issue-shitsumon', hi=E(bs.hi_str(D, q['date'])), shu=E(shu_q), dai=bn.S_kagi(q['dai']))}"
                              f"　{E(D.bun('mcp-matome-bubun', n=len(q['paras'])))}\n  - {E(bn.kakunin_go(D, q))}")
-            blocks.append(([f"## {self.kagi_ji(E(r['name']), 'issue', r['id'])}　{shu}{self.kazu(r)}"],
+            blocks.append(([f"## {self.kagi_ji(E(r['name']) + self.an(r), 'issue', r['id'])}　{shu}{self.kazu(r)}"],
                            items or [E(D.bun("mcp-matome-shitsumon-nashi"))]))
         if ts:
             blocks.append(ts)
@@ -1401,8 +1407,8 @@ class Tsukuru:
         """基本施策そのものの事項の行 → field の応答の、論点の項目の行（docs/design.md 4節の field の8）。"""
         D = self.D
         if r["aru"]:
-            return f"- {self.kagi_ji(E(r['name']), 'issue', r['id'])}　{E(D.bun('ronten-kihon-jishin'))}{self.kazu(r)}"
-        return f"- {E(r['name'])}　（{E(D.bun('ronten-mada'))}）"
+            return f"- {self.kagi_ji(E(r['name']) + self.an(r), 'issue', r['id'])}　{E(D.bun('ronten-kihon-jishin'))}{self.kazu(r)}"
+        return f"- {E(r['name'])}{self.an(r)}　（{E(D.bun('ronten-mada'))}）"
 
     def field_event(self, fid):
         """field に分野の番号：質問が取り上げた出来事のブロック（theme の応答と同じ形。2026-11-28）。"""

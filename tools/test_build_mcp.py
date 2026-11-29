@@ -434,7 +434,8 @@ class TestReal(unittest.TestCase):
         self.assertIn("## " + D.bun("mcp-midashi-event-kiroku"), t)
         self.assertIn("「人口構成、社会情勢など、さまざまな変化に柔軟に対応するため、３年ごとに見直しを行っています。」", t)
         self.assertLess(t.index(D.bun("mcp-midashi-event-kiroku")), t.index("## " + D.bun("mcp-midashi-event-konkyo", n=4)))
-        t = self.bun("document", "document=doc:jigyo-shinkodomoen-kousou")
+        t = "\n".join(self.data["bun"][i] for k, i in sorted(self.data["outou"]["document"].items())
+                      if k.startswith("document=doc:jigyo-shinkodomoen-kousou&page="))
         self.assertIn("この資料について記している記述 13 件", t)
         self.assertIn("## " + D.bun("mcp-midashi-shiryo-kiroku"), t)
         # 版ごとの行：行の資料の版だけに出す
@@ -475,7 +476,8 @@ class TestReal(unittest.TestCase):
         self.assertIn(D.bun("ronten-matome-setsumei"), t)           # 2026-11-29 に確認のページで決めたまとまり
         ronten = [x for x in t.split("\n") if x.startswith("## ") and x != "## " + D.bun("mcp-midashi-matome-tsunagari")]
         self.assertEqual([re.sub("（issue：.*", "", x[3:]) for x in ronten],
-                         ["職員研修とOJT", "メンター制度", "人事評価", "職員のメンタルヘルス", "職場の風土づくり", "職員のやりがい",
+                         # 名前がまだ案の論点には「（案）」を付ける（docs/design.md 3節。2026-11-29）
+                         ["職員研修とOJT", "メンター制度", "人事評価", "職員のメンタルヘルス" + D.kotoba("事項の表 jotai が「案」"), "職場の風土づくり", "職員のやりがい",
                           "職員の知識と経験の組織での共有", "職員の配置と異動",
                           # 資料の段落の候補から足した論点（SCHEMA.md 7.9・7.13。2026-11-28）
                           "「業務目標」の取組", "管理監督者のマネジメント能力", "能力開発と連携した人事", "派遣研修および人事交流の推進"])
@@ -664,7 +666,7 @@ class TestReal(unittest.TestCase):
         self.assertIn(D.bun("keisai-yomi", short="この資料"), part)
         rest = self.data["bun"][o["document=doc:shingi-youho-teigen&page=5"]]
         self.assertEqual(rest.count("\n- 「"), 8)
-        self.assertIn("発言の段落7", rest)
+        self.assertIn(D.bun("danraku", n=7), rest)
         self.assertNotIn(D.kotoba("質問と事項の対応の表 yomi が「一致」"), rest)      # 確定済みの質問の段落には付けない
         self.assertNotIn(D.kotoba("質問と事項の対応の表 yomi が「1回だけ」"), rest)
         rest = self.data["bun"][o["document=doc:shingi-youho-teigen&page=3"]]
@@ -769,7 +771,7 @@ class TestReal(unittest.TestCase):
         """論点の応答に、扱っている質問の範囲を、数と時期で書く（データから数える）。"""
         for slug in ("hiyo", "menseki", "yochi", "teiin"):
             t = "\n".join(self.issue_pages(slug))
-            self.assertIn(D.bun("mcp-issue-hani", toi=16, shitsugi=3, toi_zumi=4, kikan="2025年3月〜2025年12月",
+            self.assertIn(D.bun("mcp-issue-hani", theme="幼児教育・保育施設の再編", toi=16, shitsugi=3, toi_zumi=4, kikan="2025年3月〜2025年12月",
                                 shitsugi_zumi=3), t)
             # 残りの12問は生成AIが2回読んだので、「まだ読んでいません」は出ない（2026-11-28）
             self.assertNotIn("まだ読んでいません", t)
@@ -779,11 +781,11 @@ class TestReal(unittest.TestCase):
             self.assertNotIn(D.bun("mcp-issue-hani-shitsugi", n=0), t)
         # ほかのテーマも、テーマごとの数で出す
         for slug, kazu, toi, shitsugi in (
-                ("kaigo01", dict(toi=11, shitsugi=11, toi_zumi=6, kikan="2024年3月〜2025年12月", shitsugi_zumi=5),
+                ("kaigo01", dict(theme="高齢者福祉・介護", toi=11, shitsugi=11, toi_zumi=6, kikan="2024年3月〜2025年12月", shitsugi_zumi=5),
                  None, dict(n=6)),
-                ("kokyo01", dict(toi=22, shitsugi=18, toi_zumi=5, kikan="2021年6月〜2024年9月", shitsugi_zumi=2),
+                ("kokyo01", dict(theme="公共施設の再編", toi=22, shitsugi=18, toi_zumi=5, kikan="2021年6月〜2024年9月", shitsugi_zumi=2),
                  None, dict(n=16)),
-                ("chiiki01", dict(toi=22, shitsugi=10, toi_zumi=1, kikan="2021年6月", shitsugi_zumi=1),
+                ("chiiki01", dict(theme="地域のあり方・自治会活動", toi=22, shitsugi=10, toi_zumi=1, kikan="2021年6月", shitsugi_zumi=1),
                  None, dict(n=9))):
             with self.subTest(slug=slug):
                 t = "\n".join(self.issue_pages(slug))
@@ -855,13 +857,14 @@ class TestReal(unittest.TestCase):
         tk = Tk()
         tk.D = D
         tk.yomi_q = {}
+        tk.note = {"x": ({"theme": "テーマの名前"}, None)}
         tk.inp = Inp(["sq:0000000001_20250305_0001"])
         self.assertEqual([bm.owari(x) for x in bm.Tsukuru.issue_hani(tk, "x")],
-                         [D.bun("mcp-issue-hani-shitsugi-dake", toi=2, shitsugi=1, shitsugi_zumi=1),
+                         [D.bun("mcp-issue-hani-shitsugi-dake", theme="テーマの名前", toi=2, shitsugi=1, shitsugi_zumi=1),
                           D.bun("mcp-issue-hani-toi", n=2, kikan="2024年9月〜2025年3月")])
         tk.inp = Inp(["iq:0000000001_20250310_0001"])
         self.assertEqual([bm.owari(x) for x in bm.Tsukuru.issue_hani(tk, "x")],
-                         [D.bun("mcp-issue-hani-toi-dake", toi=2, shitsugi=1, toi_zumi=1, kikan="2025年3月"),
+                         [D.bun("mcp-issue-hani-toi-dake", theme="テーマの名前", toi=2, shitsugi=1, toi_zumi=1, kikan="2025年3月"),
                           D.bun("mcp-issue-hani-toi", n=1, kikan="2024年9月"),
                           D.bun("mcp-issue-hani-shitsugi", n=1)])
         tk.inp = Inp([])
@@ -1075,7 +1078,7 @@ class TestReal(unittest.TestCase):
         kei = "第6次日野町総合計画"
         t = "\n".join(self.data["bun"][i] for k, i in sorted(o["field"].items()) if k.startswith("field=㉕&page="))
         a, b, c = t.index("## 基本施策"), t.index("## " + D.bun("mcp-midashi-ronten")), t.index("## " + D.bun("kensho-midashi"))
-        self.assertTrue(a < b < c < t.index("## 一般質問の題"))
+        self.assertTrue(a < b < c < t.index("## " + D.bun("bunya-midashi-dai", n=0)[:-4]))
         self.assertIn(D.bun("mcp-ronten-setsumei-bunya", keikaku=kei) + "\n" + D.bun("ronten-kazu-setsumei")
                       + "\n### (1)利用しやすい公共交通の充実\n"
                       "- 利用しやすい公共交通の充実（issue：b25-k1）　" + D.bun("ronten-kihon-jishin") + "　質問 ", t)
@@ -1099,7 +1102,7 @@ class TestReal(unittest.TestCase):
         self.assertIn("「㉕公共交通」のうち、利用しやすい公共交通の充実について", k1)
         t = "\n".join(self.data["bun"][i] for k, i in sorted(o["issue"].items()) if k.startswith("issue=b25-23&page="))
         self.assertNotIn(D.bun("mcp-issue-kihon", keikaku=kei), t)
-        self.assertIn("「㉕公共交通」を中心の分野とした題46（2017年3月〜2026年3月）", t)
+        self.assertIn("2回とも「㉕公共交通」を主な分野とした質問項目が46あります（2017年3月〜2026年3月）", t)
         self.assertIn(D.kotoba("質問と事項の対応の表 question"), t)
         # テーマの論点に、分野の読み取りの質問が入ったときの文
         t = "\n".join(self.data["bun"][i] for k, i in sorted(o["issue"].items()) if k.startswith("issue=kokyo32&page="))
@@ -1114,7 +1117,7 @@ class TestReal(unittest.TestCase):
         e008 = "取り組み8 子どもの読書活動と学習活動の支援（review：node:senryaku2/e008）"
         # 分野⑤：基本施策のあと、題の一覧の前に、町の検証。2人が最初に書いた分野には中身を出す
         t = "\n".join(self.data["bun"][i] for k, i in sorted(o["field"].items()) if k.startswith("field=⑤&page="))
-        a, b, c = t.index("## 基本施策"), t.index("## " + D.bun("kensho-midashi")), t.index("## 一般質問の題")
+        a, b, c = t.index("## 基本施策"), t.index("## " + D.bun("kensho-midashi")), t.index("## " + D.bun("bunya-midashi-dai", n=0)[:-4])
         self.assertTrue(a < b < c)
         self.assertIn("### " + e008 + "\n- " + D.bun("kensho-tantou", tantou="図書館"), t)
         self.assertIn("- 検証結果：B（46〜47ページ）", t)
@@ -1124,7 +1127,7 @@ class TestReal(unittest.TestCase):
         self.assertNotIn(D.bun("kensho-hoka"), t)
         # 分野②：2つめの組として結び付いた取り組みは、名前と ID と読みの言葉だけ
         t = "\n".join(self.data["bun"][i] for k, i in sorted(o["field"].items()) if k.startswith("field=②&page="))
-        hoka = t[t.index("### " + D.bun("kensho-hoka")):t.index("## 一般質問の題")]
+        hoka = t[t.index("### " + D.bun("kensho-hoka")):t.index("## " + D.bun("bunya-midashi-dai", n=0)[:-4])]
         self.assertIn("- " + e008 + "　かかわる基本施策：(3)豊かな心の育成（", hoka)
         self.assertNotIn("### " + e008, t)
         # 取り組みが結び付いていない基本施策の文

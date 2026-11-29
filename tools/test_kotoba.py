@@ -18,7 +18,9 @@ class TestTable(unittest.TestCase):
         words = [w for w, _ in ng]
         for w in ("事項", "点", "題材", "当たる", "記載", "段落", "値", "性質", "対応", "原" "典", "出典", "開けます", "見本"):
             self.assertIn(w, words)
-        self.assertEqual(dict(ng)["段落"], "リンクの名前")
+        # 「段落」は、リンクの名前の行と、文の行（2026-11-29 に足した）の両方にある
+        self.assertIn(("段落", "リンクの名前"), ng)
+        self.assertIn(("段落", "文"), ng)
         self.assertEqual(dict(ng)["点"], "文")
         self.assertTrue({"論点", "テーマ", "記述", "会議録", "金額", "数値", "もとの資料", "確認できます", "試作"} <= ok)
         self.assertNotIn("", ok)
@@ -57,8 +59,11 @@ class TestCheck(unittest.TestCase):
         self.assertEqual(len(self.found(f"<p>「{bn.A}事項{bn.B}」の記載</p>")), 1)
 
     def test_link_name_only(self):
-        self.assertEqual(self.found("<p>段落ごとに見る</p>"), [])            # 文の中の「段落」は対象外
-        self.assertEqual(len(self.found("<a href='#'>段落</a>")), 1)
+        # 確認する所が「リンクの名前」の行は、リンクの文字だけを見る。「段落」は 2026-11-29 から文の行にもあるので、
+        # 文の中では文の行だけで当たり、リンクの文字では2つの行の両方で当たる
+        self.assertEqual([m.split("：")[0] for m in self.found("<p>段落ごとに見る</p>")], ["「段落」（文）"])
+        self.assertEqual(sorted(m.split("：")[0] for m in self.found("<a href='#'>段落</a>")),
+                         ["「段落」（リンクの名前）", "「段落」（文）"])
         self.assertEqual(self.found("<a href='#'>会議録</a>"), [])
 
     def test_style_and_script_ignored(self):

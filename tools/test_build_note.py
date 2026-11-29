@@ -433,7 +433,7 @@ class TestReal(unittest.TestCase):
         page, _ = self.build(self.inp, T)
         top = page[page.index("<section id='top'"):page.index("</section>")]
         # 議案への質疑の読み取りの候補から足した24は、読み取りの行を入れない形では、まだ入れていない（2026-11-28）
-        self.assertEqual(top.count("議会での質問と町の資料の記述は、まだ入れていません</td>"), 35)   # 2026-11-28 の計画の読み取りの前は 44。予算の資料の事業を入れる前は 17
+        self.assertEqual(top.count(bs_design().bun("ronten-mada") + "</td>"), 35)   # 2026-11-28 の計画の読み取りの前は 44。予算の資料の事業を入れる前は 17
         self.assertIn("<th colspan='4'>日野町幼児教育保育施設再編整備計画の章立てに入らない論点</th>", top)
         # 資料の外のまとまり（事項の表の matome）は、章立てに入らない論点の中で、まとまりの名前の見出しと、誰が決めたかの文を
         # 付けてまとめる（2026-11-28）。依頼者が決めたまとまり（園の安全。地域と子育ては 2026-11-29 に確認のページで決めた）は、
