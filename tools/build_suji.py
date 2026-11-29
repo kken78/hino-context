@@ -40,6 +40,7 @@ import inputs  # noqa: E402
 import jiko  # noqa: E402
 import kisai  # noqa: E402
 import kensho  # noqa: E402
+import ichi  # noqa: E402
 import keys  # noqa: E402
 import konkyo  # noqa: E402
 import yomi  # noqa: E402
@@ -85,7 +86,8 @@ HYO_COLUMNS = (("項目の表", sj.SUJI_COLUMNS), ("数値と内容の表", sj.A
                ("施策検証シートの項目の表", kensho.BUN_COLS), ("施策検証シートの担当部署の欄の表", kensho.TANTOU_COLS),
                ("施策検証シートの検収の台帳", kensho.AUDIT_COLS),
                ("施策検証の取り組みと分野の対応の表", kensho.BUNYA_COLS),
-               ("施策検証の欄の表", kensho.RAN_COLS), ("検証結果の説明の表", kensho.KEKKA_COLS))
+               ("施策検証の欄の表", kensho.RAN_COLS), ("検証結果の説明の表", kensho.KEKKA_COLS),
+               ("テーマの論点と分野の対応の表", ichi.COLS))
 # データの側の言葉（SCHEMA.md の表の名前と、入力の文字の呼び方）。ツールの説明の文に書いてよい（design_problems）
 DATA_GO = tuple(h for h, _ in HYO_COLUMNS) + ("もとの資料から取り出した文字",)
 # 表の名前と、そのあとの列（「、」で区切って2つ以上書ける）。長い名前から当てる（「資料の中の場所の表」を「資料の一覧の表」より先に）

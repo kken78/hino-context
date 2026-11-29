@@ -24,6 +24,7 @@ import build_note as bn  # noqa: E402
 import build_suji as bs  # noqa: E402
 import build_theme as bt  # noqa: E402
 import bunya as bu  # noqa: E402
+import ichi  # noqa: E402
 import kensho as ks  # noqa: E402
 import inputs  # noqa: E402
 import jiko  # noqa: E402
@@ -76,6 +77,26 @@ def yomi_go(D, r):
          bu.IKKAI: D.kotoba("質問の題と分野の対応の表 chushin が「1回だけ」"),
          "": D.kotoba("質問の題と分野の対応の表 chushin が空")}[r["chushin"]]
     return f"{y}　{c}"
+
+
+def ichi_go(D, yomi):
+    """テーマの論点と分野の対応の表（taio/ichi.tsv。SCHEMA.md 7.17）の yomi → 言葉（docs/design.md 3節）。テーマの論点を
+    分野の応答に置く出し方（docs/design.md 4節の field の8。段階1）で使う。表ができるまでは呼ばない。"""
+    D.dasanai("テーマの論点と分野の対応の表 oku")
+    D.dasanai("テーマの論点と分野の対応の表 riyu、chu")
+    return {ichi.ICCHI: D.kotoba("テーマの論点と分野の対応の表 yomi が「一致」"),
+            ichi.IKKAI: D.kotoba("テーマの論点と分野の対応の表 yomi が「1回だけ」")}[yomi]
+
+
+def ichi_setsumei(D, chushin, nokori):
+    """テーマの論点を置いた分野の応答の、論点の節の頭の文の並び（docs/design.md 4節の field の8。段階1）。chushin は、4つの
+    テーマの中心の分野（①⑱㉚㉜）か。nokori は、その分野の主な分野の題のうち、添える論点が無い題の数。表ができるまでは呼ばない。"""
+    if not chushin:
+        return [D.bun("ronten-ichi-setsumei")]
+    out = [D.bun("mcp-ronten-bunya-ichi")]
+    if nokori:
+        out.append(D.bun("mcp-ronten-bunya-ichi-nokori", n=nokori))
+    return out
 
 
 def ronten_ichiran(m, fid, notes, ronten):
