@@ -139,10 +139,10 @@ class TestRepo(unittest.TestCase):
                  "b17", "b19", "b20", "b21", "b22", "b23", "b24", "b25", "b26", "b27", "b28", "b29", "b31", "b33", "b34"]
         self.assertEqual(ym.themes(), ["hoiku", "kaigo", "kokyo", "chiiki"] + bunya)
         # 議案への質疑の読み取りの行（2026-11-28。tools/shitsugi.py）は、一般質問の行のあとに置く。一般質問の行は前と同じ
-        self.assertEqual(len(rows), 12271)   # 台帳が直った区切りの読み直しの前は 12352
+        self.assertEqual(len(rows), 12478)   # 台帳が直った区切りの読み直しの前は 12352。読み直し（その2。2026-11-29）の前は 12271
         sq = rows[7143:]
         self.assertTrue(all(r["question"].startswith("sq:") and r["n"] for r in sq))
-        self.assertEqual((len(sq), sum(r["yomi"] == "一致" for r in sq)), (5128, 3216))   # 台帳が直った区切りの読み直しの前は (5209, 3256)
+        self.assertEqual((len(sq), sum(r["yomi"] == "一致" for r in sq)), (5335, 3281))   # 台帳が直った区切りの読み直しの前は (5209, 3256)。読み直し（その2。2026-11-29）の前は (5128, 3216)
         rows = rows[:7143]
         self.assertTrue(all(r["question"].startswith("iq:") for r in rows))
         bu_rows = [r for r in rows if ym.jiko.is_bunya(r["theme"])]
