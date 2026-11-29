@@ -1340,11 +1340,13 @@ class Tsukuru:
         return out
 
     def field_ronten(self, fid):
-        """field に分野の番号：論点を基本施策ごとに並べたブロックの並び（docs/design.md 4節の field の8。2026-11-28）。"""
+        """field に分野の番号：論点を基本施策ごとに並べたブロックの並び（docs/design.md 4節の field の8。2026-11-28）。テーマの論点と
+        分野の対応の表（taio/ichi.tsv。SCHEMA.md 7.17）があるときは、テーマの論点を置いた基本施策の見出しの下に、読みの言葉を
+        添えて並べる（2026-11-29）。"""
         D = self.D
         kei = S(self.bu["kk"]["name"])
         D.dasanai("事項の表 kihon")
-        yonda, secs = bb.ronten_ichiran(self.bu, fid, self.note, self.bunya_ronten)
+        yonda, secs = bb.ronten_ichiran(self.bu, fid, self.note, self.bunya_ronten, True)
         midashi = f"## {E(D.bun('mcp-midashi-ronten'))}"
         if not yonda:
             out = []
@@ -1356,42 +1358,75 @@ class Tsukuru:
             return out
         out = []
         th = jiko.bunya_theme(fid)
+        mae = []            # 項目の無い見出しを、次のブロックの頭に付けるための行
+        mae_matome = False  # 直前のブロックが、まとまりの見出しのブロックか（まとまりの無いテーマの論点に、見出しを付けるか）
+
+        def oku(head, items):
+            nonlocal mae
+            if items:
+                out.append((mae + head, items))
+                mae = []
+            else:
+                mae = mae + head
         for kind, mi, rs in secs:
+            if kind == "ichi":
+                for t, mt, xs in rs:
+                    items = [self.ronten_item(r) + f"　（{E(bb.ichi_go(D, y))}）" for r, y in xs]
+                    if mt:
+                        oku(self.matome_head("####", t, t, mt), items)
+                        mae_matome = True
+                    elif mae_matome:
+                        oku([f"#### {E(D.bun('ronten-matome-nashi'))}"], items)
+                    elif out and not mae:
+                        out[-1] = (out[-1][0], out[-1][1] + items)   # 見出しの下の論点の項目に続ける
+                    else:
+                        oku([], items)
+                mae = []        # 何も置かなかった基本施策の見出しは出さない
+                continue
+            mae, mae_matome = [], False
             if kind == "kihon":
                 jishin, subs = rs[0], rs[1:]
-                ue = bb.kihon_midashi_id(th, jishin, mi[0])
                 head = [f"### {S(mi[0] + mi[1])}"]
+                if jishin is None and yonda == "ichi":
+                    mae = head
+                    continue
+                ue = bb.kihon_midashi_id(th, jishin, mi[0])
                 items = [self.kihon_item(jishin)] if jishin else []
                 for mt, xs in subs:
                     if not mt:
                         items += [self.ronten_item(r) for r in xs]
-                mae = []
-                if items:
-                    out.append((head, items))
-                else:
-                    mae = head      # 基本施策の行も、まとまりの無い論点も無いときは、見出しを次のブロックの頭に付ける
+                oku(head, items)
                 for mt, xs in subs:
                     if mt and xs:
-                        out.append((mae + self.matome_head("####", th, ue, mt), [self.ronten_item(r) for r in xs]))
-                        mae = []
+                        oku(self.matome_head("####", th, ue, mt), [self.ronten_item(r) for r in xs])
+                        mae_matome = True
             elif kind == "nashi":
                 head = [f"### {E(D.bun('ronten-kihon-nashi', keikaku=kei))}"]
+                if not rs:
+                    mae = head
+                    continue
                 for mt, xs in rs:
                     if mt:
-                        out.append((head + self.matome_head("####", th, th, mt),
-                                    [self.ronten_item(r) for r in xs]))
+                        oku(head + self.matome_head("####", th, th, mt), [self.ronten_item(r) for r in xs])
                     else:
-                        out.append((head + ([f"#### {E(D.bun('ronten-matome-nashi'))}"] if len(rs) > 1 else []),
-                                    [self.ronten_item(r) for r in xs]))
+                        oku(head + ([f"#### {E(D.bun('ronten-matome-nashi'))}"] if len(rs) > 1 else []),
+                            [self.ronten_item(r) for r in xs])
                     head = []
+                mae_matome = bool(rs[-1][0])
             elif kind == "theme":
-                out.append(([f"### {E(D.bun('ronten-theme-ronten'))}", E(D.bun("ronten-theme-ronten-setsumei"))],
-                            [self.ronten_item(r) + "　" + D.bun("ronten-theme-mei", theme=S(self.theme_namae(r)))
-                             for r in rs]))
+                oku([f"### {E(D.bun('ronten-theme-ronten'))}", E(D.bun("ronten-theme-ronten-setsumei"))],
+                    [self.ronten_item(r) + "　" + D.bun("ronten-theme-mei", theme=S(self.theme_namae(r))) for r in rs])
             else:
-                out.append((self.matome_head("###", th, th, mi), [self.ronten_item(r) for r in rs]))
-        out[0] = ([midashi, D.bun("mcp-ronten-setsumei-bunya", keikaku=kei), E(D.bun("ronten-kazu-setsumei"))] + out[0][0],
-                  out[0][1])
+                oku(self.matome_head("###", th, th, mi), [self.ronten_item(r) for r in rs])
+        if not out:
+            return []
+        if yonda == "ichi":
+            atama = [E(x) for x in bb.ichi_setsumei(D, True, bb.ichi_nokori(self.bu, fid, self.bunya_ronten))]
+        else:
+            atama = [D.bun("mcp-ronten-setsumei-bunya", keikaku=kei)]
+            if any(kind == "ichi" and rs for kind, _, rs in secs):
+                atama += [E(x) for x in bb.ichi_setsumei(D, False, 0)]
+        out[0] = ([midashi] + atama + [E(D.bun("ronten-kazu-setsumei"))] + out[0][0], out[0][1])
         return out
 
     def theme_namae(self, r):

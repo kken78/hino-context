@@ -160,5 +160,78 @@ class TestReal(unittest.TestCase):
         self.assertEqual(ichi.check_zairyo(ichi.read_taba(), ichi.read_zairyo(), self.kyo, self.texts, self.ids), [])
 
 
+class TestHyo(unittest.TestCase):
+    """taio/ichi.tsv（読み取りの結果が入ってから。2026-11-29）。"""
+
+    @classmethod
+    def setUpClass(cls):
+        if not os.path.exists(ichi.PATH):
+            raise unittest.SkipTest("taio/ichi.tsv が無い")
+        cls.rows = ichi.read()
+
+    def test_katachi(self):
+        # 表の行は、読み取りの結果から作り直した行と同じ（tools/ichi.py --kensa と同じ）。読み取りの結果の形の検査を通る
+        self.assertEqual(ichi.main(["--kensa"]), 0)
+
+    def test_kazu(self):
+        # 2026-11-29 の読み取り（束8、読み手16）：論点423、行656（一致544、1回だけ112）、置かない論点0
+        rows = self.rows
+        self.assertEqual(len({r["jiko"] for r in rows}), 423)
+        self.assertEqual((len(rows), sum(r["yomi"] == ichi.ICCHI for r in rows)), (656, 544))
+        self.assertEqual([r for r in rows if not r["oku"]], [])
+        # 決まりの例（SKILL.md 4.12 の P3）：児童虐待への対応は、2人とも主な取組の基本施策（①(2)）に置いた
+        k = {(r["jiko"], r["oku"]): r["yomi"] for r in rows}
+        self.assertEqual(k.get(("hoiku59", "①(2)")), ichi.ICCHI)
+
+
+class TestDashikata(unittest.TestCase):
+    """field と分野の試作のページの、テーマの論点の置き方（docs/design.md 4節の field の8。2026-11-29）。"""
+
+    @classmethod
+    def setUpClass(cls):
+        if not os.path.exists(ichi.PATH):
+            raise unittest.SkipTest("taio/ichi.tsv が無い")
+        import build_bunya as bb
+        import build_mcp as bm
+        cls.bb = bb
+        cls.inp = inputs.Inputs()
+        cls.m, p = bb.yomu(cls.inp)
+        assert not p, p
+        cls.notes = {th: (T, None) for th, T in list(bm.read_notes(cls.inp).items()) + list(bm.read_bunya_notes(cls.inp).items())}
+
+    def test_subete(self):
+        # 表の置き先の行は、どれも、その分野の応答に1回だけ出る。①⑱㉚㉜は ("ichi", 節) を返す
+        bb = self.bb
+        deta = []
+        for fid in self.m["bunya"]:
+            yonda, secs = bb.ronten_ichiran(self.m, fid, self.notes, {}, True)
+            self.assertEqual(yonda == "ichi", fid in ("①", "⑱", "㉚", "㉜"), fid)
+            for kind, mi, rs in secs:
+                if kind == "ichi":
+                    for _, _, xs in rs:
+                        deta += [(r["id"], fid + (mi[0] if mi else ""), y) for r, y in xs]
+        want = [(r["jiko"], r["oku"], r["yomi"]) for r in ichi.read()]
+        self.assertEqual(sorted(deta), sorted(want))
+
+    def test_issue_kawaranai(self):
+        # まとまりの ID（issue の応答が使う midashi_gun）は、表があっても変わらない。ichi_dasu を付けない呼び出しは、前の形のまま
+        bb = self.bb
+        nashi = dict(self.m, ichi=None)
+        self.assertEqual(bb.midashi_gun(self.inp, self.notes, self.m), bb.midashi_gun(self.inp, self.notes, nashi))
+        for fid in self.m["bunya"]:
+            self.assertEqual(bb.ronten_ichiran(self.m, fid, self.notes, {}), bb.ronten_ichiran(nashi, fid, self.notes, {}))
+            self.assertNotIn("ichi", [k for k, _, _ in bb.ronten_ichiran(self.m, fid, self.notes, {})[1]])
+
+    def test_theme_ronten(self):
+        # 読んだ分野の「テーマごとの作業で作った論点」の節には、表でその分野に置いていない論点だけを残す
+        bb = self.bb
+        oki = {(r["jiko"], ichi.oku_bunya(r["oku"])) for r in ichi.read()}
+        for fid in self.m["bunya"]:
+            yonda, secs = bb.ronten_ichiran(self.m, fid, self.notes, {}, True)
+            for kind, _, rs in secs:
+                if kind == "theme":
+                    self.assertEqual([r["id"] for r in rs if (r["id"], fid) in oki], [], fid)
+
+
 if __name__ == "__main__":
     unittest.main()
