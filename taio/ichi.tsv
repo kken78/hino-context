@@ -79,13 +79,9 @@ kaigo07	⑱	一致
 kaigo08	⑯(1)	一致		
 kaigo08	⑱(1)	一致		
 kaigo10	⑱	一致		
-kaigo10	⑯	1回だけ		a
-kaigo10	⑰	1回だけ		a
 kaigo11	⑱(1)	一致		
 kaigo11	㉞(1)	一致		迷い：a,b
 kaigo12	⑱	一致		
-kaigo12	⑯	1回だけ		a
-kaigo12	⑰	1回だけ		a
 kaigo13	⑱(1)	一致		
 kaigo14	⑱(1)	一致		
 kaigo15	⑯(1)	一致		
@@ -106,10 +102,7 @@ kaigo27	⑱(1)	一致
 kaigo28	⑱(1)	一致		
 kaigo28	⑰(1)	1回だけ		b；迷い：b
 kaigo29	⑱(1)	一致		
-kaigo31	⑯	1回だけ		a；迷い：a
-kaigo31	⑰	1回だけ		a；迷い：a
-kaigo31	⑱	1回だけ		a；迷い：a
-kaigo31	⑱(1)	1回だけ		b；迷い：b
+kaigo31	⑱	一致		迷い：a,b
 kaigo32	⑯(1)	一致		
 kaigo32	㉓(1)	一致		迷い：b
 kaigo32	⑱	1回だけ		a
@@ -349,8 +342,6 @@ hoiku66	⑲(1)	一致		迷い：a
 hoiku66	③(1)	1回だけ		b
 hoiku67	⑲(2)	一致		
 hoiku68	①	一致		
-hoiku68	③	1回だけ		b
-hoiku68	⑯	1回だけ		b
 hoiku69	①(2)	一致		
 hoiku70	①(1)	一致		迷い：b
 hoiku71	①(3)	一致		
@@ -364,8 +355,6 @@ hoiku77	①(2)	一致
 hoiku78	①(2)	一致		
 hoiku79	①(3)	一致		
 hoiku80	①	一致		
-hoiku80	③	1回だけ		b
-hoiku80	⑯	1回だけ		b
 hoiku81	⑧(1)	一致		迷い：a
 hoiku81	①	1回だけ		b
 hoiku82	①(1)	一致		
@@ -380,23 +369,13 @@ hoiku87	①(3)	1回だけ		b；迷い：b
 hoiku88	③(1)	一致		
 hoiku89	①(2)	一致		迷い：a,b
 hoiku90	①	一致		
-hoiku90	③	1回だけ		b
-hoiku90	⑯	1回だけ		b
 hoiku91	①	一致		
-hoiku91	③	1回だけ		b
-hoiku91	⑯	1回だけ		b
 hoiku92	①	一致		
-hoiku92	③	1回だけ		b
-hoiku92	⑯	1回だけ		b
 hoiku93	①(4)	一致		
 hoiku93	⑲(2)	一致		
 hoiku94	①	一致		
-hoiku94	③	1回だけ		b
-hoiku94	⑯	1回だけ		b
 hoiku95	㉒	一致		
 hoiku96	①	一致		
-hoiku96	③	1回だけ		b
-hoiku96	⑯	1回だけ		b
 hoiku97	③(1)	一致		
 hoiku98	㉛(2)	一致		迷い：a
 hoiku98	①	1回だけ		b
@@ -542,22 +521,18 @@ kokyo101	㉖(1)	一致
 kokyo101	㉜(1)	一致		
 kokyo102	㉖(1)	一致		
 kokyo103	㉗	一致		
-kokyo103	㉜	一致		
-kokyo104	㉗	一致		迷い：b
-kokyo104	㉜	一致		迷い：b
+kokyo104	㉗	一致		
 kokyo105	㉗(1)	一致		
 kokyo106	㉗(1)	一致		
 kokyo107	㉗(1)	一致		
 kokyo108	㉗(1)	一致		
 kokyo109	㉗	一致		
-kokyo109	㉜	一致		
 kokyo110	㉗(1)	一致		
 kokyo111	㉗(1)	一致		
 kokyo112	㉗(1)	一致		
 kokyo113	㉗(1)	一致		
 kokyo114	㉗(1)	一致		迷い：a
 kokyo115	㉗	一致		
-kokyo115	㉜	一致		
 kokyo116	㉑(2)	一致		迷い：a,b
 kokyo116	㉔(2)	一致		
 kokyo116	㉜(1)	一致		
@@ -612,8 +587,6 @@ kaigo80	⑱(1)	一致
 kaigo81	⑱(1)	一致		
 kaigo82	⑱(1)	一致		
 kaigo83	⑱(1)	一致		
-kaigo84	⑯	一致		
-kaigo84	⑰	一致		
 kaigo84	⑱	一致		
 kaigo85	⑱(1)	一致		
 kaigo85	㉞(1)	一致		

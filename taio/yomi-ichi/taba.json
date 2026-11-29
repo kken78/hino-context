@@ -478,6 +478,28 @@
     "kokyo134"
    ],
    "sha256": "20f9369c97d7ac2f8cea1316046b8d40a460012cb2b1b2a00bfb5a524b72f4dc"
+  },
+  {
+   "n": 9,
+   "jiko": [
+    "kaigo10",
+    "kaigo12",
+    "kaigo31",
+    "kaigo84",
+    "hoiku68",
+    "hoiku80",
+    "hoiku90",
+    "hoiku91",
+    "hoiku92",
+    "hoiku94",
+    "hoiku96",
+    "kokyo103",
+    "kokyo104",
+    "kokyo109",
+    "kokyo115"
+   ],
+   "sha256": "9b25876368f66c80123262cf8558c8c96124ee75a85f09b0b0b66ab0ec740625",
+   "riyu": "SKILL.md 4.12 の P7 の改定（2026-11-30 の依頼者の決定。計画そのものの章の論点は、主な1つの分野だけに置く）"
   }
  ]
 }

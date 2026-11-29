@@ -193,10 +193,14 @@ class TestHyo(unittest.TestCase):
         self.assertEqual(ichi.main(["--kensa"]), 0)
 
     def test_kazu(self):
-        # 2026-11-29 の読み取り（束8、読み手16）：論点423、行656（一致544、1回だけ112）、置かない論点0
+        # 2026-11-29 の読み取り（束8、読み手16）は、論点423、行656（一致544、1回だけ112）。2026-11-30 に P7 の改定で15の論点を
+        # 束9 で読み直して、行629（一致539、1回だけ90）。置かない論点0
         rows = self.rows
         self.assertEqual(len({r["jiko"] for r in rows}), 423)
-        self.assertEqual((len(rows), sum(r["yomi"] == ichi.ICCHI for r in rows)), (656, 544))
+        self.assertEqual((len(rows), sum(r["yomi"] == ichi.ICCHI for r in rows)), (629, 539))
+        # 束9：計画そのものの章の論点は、主に扱う1つの分野だけ（SKILL.md 4.12 の P7）
+        for j, b in (("hoiku91", "①"), ("kaigo84", "⑱"), ("kokyo103", "㉗")):
+            self.assertEqual([(r["oku"], r["yomi"]) for r in rows if r["jiko"] == j], [(b, ichi.ICCHI)])
         self.assertEqual([r for r in rows if not r["oku"]], [])
         # 決まりの例（SKILL.md 4.12 の P3）：児童虐待への対応は、2人とも主な取組の基本施策（①(2)）に置いた
         k = {(r["jiko"], r["oku"]): r["yomi"] for r in rows}
