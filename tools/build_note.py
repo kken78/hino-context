@@ -182,7 +182,7 @@ def jiko_ni_suru(inp, teigi, theme, rows=None, shudai=None, matome=None):
     teigi["kisai"] = ks.of_jiko(inp, rows)     # 生成AIが資料を2回読んで付けた記述（SCHEMA.md 7.13。2026-11-28）
     aru |= {x["point"] for x in teigi["kisai"]}
     # 生成AIが予算の資料の事業の字を2回読んで付けた事業（2026-11-28）。事項の name → 事業の並び
-    yo = ys.of_jiko(inp, {r["id"] for r in rows})
+    yo = ys.of_jiko(inp, rows)
     teigi["yosan"] = {by[j]["name"]: xs for j, xs in yo.items()}
     aru |= set(teigi["yosan"])
     # matome は、このテーマの論点の一覧でのまとまりの名前にする（見出しごとにまとまりが違う行。SCHEMA.md 7.9。2026-11-28）
@@ -686,40 +686,109 @@ def yosan_yomi_go(D, yomi):
     raise ValueError(f"yomi が違う（{yomi}）")
 
 
+RE_KETA = re.compile(r"-?[0-9]+")
+RE_KO = re.compile(r"【[^【】]+】")                      # 内訳の、欄の小見出しの行（docs/design.md 4節の issue の13）
+RE_MIDASHI = re.compile(r"[0-9０-９]+[.．]")             # 見出しの行
+RE_SAGERU = re.compile(r"[①-⑳]|・|[（(][0-9０-９]+[）)]")  # 前に見出しの行があるとき、1段下げる行
+YOSAN_TATAMU = 6                                          # 内訳の行がこの数を超え、見出しの行がある事業は、ページでたたむ
+
+
+def keta(gaku):
+    """額の字の桁区切り（docs/design.md 4節の issue の13。表示だけ）：数字だけ（頭の「-」を含む）の字に、3桁ごとの「,」を入れる。
+    ほかの字は入力の字のまま。数は変えない。"""
+    if RE_KETA.fullmatch(gaku) and str(int(gaku)) == gaku:
+        return f"{int(gaku):,}"
+    return gaku
+
+
+def uchiwake_dan(lines):
+    """内訳の行の並び → 行ごとの字下げの印の並び（docs/design.md 4節の issue の13。表示だけ。字は変えない）。印は ko（欄の小見出し）、
+    midashi（見出しの行）、sageru（1段下げる行）、空（どれにも当たらない）。"""
+    out, mi = [], False
+    for t in lines:
+        if RE_KO.fullmatch(t):
+            out.append("ko")
+        elif RE_MIDASHI.match(t):
+            out.append("midashi")
+            mi = True
+        elif mi and RE_SAGERU.match(t):
+            out.append("sageru")
+        else:
+            out.append("")
+    return out
+
+
+def tatamu(dan):
+    """内訳をページでたたむか（行が YOSAN_TATAMU を超え、見出しの行がある）。"""
+    return len(dan) > YOSAN_TATAMU and "midashi" in dan
+
+
+def uchiwake_html(D, uchi):
+    """内訳の (字下げの印, 字の HTML, 色を付けるか) の並び → 内訳の欄の HTML（docs/design.md 4節の issue の13）。行が YOSAN_TATAMU を
+    超え、見出しの行がある内訳は、初めは小見出しと見出しの行だけを出し、開くと全部の行を出す（たたむ）。"""
+    def ul(rows, cls):
+        li = []
+        for d, t, iro in rows:
+            c = " ".join(([f"u-{d}"] if d else []) + (["iro"] if iro else []))
+            li.append(f"<li class='{c}'>{t}</li>" if c else f"<li>{t}</li>")
+        return f"<ul class='{cls}'>{''.join(li)}</ul>"
+    zen = ul(uchi, "uchi")
+    if tatamu([d for d, _, _ in uchi]):
+        mi = ul([r for r in uchi if r[0] in ("ko", "midashi")], "uchi mi")
+        zen = f"<details class='uchi-z'><summary>{E(D.bun('yosan-uchiwake-zenbu', n=len(uchi)))}</summary>{zen}</details>{mi}"
+    iro = f"<div class='m'>{E(D.bun('yosan-iro'))}</div>" if any(r[2] for r in uchi) else ""
+    return f"<div class='m'><b>{E(D.bun('yosan-uchiwake'))}</b></div>{zen}{iro}"
+
+
 def yosan_gyo(D, x):
-    """SCHEMA.md 7.16 の事業1つ（tools/yosan.py の of_jiko の1つ）→ (名前の HTML, 名前の下の行の HTML の並び)（docs/design.md 4節）。
-    額と説明は入力の字のまま。もとの資料の文字と照合できなかった説明の字は出さず、そのことの文を出す。"""
-    shurui = E(yosan_shurui(D, x["shu"]))
-    if x["shu"] == "jisshi":
-        out = [D.bun("yosan-nendo-jisshi", nendo=S(x["nendo_ji"]))]
-    elif x["shu"] == "fuhyo":
-        out = [D.bun("yosan-nendo-fuhyo", nendo=S(x["nendo_ji"]))]
+    """SCHEMA.md 7.16 の事業1つ（tools/yosan.py の of_jiko の1つ）→ 欄ごとの HTML の dict（docs/design.md 4節の issue の13）。
+    name（名前）、kubun（区分の並び）、kihon（年度、額、款の並び）、kakunin（額の検収の文。無ければ空）、tantou（担当課。無ければ空）、
+    gaiyo（説明の字。無ければ空）、uchiwake（内訳の (字下げの印, 字, 色を付けるか) の並び）、nashi（照合できなかった字の文。無ければ空）、
+    yomi（読みの言葉）。額と説明は入力の字のまま（額は、数字だけの字に桁区切りを付ける）。もとの資料の文字と照合できなかった説明の字は
+    出さず、そのことの文を出す。"""
+    sh = x["shu"]
+    if sh == "fuhyo":
+        kihon = [D.bun("yosan-nendo-fuhyo", nendo=S(x["nendo_ji"]))]
+        shurui = E(D.kotoba("予算の事業と事項の対応の表 jigyo が「fh:」（額に添える言葉）"))
+    elif sh == "jisshi":
+        kihon = [D.bun("yosan-nendo-jisshi", nendo=S(x["nendo_ji"]))]
+        shurui = E(D.kotoba("予算の事業と事項の対応の表 jigyo が「node:jisshi/」（額に添える言葉）"))
     else:
-        out = [D.bun("yosan-nendo-kai", nendo=E(str(x["fy"])), kai=S(x["nendo_ji"]))]
-    if x["kubun"]:
-        out.append(D.bun("yosan-kubun", kubun=S(x["kubun"])))
+        kihon = [D.bun("yosan-nendo-kai", nendo=E(str(x["fy"])), kai=S(x["nendo_ji"]))]
+        if sh == "kurikoshi":
+            shurui = E(D.kotoba("予算の事業と事項の対応の表 jigyo が「hz:」で、補正予算の事項の kind が「kurikoshi」（額に添える言葉）"))
+        elif sh == "saimu":
+            shurui = E(D.kotoba("予算の事業と事項の対応の表 jigyo が「hz:」で、補正予算の事項の kind が「saimu」（額に添える言葉）"))
+        elif sh == "chihosai":
+            shurui = E(D.kotoba("予算の事業と事項の対応の表 jigyo が「hz:」で、補正予算の事項の kind が「chihosai」（額に添える言葉）"))
+        else:
+            shurui = E(D.kotoba("予算の事業と事項の対応の表 jigyo が「hj:」（額に添える言葉）"))
     if x["gaku"] == "":
-        out.append(D.bun("yosan-gaku-nashi", shurui=shurui))
-    elif x["shu"] == "jisshi":
-        out.append(D.bun("yosan-gaku-ran", ran=S(x["label"]), gaku=S(x["gaku"]), tani=S(x["tani"]), shurui=shurui))
-    elif x["shu"] == "fuhyo":
-        out.append(D.bun("yosan-gaku-yosangaku", gaku=S(x["gaku"]), tani=S(x["tani"]), shurui=shurui))
+        kihon.append(D.bun("yosan-gaku-nashi", shurui=shurui))
+    elif sh == "jisshi":
+        kihon.append(D.bun("yosan-gaku-ran", ran=S(x["label"]), gaku=S(keta(x["gaku"])), tani=S(x["tani"]), shurui=shurui))
+    elif sh == "fuhyo":
+        kihon.append(D.bun("yosan-gaku-yosangaku", gaku=S(keta(x["gaku"])), tani=S(x["tani"]), shurui=shurui))
     else:
-        out.append(D.bun("yosan-gaku", gaku=S(x["gaku"]), tani=S(x["tani"]), shurui=shurui))
-    nashi = False
+        kihon.append(D.bun("yosan-gaku", gaku=S(keta(x["gaku"])), tani=S(x["tani"]), shurui=shurui))
+    if x["kan"]:
+        kihon.append(D.bun("yosan-kan", kan=S(x["kan"])))
+    tantou = D.bun("yosan-tantou", tantou=S("、".join(x["tantou"]))) if x["tantou"] else ""
+    gaiyo, uchi, nashi = "", [], False
     for i, (ran, t) in enumerate(x["setsumei"]):
         if i in x["nashi"]:
             nashi = True
         elif ran == "desc":
-            out.append(f"「{S(t)}」")
+            gaiyo = (D.bun("yosan-gaiyo-fuhyo", ji=S(t)) if sh == "fuhyo" else
+                     D.bun("yosan-gaiyo-jisshi", ji=S(t)) if sh == "jisshi" else f"「{S(t)}」")
         else:
-            out.append(D.bun("yosan-uchiwake", ji=S(t)))
-    if nashi:
-        out.append(E(D.bun("yosan-shogo-nashi")))
-    if not x["kakunin"]:
-        out.append(E(D.bun("yosan-kakunin-nashi")))
-    out.append(E(yosan_yomi_go(D, x["yomi"])))
-    return S(x["name"]), out
+            uchi.append((i, t))
+    dan = uchiwake_dan([t for _, t in uchi])
+    return dict(name=S(x["name"]), kubun=[S(k) for k in x.get("kubun_ls", [])],
+                kubun_gyo=D.bun("yosan-kubun", kubun=S(x["kubun"])) if x["kubun"] else "", kihon=kihon,
+                kakunin="" if x["kakunin"] else E(D.bun("yosan-kakunin-nashi")), tantou=tantou, gaiyo=gaiyo,
+                uchiwake=[(d, S(t), i in x.get("iro", set())) for d, (i, t) in zip(dan, uchi)],
+                nashi=E(D.bun("yosan-shogo-nashi")) if nashi else "", yomi=E(yosan_yomi_go(D, x["yomi"])))
 
 
 def yosan_setsumei(D, short, R):
@@ -992,9 +1061,17 @@ class Page:
         for shu, xs in R["yosan"]:
             h.append(f"<h3>{E(yosan_shurui(D, shu))}</h3>")
             for x in xs:
-                name, gyo = yosan_gyo(D, x)
+                g = yosan_gyo(D, x)
                 link = f"<a href='{E(keys.source_url(self.inp, x['source']))}' target='_blank'>{self.srcname_html(x['source'])}</a>"
-                h.append(f"<div class='now'><div>{name}</div><div class='m'>{'<br>'.join(gyo)}</div><div class='m'>{link}</div></div>")
+                fuda = "".join(f"<span class='fuda'>{k}</span>" for k in g["kubun"])
+                d = [f"<div class='now'><div><b>{g['name']}</b>{fuda}</div>", f"<div class='m'>{'　'.join(g['kihon'])}</div>"]
+                d += [f"<div class='m'>{t}</div>" for t in (g["kakunin"], g["tantou"]) if t]
+                if g["gaiyo"]:
+                    d.append(f"<div>{g['gaiyo']}</div>")
+                if g["uchiwake"]:
+                    d.append(uchiwake_html(D, g["uchiwake"]))
+                d += [f"<div class='m'>{t}</div>" for t in (g["nashi"], g["yomi"], link) if t]
+                h.append("".join(d) + "</div>")
         return "".join(h)
 
     def yomi_go(self, yomi):
@@ -1100,6 +1177,7 @@ table{{border-collapse:collapse;width:100%;font-size:.9em}} td,th{{border:1px so
 .qa{{border:1px solid #bbb;border-radius:4px;padding:.5em .8em;margin:.7em 0}} .spk{{font-weight:bold;font-size:.9em;margin-top:.6em}} .para{{font-size:.92em;margin:.3em 0;padding-left:.6em;border-left:3px solid #ccc}}
 .chu{{font-size:.88em;margin:.3em 0;padding:.3em .6em;border:1px dashed #888;background:#fffbe8}} .nav{{font-size:.85em;border:1px solid #ccc;padding:.4em .8em;margin:.6em 0}} .note{{font-size:.85em;background:#f6f6f6;border:1px solid #ccc;padding:.5em .8em;margin-top:2em}}
 .page{{display:none}} .page.on{{display:block}}
+.fuda{{display:inline-block;border:1px solid #2a6fb0;border-radius:3px;padding:0 .4em;margin-left:.5em;font-size:.85em}} .uchi{{list-style:none;padding-left:0;margin:.2em 0}} .uchi li{{margin:.1em 0}} .uchi .u-ko{{font-weight:bold}} .uchi .u-sageru{{padding-left:1.5em}} .uchi .iro{{background:#fff3c4}} details.uchi-z summary{{cursor:pointer;font-size:.88em;color:#2a6fb0}} details.uchi-z[open]+.mi{{display:none}}
 </style></head><body>
 {top}{''.join(pages)}
 <div class='note'><b>このページについて</b><br>町と町議会が公開している資料（会議録、計画、当初予算の概要、広報ひの など）をもとに作成しています。掲載している文は資料からの引用で、要約や言い換えは行っていません。「作成者の注」とある所だけは、引用した文だけでは数の意味を読み違えるおそれがあるため、作成者が補った説明です。正確な内容は、もとの資料で確認してください。個人による試作であり、日野町および日野町議会の公式のものではありません。（{today.year}年{today.month}月{today.day}日作成）</div>

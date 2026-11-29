@@ -99,6 +99,20 @@ class TestReal(unittest.TestCase):
         # 附表の事業は hino-town-docs の資料のページで指す
         self.assertEqual(naka["fh:fuhyo-r8/b010"]["source"], "doc:yosan-r8-fuhyo/1")
         self.assertEqual(naka["node:jisshi/e008"]["source"], "pt:jisshi/honpen/2")
+        # 附表の款と担当課は、入力の字と同じ（SCHEMA.md 7.16。2026-11-30）。補正予算と実施計画には無い
+        items, _, _ = ys.fuhyo_items(self.inp)
+        self.assertEqual(len(items), 1031)
+        for fid, it in items.items():
+            self.assertEqual((naka[fid]["kan"], naka[fid]["tantou"]), (it["kan"], it["dept"]))
+        self.assertEqual({(d["kan"], tuple(d["tantou"])) for d in naka.values() if d["shu"] != "fuhyo"}, {("", ())})
+
+    def test_iro(self):
+        # 論点の名前か別名の言葉が、全角と半角の違いと空白を除いて、そのままの並びで入っている内訳の行
+        x = dict(setsumei=[("desc", "わたむき自動車プロジェクトの事業"), ("details", "①わたむき 自動車プロジェクト関連"),
+                           ("details", "②ＡＩオンデマンド交通"), ("details", "③ほか")])
+        self.assertEqual(ys.iro_of(x, ["わたむき自動車プロジェクト"]), {1})
+        self.assertEqual(ys.iro_of(x, ["わたむき自動車プロジェクト", "AIオンデマンド交通"]), {1, 2})
+        self.assertEqual(ys.iro_of(x, ["自動車の運転"]), set())
 
 
 if __name__ == "__main__":

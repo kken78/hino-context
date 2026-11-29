@@ -90,6 +90,22 @@ class TestReal(unittest.TestCase):
     def bun(self, tool, k):
         return self.data["bun"][self.data["outou"][tool][k]]
 
+    def test_yosan_ran(self):
+        """予算の事業の欄の順（docs/design.md 4節の issue の13。2026-11-30）：名前、区分、年度、額、款、担当課、事業概要、内訳（入れ子と字下げ）、
+        読みの言葉、もとの資料。額は桁区切り。款と担当課は入力の字。"""
+        t = self.bun("issue", "issue=b25-01")
+        a = t.index("- デジタル田園都市国家構想交付金事業\n")
+        it = t[a:t.index("\n- ", a + 1)]
+        sentou = [x[4:].split("：")[0] for x in it.split("\n")[1:] if x.startswith("  - ")]
+        self.assertEqual(sentou, ["区分", "年度", "予算額（当初予算の附表）", "款", "担当課", "事業概要", "内訳",
+                                  "生成AIの判断", "もとの資料"])
+        self.assertIn("  - 予算額（当初予算の附表）：109,912千円\n  - 款：総務費\n"
+                      "  - 担当課：企画振興課、税務課、交通環境政策課、農林課、商工観光課、生涯学習課\n", it)
+        self.assertIn("  - 内訳\n    - 【主な事業】\n    - 1.「DX」と", it)
+        self.assertIn("\n      - ①わたむき自動車プロジェクト関連", it)
+        self.assertIn("\n      - ・古地図の電子化", it)
+        self.assertNotIn("内訳：", t)
+
     def review_pages(self, k):
         """review の応答の全部（1回めから順に）。"""
         o = self.data["outou"]["review"]

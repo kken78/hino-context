@@ -469,7 +469,8 @@ def audit_rows(inp, plan_id):
 def jigyo_naka(inp):
     """出す事業の ID → 中身（SCHEMA.md 7.16）。中身は dict(id, shu（docs/design.md の種類）, kubun（区分の字）, nendo（並べる年度。
     西暦）, nendo_ji（年度と回の字）, name, gaku（額の字。入力の字のまま）, tani, setsumei（(欄, 字) の並び）, source（資料の
-    ページの ID）, kakunin（額の検収の印が ✓ か）, jun（入力の順）)。"""
+    ページの ID）, kakunin（額の検収の印が ✓ か）, kubun_ls（区分の並び）, kan（款。附表だけ）, tantou（担当課の並び。附表だけ）,
+    jun（入力の順）)。附表の款と担当課は、検収の台帳の ✓ の行の値と同じでなければ YosanError（SCHEMA.md 7.16。2026-11-30）。"""
     out = {}
     for d in hosei_jigyo(inp):
         setsumei = []
@@ -477,9 +478,10 @@ def jigyo_naka(inp):
             setsumei.append(("desc", d["desc"]))
         if d["sub"]:
             setsumei.append(("sub", d["sub"]))
-        out[d["id"]] = dict(id=d["id"], shu=d["shu"], kubun=d["kubun"], nendo=d["fy"], nendo_ji=d["kai_title"],
-                            fy=d["fy"], name=d["name"], gaku=d["amount"], tani=d["unit"], setsumei=setsumei,
-                            source=f"doc:{d['doc']}/{d['page']}", kakunin=True, jun=len(out))
+        out[d["id"]] = dict(id=d["id"], shu=d["shu"], kubun=d["kubun"], kubun_ls=[d["kubun"]] if d["kubun"] else [],
+                            nendo=d["fy"], nendo_ji=d["kai_title"], fy=d["fy"], name=d["name"], gaku=d["amount"],
+                            tani=d["unit"], setsumei=setsumei, source=f"doc:{d['doc']}/{d['page']}", kakunin=True,
+                            kan="", tantou=[], jun=len(out))
     jaudit = {(r["label"], r["value"], r["source"]) for r in audit_rows(inp, "jisshi")
               if r["btype"] == "programs.cost" and r["checked"] == KAKUNIN}
     js = jisshi_jigyo(inp)
@@ -491,20 +493,26 @@ def jigyo_naka(inp):
         ban = f"(同じ名前の{fs.index(d['id']) + 1}件目)" if len(fs) > 1 else ""
         k = (f"{d['name']}{ban}/{d['label']}", d["amount"], d["block_src"])
         nendo = min(int(y[1:]) for y in d["years"]) + 2018 if d["years"] else 0
-        out[d["id"]] = dict(id=d["id"], shu="jisshi", kubun="", nendo=nendo, nendo_ji="、".join(d["years"]), fy=None,
-                            name=d["name"], gaku=d["amount"], tani=d["unit"], label=d["label"],
+        out[d["id"]] = dict(id=d["id"], shu="jisshi", kubun="", kubun_ls=[], nendo=nendo, nendo_ji="、".join(d["years"]),
+                            fy=None, name=d["name"], gaku=d["amount"], tani=d["unit"], label=d["label"], kan="", tantou=[],
                             setsumei=[("desc", d["desc"])] if d["desc"] else [],
                             source=f"pt:jisshi/{d['sid']}/{d['page']}", kakunin=k in jaudit, jun=len(out))
     items, jun, docs = fuhyo_items(inp)
     bad = check_fuhyo_doc(inp, docs)
     if bad:
         raise YosanError(f"附表の資料が合わない（{len(bad)}）：{bad[:5]}")
-    faudit = {}
+    faudit, franu = {}, {}
     for fid_doc, d in docs.items():
         f = d["source"]["file"].rsplit(".", 1)[0]
-        faudit[fid_doc] = ({(r["label"], r["value"], r["source"]) for r in audit_rows(inp, fid_doc)
+        ar = audit_rows(inp, fid_doc)
+        faudit[fid_doc] = ({(r["label"], r["value"], r["source"]) for r in ar
                             if r["btype"] == "fuhyo.amount" and r["checked"] == KAKUNIN}, f,
-                           {r["unit"] for r in audit_rows(inp, fid_doc) if r["btype"] == "fuhyo.amount"})
+                           {r["unit"] for r in ar if r["btype"] == "fuhyo.amount"})
+        # 款と担当課の行（SCHEMA.md 7.16。2026-11-30）：(label, source) → (値, 印) の並び
+        for r in ar:
+            if r["btype"] in ("fuhyo.kan", "fuhyo.dept"):
+                franu.setdefault((fid_doc, r["label"], r["source"]), []).append((r["value"], r["checked"]))
+    ran_bad = []
     # 検収の台帳の label は、同じ附表に同じ名前の事業が2つ以上あるとき「<名前>(同じ名前の<N>件目)」（もとの資料の順）
     onaji, nban = {}, {}
     for fid in jun:
@@ -518,10 +526,19 @@ def jigyo_naka(inp):
         if len(tani) != 1:
             raise YosanError(f"附表 {it['doc']} の検収の台帳の予算額の単位が1つでない（{sorted(tani)}）")
         setsumei = ([("desc", it["desc"])] if it["desc"] else []) + [("details", x) for x in it["details"]]
-        out[fid] = dict(id=fid, shu="fuhyo", kubun="・".join(it["kubun"]), nendo=it["year"], nendo_ji=it["nendo"],
-                        fy=it["year"], name=it["name"], gaku=str(it["amount"]), tani=next(iter(tani)), setsumei=setsumei,
-                        source=f"doc:{fuhyo_doc(it['doc'])}/{it['page']}",
-                        kakunin=(f"{it['name']}{nban[fid]}/予算額", str(it["amount"]), f"{f} p.{it['page']}") in au, jun=len(out))
+        src = f"{f} p.{it['page']}"
+        # 款と担当課は、検収の台帳の行の値が入力の字と同じで、✓ であることを確認する（違えば止める。SCHEMA.md 7.16）
+        for ran, want in (("款", it["kan"]), ("担当課", "・".join(it["dept"]))):
+            got = franu.get((it["doc"], f"{it['name']}{nban[fid]}/{ran}", src), [])
+            if got != [(want, KAKUNIN)]:
+                ran_bad.append(f"{fid} {ran}：入力「{want}」、検収の台帳 {got}")
+        out[fid] = dict(id=fid, shu="fuhyo", kubun="・".join(it["kubun"]), kubun_ls=list(it["kubun"]), nendo=it["year"],
+                        nendo_ji=it["nendo"], fy=it["year"], name=it["name"], gaku=str(it["amount"]), tani=next(iter(tani)),
+                        setsumei=setsumei, source=f"doc:{fuhyo_doc(it['doc'])}/{it['page']}",
+                        kakunin=(f"{it['name']}{nban[fid]}/予算額", str(it["amount"]), src) in au,
+                        kan=it["kan"], tantou=list(it["dept"]), jun=len(out))
+    if ran_bad:
+        raise YosanError(f"附表の款か担当課が、検収の台帳の ✓ の行と合わない（{len(ran_bad)}）：{ran_bad[:5]}")
     return out
 
 
@@ -584,18 +601,29 @@ def naka_of(inp):
     return _NAKA[k]
 
 
-def of_jiko(inp, jiko_ids, rows=None):
-    """表の行のうち、事項が jiko_ids にある行 → 事項の ID → 出す事業の並び（SCHEMA.md 7.16）。事業ごとに、中身（jigyo_naka）に、
-    yomi と、照合できなかった欄（nashi。name か、setsumei の番号の集まり）を足したもの。同じ事業と事項に「一致」と「1回だけ」の
-    行が両方あることは無い（make_rows）。1回だけの行が2つ（読み手 a と b）になることも無い。"""
+def iro_of(x, kotoba):
+    """事業 x の内訳の行（setsumei の details と sub）のうち、論点の名前か別名の言葉（kotoba）が、そのままの並び（§3 の正規化。
+    ページ番号の除去はしない）で入っている行の、setsumei の番号の集まり（docs/design.md 4節の issue の13。ページで色を付ける）。"""
+    ws = [w for w in (shogo.norm(k, page_bango=False) for k in kotoba) if w]
+    return {i for i, (ran, t) in enumerate(x["setsumei"])
+            if ran in ("details", "sub") and any(w in shogo.norm(t, page_bango=False) for w in ws)}
+
+
+def of_jiko(inp, jiko_rows, rows=None):
+    """表の行のうち、事項が jiko_rows（事項の表の行）にある行 → 事項の ID → 出す事業の並び（SCHEMA.md 7.16）。事業ごとに、中身
+    （jigyo_naka）に、yomi と、照合できなかった欄（nashi。name か、setsumei の番号の集まり）と、論点の名前か別名の言葉がある
+    内訳の行（iro。setsumei の番号の集まり）を足したもの。同じ事業と事項に「一致」と「1回だけ」の行が両方あることは無い
+    （make_rows）。1回だけの行が2つ（読み手 a と b）になることも無い。"""
     rows = read() if rows is None else rows
     naka, ng = naka_of(inp)
+    kotoba = {r["id"]: [r["name"]] + [b for b in r.get("betsumei", "").split(";") if b] for r in jiko_rows}
     out = {}
     for r in rows:
-        if r["jiko"] not in jiko_ids:
+        if r["jiko"] not in kotoba:
             continue
         d = naka[r["jigyo"]]
         x = dict(d, yomi=r["yomi"], nashi={w for j, w in ng if j == d["id"]})
+        x["iro"] = iro_of(x, kotoba[r["jiko"]])
         out.setdefault(r["jiko"], []).append(x)
     return out
 
