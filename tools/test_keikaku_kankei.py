@@ -33,9 +33,6 @@ class MetaInputs(FakeInputs):
         super().__init__(**kw)
         self._metas = metas
 
-    def metas(self):
-        return self._metas
-
 
 PT = {("bunka", "honpen", "text"): "\f\f\f\f\f２）上位計画\n①総合計画\n\f②教育の計画\n",
       ("bunka", "honpen", "text_raw"): None,
