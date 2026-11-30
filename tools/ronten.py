@@ -1,7 +1,13 @@
 """hino-ronten の題材の定義と、確定した記録の読み込み（SCHEMA.md §1）。
 
 lock の SHA の hino-ronten から読む。records の表は、status が confirmed の行だけを返す。
+計画の章立ての表は、入力の表に、このリポジトリの表（teigi/taikei.tsv）を合わせて返す（SCHEMA.md 7.9。2026-11-30）。
 """
+import csv
+import os
+
+import inputs
+
 THEMES = "ref/themes.tsv"
 LINEAGE = "ref/lineage.tsv"
 KOTOGARA = "records/kotogara.tsv"
@@ -96,9 +102,70 @@ TSUNAGARI_COLUMNS = ["link", "upper", "upper_ref", "lower", "lower_ref", "source
                      "reviewer", "date", "note"]
 
 
-def taikei(inp):
-    """計画の章立ての表（ref/taikei.tsv。status の列が無い）→ 要素の ID（tk:<体系>/<番号>）→ 行。"""
-    return {f"tk:{r['taikei']}/{r['n']}": r for r in inp.ronten_tsv(TAIKEI)}
+TAIKEI_TEIGI = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "teigi", "taikei.tsv")
+TAIKEI_TEIGI_COLUMNS = ["taikei", "n", "oya", "name", "source", "chu"]
+
+
+def taikei_teigi(path=TAIKEI_TEIGI):
+    """このリポジトリの計画の章立ての表（teigi/taikei.tsv。SCHEMA.md 7.9。2026-11-30）の行。ファイルが無ければ、行は無い。"""
+    if not os.path.exists(path):
+        return []
+    with open(path, encoding="utf-8", newline="") as fh:
+        rd = csv.DictReader(fh, delimiter="\t")
+        if rd.fieldnames != TAIKEI_TEIGI_COLUMNS:
+            raise inputs.InputError(f"teigi/taikei.tsv の列が違う（{rd.fieldnames}）")
+        return list(rd)
+
+
+def taikei(inp, teigi_rows=None):
+    """計画の章立ての表 → 要素の ID（tk:<体系>/<番号>）→ 行。入力の表（hino-ronten ref/taikei.tsv。status の列が無い）に、
+    このリポジトリの表（teigi/taikei.tsv。入力の表に無い体系だけ。SCHEMA.md 7.9。2026-11-30）を合わせる。
+    同じ体系が両方にあるか、要素が重なれば InputError。"""
+    out = {f"tk:{r['taikei']}/{r['n']}": r for r in inp.ronten_tsv(TAIKEI)}
+    nyu = {r["taikei"] for r in out.values()}
+    for r in taikei_teigi() if teigi_rows is None else teigi_rows:
+        k = f"tk:{r['taikei']}/{r['n']}"
+        if r["taikei"] in nyu:
+            raise inputs.InputError(f"teigi/taikei.tsv の体系 {r['taikei']} が、入力の章立ての表にもある")
+        if k in out:
+            raise inputs.InputError(f"teigi/taikei.tsv の要素 {k} が重なっている")
+        out[k] = r
+    return out
+
+
+def taikei_kensa(inp, rows):
+    """このリポジトリの章立ての表の行 → 合わない行の説明の並び（SCHEMA.md 7.9。2026-11-30）。
+    体系ごとに番号 0 の要素があること、n が数字で、oya が同じ体系の小さい番号の要素であること、source が計画の資料のページ
+    （pt:<計画>/<ファイル>/<ページ>）で、name の字が、そのページのもとの資料の文字（data/text と data/text_raw の両方）に、
+    §3 の正規化（ページ番号の除去をしない）のあとで、あること。"""
+    import re
+    import shogo
+    bad = []
+    by = {}
+    for r in rows:
+        by.setdefault(r["taikei"], {})[r["n"]] = r
+    for sys_, d in by.items():
+        if "0" not in d:
+            bad.append(f"teigi/taikei.tsv の体系 {sys_} に、番号 0 の要素が無い")
+        for n, r in d.items():
+            g = f"tk:{sys_}/{n}"
+            if not n.isdigit():
+                bad.append(f"{g}：n が数字でない")
+                continue
+            if r["oya"] and not (r["oya"] in d and r["oya"].isdigit() and int(r["oya"]) < int(n)):
+                bad.append(f"{g}：oya が、同じ体系の、自分より小さい番号の要素でない（{r['oya']}）")
+            if not re.match(r"pt:[a-z0-9][a-z0-9-]*/[A-Za-z0-9_.-]+/[0-9]+$", r["source"]):
+                bad.append(f"{g}：source が計画の資料のページの形でない（{r['source']}）")
+                continue
+            src = shogo.source_texts(inp, r["source"])
+            if not src or len(src) < 2 or any(t is None for t in src):
+                bad.append(f"{g}：source のもとの資料の文字が、入力に無い（{r['source']}）")
+                continue
+            if not all(shogo.norm(r["name"], page_bango=False) in shogo.norm(t, page_bango=False) for t in src):
+                bad.append(f"{g}：name の字が、source のもとの資料の文字に無い（{r['name']}）")
+            if not r["chu"]:
+                bad.append(f"{g}：chu が空")
+    return bad
 
 
 def tsunagari(inp, link):
