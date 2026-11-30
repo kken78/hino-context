@@ -106,7 +106,8 @@ def bunkatsu(t):
 
 # ---- 質問1つの部分を、発言ごと・やりとりごとに読む ----
 
-SID = re.compile(r"#sid=([0-9_]+)(?:&p=(\d+))?")
+# 発言の ID は英字を含むことがある（0000004568_gijiroku_0062 など）。ID の全体で同じ発言かを見分ける（docs/design.md 4節）
+SID = re.compile(r"#sid=([0-9A-Za-z_]+)(?:&p=(\d+))?")
 
 
 class Bubun:
@@ -239,14 +240,18 @@ def bun_kata(h):
         s = s.strip()
         f = {"bango": bool(R["bango"].search(s)), "kazu": bool(R["kazu-bun"].search(s))}
         if h.kind == "kotae":
+            nagai = len(s) > K.kijun["iinaoshi-nagai"]
             ii = bool(R["iinaoshi"].search(s))
             if ii and R["iinaoshi-tada"].search(s) and not R["iinaoshi-toi"].search(s) and len(s) > N:
                 ii = False
-            f["nozoku"] = bool(R["uke"].search(s) or R["uke-sai"].search(s) or R["aisatsu"].search(s) or ii
+            if nagai:
+                ii = False   # 問いを言い直す形でも、iinaoshi-nagai を超える文は答えの中身を含む文として除かない
+            f["nozoku"] = bool(R["uke"].search(s) or (R["uke-sai"].search(s) and not nagai) or R["aisatsu"].search(s) or ii
                                or R["iinaoshi2"].search(s)
                                or (f["bango"] and len(s) <= N and R["iinaoshi-tokoro"].search(s))
                                or len(s) <= 4
-                               or (s.startswith("ただいま") and not R["muki"].search(s) and len(s) <= K.kijun["tadaima-nagasa"]))
+                               or (s.startswith("ただいま") and not R["muki"].search(s) and not f["kazu"]
+                                   and len(s) <= K.kijun["tadaima-nagasa"]))
             f["tou"] = f["matome"] = f["yobo"] = False
             f["muki"] = bool(R["muki"].search(s)) and not f["nozoku"]
         else:
@@ -259,6 +264,20 @@ def bun_kata(h):
             f["muki"] = False
         out.append(f)
     return out
+
+
+def uke_dake(h):
+    """掲載している部分の文が、どれも選ばない文に当たる発言か（docs/design.md 4節の「受けの文だけの発言」）。"""
+    return all(f["nozoku"] for f in bun_kata(h))
+
+
+def mieru(hs):
+    """同じやりとりの同じ側の発言の並び → 先に表示する発言の並び。受けの文だけの発言は、ほかに選べる文のある発言があれば
+    先に表示しない（docs/design.md 4節の「受けの文だけの発言」）。→ (表示する発言, 表示しない発言)"""
+    ari = [h for h in hs if not uke_dake(h)]
+    if not ari:
+        return list(hs), []
+    return ari, [h for h in hs if uke_dake(h)]
 
 
 def kugiri(kata):
@@ -503,6 +522,7 @@ class Hyoji:
         self.base = kotoba_of(D, row_names + groups)
         self.kiroku = []
         self.zen = []   # すべての発言の (発言, 選んだ番号, 表示した番号)。検査と集計に使う
+        self.kakushi = []   # 受けの文だけで、先に表示しなかった発言（集計に使う）
         self.hissu = {}
         self.soto = [] if soto else None
 
@@ -537,7 +557,11 @@ class Hyoji:
         K = kt()
         MAX_JI, MIN_JI = K.kijun["max-ji"], K.kijun["min-ji"]
         out = ""
-        sides = [[(h, sels[id(h)]) for h in side] for side in (toi, kotae)]
+        sides = []
+        for side in (toi, kotae):
+            mi, ka = mieru(side)
+            self.kakushi += ka
+            sides.append([(h, sels[id(h)]) for h in mi])
         keeps = [[self.hissu.get(id(h), 1) for h, _ in x] for x in sides]
         limit = MAX_JI
         if all(sides):
@@ -600,6 +624,8 @@ class Hyoji:
         hs = hatsugen_list(items, self.KJ)
         self.kiroku = []
         out = ""
+        hs, ka = mieru(hs)
+        self.kakushi += ka
         for h in hs:
             sel = self.erabu(h, words)
             for h2, s2 in kezuru([(h, sel)], MAX_JI, [self.hissu.get(id(h), 1)]):

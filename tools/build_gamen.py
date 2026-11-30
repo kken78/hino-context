@@ -177,7 +177,8 @@ def kaku_index(G, C, out):
 
 def yoten_kazu(H, nagai=NAGAI):
     """先に表示する文の集計：(a) 先に表示する文が1つも無い発言、(b) 選ばない文の形に当たって、選べる文が残らない発言、
-    (c) 1文が非常に長い（nagai 字を超える文がある）発言。→ Counter と例。"""
+    (c) 1文が非常に長い（nagai 字を超える文がある）発言、(d) 受けの文だけで、同じ側にほかの発言があるので先に表示しなかった発言
+    （docs/design.md 4節の「受けの文だけの発言」）。→ Counter と例。"""
     import gamen_yoten as gy
     c, rei = collections.Counter(), collections.defaultdict(list)
     for h, sel0, sel in H.zen:
@@ -192,6 +193,9 @@ def yoten_kazu(H, nagai=NAGAI):
         if any(len(s) > nagai for _, _, s in h.bun):
             c["c"] += 1
             rei["c"].append(h.sid)
+    for h in H.kakushi:
+        c["d"] += 1
+        rei["d"].append(h.sid)
     return c, rei
 
 
@@ -276,7 +280,7 @@ def main(argv=None):
     print("時間（秒）", kiroku["jikan"])
     y = kiroku["yoten"]
     print(f"先に表示する文：発言 {y['hatsugen']}、(a) 1つも無い {y['a']}、(b) 選ばない文の形だけ {y['b']}、"
-          f"(c) {NAGAI}字を超える文がある {y['c']}")
+          f"(c) {NAGAI}字を超える文がある {y['c']}、(d) 受けの文だけで先に表示しなかった {y['d']}")
     return 0
 
 
