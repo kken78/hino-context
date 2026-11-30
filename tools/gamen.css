@@ -2,6 +2,9 @@
 body{margin:0;background:var(--ln-bg);color:var(--ln-ink);font-family:var(--ln-font);font-size:var(--ln-fs);line-height:1.7;letter-spacing:.02em}
 *,*::before,*::after{box-sizing:border-box}
 main{display:block}
+/* 見出しの要素の大きさ（docs/design.md 5節の文字の段。h1 は gamen_kihon.css の .ln-title） */
+h2{font-size:var(--ln-fs-ryoiki)}
+h3{font-size:var(--ln-fs-ko)}
 a{color:var(--ln-ai)}
 a:visited{color:#6B2A8C}
 a:focus-visible,button:focus-visible,summary:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid #000;box-shadow:0 0 0 4px #FFD43D;outline-offset:1px}
@@ -323,3 +326,6 @@ details.ln-docfold[open]>summary .namae{text-decoration:none;color:var(--ln-ink)
 .ln-hokab li:first-child::before{content:none}
 #s-about{scroll-margin-top:64px}
 @media print{.ln-toc{display:none}}
+.ln-iview{margin-top:var(--ln-sp3)}
+.ln-iview h2{margin:0 0 var(--ln-sp1);line-height:1.4}
+.ln-iview .ln-lead{max-width:40em;margin:0 0 var(--ln-sp2);font-size:var(--ln-fs-sub);color:var(--ln-muted)}

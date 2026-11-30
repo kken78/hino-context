@@ -7,13 +7,16 @@
 <!--LN-ROBOTS-->
 <!--LN-KIHON-CSS-->
 <style>
-/* the base rules are copied from template2.html (ln- classes). New rules for this page start at "page 3". */
+/* the base rules of the pages of the notebook (the same as gamen.css). The rules for this page follow "page". */
 body{margin:0;background:var(--ln-bg);color:var(--ln-ink);font-family:var(--ln-font);font-size:var(--ln-fs);line-height:1.7;letter-spacing:.02em}
 *,*::before,*::after{box-sizing:border-box}
 main{display:block}
 a{color:var(--ln-ai)}
 a:visited{color:#6B2A8C}
-a:focus-visible,button:focus-visible,summary:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid #000;box-shadow:0 0 0 4px #FFD43D;outline-offset:1px}
+a:focus-visible,button:focus-visible,summary:focus-visible,input:focus-visible{outline:2px solid #000;box-shadow:0 0 0 4px #FFD43D;outline-offset:1px}
+.ln-sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+.ln-nt{display:inline-block;width:.8em;height:.8em;margin-left:3px;border:1.5px solid currentColor;border-radius:1px;vertical-align:-1px;position:relative}
+.ln-nt::after{content:"";position:absolute;right:-3px;top:-3px;width:5px;height:5px;border-top:1.5px solid currentColor;border-right:1.5px solid currentColor;background:var(--ln-card)}
 .ln-bar{background:var(--ln-ai-ink);color:#fff}
 .ln-bar .ln-wrap{display:flex;flex-wrap:wrap;align-items:center;gap:4px var(--ln-sp3);padding-top:var(--ln-sp1);padding-bottom:var(--ln-sp1)}
 .ln-app{font-weight:700;margin:0}
@@ -23,292 +26,139 @@ a:focus-visible,button:focus-visible,summary:focus-visible,input:focus-visible,s
 @media (min-width:768px){.ln-bar{position:sticky;top:0;z-index:20}}
 @media (max-width:767px){.ln-app{display:none}}
 .ln-totop[hidden]{display:none}
-.ln-totop{position:fixed;right:var(--ln-sp2);bottom:var(--ln-sp2);z-index:20;background:var(--ln-card);border:1px solid var(--ln-ai);border-radius:6px;padding:4px 12px;font-size:var(--ln-fs-sub)}
+.ln-totop{display:block;width:max-content;margin:var(--ln-sp2) var(--ln-sp2) 0 auto;font-size:var(--ln-fs-sub)}
 .ln-notice{font-size:var(--ln-fs-sub);color:var(--ln-ink);background:var(--ln-card);border:1px solid var(--ln-line);border-radius:4px;padding:4px 12px;margin:var(--ln-sp1) 0 0;max-width:46em}
-.ln-chip{display:inline-flex;align-items:baseline;gap:6px;border:1px solid var(--ln-line);border-left:6px solid var(--pc);background:var(--ln-card);border-radius:3px;padding:0 8px;font-size:var(--ln-fs-sub);line-height:1.8;color:var(--ln-ink)}
-.ln-chip .no{font-weight:700;color:var(--pi)}
-.p1{--pc:var(--ln-pillar1);--pi:var(--ln-pillar1-ink)}.p2{--pc:var(--ln-pillar2);--pi:var(--ln-pillar2-ink)}.p3{--pc:var(--ln-pillar3);--pi:var(--ln-pillar3-ink)}.p4{--pc:var(--ln-pillar4);--pi:var(--ln-pillar4-ink)}.p5{--pc:var(--ln-pillar5);--pi:var(--ln-pillar5-ink)}
-.ln-tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:var(--ln-sp2);margin:var(--ln-sp3) 0 0;padding:0;list-style:none;max-width:600px}
-.ln-tile{display:flex;flex-direction:column;background:var(--ln-card);border:1px solid var(--ln-line);border-top:4px solid var(--ln-ai);border-radius:6px;padding:12px var(--ln-sp2);color:var(--ln-ink);height:100%}
-.ln-tile .lbl{font-size:var(--ln-fs-sub);font-weight:700;color:var(--ln-muted);line-height:1.5}
-.ln-tile .val{font-size:var(--ln-fs-dai);font-weight:800;line-height:1.25;margin-top:4px;white-space:nowrap}
-.ln-tile .sub{font-size:var(--ln-fs-sub);color:var(--ln-muted);line-height:1.5}
-@media (max-width:767px){.ln-tiles{grid-template-columns:repeat(2,minmax(0,1fr));gap:var(--ln-sp1)}.ln-tile{padding:8px 12px}}
-.ln-about{background:var(--ln-card);border:1px solid var(--ln-line);border-radius:6px;margin:var(--ln-sp2) 0 0;max-width:46em}
-.ln-about summary{cursor:pointer;padding:8px var(--ln-sp2);font-weight:700}
-.ln-about .in{padding:0 var(--ln-sp2) var(--ln-sp2);border-top:1px solid var(--ln-line)}
-.ln-about p{margin:var(--ln-sp1) 0 0}
-.ln-j{display:inline-block;font-size:var(--ln-fs-sub);font-weight:400;color:var(--ln-ink);background:var(--ln-card);border:1px solid var(--ln-ink);border-radius:3px;padding:0 6px;line-height:1.6;white-space:nowrap}
-.ln-j.ikkai{border-style:dashed}
-.ln-ns{display:flex;flex-wrap:wrap;gap:4px var(--ln-sp1);margin:var(--ln-sp1) 0 0;padding:0;list-style:none}
-.ln-n{font-size:var(--ln-fs-sub);border:1px solid var(--ln-line);border-radius:3px;padding:0 8px;background:#F6F8FB;white-space:nowrap;line-height:1.7}
-.ln-n b{font-weight:700}
-.ln-n.zero{color:var(--ln-muted);background:var(--ln-card)}
-.ln-btn{font-family:inherit;font-size:var(--ln-fs-sub);background:var(--ln-card);color:var(--ln-ai);border:1px solid var(--ln-ai);border-radius:4px;padding:4px 12px;cursor:pointer}
-.ln-btn:hover{background:#E4ECF7}
+.p1{--pc:var(--ln-pillar1)}.p2{--pc:var(--ln-pillar2)}.p3{--pc:var(--ln-pillar3)}.p4{--pc:var(--ln-pillar4)}.p5{--pc:var(--ln-pillar5)}
+.ln-hosoku{font-size:var(--ln-fs-sub);font-weight:400;color:var(--ln-muted);line-height:1.6}
+p.ln-hosoku{margin:4px 0 0}
+h2 .ln-hosoku,h3 .ln-hosoku{margin-left:var(--ln-sp1)}
+.ln-j{display:inline-block;font-size:var(--ln-fs-sub);font-weight:400;color:var(--ln-ink);background:var(--ln-card);border:1px dashed var(--ln-ink);border-radius:3px;padding:0 6px;line-height:1.6;margin-left:6px}
+.ln-btn{font-family:inherit;font-size:var(--ln-fs);background:var(--ln-card);color:var(--ln-ai);border:1px solid var(--ln-ai);border-radius:4px;padding:4px 12px;cursor:pointer}
 .ln-wrapmain{padding-bottom:var(--ln-sp4)}
-.ln-search{background:var(--ln-card);border:1px solid var(--ln-line);border-top:6px solid var(--ln-ai);border-radius:6px;padding:var(--ln-sp3);margin:var(--ln-sp3) 0 0}
-.ln-search label{display:block;font-size:var(--ln-fs-ko);font-weight:700;margin:0 0 var(--ln-sp1)}
+.ln-wrapmain,.ln-page{overflow-wrap:anywhere}
+/* page: the head */
+.ln-wide{max-width:1280px}
+.ln-page{padding:var(--ln-sp2) 0 0}
+.ln-crumb ol{display:flex;flex-wrap:wrap;align-items:center;gap:2px 0;list-style:none;margin:0 0 var(--ln-sp1);padding:0;font-size:var(--ln-fs-sub)}
+.ln-crumb li{display:inline-flex;align-items:center;min-width:0}
+.ln-crumb li+li::before{content:"\FF1E";color:var(--ln-muted);margin:0 6px}
+.ln-crumb .pm{border-left:5px solid var(--pc);padding-left:5px}
+.ln-page .ln-plead{margin:var(--ln-sp1) 0 0;max-width:46em}
+#hosoku a{margin-left:var(--ln-sp2)}
+#hosoku a:first-child{margin-left:var(--ln-sp1)}
+/* the search box (the same size on the entrance page) */
+.ln-search{background:var(--ln-card);border:1px solid var(--ln-line);border-top:6px solid var(--ln-ai);border-radius:6px;padding:12px var(--ln-sp3);margin:var(--ln-sp2) 0 0}
+.ln-search label{display:block;font-size:var(--ln-fs);font-weight:700;margin:0 0 4px}
 .ln-search .row{display:flex;gap:var(--ln-sp1)}
-.ln-search input{flex:1;min-width:0;font-family:inherit;font-size:var(--ln-fs-ryoiki);padding:10px var(--ln-sp2);border:2px solid var(--ln-ai-ink);border-radius:6px;color:var(--ln-ink);background:#fff}
-.ln-search .go{font-family:inherit;font-size:var(--ln-fs-ko);font-weight:700;padding:0 var(--ln-sp3);background:var(--ln-ai);color:#fff;border:0;border-radius:6px;cursor:pointer;white-space:nowrap}
-.ln-search .hint{font-size:var(--ln-fs-sub);color:var(--ln-muted);margin:var(--ln-sp1) 0 0}
-.ln-ex{display:flex;flex-wrap:wrap;align-items:center;gap:var(--ln-sp1);margin:var(--ln-sp1) 0 0;font-size:var(--ln-fs-sub)}
+.ln-search input{flex:1;min-width:0;font-family:inherit;font-size:var(--ln-fs);padding:6px 8px;border:1px solid var(--ln-ink);border-radius:4px;color:var(--ln-ink);background:#fff}
+.ln-search .under{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px var(--ln-sp2);margin:var(--ln-sp1) 0 0}
+.ln-search .under p{margin:0}
+.ln-ex{display:flex;flex-wrap:wrap;align-items:center;gap:var(--ln-sp1);font-size:var(--ln-fs-sub)}
 .ln-ex button{font-family:inherit;font-size:var(--ln-fs-sub);background:#fff;color:var(--ln-ai);border:1px solid var(--ln-ai);border-radius:999px;padding:2px 12px;cursor:pointer}
-.ln-search details{margin:var(--ln-sp1) 0 0;font-size:var(--ln-fs-sub)}
+.ln-search details{font-size:var(--ln-fs-sub)}
 .ln-search details summary{cursor:pointer;color:var(--ln-ai)}
 .ln-search details p{max-width:46em;color:var(--ln-ink);margin:4px 0 0}
-@media (max-width:767px){.ln-search{padding:var(--ln-sp2)}.ln-search .go{padding:0 12px}}
-.ln-rhead{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:var(--ln-sp1);margin:0 0 var(--ln-sp2)}
-.ln-rhead p{margin:0;font-weight:700}
-.ln-rhead label{font-size:var(--ln-fs-sub)}
-.ln-rhead select{font-family:inherit;font-size:var(--ln-fs-sub);padding:4px 8px;border:1px solid var(--ln-muted);border-radius:4px;background:#fff;color:var(--ln-ink);max-width:100%}
-.ln-rc{position:relative;border:1px solid var(--ln-line);border-radius:6px;padding:12px var(--ln-sp2);margin:0 0 var(--ln-sp1);background:var(--ln-card)}
-.ln-rc h4{font-size:var(--ln-fs-ko);margin:0 0 4px;line-height:1.5}
-.ln-rc h4 button{font-family:inherit;font-size:inherit;font-weight:700;color:var(--ln-ai);text-decoration:underline;background:none;border:0;padding:0;text-align:left;cursor:pointer}
-.ln-rc .where{font-size:var(--ln-fs-sub);color:var(--ln-muted);margin:var(--ln-sp1) 0 0}
-.ln-rc.sel{border:2px solid var(--ln-ai);padding:11px 15px;background:#F3F7FC}
-.ln-rc .sl{display:none;font-size:var(--ln-fs-sub);font-weight:700;margin:0 0 2px}
-.ln-rc.sel .sl{display:block}
-.ln-ov{border:1px solid var(--ln-line);border-top:6px solid var(--ln-ai-ink);border-radius:6px;background:var(--ln-card);padding:var(--ln-sp2)}
-.ln-ov .cap{font-size:var(--ln-fs-sub);color:var(--ln-muted);margin:0}
-.ln-ov h3{font-size:var(--ln-fs-ryoiki);margin:0 0 var(--ln-sp1);line-height:1.4}
-.ln-ov dl{margin:0}
-.ln-ov dt{font-size:var(--ln-fs-sub);font-weight:700;color:var(--ln-muted);margin:12px 0 2px}
-.ln-ov dd{margin:0}
-.ln-ov ul{margin:0;padding-left:1.2em;font-size:var(--ln-fs-sub)}
-.ln-ov .open{display:block;text-align:center;margin:var(--ln-sp2) 0 0;padding:10px;border:2px solid var(--ln-ai);border-radius:6px;font-weight:700}
-.ln-ov .note{font-size:var(--ln-fs-sub);color:var(--ln-muted);margin:4px 0 0}
-.ln-ov .setsu{font-size:var(--ln-fs-sub);margin:0 0 4px}
-/* page 3: filter on the left, results on the right (new for this page) */
-:root{--barh:0px;--crh:0px}
-.ln-wide{max-width:1280px}
-.ln-head{display:flex;flex-wrap:wrap;align-items:flex-end;justify-content:space-between;gap:var(--ln-sp1) var(--ln-sp3)}
-.ln-head .hl{flex:1 1 420px;min-width:0}
-.ln-head .ln-plead{margin:0}
-.ln-head .ln-tiles{margin:0;flex:0 1 auto;grid-template-columns:repeat(2,minmax(150px,1fr));max-width:none}
-.ln-head .ln-tile{padding:4px 12px 6px;border-top-width:3px}
-.ln-head .ln-tile .val{font-size:var(--ln-fs-dai);line-height:1.2;margin-top:0}
-.ln-sub{display:flex;flex-wrap:wrap;align-items:flex-start;gap:var(--ln-sp1) var(--ln-sp2);margin:var(--ln-sp1) 0 0}
-.ln-sub .ln-notice{margin:0;flex:0 1 auto;max-width:none}
-.ln-sub .ln-about{margin:0;flex:1 1 300px;max-width:none}
-.ln-sub .ln-about summary{padding:4px 12px;font-size:var(--ln-fs-sub)}
-.ln-page{padding:var(--ln-sp2) 0 0}
-.ln-search{margin:12px 0 0;padding:12px var(--ln-sp3)}
-.ln-search label{margin:0 0 4px}
-.ln-search .under{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px var(--ln-sp2);margin:var(--ln-sp1) 0 0}
-.ln-search .under .hint,.ln-search .under .ln-ex,.ln-search .under details{margin:0}
 .ln-search details[open]{flex-basis:100%}
-@media (max-width:767px){.ln-search{padding:var(--ln-sp2)}.ln-head .ln-tiles{width:100%}}
-/* the current place */
-.ln-crumbbar{margin:4px 0 0;padding:4px 0;background:var(--ln-bg);display:flex;flex-wrap:wrap;align-items:center;gap:4px var(--ln-sp2)}
-@media (min-width:768px){.ln-crumbbar{position:sticky;top:var(--barh);z-index:15;box-shadow:0 6px 6px -6px rgba(12,37,71,.25)}}
-.ln-crumb ol{display:flex;flex-wrap:wrap;align-items:center;gap:4px 0;list-style:none;margin:0;padding:0;font-size:var(--ln-fs)}
-.ln-crumb li{display:inline-flex;align-items:center;min-width:0;overflow-wrap:anywhere}
-.ln-crumb li+li::before{content:"\FF1E";color:var(--ln-muted);margin:0 6px;font-size:var(--ln-fs-sub)}
-.ln-crumb a,.ln-crumb span.cur{padding:2px 4px;border-radius:3px}
-.ln-crumb .cur{font-weight:700;color:var(--ln-ink)}
-.ln-crumb .pm{border-left:6px solid var(--pc);padding-left:6px}
-.ln-crumb .pm .no{color:var(--pi);font-weight:700;margin-right:4px}
-.ln-qtag{display:inline-flex;flex-wrap:wrap;align-items:center;gap:4px var(--ln-sp1);font-weight:700;background:var(--ln-card);border:1px solid var(--ln-ai);border-radius:4px;padding:2px 4px 2px 10px}
-.ln-qtag[hidden]{display:none}
-.ln-qtag a{font-weight:400;font-size:var(--ln-fs-sub)}
-/* columns */
-.ln-cols{display:grid;grid-template-columns:240px minmax(0,1fr);gap:var(--ln-sp3);align-items:start;margin-top:var(--ln-sp1)}
-@media (min-width:1200px){.ln-cols{grid-template-columns:260px minmax(0,1fr) 380px}}
-@media (max-width:767px){.ln-cols{grid-template-columns:minmax(0,1fr);gap:var(--ln-sp2)}}
-.ln-stick{position:sticky;top:calc(var(--barh) + var(--crh) + 8px);max-height:calc(100vh - var(--barh) - var(--crh) - 16px);overflow:auto}
-@media (max-width:767px){.ln-stick{position:static;max-height:none;overflow:visible}}
-/* filter */
-.ln-side{background:var(--ln-card);border:1px solid var(--ln-line);border-radius:6px;padding:12px}
-.ln-side>h2{font-size:var(--ln-fs-ko);margin:0 0 4px;line-height:1.4}
-.ln-side .ln-note{font-size:var(--ln-fs-sub);color:var(--ln-muted);margin:0 0 4px}
-.ln-res>.ln-note{font-size:var(--ln-fs-sub);color:var(--ln-muted);margin:0 0 var(--ln-sp1);max-width:46em}
-.ln-sidebtn{display:none;width:100%;font-family:inherit;font-size:var(--ln-fs);font-weight:700;text-align:left;background:var(--ln-card);color:var(--ln-ai);border:2px solid var(--ln-ai);border-radius:6px;padding:8px 12px;cursor:pointer}
-.ln-sidebtn::after{content:"";display:inline-block;width:8px;height:8px;margin-left:8px;border-right:2px solid currentColor;border-bottom:2px solid currentColor;transform:rotate(45deg);vertical-align:3px}
-.ln-sidebtn[aria-expanded="true"]::after{transform:rotate(-135deg);vertical-align:-1px}
-@media (max-width:767px){.ln-sidebtn{display:block}.ln-side[hidden]{display:none}.ln-sidewrap{margin-top:0}}
-@media (min-width:768px){.ln-side[hidden]{display:block}}
-.ln-hb{margin:var(--ln-sp1) 0 0}
-.ln-hb>h3{margin:0;font-size:var(--ln-fs-sub);line-height:1.5}
-.ln-hb>h3 a{display:flex;gap:6px;align-items:baseline;border-left:6px solid var(--pc);padding:2px 6px;color:var(--ln-ink);text-decoration:none;background:#F6F8FB}
-.ln-hb>h3 a .no{color:var(--pi);white-space:nowrap}
-.ln-hb>h3 a:hover{text-decoration:underline}
-.ln-tree,.ln-tree ul{list-style:none;margin:0;padding:0}
-.ln-tree ul{margin:2px 0 4px 10px;border-left:2px solid var(--ln-line);padding-left:4px}
-.ln-node{display:flex;align-items:baseline;gap:6px;padding:3px 6px;border-radius:3px;text-decoration:none;color:var(--ln-ink);font-size:var(--ln-fs-sub);line-height:1.5}
-.ln-node:hover{background:#F3F7FC;text-decoration:underline}
-.ln-node .no{font-weight:700;color:var(--pi,var(--ln-ink));flex:none}
-.ln-node .t{flex:1;min-width:0;overflow-wrap:anywhere}
-.ln-node .c{flex:none;font-variant-numeric:tabular-nums}
-.ln-node.b{font-size:var(--ln-fs)}
-.ln-node[aria-current]{background:#E4ECF7;font-weight:700;box-shadow:inset 4px 0 0 var(--ln-ai)}
-.ln-node[aria-current] .t::before{content:"\25B6";font-size:var(--ln-fs-sub);margin-right:4px;color:var(--ln-ai)}
-.ln-node .mk{font-size:var(--ln-fs-sub);font-weight:700;border:1px solid var(--ln-ai);border-radius:3px;padding:0 4px;color:var(--ln-ai);flex:none}
-.ln-node.on-path{font-weight:700}
-.ln-side details{margin:var(--ln-sp1) 0 0}
-.ln-side details summary{cursor:pointer;font-size:var(--ln-fs-sub);color:var(--ln-ai)}
+body.bunya .ln-search .under{display:none}
+@media (max-width:767px){.ln-search{padding:var(--ln-sp2)}}
+/* the view */
+#view{margin-top:var(--ln-sp3)}
+.ln-box{background:var(--ln-card);border:1px solid var(--ln-line);border-radius:6px;padding:var(--ln-sp2)}
+.ln-view h2{font-size:var(--ln-fs-ryoiki);margin:0 0 4px;line-height:1.4}
+.ln-view h3{font-size:var(--ln-fs-ko);margin:0;line-height:1.5}
+/* the list of the fields (the same form as the entrance page) */
+.ln-ihashira{margin:0 0 var(--ln-sp2)}
+.ln-ihashira>h3{margin:0 0 4px;font-size:var(--ln-fs-ko);border-left:5px solid var(--pc);padding-left:5px;line-height:1.5}
+.ln-ihashira>h3 .no{margin-right:4px}
+.ln-ibunya{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:4px var(--ln-sp2)}
+.ln-ibunya a{display:flex;flex-wrap:wrap;align-items:baseline;gap:0 6px;border-left:5px solid var(--pc);padding:2px 0 2px 6px}
+.ln-ibunya .ln-hosoku{margin-left:0}
+.ln-sec{margin:0}
+.ln-sech h2{font-size:var(--ln-fs-ryoiki);margin:0 0 var(--ln-sp1);line-height:1.4}
+.ln-sec .ln-lead{max-width:40em;margin:0 0 var(--ln-sp2);font-size:var(--ln-fs-sub);color:var(--ln-muted)}
+/* the field: the basic measures on the left, the issues of the chosen one on the right */
+.ln-cols{display:grid;grid-template-columns:minmax(0,1fr);gap:var(--ln-sp3);align-items:start}
+@media (min-width:900px){.ln-cols{grid-template-columns:300px minmax(0,1fr)}}
+.ln-kihon ul{list-style:none;margin:0;padding:0;border-top:1px solid var(--ln-line)}
+.ln-kihon li{border-bottom:1px solid var(--ln-line)}
+.ln-kihon a{display:block;padding:6px 8px;text-decoration:none;color:var(--ln-ai)}
+.ln-kihon a:hover .t{text-decoration:underline}
+.ln-kihon a[aria-current]{background:#E4ECF7;color:var(--ln-ink);box-shadow:inset 4px 0 0 var(--ln-ai)}
+.ln-kihon .ln-hosoku{margin-left:var(--ln-sp1);white-space:nowrap}
+#kihon-h{scroll-margin-top:64px;outline:none}
+details.ln-grp{border-top:1px solid var(--ln-line)}
+details.ln-grp:last-of-type{border-bottom:1px solid var(--ln-line)}
+details.ln-grp>summary{cursor:pointer;padding:6px 0;list-style-position:outside;margin-left:1.2em}
+details.ln-grp>summary h3{display:inline}
+.ln-grp .in{padding:0 0 var(--ln-sp1) 0}
+.ln-ghoka{margin:0 0 4px var(--ln-sp3)}
+.ln-rows{list-style:none;margin:0 0 0 var(--ln-sp1);padding:0 0 0 var(--ln-sp2);border-left:3px solid var(--ln-line)}
+.ln-rows>li{padding:4px 0;border-bottom:1px dotted var(--ln-line)}
+.ln-rows>li:last-child{border-bottom:0}
+.ln-rows .bango{display:inline-block;min-width:2em;font-size:var(--ln-fs-sub);color:var(--ln-muted)}
+.ln-rows .ln-hosoku{margin-left:var(--ln-sp1)}
+.ln-rows.plain{margin-left:0}
 .ln-more{font-family:inherit;font-size:var(--ln-fs-sub);background:none;border:0;color:var(--ln-ai);text-decoration:underline;cursor:pointer;padding:4px 6px}
-/* results */
-.ln-res{background:var(--ln-card);border:1px solid var(--ln-line);border-radius:6px;padding:8px var(--ln-sp2) var(--ln-sp2);min-width:0}
-.ln-res>h2{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
-#rescount{font-weight:700;margin:0 0 4px;outline:none}
-.ln-susume{font-size:var(--ln-fs-sub);border:1px solid var(--ln-line);background:#F6F8FB;border-radius:6px;padding:8px 12px;margin:0 0 var(--ln-sp2)}
-.ln-susume p{margin:0 0 4px}
-.ln-susume .ln-ent{flex-wrap:nowrap;overflow-x:auto;padding-bottom:4px}
-.ln-susume .ln-ent li{flex:none}
-.ln-ent{display:flex;flex-wrap:wrap;gap:4px;list-style:none;margin:0;padding:0}
-.ln-ent a{display:inline-flex;gap:6px;align-items:baseline;border:1px solid var(--ln-line);border-left:5px solid var(--pc);border-radius:3px;background:var(--ln-card);padding:0 6px;font-size:var(--ln-fs-sub);line-height:1.6;text-decoration:none;color:var(--ln-ink)}
-.ln-ent a .no{font-weight:700;color:var(--pi)}
-.ln-ent a .c{color:var(--ln-ink);font-weight:700}
-.ln-ent a:hover .t{text-decoration:underline}
-.ln-guide p{margin:0 0 var(--ln-sp1);max-width:40em}
-.ln-guide .ln-hb{margin-top:var(--ln-sp2)}
-.ln-guide .ln-hb>h3{font-size:var(--ln-fs)}
-.ln-guide .ln-ent{margin-top:6px}
-.ln-toc{font-size:var(--ln-fs-sub);margin:0 0 var(--ln-sp1)}
-.ln-toc ol{display:flex;flex-wrap:wrap;gap:2px var(--ln-sp2);list-style:none;margin:2px 0 0;padding:0}
-.ln-ksec{margin:12px 0 0}
-.ln-ksec>h3{display:flex;flex-wrap:wrap;align-items:baseline;gap:0 var(--ln-sp1);font-size:var(--ln-fs);margin:0 0 2px;padding:2px 0 2px var(--ln-sp1);border-left:4px solid var(--pc);line-height:1.5}
-.ln-ksec>h3 .c{font-weight:400;font-size:var(--ln-fs-sub);color:var(--ln-muted)}
-.ln-ksec>h3 a{font-weight:400;font-size:var(--ln-fs-sub)}
-.ln-ksec.fold>h3{margin:0}
-/* related fields (2026-11-30) */
-.ln-bnav{display:flex;flex-wrap:wrap;gap:4px var(--ln-sp2);margin:0 0 var(--ln-sp2);font-size:var(--ln-fs-sub)}
-.ln-kanren{background:var(--ln-card);border:1px solid var(--ln-line);border-radius:6px;padding:8px 12px;margin:0 0 var(--ln-sp2)}
-.ln-kanren h3{font-size:var(--ln-fs);margin:0;line-height:1.5}
-.ln-kanren .ks{font-size:var(--ln-fs-sub);color:var(--ln-muted);margin:0 0 4px}
+.ln-kanren{margin-top:var(--ln-sp3)}
 .ln-kchips{display:flex;flex-wrap:wrap;gap:4px var(--ln-sp1);list-style:none;margin:0;padding:0}
 .ln-kchip{font-family:inherit;font-size:var(--ln-fs-sub);background:var(--ln-card);color:var(--ln-ink);border:1px solid var(--ln-line);border-left:5px solid var(--pc);border-radius:3px;padding:0 8px;line-height:1.8;cursor:pointer}
-.ln-kchip .no{color:var(--pi);font-weight:700;margin-right:4px}
 .ln-kchip[aria-expanded="true"]{border-color:var(--ln-ai);border-left-color:var(--pc);box-shadow:inset 0 -3px 0 var(--ln-ai)}
-.ln-kmore{font-family:inherit;font-size:var(--ln-fs-sub);background:none;border:0;color:var(--ln-ai);text-decoration:underline;cursor:pointer;padding:0 4px}
 .ln-kpanel{margin:var(--ln-sp1) 0 0;padding:8px 12px;background:#F6F8FB;border:1px solid var(--ln-line);border-radius:4px}
 .ln-kpanel ul{list-style:none;margin:0;padding:0}
 .ln-kpanel li{font-size:var(--ln-fs-sub);margin:2px 0}
-.ln-ghoka{display:block;font-size:var(--ln-fs-sub);color:var(--ln-muted);padding:0 12px 6px 12px}
-.ln-ghoka a{margin-left:4px}
-.ln-kpanel .ln-j,.ln-kchips .ln-j,.ln-ghoka .ln-j{margin-left:6px}
-.ln-grows{list-style:none;margin:0;padding:0;border-top:1px solid var(--ln-line)}
-.ln-grows>li{border-bottom:1px solid var(--ln-line)}
-.ln-g{display:flex;align-items:baseline;gap:0 var(--ln-sp1);padding:4px 8px 4px 28px;position:relative;text-decoration:none;color:var(--ln-ink);line-height:1.5}
-.ln-g::before{content:"";position:absolute;left:10px;top:12px;width:8px;height:8px;border-right:2px solid var(--ln-ai);border-bottom:2px solid var(--ln-ai);transform:rotate(-45deg)}
-.ln-g[aria-expanded="true"]::before{transform:rotate(45deg);top:11px}
-.ln-g .gn{font-weight:700;color:var(--ln-ai);text-decoration:underline;flex:none;max-width:60%}
-.ln-g .gc{font-size:var(--ln-fs-sub);white-space:nowrap;flex:none}
-.ln-g .gr{flex:1;min-width:0;font-size:var(--ln-fs-sub);color:var(--ln-muted);overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
-@media (max-width:767px){.ln-g{flex-wrap:wrap}.ln-g .gn{max-width:none;flex:0 1 auto}.ln-g .gr{flex-basis:100%}}
-.ln-g:hover{background:#F3F7FC}
-.ln-gopen>.ln-g{background:#E4ECF7;position:sticky;top:calc(var(--barh) + var(--crh));z-index:5}
-.ln-gopen>.ln-g .gr{display:none}
-@media (max-width:767px){.ln-gopen>.ln-g{position:static}}
-.ln-gopen>.ln-rows{padding:4px 0 8px 12px}
-.ln-rows{list-style:none;margin:0;padding:0}
-.ln-row{display:flex;flex-wrap:wrap;align-items:baseline;gap:0 var(--ln-sp1);padding:4px 8px;border-bottom:1px dotted var(--ln-line);line-height:1.5}
-.ln-row:last-child{border-bottom:0}
-.ln-row>a{font-weight:700}
-.ln-row .rs,.ln-rc .rs{display:inline-flex;flex-wrap:wrap;gap:2px 6px;font-size:var(--ln-fs-sub);color:var(--ln-muted)}
-.ln-row .rs b,.ln-rc .rs b{color:var(--ln-ink)}
-.ln-row .hk{font-size:var(--ln-fs-sub);color:var(--ln-ink)}
-.ln-row.sel{background:#E4ECF7;box-shadow:inset 4px 0 0 var(--ln-ai)}
-.ln-row.sel .sl{font-size:var(--ln-fs-sub);font-weight:700;flex-basis:100%;margin:0}
-.ln-row .sl{display:none}
-.ln-row.sel .sl{display:block}
-.ln-ovli{list-style:none;padding:0 0 8px 12px}
-.ln-rc{margin:0 0 6px;padding:8px 12px}
-.ln-rc h4{margin:0}
-.ln-rc .cs{margin:2px 0 0}
-.ln-rc .where{margin:2px 0 0}
-.ln-kz{font-size:var(--ln-fs-sub);margin:0 0 var(--ln-sp1);max-width:46em}
-.ln-kz b{font-weight:700}
-.ln-rc.sel{padding:7px 11px}
-.ln-rc h4 a{font-weight:700}
-.ln-rc.sel{border:2px solid var(--ln-ai);padding:11px 15px;background:#F3F7FC}
-.ln-mini{display:flex;flex-wrap:wrap;align-items:center;gap:2px 0;list-style:none;margin:2px 0 0;padding:0;font-size:var(--ln-fs-sub)}
-.ln-mini li{display:inline-flex;align-items:center}
-.ln-mini li+li::before{content:"\FF1E";color:var(--ln-muted);margin:0 4px}
-.ln-mini .pm{border-left:5px solid var(--pc);padding-left:5px}
-.ln-mini .pm .no{color:var(--pi);font-weight:700;margin-right:3px}
-.ln-pls{list-style:none;margin:4px 0 0;padding:0;display:grid;gap:2px}
-.ln-pls>li{display:flex;flex-wrap:wrap;align-items:center;gap:2px var(--ln-sp1)}
-/* overview */
-.ln-ov{padding:12px var(--ln-sp2) var(--ln-sp2)}
-.ln-ov[hidden]{display:none}
-.ln-ov h3{outline:none}
-.ln-ov .top{display:flex;justify-content:space-between;align-items:baseline;gap:var(--ln-sp1)}
-.ln-ov .ln-pls>li{padding:2px 0}
-.ln-ov .ln-pls a{font-size:var(--ln-fs-sub)}
-.ln-ov ul.dai{list-style:none;padding:0;margin:0;font-size:var(--ln-fs-sub)}
-.ln-ov ul.dai li{padding:3px 0;border-bottom:1px solid var(--ln-line)}
-.ln-relb{border-bottom:1px solid var(--ln-line)}
-.ln-relb>summary{cursor:pointer;padding:4px 0;font-size:var(--ln-fs-sub);color:var(--ln-ink)}
-.ln-relb>summary .pm{border-left:5px solid var(--pc);padding-left:5px;font-weight:700}
-.ln-relb>summary .pm .no{color:var(--pi);margin-right:3px}
-.ln-relb ul{list-style:none;margin:0 0 6px;padding:0 0 0 12px;font-size:var(--ln-fs-sub)}
-.ln-relb li{display:flex;flex-wrap:wrap;gap:0 8px;align-items:baseline;padding:2px 0}
-.ln-relb li .q{color:var(--ln-muted);white-space:nowrap}
-.ln-ovside .ln-ov{border:1px solid var(--ln-line);border-top:6px solid var(--ln-ai-ink);border-radius:6px;background:var(--ln-card)}
-.ln-row .where{flex-basis:100%;margin:0;font-size:var(--ln-fs-sub);color:var(--ln-muted)}
-@media (min-width:1200px){.ln-cols.noov{grid-template-columns:260px minmax(0,1fr)}.ln-cols.noov>.ln-ovside{display:none}}
-.ln-ovin{border:2px solid var(--ln-ai);border-radius:6px;background:var(--ln-card);margin:4px 0 8px}
-@media (max-width:1199px){.ln-ovside{display:none}}
-.ln-sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
-.ln-nt{display:inline-block;width:.8em;height:.8em;margin-left:3px;border:1.5px solid currentColor;border-radius:1px;vertical-align:-1px;position:relative}
-.ln-nt::after{content:"";position:absolute;right:-3px;top:-3px;width:5px;height:5px;border-top:1.5px solid currentColor;border-right:1.5px solid currentColor;background:var(--ln-card)}
-.ln-hb{flex-basis:100%;margin:var(--ln-sp1) 0 0;min-width:0}
+/* the result of a search */
+.ln-res .ln-kz{font-size:var(--ln-fs-sub);margin:0 0 var(--ln-sp1);max-width:46em;color:var(--ln-muted)}
+.ln-susume{font-size:var(--ln-fs-sub);border:1px solid var(--ln-line);background:#F6F8FB;border-radius:6px;padding:8px 12px;margin:0 0 var(--ln-sp2)}
+.ln-susume p{margin:0 0 4px}
+.ln-ent{display:flex;flex-wrap:wrap;gap:4px;list-style:none;margin:0;padding:0}
+.ln-ent a{display:inline-flex;gap:6px;align-items:baseline;border:1px solid var(--ln-line);border-left:5px solid var(--pc);border-radius:3px;background:var(--ln-card);padding:0 6px;font-size:var(--ln-fs-sub);line-height:1.6}
+.ln-res .ln-rows{margin:0;padding:0;border-left:0}
+.ln-res .ln-rows>li{padding:6px 0;border-bottom:1px solid var(--ln-line)}
+.ln-res .where{margin:2px 0 0;font-size:var(--ln-fs-sub);color:var(--ln-muted)}
+.ln-hb{margin:4px 0 0}
 .ln-hbl{list-style:none;margin:0;padding:0}
-.ln-hbl>li{margin:0 0 var(--ln-sp1);padding:0 0 0 var(--ln-sp2);border-left:2px solid var(--ln-line);list-style:none}
+.ln-hbl>li{margin:0 0 4px;padding:0 0 0 var(--ln-sp2);border-left:2px solid var(--ln-line)}
 .ln-hbm{margin:0;font-size:var(--ln-fs-sub);color:var(--ln-muted)}
-.ln-hbt{margin:0;font-size:var(--ln-fs-sub);line-height:1.7;overflow-wrap:anywhere}
-.ln-hbt mark{background:#E4ECF7;color:inherit;font-weight:700}
+.ln-hbt{margin:0;font-size:var(--ln-fs-sub);line-height:1.7}
+.ln-hbt mark{background:#E4ECF7;color:inherit}
 .ln-gai{margin:var(--ln-sp3) 0 0;padding:var(--ln-sp2) 0 0;border-top:1px solid var(--ln-line);font-size:var(--ln-fs-sub)}
 .ln-gai p{margin:0 0 var(--ln-sp1)}
-.ln-gai a{color:var(--ln-ai)}
+/* about this page (the same as the issue pages) */
+.ln-about{background:var(--ln-card);border:1px solid var(--ln-line);border-radius:6px;margin:var(--ln-sp4) 0 0;max-width:46em}
+.ln-about summary{cursor:pointer;padding:8px var(--ln-sp2);font-weight:700}
+.ln-about summary h2{display:inline;font-size:var(--ln-fs-ryoiki);margin:0;line-height:1.4}
+.ln-about .in{padding:0 var(--ln-sp2) var(--ln-sp2);border-top:1px solid var(--ln-line)}
+.ln-about p{margin:var(--ln-sp1) 0 0}
 </style>
 </head>
 <body id="top">
 <!--LN-BAR-->
 <div class="ln-page"><div class="ln-wrap ln-wide">
-<div class="ln-head">
-<div class="hl"><p class="ln-area">{{sagasu-area}}</p><h1 class="ln-title">{{sagasu-title}}</h1><p class="ln-plead">{{sagasu-lead}}</p></div>
-<ul class="ln-tiles" aria-label="{{sagasu-tiles-aria}}">
-<li><div class="ln-tile"><span class="lbl">{{sagasu-tile-ronten}}</span><span class="val" id="v-ronten"></span></div></li>
-<li><div class="ln-tile"><span class="lbl">{{sagasu-tile-group}}</span><span class="val" id="v-group"></span></div></li>
-</ul>
-</div>
-<div class="ln-sub"><!--LN-NOTICE-->
-<details class="ln-about"><summary>{{sagasu-about}}</summary><div class="in">
+<nav class="ln-crumb" aria-label="{{gamen-crumb-aria}}"><ol id="crumb"></ol></nav>
+<h1 class="ln-title" id="dai" tabindex="-1">{{sagasu-title}}</h1>
+<p class="ln-hosoku" id="hosoku"></p>
+<p class="ln-plead" id="lead">{{sagasu-lead}}</p>
+<!--LN-NOTICE-->
+</div></div>
+<main class="ln-wrapmain"><div class="ln-wrap ln-wide">
+<form class="ln-search" role="search" id="f"><label for="q">{{sagasu-q-label}}</label>
+<div class="row"><input id="q" type="search" autocomplete="off"><button class="ln-btn" type="submit">{{sagasu-go}}</button></div>
+<div class="under"><p class="ln-hosoku">{{sagasu-hint}}</p>
+<div class="ln-ex"><span>{{sagasu-rei}}</span><button type="button">{{sagasu-rei-1}}</button><button type="button">{{sagasu-rei-2}}</button><button type="button">{{sagasu-rei-3}}</button></div>
+<details><summary>{{sagasu-q-setsumei-sum}}</summary><p>{{sagasu-q-setsumei}}</p></details></div></form>
+<div id="ichiran" class="ln-view ln-box" hidden><p>{{sagasu-annai}}</p><!--LN-BUNYA--></div>
+<div id="view" class="ln-view"></div>
+<details class="ln-about" id="about"><summary><h2>{{gamen-about}}</h2></summary><div class="in">
 <p>{{sagasu-hantei}}</p>
 <p>{{sagasu-ichi-setsumei}}</p>
+<p>{{sagasu-ichi-meyasu}}</p>
 <p>{{sagasu-group-setsumei}}</p>
 <p id="ansetsu"></p>
 <p>{{sagasu-narabi-setsumei}}</p>
 <p>{{gamen-kazu-setsumei}}</p>
+<p>{{gamen-ab-bango}}</p>
 <p id="pagesetsu"></p>
-</div></details></div>
-</div></div>
-<main class="ln-wrapmain"><div class="ln-wrap ln-wide">
-<form class="ln-search" role="search" id="f"><label for="q">{{sagasu-q-label}}</label>
-<div class="row"><input id="q" type="search" autocomplete="off"><button class="go" type="submit">{{sagasu-go}}</button></div>
-<div class="under"><p class="hint">{{sagasu-hint}}</p>
-<div class="ln-ex"><span>{{sagasu-rei}}</span><button type="button">{{sagasu-rei-1}}</button><button type="button">{{sagasu-rei-2}}</button><button type="button">{{sagasu-rei-3}}</button></div>
-<details><summary>{{sagasu-q-setsumei-sum}}</summary><p>{{sagasu-q-setsumei}}</p></details></div></form>
-<div class="ln-crumbbar" id="crumbbar">
-<nav class="ln-crumb" aria-label="{{gamen-crumb-aria}}"><ol id="crumb"></ol></nav>
-<p class="ln-qtag" id="qtag" hidden><span id="qtag-t"></span><a id="qtag-x" href="#">{{sagasu-crumb-q-x}}</a></p>
-</div>
-<div class="ln-cols">
-<div class="ln-sidewrap ln-stick" id="sidewrap">
-<button type="button" class="ln-sidebtn" id="sidebtn" aria-expanded="false" aria-controls="side">{{sagasu-side-h}}</button>
-<section class="ln-side" id="side" aria-labelledby="side-h" hidden><h2 id="side-h">{{sagasu-side-h}}</h2><div id="tree"></div></section>
-</div>
-<section class="ln-res" aria-labelledby="res-h" id="li"><h2 id="res-h">{{sagasu-res-h}}</h2>
-<p class="ln-note">{{sagasu-ichi-meyasu}}</p>
-<p id="rescount" tabindex="-1"></p>
-<div id="res"></div>
-</section>
-<div class="ln-ovside ln-stick" id="ovside"></div>
-</div>
+</div></details>
 </div></main>
 <a class="ln-totop" href="#top" hidden>{{gamen-totop}}</a>
 <!--LN-FOOT-->
@@ -322,29 +172,114 @@ const fmt=(t,o)=>t.replace(/\{(\w+)\}/g,(m,k)=>(k in o)?o[k]:m);
 const nm=id=>D.R[id].n+(D.R[id].an?K["an"]:"")+(D.R[id].k?fmt(K["keikaku"],{keikaku:D.R[id].k}):"");
 const num=n=>n.toLocaleString("en-US");
 const SP="\u3000",JN="\u3001";
-const WIDE=()=>window.innerWidth>=1200;
-/* ---- the plan: pillars, fields, sections, groups ---- */
+const PG=id=>D.R[id]&&D.R[id].pg;
+/* ---- the plan: fields and sections. Only the issues with a page are listed and counted (docs/design.md 4: the count of the
+   issues). The sections of the issues without a basic measure (x, t: issues of the themes, h: topics of other fields) are put
+   together into one section "x" (the rest). In a section, the issues without a group come last. ---- */
+const SONOTA=["x","t","h"];
+const kc=c=>SONOTA.includes(c)?"x":c;
 const BL=[],BI={};
 D.taikei.forEach((h,hi)=>h.b.forEach(b=>{
-  const o={no:b.no,n:b.n,s:b.s,hi,secs:[],ids:[],pos:{}};
-  for(const [code,label,segs] of b.sec){
-    const s={code,label,segs,groups:new Map(),ids:[]};const seen=new Set();
-    for(const [mk,xs] of segs){const key=mk||"-";if(!s.groups.has(key))s.groups.set(key,{mk:key,ids:[]});const g=s.groups.get(key);
-      for(const [id] of xs){if(!g.ids.includes(id))g.ids.push(id);if(!seen.has(id)){seen.add(id);s.ids.push(id);}
-        if(!(id in o.pos)){o.pos[id]=o.ids.length;o.ids.push(id);}}}
-    /* the row of the issues without a group comes last */
-    if(s.groups.has("-")&&s.groups.size>1){const x=s.groups.get("-");s.groups.delete("-");s.groups.set("-",x);}
-    o.secs.push(s);}
+  const o={no:b.no,n:b.n,s:b.s,hi,secs:[],ids:[],pos:{}};const SX=new Map();
+  for(const [code0,label,segs] of b.sec){
+    const code=kc(code0);let s=o.secs.find(x=>x.code===code);
+    if(!s){s={code,label:code==="x"?K["sagasu-sonota-kihon"]:label,short:code==="x"?K["sagasu-sonota"]:label,groups:new Map(),ids:[]};o.secs.push(s);}
+    for(const [mk,xs] of segs){const key=mk||"-";if(!s.groups.has(key))s.groups.set(key,{mk:key,ids:[],y:{}});const g=s.groups.get(key);
+      for(const [id,y] of xs){if(!PG(id))continue;if(!g.ids.includes(id)){g.ids.push(id);g.y[id]=y;}if(!s.ids.includes(id))s.ids.push(id);
+        if(!(id in o.pos)){o.pos[id]=o.ids.length;o.ids.push(id);}}}}
+  for(const s of o.secs){if(s.groups.has("-")){const x=s.groups.get("-");s.groups.delete("-");if(x.ids.length)s.groups.set("-",x);}
+    for(const [k,g] of [...s.groups])if(!g.ids.length)s.groups.delete(k);}
+  /* the section of the rest comes last */
+  o.secs.sort((a,b)=>(a.code==="x")-(b.code==="x"));
   BI[b.no]=BL.length;BL.push(o);}));
 const bobj=no=>BL[BI[no]];
-const secOf=(no,code)=>bobj(no).secs.find(s=>s.code===code);
-const kihonName=s=>s.label;
-const groupName=mk=>mk==="-"?K["group-nashi"]:D.M[mk].n;
+const secOf=(no,code)=>bobj(no).secs.find(s=>s.code===kc(code));
+const groupName=mk=>mk==="-"?K["sagasu-sonota"]:D.M[mk].n;
 const ORD={};Object.keys(D.R).forEach((id,k)=>{const p=D.R[id].p;ORD[id]=(p.length?BI[p[0][0]]:99)*1e5+k;});
-$("#v-ronten").textContent=num(D.stats.ronten);
-$("#v-group").textContent=num(D.stats.matome);
+const NPAGE=Object.keys(D.R).filter(PG).length;
 $("#ansetsu").textContent=fmt(K["sagasu-an-setsumei"],{an:K["an"]});
-$("#pagesetsu").textContent=D.stats.page<D.stats.ronten?fmt(K["sagasu-page-setsumei"],{n:D.stats.page}):"";
+$("#pagesetsu").textContent=D.stats.ronten>NPAGE?fmt(K["sagasu-page-setsumei"],{n:D.stats.ronten-NPAGE}):"";
+/* ---- state in the # of the URL: q (words), b (field), k (basic measure), g (an open group: section.group). The h (pillar) and
+   r (chosen issue) of the former form are read and dropped. ---- */
+let S={},FOUND=null,HIT=null,LASTQ=null;
+const KEYS=["q","b","k","g"];
+function parse(){const p=new URLSearchParams(location.hash.slice(1));const o={};for(const k of KEYS){const v=p.get(k);if(v)o[k]=v;}
+  if(o.b&&!(o.b in BI))delete o.b;
+  if(!o.b){delete o.k;delete o.g;}
+  if(o.k){o.k=kc(o.k);if(!secOf(o.b,o.k))delete o.k;}
+  if(o.g){const i=o.g.indexOf(".");const sc=i>0&&secOf(o.b,o.g.slice(0,i));if(!sc||!sc.groups.has(o.g.slice(i+1)))delete o.g;else{o.g=sc.code+"."+o.g.slice(i+1);if(!o.k)o.k=sc.code;}}
+  return o;}
+function H(o){const p=new URLSearchParams();for(const k of KEYS)if(o[k])p.set(k,o[k]);return "#"+p.toString();}
+const W=(o)=>Object.assign({},S,o);
+const gSec=g=>g.slice(0,g.indexOf("."));
+const gMk=g=>g.slice(g.indexOf(".")+1);
+/* the chosen basic measure: k, or the first one */
+const kSel=b=>S.k?secOf(b.no,S.k):b.secs.find(s=>s.ids.length)||b.secs[0];
+function scope(st){if(st.b)return bobj(st.b).ids;return null;}
+const pageOf=id=>D.pbase+fmt(D.pname,{id:encodeURIComponent(id)});
+const kazuOf=id=>{const c=D.R[id].c;const x=[];if(c[1]+c[2])x.push(fmt(K["gamen-kazu-shitsumon"],{n:num(c[1]+c[2])}));if(c[0])x.push(fmt(K["gamen-kazu-shiryo-kasho"],{n:num(c[0])}));return x.join(SP);};
+function yomiTag(y){return y===2?`<span class="ln-j">${esc(K["yomi-2"])}</span>`:"";}
+/* ---- the head: the current place, the title and the line below it ---- */
+function pmB(b){return `<span class="pm p${b.hi+1}">${esc(b.no+" "+b.n)}</span>`;}
+function head(){
+  const it=[["index.html",esc(K["gamen-app"])]];
+  if(S.q){it.push([H({q:S.q}),esc(fmt(K["sagasu-crumb-q"],{q:S.q}))]);if(S.b)it.push([H({q:S.q,b:S.b}),pmB(bobj(S.b))]);}
+  else if(S.b){it.push(["index.html#s-bunya",esc(K["gamen-i-bunya"])]);it.push([H({b:S.b}),pmB(bobj(S.b))]);}
+  $("#crumb").innerHTML=it.map(([h,t],i)=>i===it.length-1&&i>0?`<li><span aria-current="location">${t}</span></li>`:`<li><a href="${esc(h)}">${t}</a></li>`).join("");
+  const b=S.b&&!S.q?bobj(S.b):null;
+  $("#dai").textContent=b?b.no+" "+b.n:K["sagasu-title"];
+  $("#lead").hidden=!!(S.b||S.q);
+  document.body.classList.toggle("bunya",!!b);
+  let h="";
+  if(b){const bi=BL.indexOf(b),pv=BL[bi-1],nx=BL[bi+1];
+    h=esc(fmt(K["gamen-kazu-ronten"],{n:num(b.ids.length)}))+`<span class="ln-sr">${esc(K["sagasu-bunya-nav-aria"])}</span>`
+      +(pv?`<a href="${esc(H({b:pv.no}))}" title="${esc(pv.no+" "+pv.n)}">${esc(K["sagasu-bunya-mae"])}</a>`:"")
+      +`<a href="index.html#s-bunya">${esc(K["sagasu-bunya-modoru"])}</a>`
+      +(nx?`<a href="${esc(H({b:nx.no}))}" title="${esc(nx.no+" "+nx.n)}">${esc(K["sagasu-bunya-tsugi"])}</a>`:"");}
+  else if(S.q){h=`<a href="${esc(H(W({q:"",k:"",g:""})))}">${esc(K["sagasu-crumb-q-x"])}</a>`;}
+  else h=esc(fmt(K["gamen-kazu-ronten"],{n:num(NPAGE)}));
+  $("#hosoku").innerHTML=h;}
+/* ---- rows of issues: the name (a link to the page of the issue), the counts, the mark of one of the two readings ---- */
+function row(id,no,y,hit){
+  const k=kazuOf(id);
+  return `<li>${no?`<span class="bango">${no}</span>`:""}<a class="namae" href="${esc(pageOf(id))}">${esc(nm(id))}</a>${k?`<span class="ln-hosoku">${esc(k)}</span>`:""}${yomiTag(y)}${hit?whyText(hit):""}</li>`;}
+const GMAX=12;let OPENROWS=new Set();
+function rowsHtml(g,key,plain){
+  const all=OPENROWS.has(key);const sh=all?g.ids:g.ids.slice(0,GMAX);
+  let h=`<ol class="ln-rows${plain?" plain":""}">${sh.map((id,i)=>row(id,i+1,g.y[id],null)).join("")}</ol>`;
+  if(g.ids.length>sh.length)h+=`<button type="button" class="ln-more" data-rows="${esc(key)}">${esc(fmt(K["sagasu-motto"],{n:g.ids.length-sh.length}))}</button>`;
+  return h;}
+/* ---- the field: the basic measures on the left, the issues of the chosen basic measure on the right ---- */
+function ghoka(b,mk){const g=((D.A[b.no]||{}).g||{})[mk];if(!g||!g.length)return "";
+  const sh=g.slice(0,3);const lst=sh.map(([f,n,ik,sk])=>`<a href="${esc(H(sk))}">${esc(fmt(K["sagasu-hoka-g-item"],{no:f,n:num(n)}))}</a>${ik?yomiTag(2):""}`).join(JN);
+  const rest=g.length>3?JN+esc(fmt(K["sagasu-hoka-g-nokori"],{n:g.length-3})):"";
+  const [ga,gz]=K["sagasu-hoka-g"].split("{list}");return `<p class="ln-hosoku ln-ghoka">${esc(ga)}${lst}${rest}${esc(gz)}</p>`;}
+let KF=null,KALL=null;
+function kanrenHtml(b){const A=(D.A[b.no]||{}).f;if(!A||!A.length)return "";
+  const cap=KALL===b.no?A.length:8;const sh=A.slice(0,cap);
+  let h=`<section class="ln-kanren ln-box" aria-labelledby="kanren-h"><h2 id="kanren-h">${esc(K["sagasu-kanren-h"])}</h2><p class="ln-hosoku">${esc(K["sagasu-kanren-s"])}</p><ul class="ln-kchips">`;
+  for(const [f,n,ik] of sh){const o=bobj(f);const ex=KF===b.no+"."+f;
+    h+=`<li><button type="button" class="ln-kchip p${o.hi+1}" data-kf="${esc(f)}" aria-expanded="${ex}" aria-controls="kpanel">${esc(o.no+" ")}${esc(fmt(K["sagasu-kanren-chip"],{name:o.n,n:num(n)}))}</button>${ik?yomiTag(2):""}</li>`;}
+  h+=`</ul>`;
+  if(A.length>sh.length)h+=`<button type="button" class="ln-more" data-kall="1">${esc(fmt(K["sagasu-kanren-hoka"],{n:A.length-sh.length}))}</button>`;
+  const cur=KF&&KF.startsWith(b.no+".")?A.find(x=>x[0]===KF.slice(b.no.length+1)):null;
+  if(cur){const o=bobj(cur[0]);const bn=o.no+o.n;
+    h+=`<div class="ln-kpanel" id="kpanel"><ul>${cur[3].map(([shu,name,here,there,ik,sk])=>`<li><a href="${esc(H(sk))}">${esc(fmt((shu==="group"?K["sagasu-kanren-group"]:K["sagasu-kanren-taikei"]),{name,keikaku:name,n:num(here),bunya:bn,m:num(there)}))}</a>${ik?yomiTag(2):""}</li>`).join("")}</ul></div>`;}
+  return h+`</section>`;}
+function kensuKihon(s){const gs=[...s.groups.values()];const ng=gs.filter(g=>g.mk!=="-").length;const x=s.groups.get("-");
+  if(!ng)return fmt(K["gamen-kazu-ronten"],{n:num(s.ids.length)});
+  return x?fmt(K["sagasu-kihon-gs"],{n:num(s.ids.length),g:ng,s:num(x.ids.length)}):fmt(K["sagasu-kihon-g"],{n:num(s.ids.length),g:ng});}
+function renderBunya(out){
+  const b=bobj(S.b);const sel=kSel(b);
+  const left=`<nav class="ln-kihon" aria-label="${esc(K["sagasu-mokuji"])}"><ul>${b.secs.filter(s=>s.code!=="x"||s.ids.length).map(s=>`<li><a href="${esc(H({b:b.no,k:s.code}))}"${s===sel?' aria-current="true"':""} data-kihon="1"><span class="t">${esc(s.short)}</span><span class="ln-hosoku">${esc(fmt(K["gamen-kazu"],{n:num(s.ids.length)}))}</span></a></li>`).join("")}</ul></nav>`;
+  let r=`<section class="ln-box" aria-labelledby="kihon-h"><h2 id="kihon-h" tabindex="-1">${esc(sel.label)}</h2><p class="ln-hosoku">${esc(kensuKihon(sel))}</p>`;
+  if(!sel.ids.length)r+=`<p>${esc(K["sagasu-kihon-kara"])}</p>`;
+  const gs=[...sel.groups.values()];
+  if(gs.length===1&&gs[0].mk==="-")r+=rowsHtml(gs[0],sel.code+".-",true);
+  else for(const g of gs){const key=sel.code+"."+g.mk;const open=S.g===key;
+    r+=`<details class="ln-grp" id="g-${esc(key)}"${open?" open":""}><summary><h3><span class="namae">${esc(groupName(g.mk))}</span><span class="ln-hosoku">${esc(fmt(K["gamen-kazu"],{n:num(g.ids.length)}))}</span></h3></summary><div class="in">${g.mk!=="-"?ghoka(b,g.mk):""}${rowsHtml(g,key,false)}</div></details>`;}
+  r+=`</section>`;
+  out.innerHTML=`<div class="ln-cols"><div>${left}</div><div>${r}</div></div>`+kanrenHtml(b);}
 /* ---- search (2026-11-30). The input is cut into words that the notebook has as names of things (issues, groups, facilities, plans
    and documents, budget projects, fields and basic measures of the plan, items); the rest is kept as words of 2 or more kanji or
    katakana. Each word is matched to the places of an issue (its name, its groups and places in the plan, the titles of the questions,
@@ -528,117 +463,6 @@ function find(q){
   out.sort((a,b)=>b.k-a.k||a.x.ord-b.x.ord);
   return {res:out.slice(0,30),mode:"bun",ts};
 }
-/* ---- state in the # of the URL: q (words), h (pillar 1-5), b (field), k (basic measure), g (section.group), r (issue) ---- */
-let S={},FOUND=null,HIT=null,LASTQ=null;
-const KEYS=["q","h","b","k","g","r"];
-function parse(){const p=new URLSearchParams(location.hash.slice(1));const o={};for(const k of KEYS){const v=p.get(k);if(v)o[k]=v;}
-  if(o.b&&!(o.b in BI))delete o.b;
-  if(!o.b){delete o.k;delete o.g;}
-  if(o.k&&!secOf(o.b,o.k))delete o.k;
-  if(o.g){const i=o.g.indexOf(".");const sc=i>0&&secOf(o.b,o.g.slice(0,i));if(!sc||!sc.groups.has(o.g.slice(i+1)))delete o.g;}
-  if(o.r&&!D.R[o.r])delete o.r;
-  if(o.b)o.h=String(bobj(o.b).hi+1);
-  if(o.h&&!D.taikei[+o.h-1])delete o.h;
-  return o;}
-function H(o){const p=new URLSearchParams();for(const k of KEYS)if(o[k]&&!(k==="h"&&o.b))p.set(k,o[k]);const s=p.toString();return "#"+s;}
-const W=(o)=>Object.assign({},S,o);
-const gSec=g=>g.slice(0,g.indexOf("."));
-const gMk=g=>g.slice(g.indexOf(".")+1);
-function scope(st){
-  if(st.g)return secOf(st.b,gSec(st.g)).groups.get(gMk(st.g)).ids;
-  if(st.k)return secOf(st.b,st.k).ids;
-  if(st.b)return bobj(st.b).ids;
-  if(st.h){const u=new Set();BL.filter(b=>b.hi===+st.h-1).forEach(b=>b.ids.forEach(i=>u.add(i)));return [...u];}
-  return null;}
-const cntHit=ids=>HIT?ids.reduce((a,i)=>a+(HIT.has(i)?1:0),0):ids.length;
-function basho(st){const p=[];if(st.b){const b=bobj(st.b);p.push(b.no+" "+b.n);
-    const kc=st.k||(st.g&&gSec(st.g));if(kc)p.push(kihonName(secOf(st.b,kc)));if(st.g)p.push(groupName(gMk(st.g)));}
-  else if(st.h){const h=D.taikei[+st.h-1];p.push(h.no+" "+h.n);}
-  return p.join(" \uFF1E ");}
-/* ---- the current place ---- */
-function pm(hi,no,n){return `<span class="pm p${hi+1}"><span class="no">${esc(no)}</span>${esc(n)}</span>`;}
-function crumb(){
-  const it=[];const st=S;const base={q:st.q};
-  it.push([H(base),esc(K["sagasu-crumb-top"])]);
-  if(st.h){const hi=+st.h-1,h=D.taikei[hi];it.push([H(W({b:"",k:"",g:"",r:"",h:st.h})),pm(hi,h.no,h.n)]);}
-  if(st.b){const b=bobj(st.b);it.push([H(W({k:"",g:"",r:""})),pm(b.hi,b.no,b.n)]);
-    const kc=st.k||(st.g&&gSec(st.g));if(kc)it.push([H(W({k:kc,g:"",r:""})),esc(kihonName(secOf(st.b,kc)))]);
-    if(st.g)it.push([H(W({r:""})),esc(groupName(gMk(st.g)))]);}
-  $("#crumb").innerHTML=it.map(([h,t],i)=>i===it.length-1?`<li><span class="cur" aria-current="location">${t}</span></li>`:`<li><a href="${esc(h)}">${t}</a></li>`).join("");
-  const qt=$("#qtag");qt.hidden=!st.q;if(st.q){$("#qtag-t").textContent=fmt(K["sagasu-crumb-q"],{q:st.q});$("#qtag-x").href=H(W({q:"",r:""}));}
-}
-/* ---- filter (left) ---- */
-const GMAX=12;let SHOWALLG=null;
-/* field view without a basic measure chosen: fewer group rows per section when the field has many sections */
-const foldCap=b=>S.k?GMAX:b.secs.length>=6?3:b.secs.length>=3?5:GMAX;
-function node(href,cls,no,t,c,cur,pc){return `<a class="ln-node ${cls}${pc?" "+pc:""}" href="${esc(href)}"${cur?' aria-current="true"':""} aria-label="${esc(fmt(K["sagasu-side-aria"],{name:(no?no+" ":"")+t,n:c}))}">${no?`<span class="no">${esc(no)}</span>`:""}<span class="t">${esc(t)}</span><span class="c">${esc(num(c))}</span></a>`;}
-function tree(){
-  let h="",dim=[];
-  D.taikei.forEach((p,hi)=>{
-    const bs=BL.filter(b=>b.hi===hi).map(b=>[b,cntHit(b.ids)]);
-    const vis=HIT?bs.filter(x=>x[1]>0):bs;dim.push(...(HIT?bs.filter(x=>!x[1]):[]));
-    if(!vis.length)return;
-    const hc=cntHit(scope({h:String(hi+1)}));
-    h+=`<div class="ln-hb p${hi+1}"><h3><a href="${esc(H({q:S.q,h:String(hi+1)}))}"${S.h===String(hi+1)&&!S.b?' aria-current="true"':""}><span class="no">${esc(p.no)}</span><span>${esc(p.n)}</span></a></h3><ul class="ln-tree">`;
-    for(const [b,c] of vis){
-      const on=S.b===b.no;
-      h+=`<li>${node(H({q:S.q,b:b.no}),"b",b.no,b.n,c,on&&!S.k&&!S.g,"p"+(b.hi+1))}`;
-      if(on)h+=kihonTree(b);
-      h+=`</li>`;}
-    h+=`</ul></div>`;});
-  if(dim.length)h+=`<details><summary>${esc(fmt(K["sagasu-side-dim"],{n:dim.length}))}</summary><ul class="ln-tree">${dim.map(([b])=>`<li>${node(H({q:S.q,b:b.no}),"b",b.no,b.n,0,false,"p"+(b.hi+1))}</li>`).join("")}</ul></details>`;
-  $("#tree").innerHTML=h;
-  const bt=$("#sidebtn");
-  bt.textContent=S.h?fmt(K["sagasu-side-btn-sel"],{basho:basho(S),n:num(cntHit(scope(S)))}):K["sagasu-side-h"];
-}
-function kihonTree(b){
-  let h="<ul>";const kc=S.k||(S.g&&gSec(S.g));
-  for(const s of b.secs){const c=cntHit(s.ids);if(HIT&&!c)continue;
-    const on=kc===s.code;
-    h+=`<li>${node(H({q:S.q,b:b.no,k:s.code}),"",null,s.label,c,on&&!S.g,"")}`;
-    if(on&&!(s.groups.size===1&&s.groups.has("-"))){
-      const gs=[...s.groups.values()].map(g=>[g,cntHit(g.ids)]).filter(x=>!HIT||x[1]);
-      const all=SHOWALLG===b.no+"."+s.code;const cut=all?gs:gs.slice(0,GMAX);
-      h+="<ul>"+cut.map(([g,c])=>`<li>${node(H({q:S.q,b:b.no,k:S.k,g:s.code+"."+g.mk}),"",null,groupName(g.mk),c,S.g===s.code+"."+g.mk,"")}</li>`).join("");
-      if(gs.length>cut.length)h+=`<li><button type="button" class="ln-more" data-allg="${esc(b.no+"."+s.code)}">${esc(fmt(K["sagasu-motto-group"],{n:gs.length-cut.length}))}</button></li>`;
-      h+="</ul>";}
-    h+=`</li>`;}
-  return h+"</ul>";}
-$("#tree").addEventListener("click",e=>{const m=e.target.closest("[data-allg]");if(m){SHOWALLG=m.dataset.allg;tree();}});
-$("#sidebtn").addEventListener("click",()=>{const b=$("#sidebtn"),o=b.getAttribute("aria-expanded")!=="true";b.setAttribute("aria-expanded",String(o));$("#side").hidden=!o;});
-/* ---- rows and cards ---- */
-function chips(c){const L=[K["sagasu-kazu-s"],K["sagasu-kazu-i"],K["sagasu-kazu-g"],K["sagasu-kazu-y"]];const x=c.map((v,i)=>v?`<span>${esc(L[i])} <b>${v}</b></span>`:"").join("");return x?`<span class="rs">${x}</span>`:"";}
-function cntList(c){const L=[K["sagasu-kazu-s"],K["sagasu-kazu-i"],K["sagasu-kazu-g"],K["sagasu-kazu-y"]];return `<ul class="ln-ns">${c.map((v,i)=>`<li class="ln-n${v?"":" zero"}">${esc(L[i])} <b>${v}</b></li>`).join("")}</ul>`;}
-let KF=null,KALL=null;
-function fobj(no){return bobj(no);}
-function kanrenHtml(b){const A=(D.A[b.no]||{}).f;if(!A||!A.length)return "";
-  const cap=KALL===b.no?A.length:8;const sh=A.slice(0,cap);
-  let h=`<section class="ln-kanren" aria-labelledby="kanren-h"><h3 id="kanren-h">${esc(K["sagasu-kanren-h"])}</h3><p class="ks">${esc(K["sagasu-kanren-s"])}</p><ul class="ln-kchips">`;
-  for(const [f,n,ik] of sh){const o=fobj(f);const ex=KF===b.no+"."+f;
-    h+=`<li><button type="button" class="ln-kchip p${o.hi+1}" data-kf="${esc(f)}" aria-expanded="${ex}" aria-controls="kpanel"><span class="no">${esc(o.no)}</span>${esc(fmt(K["sagasu-kanren-chip"],{name:o.n,n:num(n)}))}</button>${ik?yomiTag(2):""}</li>`;}
-  h+=`</ul>`;
-  if(A.length>sh.length)h+=`<button type="button" class="ln-kmore" data-kall="1">${esc(fmt(K["sagasu-kanren-hoka"],{n:A.length-sh.length}))}</button>`;
-  const cur=KF&&KF.startsWith(b.no+".")?A.find(x=>x[0]===KF.slice(b.no.length+1)):null;
-  if(cur){const o=fobj(cur[0]);const bn=o.no+o.n;
-    h+=`<div class="ln-kpanel" id="kpanel"><ul>${cur[3].map(([shu,name,here,there,ik,sk])=>`<li><a href="${esc(H(sk))}">${esc(fmt((shu==="group"?K["sagasu-kanren-group"]:K["sagasu-kanren-taikei"]),{name,keikaku:name,n:num(here),bunya:bn,m:num(there)}))}</a>${ik?yomiTag(2):""}</li>`).join("")}</ul></div>`;}
-  return h+`</section>`;}
-function ghoka(b,mk){const g=((D.A[b.no]||{}).g||{})[mk];if(!g||!g.length)return "";
-  const sh=g.slice(0,3);const lst=sh.map(([f,n,ik,sk])=>`<a href="${esc(H(sk))}">${esc(fmt(K["sagasu-hoka-g-item"],{no:f,n:num(n)}))}</a>${ik?yomiTag(2):""}`).join(JN);
-  const rest=g.length>3?JN+esc(fmt(K["sagasu-hoka-g-nokori"],{n:g.length-3})):"";
-  const [ga,gz]=K["sagasu-hoka-g"].split("{list}");return `<span class="ln-ghoka">${esc(ga)}${lst}${rest}${esc(gz)}</span>`;}
-function yomiTag(y){return y===2?`<span class="ln-j ikkai">${esc(K["yomi-2"])}</span>`:"";}
-function bunyaList(id){return [...new Set(D.R[id].p.map(p=>p[0]))];}
-function row(id,ctxB,hit){
-  const r=D.R[id];const bs=bunyaList(id);let x="";
-  if(ctxB){const o=bs.filter(n=>n!==ctxB);if(o.length)x=`<span class="hk">${esc(fmt(K["sagasu-hoka-ni"],{list:o.join(JN)}))}</span>`;
-    const y=r.p.filter(p=>p[0]===ctxB).map(p=>p[3]).find(v=>v);if(y)x+=yomiTag(y);}
-  else if(bs.length)x=`<span class="hk">${esc(fmt(K["sagasu-row-bunya"],{list:bs.join(JN)}))}</span>`;
-  const sel=id===S.r;
-  return `<li class="ln-row${sel?" sel":""}" data-id="${esc(id)}"><p class="sl">${esc(K["sagasu-sel-label"])}</p><a href="${esc(H(W({r:id})))}"${sel?' aria-current="true"':""}>${esc(nm(id))}</a>${x}${chips(r.c)}${hit?whyText(hit):""}</li>`;}
-function mini(p,link){const [no,code,mk,y]=p;const b=bobj(no),s=secOf(no,code);
-  const it=[[{b:no},pm(b.hi,b.no,b.n)],[{b:no,k:code},esc(s.label)]];if(mk)it.push([{b:no,g:code+"."+mk},esc(groupName(mk))]);
-  return `<ol class="ln-mini">${it.map(([o,t])=>`<li>${link?`<a href="${esc(H(Object.assign({q:S.q,r:S.r},o)))}">${t}</a>`:t}</li>`).join("")}</ol>`;}
-function places(r,link){return `<ul class="ln-pls">${r.p.map(p=>`<li>${mini(p,link)}${yomiTag(p[3])}</li>`).join("")}</ul>`;}
 const qw=w=>fmt(K["sagasu-kz-q"],{w});
 const hoka=(list,f)=>list.length?f(list[0])+(list.length>1?fmt(K["sagasu-dai-hoka"],{n:list.length-1}):""):"";
 /* where each word was found in the issue */
@@ -699,174 +523,78 @@ function hbGuide(){
   const u=D.hb.u+"#"+new URLSearchParams({tab:"search",q:S.q}).toString();
   return `<div class="ln-gai"><p>${esc(K["sagasu-hb-annai"])}</p><p><a href="${esc(u)}" target="_blank" rel="noopener">${esc(fmt(K["sagasu-hb-annai-link"],{q:S.q}))}<span class="ln-nt" aria-hidden="true"></span><span class="ln-sr">${esc(K["gamen-shintab"])}</span></a></p></div>`;}
 function hbState(){return HB.st===1?`<p class="ln-kz">${esc(K["sagasu-hb-junbi"])}</p>`:HB.st===3?`<p class="ln-kz">${esc(K["sagasu-hb-ng"])}</p>`:"";}
-function card(id,hit){const r=D.R[id];const sel=id===S.r;
-  return `<li class="ln-rc${sel?" sel":""}" data-id="${esc(id)}" style="list-style:none"><p class="sl">${esc(K["sagasu-sel-label"])}</p><h4><a href="${esc(H(W({r:id})))}"${sel?' aria-current="true"':""}>${esc(nm(id))}</a></h4>${places(r,false)}<p class="cs">${chips(r.c)}</p>${hit?whyText(hit):""}</li>`;}
-/* ---- results ---- */
-const NCARD=3,PERWORD=20;
-let NWORD=PERWORD,LISTKEY="";
-function ent(list){return `<ul class="ln-ent">${list.map(([b,c])=>`<li><a class="p${b.hi+1}" href="${esc(H({q:S.q,b:b.no}))}"><span class="no">${esc(b.no)}</span><span class="t">${esc(b.n)}</span><span class="c">${esc(num(c))}</span></a></li>`).join("")}</ul>`;}
-/* the words used for the search, and what each word names (shown when the input was cut into words) */
+/* ---- the result of a search: the same rows (no number, in the order of the strength of the connection) ---- */
+const PERWORD=20;let NWORD=PERWORD,LISTKEY="";
+function ent(list){return `<ul class="ln-ent">${list.map(([b,c])=>`<li><a class="p${b.hi+1}" href="${esc(H({q:S.q,b:b.no}))}">${esc(b.no+" "+b.n)}<span class="ln-hosoku">${esc(fmt(K["gamen-kazu"],{n:num(c)}))}</span></a></li>`).join("")}</ul>`;}
 function kotobaLine(){const ts=FOUND.ts;if(!ts.length)return "";
   const raw=nz(S.q).split(SEP).filter(Boolean);
   if(ts.length===raw.length&&ts.every((t,i)=>t.w===flat(raw[i]))&&!ts.some(t=>t.mono))return "";
   return fmt(K["sagasu-kz-kotoba"],{list:ts.map(t=>qw(t.w)+(t.mono?fmt(K["sagasu-kz-shu"],{shu:SHU[t.k]}):"")).join(JN)});}
-function render(){
-  const out=$("#res"),head=$("#rescount");
-  const key=[S.q,S.h,S.b,S.k,S.g].join("|");if(key!==LISTKEY){NWORD=PERWORD;LISTKEY=key;}
+const cntHit=ids=>HIT?ids.reduce((a,i)=>a+(HIT.has(i)?1:0),0):ids.length;
+function renderQ(out){
   const sc=scope(S);
-  if(S.q){
-    const all=FOUND.res;const res=sc?all.filter(r=>sc.includes(r.x.id)):all.slice();
-    const bpos=S.b?bobj(S.b).pos:null;const o=r=>bpos?bpos[r.x.id]:r.x.ord;
-    let h="";
-    if(!all.length){head.textContent=K["sagasu-kensu-nashi"];out.innerHTML=hbState()+(FOUND.ts.length?`<p class="ln-kz">${esc(kotobaLine())}</p>`:"")+hbGuide();return;}
-    h+=hbState();
-    if(FOUND.mode==="bun"){head.textContent=K["sagasu-kensu-bun"]+(sc?fmt(K["sagasu-res-bun-shibori"],{basho:basho(S),m:res.length}):"");}
-    else{head.textContent=sc?fmt(K["sagasu-res-q-shibori"],{q:S.q,n:all.length,basho:basho(S),m:res.length}):fmt(K["sagasu-res-q"],{q:S.q,n:all.length});
-      const kl=kotobaLine();if(kl)h+=`<p class="ln-kz">${esc(kl)}</p>`;
-      if(!FOUND.full){const a=FOUND.ts.map(t=>qw(t.w));
-        h+=`<p class="ln-kz"><b>${esc(fmt(a.length===2?K["sagasu-kz-zenbu-nashi-2"]:K["sagasu-kz-zenbu-nashi-n"],{all:a.join(a.length===2?K["sagasu-kz-to"]:"")}))}</b></p>`;}
-      h+=`<p class="ln-kz">${esc(K["sagasu-kz-narabi"])}</p>`;}
-    if(!S.b&&res.length>30){const bl=BL.filter(b=>!S.h||b.hi===+S.h-1).map(b=>[b,cntHit(b.ids)]).filter(x=>x[1]);
-      h+=`<div class="ln-susume"><p>${esc(K["sagasu-bunya-susume"])}</p>${ent(bl)}</div>`;}
-    /* cards (with the places) only at the top of a short list (30 or less) */
-    let k=res.length>30?NCARD:0;
-    if(FOUND.mode!=="bun")res.sort(cmpHit(o));
-    const sh=res.slice(0,NWORD);
-    h+=`<ul class="ln-rows">${sh.map(r=>k++<NCARD?card(r.x.id,r):row(r.x.id,S.b,r)).join("")}</ul>`;
-    if(res.length>sh.length)h+=`<button type="button" class="ln-more" data-word="1">${esc(fmt(K["sagasu-motto-10"],{n:Math.min(PERWORD,res.length-sh.length)}))}</button>`;
-    out.innerHTML=h+hbGuide();return;}
-  if(S.b){renderBunya(out,head);return;}
-  if(S.h){const hi=+S.h-1;head.textContent=fmt(K["sagasu-res-hashira"],{basho:basho(S)});
-    out.innerHTML=`<div class="ln-guide">${ent(BL.filter(b=>b.hi===hi).map(b=>[b,b.ids.length]))}</div>`;return;}
-  head.textContent="";
-  let h=`<div class="ln-guide"><p>${esc(K["sagasu-annai"])}</p><p class="ln-note">${esc(K["sagasu-narabi-setsumei"])}</p>`;
-  D.taikei.forEach((p,hi)=>{h+=`<div class="ln-hb p${hi+1}"><h3><a href="${esc(H({h:String(hi+1)}))}"><span class="no">${esc(p.no)}</span><span>${esc(p.n)}</span></a></h3>${ent(BL.filter(b=>b.hi===hi).map(b=>[b,b.ids.length]))}</div>`;});
-  out.innerHTML=h+"</div>";}
-function renderBunya(out,head){
-  const b=bobj(S.b);
-  head.textContent=fmt(K["sagasu-res-shibori"],{basho:basho(S),n:num(scope(S).length)});
-  const gsec=S.g?gSec(S.g):null;
-  const secs=S.k?b.secs.filter(s=>s.code===S.k):b.secs;
-  /* the field list (index.html#s-bunya) and the previous / next field in the order of the plan */
-  const bi=BL.findIndex(x=>x.no===b.no),pv=BL[bi-1],nx=BL[bi+1];
-  let h=`<nav class="ln-bnav" aria-label="${esc(K["sagasu-bunya-nav-aria"])}"><a href="index.html#s-bunya">${esc(K["sagasu-bunya-modoru"])}</a>`
-    +(pv?`<a href="${esc(H({b:pv.no}))}">${esc(fmt(K["sagasu-bunya-mae"],{no:pv.no,n:pv.n}))}</a>`:"")
-    +(nx?`<a href="${esc(H({b:nx.no}))}">${esc(fmt(K["sagasu-bunya-tsugi"],{no:nx.no,n:nx.n}))}</a>`:"")+`</nav>`;
-  h+=kanrenHtml(b);
-  if(!S.k&&b.secs.length>=4)h+=`<nav class="ln-toc" aria-label="${esc(K["sagasu-mokuji"])}">${esc(K["sagasu-mokuji"])}<ol>${b.secs.map(s=>`<li><a href="#" data-to="sec-${esc(s.code)}">${esc(s.label)}</a> ${esc(num(s.ids.length))}</li>`).join("")}</ol></nav>`;
-  for(const s of secs){
-    h+=`<section class="ln-ksec p${b.hi+1}" id="sec-${esc(s.code)}" aria-labelledby="sech-${esc(s.code)}"><h3 id="sech-${esc(s.code)}">${esc(s.label)}<span class="c">${esc(fmt(K["sagasu-group-kensu"],{n:num(s.ids.length)}))}</span>${S.k?"":`<a href="${esc(H({b:S.b,k:s.code}))}">${esc(K["sagasu-sec-hiraku"])}</a>`}</h3>`;
-    if(!s.ids.length){h+=`<p class="ln-empty">${esc(K["sagasu-kihon-kara"])}</p></section>`;continue;}
-    const gs=[...s.groups.values()];
-    const all=SHOWALLG===b.no+"."+s.code||(gsec===s.code&&gs.findIndex(g=>g.mk===gMk(S.g))>=foldCap(b));
-    const cap=foldCap(b);
-    const cut=all?gs:gs.slice(0,cap);
-    h+=`<ul class="ln-grows">`;
-    for(const g of cut){const gk=s.code+"."+g.mk;const open=S.g===gk;
-      const rei=g.ids.slice(0,3).map(nm).join(JN);
-      const label=g.mk==="-"&&gs.length===1?null:groupName(g.mk);
-      h+=`<li class="${open?"ln-gopen":""}" id="g-${esc(gk)}"><a class="ln-g" href="${esc(H(open?{b:S.b,k:S.k}:{b:S.b,k:S.k,g:gk}))}" aria-expanded="${open}"><span class="gn">${esc(label||groupName("-"))}</span><span class="gc">${esc(fmt(K["sagasu-group-kensu"],{n:num(g.ids.length)}))}</span><span class="gr">${esc(fmt(K["sagasu-group-rei"],{names:rei}))}</span></a>`;
-      h+=ghoka(b,g.mk);
-      if(open)h+=rowsWithCap(g.ids,b.no,"g");
-      h+=`</li>`;}
-    h+=`</ul>`;
-    if(gs.length>cut.length)h+=`<button type="button" class="ln-more" data-allg="${esc(b.no+"."+s.code)}">${esc(fmt(K["sagasu-motto-group"],{n:gs.length-cut.length}))}</button>`;
-    h+=`</section>`;}
-  out.innerHTML=h;}
-let OPENROWS=null;
-function rowsWithCap(ids,no,tag){const all=OPENROWS===S.g;const sh=all?ids:ids.slice(0,GMAX);
-  let h=`<ul class="ln-rows">${sh.map(id=>row(id,no,null)).join("")}</ul>`;
-  if(ids.length>sh.length)h+=`<button type="button" class="ln-more" data-rows="1">${esc(fmt(K["sagasu-motto"],{n:ids.length-sh.length}))}</button>`;
-  return h;}
-$("#res").addEventListener("click",e=>{
-  const w=e.target.closest("[data-word]");if(w){NWORD+=PERWORD;render();placeOv();return;}
-  const kf=e.target.closest("[data-kf]");if(kf){const k=S.b+"."+kf.dataset.kf;KF=KF===k?null:k;render();placeOv();const x=document.querySelector(`[data-kf="${kf.dataset.kf}"]`);if(x)x.focus();return;}
-  const ka=e.target.closest("[data-kall]");if(ka){KALL=S.b;render();placeOv();return;}
-  const g=e.target.closest("[data-allg]");if(g){SHOWALLG=g.dataset.allg;render();placeOv();return;}
-  const rr=e.target.closest("[data-rows]");if(rr){OPENROWS=S.g;render();placeOv();return;}
-  const to=e.target.closest("[data-to]");if(to){e.preventDefault();const x=document.getElementById(to.dataset.to);x.scrollIntoView({block:"start"});const a=x.querySelector("h3");a.tabIndex=-1;a.focus({preventScroll:true});return;}
+  /* the issues without a page are not listed (the order and the judgement of the search are not changed) */
+  const all=FOUND.res.filter(r=>PG(r.x.id));const res=sc?all.filter(r=>sc.includes(r.x.id)):all.slice();
+  const bpos=S.b?bobj(S.b).pos:null;const o=r=>bpos?bpos[r.x.id]:r.x.ord;
+  let h=`<section class="ln-res ln-box" aria-labelledby="rescount">`;
+  if(!all.length){out.innerHTML=h+`<h2 id="rescount" tabindex="-1">${esc(K["sagasu-kensu-nashi"])}</h2>`+hbState()+(FOUND.ts.length?`<p class="ln-kz">${esc(kotobaLine())}</p>`:"")+hbGuide()+`</section>`;return;}
+  let ttl;
+  if(FOUND.mode==="bun")ttl=K["sagasu-kensu-bun"]+(sc?fmt(K["sagasu-res-bun-shibori"],{basho:bobj(S.b).no+" "+bobj(S.b).n,m:res.length}):"");
+  else ttl=sc?fmt(K["sagasu-res-q-shibori"],{q:S.q,n:all.length,basho:bobj(S.b).no+" "+bobj(S.b).n,m:res.length}):fmt(K["sagasu-res-q"],{q:S.q,n:all.length});
+  h+=`<h2 id="rescount" tabindex="-1">${esc(ttl)}</h2>`+hbState();
+  if(FOUND.mode!=="bun"){const kl=kotobaLine();if(kl)h+=`<p class="ln-kz">${esc(kl)}</p>`;
+    if(!FOUND.full){const a=FOUND.ts.map(t=>qw(t.w));
+      h+=`<p class="ln-kz">${esc(fmt(a.length===2?K["sagasu-kz-zenbu-nashi-2"]:K["sagasu-kz-zenbu-nashi-n"],{all:a.join(a.length===2?K["sagasu-kz-to"]:"")}))}</p>`;}
+    h+=`<p class="ln-kz">${esc(K["sagasu-kz-narabi"])}</p>`;}
+  if(!S.b&&res.length>30){const bl=BL.map(b=>[b,cntHit(b.ids)]).filter(x=>x[1]);
+    h+=`<div class="ln-susume"><p>${esc(K["sagasu-bunya-susume"])}</p>${ent(bl)}</div>`;}
+  if(FOUND.mode!=="bun")res.sort(cmpHit(o));
+  const sh=res.slice(0,NWORD);
+  h+=`<ul class="ln-rows">${sh.map(r=>row(r.x.id,0,0,r)).join("")}</ul>`;
+  if(res.length>sh.length)h+=`<button type="button" class="ln-more" data-word="1">${esc(fmt(K["sagasu-motto-10"],{n:Math.min(PERWORD,res.length-sh.length)}))}</button>`;
+  out.innerHTML=h+hbGuide()+`</section>`;}
+function render(){
+  const out=$("#view");
+  const key=[S.q,S.b].join("|");if(key!==LISTKEY){NWORD=PERWORD;LISTKEY=key;}
+  $("#ichiran").hidden=!!(S.q||S.b);
+  if(S.q){renderQ(out);return;}
+  if(S.b){renderBunya(out);return;}
+  out.innerHTML="";}
+$("#view").addEventListener("click",e=>{
+  const w=e.target.closest("[data-word]");if(w){NWORD+=PERWORD;render();return;}
+  const kf=e.target.closest("[data-kf]");if(kf){const k=S.b+"."+kf.dataset.kf;KF=KF===k?null:k;render();const x=document.querySelector(`[data-kf="${kf.dataset.kf}"]`);if(x)x.focus();return;}
+  const ka=e.target.closest("[data-kall]");if(ka){KALL=S.b;render();return;}
+  const rr=e.target.closest("[data-rows]");if(rr){OPENROWS.add(rr.dataset.rows);const d=rr.closest("details");render();if(d){const x=document.getElementById(d.id);if(x)x.open=true;}return;}
 });
-function keepFocus(f){f();}
-/* ---- overview ---- */
-const TR=D.T.map(()=>[]);for(const [id,r] of Object.entries(D.R))for(const t of r.t)TR[t].push(id);
-function together(id){const m=new Map();for(const t of D.R[id].t)for(const j of TR[t])if(j!==id)m.set(j,(m.get(j)||0)+1);return m;}
-function ovHtml(id){
-  const r=D.R[id];
-  let h=`<div class="top"><p class="cap">${esc(K["sagasu-gaiyo-cap"])}</p><a href="${esc(H(W({r:""})))}" class="cl">${esc(K["sagasu-ov-tojiru"])}</a></div><h3 tabindex="-1" id="ov-h">${esc(nm(id))}</h3><dl>`;
-  if(r.d.length)h+=`<dt>${esc(K["sagasu-dt-setsumei"])}</dt><dd>${r.d.map(x=>`<p class="setsu">${esc(x)}</p>`).join("")}</dd>`;
-  h+=`<dt>${esc(K["sagasu-dt-shurui"])}</dt><dd>${esc(r.s)}</dd>`;
-  h+=`<dt>${esc(K["sagasu-dt-taikei"])}</dt><dd>${places(r,true)}</dd>`;
-  const ms=[...new Set(r.p.map(p=>p[2]).filter(x=>x))].map(groupName);
-  h+=`<dt>${esc(K["sagasu-dt-group"])}</dt><dd>${ms.length?esc(ms.join(JN)):esc(K["group-nashi"])}</dd>`;
-  if(r.b.length)h+=`<dt>${esc(K["sagasu-dt-betsumei"])}</dt><dd>${esc(r.b.join(JN))}</dd>`;
-  h+=`<dt>${esc(K["sagasu-dt-kazu"])}</dt><dd>${cntList(r.c)}</dd>`;
-  if(r.t.length){const ts=r.t.slice().reverse();const li=i=>"<li>"+esc(D.T[i][1])+"</li>";
-    h+=`<dt>${esc(fmt(K["sagasu-dt-dai-n"],{n:ts.length}))}</dt><dd><ul class="dai">${ts.slice(0,5).map(li).join("")}</ul>`;
-    if(ts.length>5)h+=`<details><summary>${esc(fmt(K["sagasu-rel-nokori"],{n:ts.length-5}))}</summary><ul class="dai">${ts.slice(5).map(li).join("")}</ul></details>`;
-    h+=`</dd>`;}
-  const rel=together(id);
-  const per=BL.map(b=>[b,[...rel.keys()].filter(j=>b.pos[j]!==undefined).sort((x,y)=>b.pos[x]-b.pos[y])]).filter(x=>x[1].length);
-  h+=`<dt>${esc(fmt(K["sagasu-dt-rel"],{n:rel.size,b:per.length}))}</dt><dd>`;
-  if(rel.size){h+=`<p class="note">${esc(K["sagasu-rel-setsumei"])}</p>`;
-    h+=per.map(([b,js])=>`<details class="ln-relb"><summary><span class="pm p${b.hi+1}"><span class="no">${esc(b.no)}</span>${esc(b.n)}</span>${SP}${esc(fmt(K["sagasu-side-kensu"],{n:js.length}))}</summary><ul>${js.map(j=>`<li><a href="${esc(H(W({r:j})))}" data-rel="1">${esc(nm(j))}</a><span class="q">${esc(fmt(K["sagasu-rel-kazu"],{n:rel.get(j)}))}</span></li>`).join("")}</ul></details>`).join("");}
-  else h+=`<p class="note">${esc(K["sagasu-rel-nashi"])}</p>`;
-  h+=`</dd><dt>${esc(K["sagasu-dt-id"])}</dt><dd>${r.mcp?`<code>${esc(id)}</code>`:esc(K["sagasu-id-nashi"])}</dd></dl>`;
-  h+=r.pg?`<a class="open" href="${esc(D.pbase+fmt(D.pname,{id:encodeURIComponent(id)}))}">${esc(K["sagasu-page-link"])}</a>`:`<p class="note">${esc(fmt(K["sagasu-page-nashi"],{mada:K["mada"]}))}</p>`;
-  return h;}
-const OV=document.createElement("aside");OV.className="ln-ov";OV.id="ov";OV.setAttribute("aria-labelledby","ov-h");OV.hidden=true;
-function placeOv(){
-  document.querySelectorAll(".ln-ovli").forEach(x=>{if(!x.contains(OV))x.remove();});
-  if(!S.r){OV.hidden=true;OV.innerHTML="";$("#ovside").appendChild(OV);document.querySelectorAll(".ln-ovli").forEach(x=>x.remove());return;}
-  OV.hidden=false;
-  document.querySelectorAll(".ln-row.sel,.ln-rc.sel").forEach(x=>{if(x.dataset.id!==S.r){x.classList.remove("sel");x.querySelector("a").removeAttribute("aria-current");}});
-  const me=[...document.querySelectorAll(`#res [data-id="${CSS.escape(S.r)}"]`)];
-  me.forEach(x=>{x.classList.add("sel");x.querySelector("a").setAttribute("aria-current","true");});
-  if(WIDE()){$("#ovside").appendChild(OV);OV.classList.remove("ln-ovin");document.querySelectorAll(".ln-ovli").forEach(x=>{if(!x.contains(OV))x.remove();});document.querySelectorAll(".ln-ovli").forEach(x=>x.remove());return;}
-  OV.classList.add("ln-ovin");
-  let li=document.querySelector(".ln-ovli");if(!li){li=document.createElement("li");li.className="ln-ovli";}
-  if(me.length){me[0].after(li);}else{$("#res").prepend(li);}
-  li.appendChild(OV);}
-function showOv(){document.querySelector(".ln-cols").classList.toggle("noov",!S.r);if(S.r){OV.innerHTML=ovHtml(S.r);OV.scrollTop=0;}placeOv();}
 /* ---- apply the state ---- */
-function apply(focusOv){
+let FOCUS=null;
+function apply(){
   const prev=S;S=parse();
-  if(S.q!==LASTQ){LASTQ=S.q;if(S.q){FOUND=find(S.q);HIT=new Map(FOUND.res.map(r=>[r.x.id,r]));}else{FOUND=null;HIT=null;}SHOWALLG=null;}
+  if(S.q!==LASTQ){LASTQ=S.q;if(S.q){FOUND=find(S.q);HIT=new Map(FOUND.res.map(r=>[r.x.id,r]));}else{FOUND=null;HIT=null;}}
   /* the body is read on the first search; the search is done again when it is ready */
-  if(S.q&&HB.st===0)hbLoad().then(()=>{LASTQ=null;LISTKEY="";apply(false);});
+  if(S.q&&HB.st===0)hbLoad().then(()=>{LASTQ=null;LISTKEY="";apply();});
   if($("#q").value!==(S.q||"")&&document.activeElement!==$("#q"))$("#q").value=S.q||"";
-  const onlyR=prev&&["q","h","b","k","g"].every(k=>prev[k]===S[k])&&LISTKEY!=="";
-  if(S.g!==prev.g)OPENROWS=null;
-  crumb();
-  if(!onlyR){tree();render();}
-  showOv();
-  measure();
-  if(focusOv&&S.r){const x=$("#ov-h");if(x)x.focus({preventScroll:!WIDE()?false:true});if(!WIDE())OV.scrollIntoView({block:"nearest"});}
-  if(S.g&&!onlyR&&prev.g!==S.g){const g=document.getElementById("g-"+S.g);if(g){const r=g.getBoundingClientRect();const top=parseFloat(getComputedStyle(document.documentElement).getPropertyValue("--crh"))+parseFloat(getComputedStyle(document.documentElement).getPropertyValue("--barh"));if(r.top<top||r.top>window.innerHeight*.6)window.scrollTo(0,window.scrollY+r.top-top-8);}}
-}
-let FOCUSKIND=null;
-document.addEventListener("click",e=>{const a=e.target.closest("a[href^='#']");if(!a)return;
-  FOCUSKIND=a.closest("#tree")?"tree":a.closest(".ln-crumb")?"crumb":(a.closest(".ln-row,.ln-rc")||a.dataset.rel)?"ov":a.closest("#res")?"res":null;
-  FOCUSHREF=a.getAttribute("href");});
-let FOCUSHREF=null;
-window.addEventListener("hashchange",()=>{const k=FOCUSKIND;FOCUSKIND=null;apply(k==="ov");
-  if(k==="tree"||k==="res"){const a=[...document.querySelectorAll(k==="tree"?"#tree a":"#res a")].find(x=>x.getAttribute("href")===FOCUSHREF);if(a)a.focus({preventScroll:true});else $("#rescount").focus({preventScroll:true});}
-  if(k==="crumb")$("#rescount").focus({preventScroll:true});});
+  /* keep the groups opened by the user when only the group in the URL changes */
+  const opened=[...document.querySelectorAll("details.ln-grp[open]")].map(d=>d.id);
+  const same=prev&&prev.b===S.b&&prev.k===S.k&&prev.q===S.q;
+  head();render();
+  if(same)opened.forEach(id=>{const d=document.getElementById(id);if(d)d.open=true;});
+  if(S.g&&(!prev||prev.g!==S.g)){const d=document.getElementById("g-"+S.g);if(d){d.open=true;d.scrollIntoView({block:"start"});}}
+  else if(FOCUS==="kihon"){const x=$("#kihon-h");if(x){x.focus({preventScroll:true});const r=x.getBoundingClientRect();if(r.top<0||r.top>window.innerHeight*.5)x.scrollIntoView({block:"start"});}}
+  FOCUS=null;}
+document.addEventListener("click",e=>{const a=e.target.closest("a[href^='#']");if(a&&a.dataset.kihon)FOCUS="kihon";});
+window.addEventListener("hashchange",()=>apply());
 /* ---- input ---- */
 let st;
-function setQ(q,push){const h=H(Object.assign({},S,{q:q.trim(),r:""}));if(push)location.hash=h;else{history.replaceState(null,"",h||"#");apply(false);}}
+function setQ(q,push){const h=H(Object.assign({},S,{q:q.trim(),k:"",g:""}));if(push)location.hash=h;else{history.replaceState(null,"",h||"#");apply();}}
 $("#q").addEventListener("input",()=>{clearTimeout(st);st=setTimeout(()=>setQ($("#q").value,!S.q),200);});
 $("#f").addEventListener("submit",e=>{e.preventDefault();clearTimeout(st);const q=$("#q").value.trim();if(q===(S.q||""))return;setQ(q,true);});
 document.querySelectorAll(".ln-ex button").forEach(b=>b.addEventListener("click",()=>{$("#q").value=b.textContent;setQ(b.textContent,true);}));
-/* ---- sticky offsets ---- */
-function measure(){const r=document.documentElement.style;const bar=$("#bar");
-  r.setProperty("--barh",(getComputedStyle(bar).position==="sticky"?bar.offsetHeight:0)+"px");
-  const cb=$("#crumbbar");r.setProperty("--crh",(getComputedStyle(cb).position==="sticky"?cb.offsetHeight:0)+"px");}
-let rt,wasWide=WIDE();window.addEventListener("resize",()=>{clearTimeout(rt);rt=setTimeout(()=>{measure();if(WIDE()!==wasWide){wasWide=WIDE();placeOv();}},100);});
 const tt=document.querySelector(".ln-totop");window.addEventListener("scroll",()=>{tt.hidden=window.scrollY<window.innerHeight;},{passive:true});
 /* the entrance page (index.html) opens this page with ?q=…; move it into the # of the URL */
 {const u=new URLSearchParams(location.search).get("q");if(u&&u.trim()&&!location.hash){history.replaceState(null,"",location.pathname+"#"+new URLSearchParams({q:u.trim()}).toString());$("#q").value=u.trim();}}
-S={};apply(false);
-window.__kensaku=q=>{const t0=performance.now();location.hash=H({q});apply(false);return performance.now()-t0;};
+S={};apply();
+window.__kensaku=q=>{const t0=performance.now();location.hash=H({q});apply();return performance.now()-t0;};
 window.__state=()=>S;
 window.__honbun=()=>hbLoad().then(ok=>({ok,ms:HB.ms,rows:HB.rows?HB.rows.length:0,chars:HB.N.length}));
 </script>

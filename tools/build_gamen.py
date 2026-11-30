@@ -48,7 +48,7 @@ def ronten_ids(G):
 
 
 def index_html(G, C, files, out):
-    """目次（論点ノートの入口。docs/design.md 4節の「目次」）：論点ノートが何かの文、言葉の検索の欄、総合計画の分野の一覧
+    """入口（docs/design.md 4節の「入口」）：論点ノートが何かの文、言葉の検索の欄、総合計画の分野の一覧
     （論点を探すの分野の絞り込みへのリンク）、論点ノートについての入口だけ。分野ごとの論点のページの一覧と質問項目のページの節は置かない。"""
     K = G.K
     bas = C["basho"]
@@ -57,26 +57,15 @@ def index_html(G, C, files, out):
             f'<label for="iq">{E(K.bun("sagasu-q-label"))}</label>'
             f'<div class="row"><input id="iq" name="q" type="search" autocomplete="off">'
             f'<button class="ln-btn" type="submit">{E(K.bun("sagasu-go"))}</button></div></form>')
-    # 分野ごとの論点のページの数（分野の大きさ。件数の順には並べない）
+    # 分野ごとの論点の数（ページのある論点を重ねずに数える。docs/design.md 4節の「論点の数の数え方」。件数の順には並べない）
     per = collections.OrderedDict((no, set()) for no in C["bjun"])
     for i in files:
         for p in (bas[i]["p"] if i in bas else []):
             per[p["b"]].add(i)
-    # 総合計画の分野の一覧（政策の柱ごと）。分野は、論点を探すの、その分野の絞り込みの状態へのリンク
-    hashira = []
-    for hi, h in enumerate(C["kk"]["hashira"], 1):
-        bl = "".join(f'<li><a class="pm p{hi}" href="{E(gamen._q(b=x["no"]))}"><span class="no">{E(x["no"])}</span>'
-                     f'<span class="namae">{E(x["name"])}</span>'
-                     f'<span class="ln-cnt">{E(K.bun("gamen-kazu-ronten", n=len(per.get(x["no"], ()))))}</span></a></li>'
-                     for x in h["bunya"])
-        hashira.append(f'<div class="ln-ihashira"><p class="pm p{hi}"><span class="no">{E(str(h["no"]))}</span>'
-                       f'<span class="namae">{E(h["name"])}</span></p><ul class="ln-ibunya">{bl}</ul></div>')
+    ichiran = gamen.bunya_ichiran(K, C["kk"], {k: len(v) for k, v in per.items()})
     about = (f'<ul class="ln-idx"><li><a href="{E(gamen.ABOUT)}"><span class="t">{E(K.bun("gamen-nav-about"))}</span>'
              f'<span class="d">{E(K.bun("gamen-i-about"))}</span></a></li></ul>')
-    body = (form
-            + gamen.sec("s-bunya", K.bun("gamen-i-bunya"), "",
-                        f'<p class="ln-lead">{E(K.bun("gamen-i-bunya-setsumei"))}</p>' + "".join(hashira))
-            + about)
+    body = form + f'<div class="ln-iview">{ichiran}</div>' + about
     return gamen.page(K, K.bun("gamen-i-title"), "", E(K.bun("gamen-i-dai")), body, current="index.html",
                       lead=E(K.bun("gamen-i-bun")) + E(K.bun("gamen-i-bun-mcp")))
 
@@ -91,8 +80,8 @@ def about_html(G):
     def ps(*xs):
         return "".join(f"<p>{E(x)}</p>" for x in xs)
     an = T["事項の表 jotai が「案」"]
-    mejirushi = [(T["質問と事項の対応の表 yomi が「一致」"], K.bun("gamen-ab-itchi")),
-                 (T["質問と事項の対応の表 yomi が「1回だけ」"], K.bun("gamen-ab-ikkai")),
+    # 「生成AIの判断：2回とも」の印は表示しないので、印の無いものの意味を文で書く（docs/design.md 4節の「生成AIの判断の目印」）
+    mejirushi = [(T["質問と事項の対応の表 yomi が「1回だけ」"], K.bun("gamen-ab-ikkai")),
                  (K.bun("shitsumon-kakutei"), K.bun("gamen-ab-hito")),
                  (an, K.bun("sagasu-an-setsumei", an=an))]
     dl = "".join(f'<dt>{F.mark(w) if w in F.words else E(w)}</dt><dd>{E(t)}</dd>' for w, t in mejirushi)
@@ -111,8 +100,9 @@ def about_html(G):
         gamen.sec("s-shiryo", K.bun("gamen-ab-h-shiryo"), "",
                   ps(K.bun("gamen-foot-shutten"), K.bun("gamen-ab-shiryo"), K.bun("gamen-ab-link"), K.bun("gamen-foot-tsukurikata"))),
         gamen.sec("s-mikata", K.bun("gamen-ab-h-mikata"), "",
-                  f'<dl class="ln-abdl">{dl}</dl>'
-                  + ps(K.bun("sagasu-hantei"), K.bun("sagasu-group-setsumei"), K.bun("gamen-kazu-setsumei"))),
+                  ps(K.bun("gamen-ab-itchi")) + f'<dl class="ln-abdl">{dl}</dl>'
+                  + ps(K.bun("gamen-ab-kensu"), K.bun("gamen-ab-bango"), K.bun("sagasu-hantei"), K.bun("sagasu-group-setsumei"),
+                       K.bun("gamen-kazu-setsumei"))),
         gamen.sec("s-chui", K.bun("gamen-ab-h-chui"), "", ps(K.bun("gamen-ab-chui-1"), K.bun("gamen-ab-chui-2"))),
         gamen.sec("s-license", K.bun("gamen-ab-h-license"), "",
                   ps(K.bun("gamen-foot-license"))
@@ -121,8 +111,10 @@ def about_html(G):
                   ps(K.bun("gamen-ab-renraku")) + f'<p>{gamen.a_ext(f"{url}/issues", E(K.bun("gamen-ab-renraku-link")))}</p>'),
         gamen.sec("s-han", K.bun("gamen-ab-h-han"), "", f'<ul class="ln-abhan">{han_h}</ul>'),
     ])
-    return gamen.page(K, K.bun("gamen-nav-about"), K.bun("gamen-area-index"), E(K.bun("gamen-nav-about")), body,
-                      current=gamen.ABOUT, lead=E(K.bun("gamen-ab-lead")))
+    crumb = (f'<nav class="ln-crumb" aria-label="{E(K.bun("gamen-crumb-aria"))}"><ol><li><a href="index.html">'
+             f'{E(K.bun("gamen-app"))}</a></li></ol></nav>')
+    return gamen.page(K, K.bun("gamen-nav-about"), "", E(K.bun("gamen-nav-about")), body,
+                      current=gamen.ABOUT, lead=E(K.bun("gamen-ab-lead")), crumb=crumb)
 
 
 def kaku_index(G, C, out):

@@ -291,7 +291,10 @@ class Ronten:
         date, kind = parts[0], parts[1]
         title = "　".join(parts[2:-1] if has_giin else parts[2:])
         giin = parts[-1] if has_giin else ""
-        whole = "　".join([E(bubun[0].text)] + [gamen.inline(c.text, self.F) for c in other])
+        # 部分の数は、画面だけの言葉（gamen-bubun。docs/design.md 4節の「画面だけの言葉」）で表示する
+        mb = bubun_re.match(bubun[0].text)
+        bt = self.D.K.bun("gamen-bubun", short=mb.group(1), n=mb.group(2))
+        whole = "　".join([E(bt)] + [gamen.inline(c.text, self.F) for c in other])
         mk = "".join(self.F.mark(c.text) for c in marks)
         head = (f'<header><h3><span class="namae">{E(title)}</span></h3>'
                 f'<p class="ln-hosoku">{E(date)}　{E(kind)}'
@@ -336,7 +339,6 @@ class Ronten:
 
     # ---- 関連する論点 ----
 
-    GROUP_RE = re.compile(r"「([^「」]*?)（issue：([^（）]+)）」")
     ISSHO_NOKOSU = ("多い順に並べています", "議論の量を示すものではありません")
 
     def kanren_html(self, P):
@@ -347,16 +349,21 @@ class Ronten:
         s = self.sec("matome")
         if s is not None:
             if any(h for h in s.groups):
-                raise SystemExit(f"止めた：同じグループの論点の節に、### の見出しがある（{self.iid}）")
+                raise SystemExit(f"止めた：mcp-midashi-issue-matome の節に、### の見出しがある（{self.iid}）")
             for pre, items in s.blocks:
                 if not items:
                     continue
-                gs = [self.GROUP_RE.search(p) for p in pre]
-                gs = [m for m in gs if m]
-                hs = [E(K.bun("mcp-matome-mei", matome="\0").split("\0")[0]) + P.group_link(m.group(2), self.iid) for m in gs]
+                # グループの名前（頭の文の字）→ この論点が分類されているグループの ID（field と theme の論点の一覧から）
+                I = gamen.ichi(self.D)
+                gid_of = {I.groups[p["gid"]][0]: p["gid"] for p in I.of(self.iid) if p["gid"] and p["gid"] in I.groups}
+                # 頭の文（mcp-issue-matome の文）から、グループの名前を読む
+                rx = re.compile(gamen.tmpl_re(self.D.teikei["mcp-issue-matome"]))
+                names = [m.group(2) for m in (rx.fullmatch(p) for p in pre) if m]
+                hs = [E(K.bun("mcp-matome-mei", matome="\0").split("\0")[0])
+                      + (P.group_link(gid_of[n], self.iid) if n in gid_of else f'<span class="namae">{E(n)}</span>') for n in names]
                 hs.append(E(K.bun("gamen-kazu-ronten", n=len(items))))
                 out.append(f'<h3 class="ln-h3">{E(self.N["matome"])}<span class="ln-hosoku">{"　".join(hs)}</span></h3>')
-                self.about_add("kanren", gamen.p_html([self.GROUP_RE.sub(lambda m: "「" + m.group(1) + "」", p) for p in pre], self.F, ""))
+                self.about_add("kanren", gamen.p_html(pre, self.F, ""))
                 out.append(self.ronten_list(items, SHOW["matome"], "matome", P))
         s = self.sec("issho")
         if s is not None and s.count():

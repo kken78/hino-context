@@ -923,6 +923,20 @@ def mini_crumb(bas, iid, K, F):
     return "".join(out)
 
 
+def bunya_ichiran(K, kk, per):
+    """総合計画の分野の一覧（入口と、論点を探すの初めの表示で同じ形。docs/design.md 4節）：h2「総合計画の分野」の下に、
+    政策の柱ごとの h3 と分野のリンク（論点を探すの、その分野の表示へ）。per は分野ごとの論点の数（ページのある論点）。"""
+    hashira = []
+    for hi, h in enumerate(kk["hashira"], 1):
+        bl = "".join(f'<li><a class="pm p{hi}" href="{E(_q(b=x["no"]))}"><span class="namae">{E(x["no"])} {E(x["name"])}</span>'
+                     f'<span class="ln-hosoku">{E(K.bun("gamen-kazu-ronten", n=per.get(x["no"], 0)))}</span></a></li>'
+                     for x in h["bunya"])
+        hashira.append(f'<div class="ln-ihashira p{hi}"><h3><span class="no">{E(str(h["no"]))}</span>'
+                       f'<span class="namae">{E(h["name"])}</span></h3><ul class="ln-ibunya">{bl}</ul></div>')
+    return (f'<section class="ln-sec" id="s-bunya" aria-labelledby="s-bunya-h"><h2 id="s-bunya-h">{E(K.bun("gamen-i-bunya"))}</h2>'
+            f'<p class="ln-lead">{E(K.bun("gamen-i-bunya-setsumei"))}</p>' + "".join(hashira) + "</section>")
+
+
 # ---- ページの枠（検索エンジンの設定、基本の部品の CSS、論点ノートの中の移動の帯、フッター） ----
 
 ATAI_RE = re.compile(r"^\| (--ln-[a-z0-9-]+) \| (.+?) \| [^|]*\|$")

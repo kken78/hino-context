@@ -484,8 +484,8 @@ def basho_of(C):
 
 
 def kotoba_of(C, tpl):
-    """型が使う画面の文（ID → 文）。型の K["…"] と {{…}} の gamen- と sagasu- の行と、ツールが入れる5つ（案の印、
-    分類の読みの目印、グループに分類していない論点の見出し、論点の名前に添える計画の名前、論点のページの無い論点の文）。"""
+    """型が使う画面の文（ID → 文）。型の K["…"] と {{…}} の gamen- と sagasu- の行と、ツールが入れる3つ（案の印、
+    分類の読みの目印、論点の名前に添える計画の名前）。"""
     G = C["G"]
     KT = {}
     for a, b in RE_KEY.findall(tpl):
@@ -493,9 +493,7 @@ def kotoba_of(C, tpl):
         KT[k] = G.K.h2[k]   # 型が引く行は、build_suji.py が型から数える
     KT["an"] = G.design.kotoba("事項の表 jotai が「案」")
     KT["yomi-2"] = G.design.kotoba("テーマの論点と分野の対応の表 yomi が「1回だけ」")
-    KT["group-nashi"] = G.K.ji("ronten-matome-nashi")
     KT["keikaku"] = G.K.ji("ronten-keikaku")
-    KT["mada"] = G.K.ji("ronten-mada")   # 論点のページの無い論点（sagasu-page-nashi の {mada}）
     return KT
 
 
@@ -533,7 +531,8 @@ def kaku(C, out, page_dir):
 
     nashi = [i for i in R if not R[i]["p"]]
     masu = sum(len(R[i]["p"]) for i in R)
-    per = {no: len({x[0] for _, _, sec in tree[no] for g in sec for x in g[1]}) for no in bjun}
+    # 分野ごとの論点の数は、ページのある論点を重ねずに数える（docs/design.md 4節の「論点の数の数え方」。入口と同じ）
+    per = {no: len({x[0] for _, _, sec in tree[no] for g in sec for x in g[1] if x[0] in page_ari}) for no in bjun}
     taikei = []
     for h in kk["hashira"]:
         taikei.append(dict(no=h["no"], n=h["name"],
@@ -558,7 +557,8 @@ def kaku(C, out, page_dir):
         raise SystemExit(f"gamen_sagasu.html が使う ID が、docs/design.md の定型文に無い：{nai}")
     # ページの枠は、論点のページと同じ部品（gamen.py。docs/design.md 4節の「ページの枠」。hino-portal の共通の部品は使わない）
     waku = {"<!--LN-ROBOTS-->": gamen.ROBOTS, "<!--LN-KIHON-CSS-->": gamen.kihon_css(), "<!--LN-FOOT-->": gamen.footer(G.K),
-            "<!--LN-BAR-->": gamen.bar(G.K, gamen.SAGASU, "bar"), "<!--LN-NOTICE-->": gamen.hikoshiki(G.K)}
+            "<!--LN-BAR-->": gamen.bar(G.K, gamen.SAGASU, "bar"), "<!--LN-NOTICE-->": gamen.hikoshiki(G.K),
+            "<!--LN-BUNYA-->": gamen.bunya_ichiran(G.K, kk, per)}
     for k in waku:
         if tpl.count(k) != 1:
             raise SystemExit(f"止めた：gamen_sagasu.html の {k} が1か所でない")
