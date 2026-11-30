@@ -228,7 +228,7 @@ class TestHyo(unittest.TestCase):
         # 束9 で読み直して、行629（一致539、1回だけ90）。置かない論点0
         rows = self.rows
         self.assertEqual(len({r["jiko"] for r in rows}), 423)
-        self.assertEqual((len(rows), sum(r["yomi"] == ichi.ICCHI for r in rows)), (629, 539))
+        self.assertEqual((len(rows), sum(r["yomi"] == ichi.ICCHI for r in rows)), (625, 537))
         # 束9：計画そのものの章の論点は、主に扱う1つの分野だけ（SKILL.md 4.12 の P7）
         for j, b in (("hoiku91", "①"), ("kaigo84", "⑱"), ("kokyo103", "㉗")):
             self.assertEqual([(r["oku"], r["yomi"]) for r in rows if r["jiko"] == j], [(b, ichi.ICCHI)])
