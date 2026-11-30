@@ -236,6 +236,29 @@ def jiko_matome(inp, teigi):
     return keikaku, out
 
 
+def keikaku_mei_of(inp, rows, tk=None):
+    """事項の行の並び → 事項の ID → 計画の名前（その論点の taikei の体系の、計画の章立ての表の番号 0 の要素の name の字）。
+    taikei が nashi の論点は入れない（docs/design.md 4節の「論点の名前に添える計画の名前」。2026-11-30）。
+    章立ての表に、要素か、その体系の番号 0 の要素が無ければ InputError。"""
+    tk = ronten.taikei(inp) if tk is None else tk
+    out = {}
+    for r in rows:
+        if r["taikei"] == "nashi":
+            continue
+        if r["taikei"] not in tk or f"tk:{tk[r['taikei']]['taikei']}/0" not in tk:
+            raise inputs.InputError(f"事項の表の {r['id']} の taikei {r['taikei']} が、計画の章立ての表に無いか、番号 0 の要素が無い")
+        out[r["id"]] = tk[f"tk:{tk[r['taikei']]['taikei']}/0"]["name"]
+    return out
+
+
+def keikaku_soe(D, kei, slug):
+    """論点の名前のあとに添える計画の名前（ronten-keikaku の文。HTML）。kei は keikaku_mei_of の出力。添えない論点は空。"""
+    if slug not in kei:
+        return ""
+    D.dasanai("事項の表 taikei")
+    return D.bun("ronten-keikaku", keikaku=S(kei[slug]))
+
+
 def hi_ji(D, h):
     """YYYY-MM-DD → 画面の字（docs/design.md の nengappi）。"""
     p = [int(x) for x in h.split("-")]
@@ -825,6 +848,12 @@ class Page:
         self.inp, self.t, self.m, self.D = inp, teigi, model, D
         self.pat = re.compile("|".join(re.escape(w) for w in teigi["words"])) if teigi["words"] else None
 
+    def keikaku_soe(self, slug):
+        """論点の名前のあとに添える計画の名前（論点のページの題。docs/design.md 4節の「論点の名前に添える計画の名前」。2026-11-30）。"""
+        if not hasattr(self, "_kei"):
+            self._kei = keikaku_mei_of(self.inp, self.t["jiko"]) if self.t.get("jiko") else {}
+        return keikaku_soe(self.D, self._kei, slug)
+
     def bunsho_by(self):
         """資料の一覧の表の ID → 行。"""
         if not hasattr(self, "_bunsho_by"):
@@ -1099,7 +1128,7 @@ class Page:
                   else f"掲載しているのは、内容を確認できた質問です。ほかの質問でも、{E(short)}が取り上げられている場合があります。")
         h = f"""<section id='{slug}' class='page'>
 <p class='lead'><a href='#top'>{SITE}</a> ＞ <a href='#top'>{th}</a> ＞ {E(P)}</p>
-<h1>{E(P)}</h1>
+<h1>{E(P)}{self.keikaku_soe(slug)}</h1>
 <p class='lead'>「{th}」のうち、{E(setsumei)}について、町の資料と議会の会議録の記述を集めたページです。意見や評価は加えていません。各項目のリンクから、もとの資料を確認できます。</p>
 <div class='nav'><b>同じテーマのほかのページ</b>：{sib}　<a href='#top'>テーマのページへ戻る</a></div>
 {ichiran}

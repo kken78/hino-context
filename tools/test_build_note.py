@@ -224,6 +224,26 @@ class TestTeigi(unittest.TestCase):
         self.assertEqual(t["junbi"], [])
 
 
+class TestKeikakuSoe(unittest.TestCase):
+    """論点の名前に添える計画の名前（docs/design.md 4節の「論点の名前に添える計画の名前」。2026-11-30）。"""
+
+    def test_keikaku_mei_of(self):
+        tk = {"tk:p/0": dict(taikei="p", n="0", name="日野町Ｐ計画"), "tk:p/3": dict(taikei="p", n="3", name="（３）本計画の見直し"),
+              "tk:q/1": dict(taikei="q", n="1", name="第１章")}
+        rows = [dict(id="a", taikei="tk:p/3"), dict(id="b", taikei="nashi")]
+        self.assertEqual(bn.keikaku_mei_of(None, rows, tk), {"a": "日野町Ｐ計画"})
+        # 章立ての表に無い要素と、番号 0 の要素の無い体系は止まる
+        for bad in ("tk:p/9", "tk:q/1"):
+            with self.assertRaises(inputs.InputError):
+                bn.keikaku_mei_of(None, [dict(id="c", taikei=bad)], tk)
+
+    def test_keikaku_soe(self):
+        D = bs_design()
+        self.assertEqual(bn.keikaku_soe(D, {"a": "日野町Ｐ計画"}, "a"), D.bun("ronten-keikaku", keikaku=bn.S("日野町Ｐ計画")))
+        self.assertEqual(bn.keikaku_soe(D, {"a": "日野町Ｐ計画"}, "b"), "")
+        self.assertEqual(bn.keikaku_soe(D, {"a": "日野町Ｐ計画"}, "a").replace(bn.A, "").replace(bn.B, ""), "（日野町Ｐ計画）")
+
+
 def git(cwd, *args):
     subprocess.run(["git", "-c", "user.name=t", "-c", "user.email=t@example.jp", "-c", "commit.gpgsign=false",
                     *args], cwd=cwd, check=True, capture_output=True)
