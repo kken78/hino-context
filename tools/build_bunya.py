@@ -434,6 +434,8 @@ def ronten_html(D, m, fid, notes, ronten):
         # 名前がまだ案の論点には、名前のすぐあとに「事項の表 jotai が「案」」の言葉を付ける（docs/design.md 3節。2026-11-29）
         if r.get("jotai") == jiko.JOTAI[0]:
             name += E(D.kotoba("事項の表 jotai が「案」"))
+        # 計画の章立てに該当する論点は、計画の名前を添える（docs/design.md 4節の「論点の名前に添える計画の名前」。2026-11-30）
+        name += bn.keikaku_soe(D, m.get("_kei", {}), r["id"])
         mada = "" if r["aru"] else f"（{E(D.bun('ronten-mada'))}）"
         kazu = ""
         if r["aru"]:
@@ -477,7 +479,8 @@ def ronten_html(D, m, fid, notes, ronten):
         out.append(f"<p class='m'>{E(D.bun('mcp-ronten-bunya-yomanai'))}</p>")
         for _, t, ps in secs:
             out.append(f"<h3>{S(bt.Theme(m['inp'], t).namae[0])}</h3><ul>"
-                       + "".join(f"<li>{ronten_link(P, slug, t)}</li>" for P, slug in ps) + "</ul>")
+                       + "".join(f"<li>{ronten_link(P, slug, t)}{bn.keikaku_soe(D, m.get('_kei', {}), slug)}</li>"
+                                 for P, slug in ps) + "</ul>")
         return "".join(out)
     out.append(f"<p class='m'>{D.bun('mcp-ronten-setsumei-bunya', keikaku=kei)}</p>")
     if any(kind == "ichi" and rs for kind, _, rs in secs):
@@ -532,6 +535,8 @@ def annai_jumbi(m, notes):
     if notes:
         m["_gun"] = midashi_gun(m["inp"], notes, m)
         m["_taikei_names"] = taikei_names(m["inp"])
+        # 論点の名前に添える計画の名前（docs/design.md 4節の「論点の名前に添える計画の名前」。2026-11-30）
+        m["_kei"] = bn.keikaku_mei_of(m["inp"], jiko.read())
         m["_midashi"] = {f: set(midashi_ids(m, f, notes)) for f in m["bunya"]}
 
 
@@ -619,6 +624,7 @@ def render(D, m, ronten, today, notes=None):
                 li.append(D.bun("bunya-hoka", hoka="、".join(link(y["bunya"] or m["m2id"][y["wadai"]]) for y in hoka)))
             ron = ronten.get(k)
             if ron:
+                # 1行に論点の名前をつないで並べる文なので、計画の名前は添えない（docs/design.md 4節の「論点の名前に添える計画の名前」。2026-11-30）
                 li.append(D.bun("bunya-ronten", ronten="、".join(ronten_link(P, s, th) for P, s, th in ron)))
             sid, p = bu.start_of(r)
             li.append(f"<a href='{E(keys.search_url(sid, p))}' target='_blank'>{E(D.bun('bunya-link'))}</a>")

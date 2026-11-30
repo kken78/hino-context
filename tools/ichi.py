@@ -44,6 +44,7 @@ YOMITE = ("a", "b")
 ICCHI, IKKAI = "一致", "1回だけ"
 TABA_KAZU = 8                    # 束の数（2026-11-29 の文案。423の論点で、1束は53か54）
 BUNYA_MAX = 3                    # 1つの論点を置く分野の数の上限（SKILL.md 4.12 の P4）
+BUNYA_SHISETSU = "㉜"             # この分野を含む論点は、上限を当てない（P5 の、複数の施設をまとめた論点。2026-11-30）
 KIJUTSU_KAZU, KIJUTSU_NAGASA = 2, 80
 SHITSUMON_MAX = 8                # 論点ごとに渡す質問項目の数の上限（越えた分は数だけ書く）
 YOSAN_MAX = 6                    # 論点ごとに渡す予算の事業の数の上限（越えた分は数だけ書く）
@@ -463,7 +464,7 @@ SHIJI = """読み手への指示：テーマの論点を、第6次日野町総�
 
 1. {out}/{w}-{n}.tsv：列 jiko、oku、mayoi、riyu
    - jiko は論点の ID（材料の見出しの ID の字のまま）。
-   - oku は置く先（「①(3)」か、分野だけの「①」。共通の材料の番号の字のまま。半角の括弧と数字）。1つの論点を2つ以上の分野に置くときは、分野ごとに1行（多くて3行）。同じ分野に2行書かない。
+   - oku は置く先（「①(3)」か、分野だけの「①」。共通の材料の番号の字のまま。半角の括弧と数字）。1つの論点を2つ以上の分野に置くときは、分野ごとに1行（多くて3行。P5 の、複数の施設をまとめた論点は、使われる分野の全部と㉜の行）。同じ分野に2行書かない。
    - 置かない論点は、oku を空にした1行だけを書き、riyu に置かない理由を書く。
    - mayoi は、決まりを当てはめても決まらなかった行に 1、ほかは空。riyu は、mayoi が 1 の行に、何と何で迷ったかを書く（oku が空の行は、置かない理由）。ほかの行の riyu は空。
    - 束の論点の全部に、1行以上を書く。束に無い論点は書かない。文の中にタブと改行を入れない。
@@ -559,8 +560,8 @@ def check_yomi(taba, yomi, bunya_nos, kihon_names):
                 bs = [oku_bunya(o) for o in okus if o]
                 if len(bs) != len(set(bs)):
                     bad.append(f"読み手 {w} の束 {t['n']}：論点 {j} に、同じ分野が2回ある")
-                if len(set(bs)) > BUNYA_MAX:
-                    bad.append(f"読み手 {w} の束 {t['n']}：論点 {j} の分野が {BUNYA_MAX} を超える")
+                if len(set(bs)) > BUNYA_MAX and BUNYA_SHISETSU not in bs:
+                    bad.append(f"読み手 {w} の束 {t['n']}：論点 {j} の分野が {BUNYA_MAX} を超える（{BUNYA_SHISETSU}を含まない）")
     return bad
 
 

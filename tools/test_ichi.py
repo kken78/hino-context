@@ -74,9 +74,13 @@ class TestYomi(unittest.TestCase):
         self.assertIn("読み手 b の束 1：論点 p2 に、置かない行と置く行が両方ある", p)
         p = ichi.check_yomi(t, {("a", 1): ok[("a", 1)]}, set(BJUN), KIHON)
         self.assertIn("読み手 b の束 1 の結果が無い", p)
-        many = {("a", 1): [gyo("p1", "①"), gyo("p1", "④"), gyo("p1", "㉚"), gyo("p1", "㉜"), gyo("p2", "①")],
+        many = {("a", 1): [gyo("p1", "①"), gyo("p1", "④"), gyo("p1", "㉚"), gyo("p1", "㉞"), gyo("p2", "①")],
                 ("b", 1): ok[("b", 1)]}
-        self.assertIn("読み手 a の束 1：論点 p1 の分野が 3 を超える", ichi.check_yomi(t, many, set(BJUN), KIHON))
+        self.assertIn("読み手 a の束 1：論点 p1 の分野が 3 を超える（㉜を含まない）", ichi.check_yomi(t, many, set(BJUN), KIHON))
+        # ㉜を含む論点は、4つ以上の分野でもよい（SKILL.md 4.12 の P5 の、複数の施設をまとめた論点。2026-11-30）
+        shisetsu = {("a", 1): [gyo("p1", "①"), gyo("p1", "④(3)"), gyo("p1", "㉚"), gyo("p1", "㉞"), gyo("p1", "㉜"), gyo("p2", "①")],
+                    ("b", 1): ok[("b", 1)]}
+        self.assertEqual(ichi.check_yomi(t, shisetsu, set(BJUN), KIHON), [])
 
 
 class TestNaoshi(unittest.TestCase):
@@ -225,10 +229,16 @@ class TestHyo(unittest.TestCase):
 
     def test_kazu(self):
         # 2026-11-29 の読み取り（束8、読み手16）は、論点423、行656（一致544、1回だけ112）。2026-11-30 に P7 の改定で15の論点を
-        # 束9 で読み直して、行629（一致539、1回だけ90）。置かない論点0
+        # 束9 で読み直して、行629（一致539、1回だけ90）。置かない論点0。束10・11（公共施設の論点に章立てを入れた）のあとは
+        # 行625（一致537）。束12（kokyo61・kokyo71）と束13（P5 の改定。施設類型の節の論点8）のあとは、行636（一致543、1回だけ93）
         rows = self.rows
         self.assertEqual(len({r["jiko"] for r in rows}), 423)
-        self.assertEqual((len(rows), sum(r["yomi"] == ichi.ICCHI for r in rows)), (625, 537))
+        self.assertEqual((len(rows), sum(r["yomi"] == ichi.ICCHI for r in rows)), (636, 543))
+        # 束13：複数の施設をまとめた論点は、施設が使われる分野の全部と㉜に置く（SKILL.md 4.12 の P5。2026-11-30）。保健・福祉施設は、
+        # 2人とも高齢者福祉の分野（⑱）と㉜(1) に置いた
+        k80 = [(r["oku"], r["yomi"]) for r in rows if r["jiko"] == "kokyo80"]
+        self.assertIn(("⑱", ichi.ICCHI), k80)
+        self.assertIn(("㉜(1)", ichi.ICCHI), k80)
         # 束9：計画そのものの章の論点は、主に扱う1つの分野だけ（SKILL.md 4.12 の P7）
         for j, b in (("hoiku91", "①"), ("kaigo84", "⑱"), ("kokyo103", "㉗")):
             self.assertEqual([(r["oku"], r["yomi"]) for r in rows if r["jiko"] == j], [(b, ichi.ICCHI)])

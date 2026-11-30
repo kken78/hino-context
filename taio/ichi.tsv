@@ -463,20 +463,31 @@ kokyo74	⑭	一致
 kokyo74	㉜(1)	一致		
 kokyo75	㉜(1)	一致		
 kokyo75	⑭	1回だけ		b
-kokyo76	㉜(1)	一致		迷い：a,b
+kokyo76	⑨(2)	一致		
+kokyo76	㉜(1)	一致		
+kokyo76	⑩(1)	1回だけ		a；迷い：a
+kokyo76	⑬(1)	1回だけ		a；迷い：a
+kokyo76	⑱	1回だけ		b
 kokyo77	②(6)	一致		
 kokyo77	㉜(1)	一致		
-kokyo78	①	一致		迷い：a
 kokyo78	㉜(1)	一致		
+kokyo78	①	1回だけ		b
+kokyo78	①(3)	1回だけ		a
+kokyo78	③(1)	1回だけ		a
+kokyo78	⑧(1)	1回だけ		b
 kokyo79	①(3)	一致		迷い：b
 kokyo79	㉜(1)	1回だけ		a；迷い：a
-kokyo80	㉜(1)	一致		迷い：a,b
+kokyo80	①(4)	一致		迷い：a
+kokyo80	⑬(2)	一致		
+kokyo80	⑰(1)	一致		
+kokyo80	⑱	一致		
+kokyo80	⑲(2)	一致		
+kokyo80	㉜(1)	一致		
 kokyo81	㉓(2)	一致		
 kokyo81	㉜(1)	一致		
 kokyo82	⑥(2)	一致		
+kokyo82	㉓(1)	一致		
 kokyo82	㉜(1)	一致		
-kokyo82	㉓	1回だけ		b
-kokyo82	㉓(1)	1回だけ		a
 kokyo83	㉖(1)	一致		
 kokyo83	㉜(1)	一致		
 kokyo84	㉖(1)	一致		
@@ -490,8 +501,8 @@ kokyo88	㉜(1)	一致
 kokyo89	㉜(1)	一致		
 kokyo90	⑱	一致		
 kokyo90	㉜(1)	一致		
-kokyo91	①(4)	一致		
-kokyo91	⑲(2)	一致		迷い：b
+kokyo91	①(4)	一致		迷い：a
+kokyo91	⑲(2)	一致		
 kokyo91	㉜(1)	一致		
 kokyo92	㉜(1)	一致		
 kokyo92	⑰	1回だけ		a
