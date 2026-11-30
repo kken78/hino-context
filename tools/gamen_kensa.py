@@ -34,6 +34,7 @@ import os
 import re
 import sys
 import time
+from urllib.parse import unquote
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
@@ -206,6 +207,41 @@ def todoku(names, index_h, D):
             if i not in bunya.get((p[0], p[1]), ()):
                 out.append(f"{n}：分野 {p[0]} の基本施策 {p[1]} の表示のデータに無い")
     return out, nashi
+
+
+def kazu_kensa(names, index_h, D, K):
+    """論点の数（docs/design.md 4節の「論点の数の数え方」）：入口の分野ごとの数、論点を探すのデータの分野ごとの数（ページのある
+    論点）、分野の中の基本施策ごとの論点を重ねずに合わせた数が同じで、論点を探すのページのある論点の数が論点のページの数と同じか。
+    → (問題の並び, 基本施策ごとの数の和が分野の数と違う分野の {分野: (和, 分野の数)})"""
+    out, wa = [], {}
+    pages = {n[len("ronten-"):-len(".html")] for n in names if n.startswith("ronten-")}
+    pg = {i for i, r in D["R"].items() if r.get("pg")}
+    if pg != pages:
+        out.append(f"論点を探すのページのある論点 {len(pg)} と、論点のページ {len(pages)} が違う")
+    t = K.bun("gamen-kazu-ronten", n="\0").split("\0")
+    iriguchi = {}
+    for m in re.finditer(r'href="' + re.escape(gamen.SAGASU) + r'#b=([^"]+)"[^>]*>.*?' + re.escape(E(t[0])) + r"(\d+)" + re.escape(E(t[1])), index_h):
+        iriguchi[unquote(html.unescape(m.group(1)))] = int(m.group(2))
+    for hs in D["taikei"]:
+        for b in hs["b"]:
+            ids, kihon = set(), collections.defaultdict(set)
+            for code, _, gsegs in b["sec"]:
+                for _, xs in gsegs:
+                    for x in xs:
+                        if x[0] in pg:
+                            ids.add(x[0])
+                            kihon[gamen.kihon_code(code)].add(x[0])
+            n = len(ids)
+            if iriguchi.get(b["no"]) != n:
+                out.append(f"分野 {b['no']}：入口 {iriguchi.get(b['no'])}、論点を探す {n}")
+            if set().union(*kihon.values()) != ids:
+                out.append(f"分野 {b['no']}：基本施策ごとの論点を合わせたものが、分野の論点と違う")
+            w = sum(len(v) for v in kihon.values())
+            if w != n:
+                wa[b["no"]] = (w, n)
+    if len(iriguchi) != sum(len(hs["b"]) for hs in D["taikei"]):
+        out.append(f"入口の分野の数 {len(iriguchi)} が、総合計画の分野の数と違う")
+    return out, wa
 
 
 def hikoshiki(name, h, K):
@@ -504,6 +540,11 @@ def main(argv=None):
         bad, n_nashi = todoku(names, ih, SD)
         if bad:
             mondai["入口からたどり着けない論点のページ"] += bad
+        bad, wa = kazu_kensa(names, ih, SD, G.K)
+        if bad:
+            mondai["論点の数"] += bad
+        print(f"論点の数：入口・論点を探す・基本施策を合わせた数を、{sum(len(hs['b']) for hs in SD['taikei'])} の分野で照合した"
+              f"（基本施策ごとの数の和が分野の数と違う分野 {len(wa)}：{wa}）")
     except (OSError, ValueError) as e:
         mondai["入口からたどり着けない論点のページ"].append(str(e))
     # 質問項目のページ（公開する画面とは別の場所）

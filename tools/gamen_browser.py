@@ -43,6 +43,45 @@ JS_OVER = """() => {const w=document.documentElement.clientWidth; let o=[];
  return {sw:document.documentElement.scrollWidth, cw:w, n:o.length, over:o.slice(0,3)};}"""
 
 
+# 文字の段（docs/design.md 5節。2026-12-01）：計算された大きさが5つの段階のどれかで、太さが 400 か 700。見出しの要素の大きさの順。
+# 見えている字の、大きさ×太さ×色の組を数える（ページの種類ごと。目安は 12 以下）
+DAN = (14, 16, 18, 20, 24)
+MIDASHI = {"H1": 24, "H2": 20, "H3": 18}
+KUMI_MEYASU = 12
+JS_DAN = """() => {const out={kumi:{},bad:[],h:[]};
+ document.querySelectorAll('body *').forEach(e=>{
+  const r=e.getBoundingClientRect(); if(r.width===0&&r.height===0) return;
+  const cs=getComputedStyle(e); if(cs.visibility==='hidden') return;
+  if(/^H[1-6]$/.test(e.tagName)) out.h.push([e.tagName,parseFloat(cs.fontSize),(e.textContent||'').trim().slice(0,20)]);
+  const has=[...e.childNodes].some(n=>n.nodeType===3&&n.textContent.trim()); if(!has) return;
+  const k=parseFloat(cs.fontSize)+'px '+cs.fontWeight+' '+cs.color; out.kumi[k]=(out.kumi[k]||0)+1;
+  out.bad.push([parseFloat(cs.fontSize),+cs.fontWeight,e.tagName+' '+(e.textContent||'').trim().slice(0,20)]);});
+ return out;}"""
+
+
+def dan_mondai(x):
+    """JS_DAN の結果 → 問題の並び（5つの段階の外の大きさ、400・700 の外の太さ、見出しの要素と大きさの不一致、h4〜h6）。"""
+    out = []
+    for fs, fw, t in x["bad"]:
+        if fs not in DAN:
+            out.append(f"5つの文字の大きさ（14・16・18・20・24px）の外の大きさ {fs}px：{t}")
+        if fw not in (400, 700):
+            out.append(f"400・700 の外の太さ {fw}：{t}")
+    for tag, fs, t in x["h"]:
+        if tag not in MIDASHI:
+            out.append(f"{tag} がある：{t}")
+        elif fs != MIDASHI[tag]:
+            out.append(f"{tag} の大きさが {fs}px：{t}")
+    return out
+
+
+def shurui(fn):
+    """ページの種類（大きさ×太さ×色の組を数える単位）。"""
+    if fn.startswith("ronten-"):
+        return "論点のページ"
+    return {"index.html": "入口", "sagasu.html": "論点を探す", gamen.ABOUT: "論点ノートについて"}.get(fn.split("#")[0], fn)
+
+
 FS = re.compile(r"font-size\s*:\s*([^;}\"]+)")
 
 
@@ -95,8 +134,8 @@ def erabu(d):
         i = os.path.basename(p)[len("ronten-"):-len(".html")]
         with open(p, encoding="utf-8") as f:
             h = f.read()
-        info[i] = dict(qa=h.count('<article class="ln-qa">'), docs=len(re.findall(r'<ul class="ln-docs">(.*?)</ul>', h, re.S)[0].split("<li>")) - 1
-                       if '<ul class="ln-docs">' in h else 0, shiryo='id="s-shiryo"' in h, size=len(h))
+        info[i] = dict(qa=h.count('<article class="ln-qa">'), docs=len(re.findall(r'<ul class="ln-docl">(.*?)</ul>', h, re.S)[0].split("<li>")) - 1
+                       if '<ul class="ln-docl">' in h else 0, shiryo='id="s-shiryo"' in h, size=len(h))
     ids = sorted(info)
     add(next((i for i in ids if info[i]["qa"] == 0 and not info[i]["shiryo"]), None), "質問と答弁も町の資料の記述も無い")
     add(next((i for i in ids if info[i]["qa"] == 0 and info[i]["shiryo"]), None), "町の資料の記述だけ")
@@ -153,6 +192,7 @@ def main(argv=None):
         files = [f"ronten-{i}.html" for i, _ in sample] + ["index.html", "sagasu.html", gamen.ABOUT]
         print("抜き取り：", ", ".join(f"{i}（{w}）" for i, w in sample))
     mondai = []
+    kumi = {}
     t0 = time.time()
     with sync_playwright() as p:
         b = p.chromium.launch(executable_path=CHROME, args=["--no-sandbox"])
@@ -189,6 +229,10 @@ def main(argv=None):
                         errs.append(f"すべて表示の中身が入っていない {z['n'] - z['ari']}")
                 ov1 = pg.evaluate(JS_OVER)
                 small = pg.evaluate(JS_SIZE)
+                dan = pg.evaluate(JS_DAN)
+                for x in dan_mondai(dan):
+                    mondai.append(f"{fn} 幅{w}（すべて開く）：{x}")
+                kumi.setdefault(shurui(fn), set()).update(dan["kumi"])
                 n_open = pg.evaluate("document.querySelectorAll('details[open]').length")
                 if has_btn:
                     pg.click("button[data-akeru='0']")
@@ -202,6 +246,23 @@ def main(argv=None):
                 print(line)
                 if ov0["n"] or ov1["n"] or small or errs:
                     mondai.append(line + f" {ov0['over']} {ov1['over']} {small[:2]} {errs[:2]}")
+                pg.close()
+        # 論点を探すの状態（分野②・⑱・㉞の表示でグループを開いた状態、検索「公民館」）の、はみ出しと文字の段
+        for frag in ("#b=②", "#b=⑱", "#b=㉞", "#q=" + quote("公民館")):
+            for w in habas:
+                pg = b.new_page(viewport={"width": w, "height": 900})
+                errs = []
+                pg.on("pageerror", lambda e: errs.append(str(e)))
+                pg.goto("file://" + os.path.join(d, "sagasu.html") + frag)
+                pg.wait_for_timeout(300)
+                pg.evaluate("document.querySelectorAll('details.ln-grp').forEach(x=>x.open=true)")
+                ov = pg.evaluate(JS_OVER)
+                dan = pg.evaluate(JS_DAN)
+                kumi.setdefault("論点を探す", set()).update(dan["kumi"])
+                dm = dan_mondai(dan)
+                print(f"sagasu.html{unquote(frag)} 幅{w}：はみ出し {ov['n']}、文字の大きさと太さの決まりに合わないもの {len(dm)}、エラー {len(errs)}")
+                mondai += [f"sagasu.html{unquote(frag)} 幅{w}：{x}" for x in dm + errs] + (
+                    [f"sagasu.html{unquote(frag)} 幅{w}：はみ出し {ov['over']}"] if ov["n"] else [])
                 pg.close()
         # 論点を探す：検索の例と時間、# の状態
         pg = b.new_page(viewport={"width": 1280, "height": 900})
@@ -221,7 +282,7 @@ def main(argv=None):
         # 目次の検索の欄は sagasu.html?q=… で開く。論点を探すが # の q に移し、検索結果を表示するか
         pg.goto("file://" + os.path.join(d, "sagasu.html") + "?q=" + quote("学童保育"))
         pg.wait_for_timeout(300)
-        got = pg.evaluate("[location.hash, document.querySelector('#q').value, document.querySelectorAll('#res .ln-row').length]")
+        got = pg.evaluate("[location.hash, document.querySelector('#q').value, document.querySelectorAll('#view .ln-rows>li').length]")
         print(f"目次の検索の欄から（?q=学童保育）：# {unquote(got[0])}、入力欄 {got[1]}、検索結果の行 {got[2]}")
         if unquote(got[0]) != "#q=学童保育" or got[1] != "学童保育" or not got[2]:
             mondai.append(f"目次の検索の欄から論点を探すへ移ったときの状態が違う {got}")
@@ -245,6 +306,10 @@ def main(argv=None):
         print(f"論点を探すの絞り込みの状態へのリンク {len(sag)} 種類、状態が変わったもの {len(ng)} {ng[:3]}")
         mondai += [f"論点を探すの状態：{x}" for x in ng]
         b.close()
+    for k, v in sorted(kumi.items()):
+        print(f"文字の大きさ×太さ×色の組（{k}）：{len(v)}" + ("（目安の 12 を超える）" if len(v) > KUMI_MEYASU else ""))
+        for x in sorted(v):
+            print("   ", x)
     # 文字の大きさの静的な検査（hino-portal の shared/check.py は使わない）
     fs = moji_ookisa(d, files)
     print(f"文字の大きさの静的な検査：ページ {len(files)}、問題 {len(fs)}")

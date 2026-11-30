@@ -225,9 +225,11 @@ class TestKokai(unittest.TestCase):
         h = bg.about_html(G)
         for i in ("s-sakusei", "s-mokuteki", "s-shiryo", "s-mikata", "s-chui", "s-license", "s-renraku", "s-han"):
             self.assertIn(f'id="{i}"', h)
-        for w in (G.taio["質問と事項の対応の表 yomi が「一致」"], G.taio["質問と事項の対応の表 yomi が「1回だけ」"],
-                  G.K.bun("shitsumon-kakutei"), G.K.bun("gamen-ab-itchi"), G.K.bun("gamen-ab-ikkai")):
+        for w in (G.taio["質問と事項の対応の表 yomi が「1回だけ」"], G.K.bun("shitsumon-kakutei"), G.K.bun("gamen-ab-itchi"),
+                  G.K.bun("gamen-ab-ikkai"), G.K.bun("gamen-ab-kensu"), G.K.bun("gamen-ab-bango")):
             self.assertIn(gamen.E(w), h)
+        # 「生成AIの判断：2回とも」の印は表示しない（docs/design.md 4節の「生成AIの判断の目印」。2026-12-01）
+        self.assertNotIn(gamen.E(G.taio["質問と事項の対応の表 yomi が「一致」"]), h)
         self.assertIn(gamen.han()["commit"], h)
         self.assertEqual(gk.hikoshiki(gamen.ABOUT, h, G.K), [])
         self.assertEqual(gk.sagyo(h, ato=G.teikei["gamen-title-ato"]), [])
@@ -256,7 +258,7 @@ class TestWaku(unittest.TestCase):
         A = dict(gamen.atai())
         self.assertEqual(gamen.hensu_mondai(), [])
         fs = {k: v for k, v in A.items() if k.startswith("--ln-fs")}
-        self.assertEqual(sorted(int(v[:-2]) for v in fs.values()), [14, 16, 18, 20, 24, 32])
+        self.assertEqual(sorted(int(v[:-2]) for v in fs.values()), [14, 16, 18, 20, 24])  # 文字の5つの段（docs/design.md 5節。2026-12-01）
         # CSS のファイルと型に、値（色）を直に書いていない変数の定義が無い（値は5節の表だけ）
         for p in (gamen.KIHON_PATH, gamen.CSS_PATH, gamen.SAGASU_TPL):
             with open(p, encoding="utf-8") as f:
@@ -385,3 +387,48 @@ class TestIriguchi(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class TestMinaoshi(unittest.TestCase):
+    """論点ノートの画面の見直し（docs/design.md 4節・5節。2026-12-01）：印の表示、論点の行の形、論点の数、文字の段（大きさと太さ）。"""
+
+    @classmethod
+    def setUpClass(cls):
+        cls.G = gamen.Data()
+
+    def test_mark(self):
+        G = self.G
+        F = gamen.Fuda(G)
+        self.assertEqual(F.mark(G.taio["質問と事項の対応の表 yomi が「一致」"]), "")
+        self.assertEqual(F.mark(G.taio["質問と事項の対応の表 question"]), "")
+        self.assertIn("ln-j ikkai", F.mark(G.taio["質問と事項の対応の表 yomi が「1回だけ」"]))
+        self.assertIn("ln-j hito", F.mark(G.teikei["shitsumon-kakutei"]))
+
+    def test_ronten_item(self):
+        G = self.G
+        P = gamen.Page(G, "x", {"kokyo11": "ronten-kokyo11.html"})
+        h = P.ronten_item("地区公民館制度（issue：kokyo11）　あわせて取り上げられた質問項目 9件　グループ：公民館（issue：chiiki:公民館）"
+                          "　グループ：公民館の制度と運営（issue：kokyo:公民館の制度と運営）　（テーマ：公共施設の再編）")
+        self.assertTrue(h.startswith('<a class="namae" href="ronten-kokyo11.html">地区公民館制度</a><span class="ln-hosoku">'))
+        # 欄の名前と値を離さず、グループは「、」でつなぎ、テーマはかっこで囲まない
+        self.assertIn('グループ：<span class="namae">公民館</span>、<span class="namae">公民館の制度と運営</span>', h)
+        self.assertIn('テーマ：<span class="namae">公共施設の再編</span>', h)
+        self.assertNotIn("（テーマ", h)
+
+    def test_kazu_kensa(self):
+        K = self.G.K
+        n = gamen.E(K.bun("gamen-kazu-ronten", n=2))
+        ih = f'<a href="sagasu.html#b=%E2%91%A0">① 子ども {n}</a><a href="sagasu.html#b=%E2%91%A1">② 学校 {gamen.E(K.bun("gamen-kazu-ronten", n=1))}</a>'
+        D = {"R": {"a": {"pg": True}, "b": {"pg": True}, "c": {"pg": False}},
+             "taikei": [{"b": [{"no": "①", "sec": [["1", "", [[None, [["a", 0], ["c", 0]]]]], ["t", "", [[None, [["b", 0]]]]]]},
+                               {"no": "②", "sec": [["1", "", [[None, [["a", 0]]]]], ["2", "", [[None, [["a", 0]]]]]]}]}]}
+        out, wa = gk.kazu_kensa(["ronten-a.html", "ronten-b.html"], ih, D, K)
+        self.assertEqual(out, [])
+        self.assertEqual(wa, {"②": (2, 1)})
+        out, _ = gk.kazu_kensa(["ronten-a.html", "ronten-b.html"], ih.replace(n, gamen.E(K.bun("gamen-kazu-ronten", n=3))), D, K)
+        self.assertEqual(len(out), 1)
+
+    def test_dan(self):
+        import gamen_browser as gb
+        x = gb.dan_mondai({"bad": [[32, 800, "a"], [16, 400, "b"], [15, 700, "c"]], "h": [["H4", 18, "d"], ["H2", 24, "e"], ["H3", 18, "f"]]})
+        self.assertEqual(len(x), 5)
