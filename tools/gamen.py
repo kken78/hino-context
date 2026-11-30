@@ -149,7 +149,7 @@ class Kesu:
             s = self.kagi.sub("", s)
         # ツールの引数で引くことを述べた文（「…を issue に付けると…」「…を、field の引数に付けて呼ぶと…」）
         bun = re.split(r"(?<=。)", s)
-        keep = [b for b in bun if not re.search(r"(引数|issue に付け|issue で返|issue では返|ID を添えています|この応答)", b)]
+        keep = [b for b in bun if not re.search(r"(引数|issue に付け|issue に指定|issue で返|issue では返|ID を添えています|この応答|指定して呼ぶ)", b)]
         if len(keep) != len(bun):
             s = "".join(keep)
             if not s.strip():
@@ -236,6 +236,7 @@ class Section:
     def __init__(self, name):
         self.name = name
         self.groups = {"": Group("")}
+        self.blocks = []
 
     def group(self, head):
         if head not in self.groups:
@@ -244,15 +245,30 @@ class Section:
 
     def add(self, blocks):
         g = self.groups[""]
+        # 応答の節1つ分（## の見出しの下）の、頭の文と項目（同じグループの論点の節で、グループごとに分けて表示するため）。
+        # 頭の文が前の節と同じもの（続きの応答）は、前の節に足す
+        blk = None
         for kind, v in blocks:
             if kind in ("h3", "h4"):
                 g = self.group(v)
                 g.level = kind
             elif kind == "p":
+                if g is self.groups[""] and blk is None:
+                    blk = next((b for b in self.blocks if v in b[0]), None)
+                    if blk is None:
+                        blk = ([], [])
+                        self.blocks.append(blk)
+                if g is self.groups[""] and v not in blk[0] and not blk[1]:
+                    blk[0].append(v)
                 if v in g.pre:  # 続きの応答で、同じ質問の頭の行がくり返される
                     continue
                 (g.post if g.items else g.pre).append(v)
             else:
+                if g is self.groups[""]:
+                    if blk is None:
+                        blk = ([], [])
+                        self.blocks.append(blk)
+                    blk[1].extend(v)
                 g.items.extend(v)
 
     def count(self):
@@ -438,10 +454,11 @@ def yosan_ari(D):
 class Page:
     """1つのページの中の状態：リンクを付けられる論点のファイル、説明の文を出したグループ。"""
 
-    def __init__(self, D, cur, files):
+    def __init__(self, D, cur, files, bas=None):
         self.D = D
         self.cur = cur
         self.files = files
+        self.bas = bas
         self.group_shown = set()
 
     def ronten(self, name, iid):
@@ -490,30 +507,41 @@ class Page:
             out.append(li)
         return "".join(out)
 
+    def group_link(self, gid, row_iid):
+        """グループの名前。行の論点が、論点を探すの分野の表示のそのグループにあれば、そこへのリンクにする。"""
+        name = ichi(self.D).groups[gid][0] if gid in ichi(self.D).groups else gid.split(":", 1)[-1]
+        for p in ((self.bas or {}).get(row_iid) or {}).get("p", []):
+            if p["g"] == gid:
+                k = kihon_code(p["k"])
+                return f'<a class="namae" href="{E(_q(b=p["b"], k=k, g=k + "." + gid))}">{E(name)}</a>'
+        return f'<span class="namae">{E(name)}</span>'
+
     def ronten_item(self, text):
-        """論点の一覧の行（「名前（issue：ID）　…　グループ：名前（issue：ID）」）→ HTML。"""
+        """論点の一覧の行（「名前（issue：ID）　…　グループ：名前（issue：ID）　（テーマ：名前）」）→ HTML。
+        1つめに論点の名前（その論点のページへのリンク）、続けて補足の文字で、数、グループ、テーマを、左から詰めて並べる
+        （docs/design.md 4節の論点のページの6「関連する論点」。2026-12-01）。"""
         m = KAGI_ISSUE.match(text)
         if not m:
             # ID の無い論点（議会での質問と町の資料の記述を、まだ載せていない論点）は、名前だけを出す
             name, _, rest = text.partition("　")
-            return f'<span class="namae">{E(name)}</span>' + (f"　{E(rest)}" if rest else "")
+            return f'<span class="namae">{E(name)}</span>' + (f'<span class="ln-hosoku">{E(rest)}</span>' if rest else "")
         name, iid, rest = m.groups()
         out = self.ronten(name, iid)
-        intro = ""
         gpre = self.D.K.bun("mcp-matome-mei", matome="\0").split("\0")[0]
+        kazu, groups, theme = [], [], []
         for seg in rest.split("　"):
             if not seg:
                 continue
             g = KAGI_ISSUE.match(seg)
             if seg.startswith(gpre) and g:
-                out += "　" + self.group_name(g.group(2))
-                intro = self.group_setsumei(g.group(2), only_first=True)
+                groups.append(self.group_link(g.group(2), iid))
             elif seg.startswith("（") and seg.endswith("）") and "：" in seg:
                 a, b = seg[1:-1].split("：", 1)
-                out += "　" + E("（" + a + "：") + f'<span class="namae">{E(b)}</span>' + E("）")
+                theme.append(E(a + "：") + f'<span class="namae">{E(b)}</span>')
             else:
-                out += "　" + E(seg)
-        return out + intro
+                kazu.append(E(seg))
+        hs = kazu + ([E(gpre) + "、".join(groups)] if groups else []) + theme
+        return out + (f'<span class="ln-hosoku">{"　".join(hs)}</span>' if hs else "")
 
 
 # ---- HTML（部品とページの枠は、このファイルの終わり） ----
@@ -542,6 +570,9 @@ class Fuda:
         self.words.append(D.teikei["shitsumon-kakutei"])
         # テーマの論点の分類の、2回のうち1回だけの判断の目印（論点を探すの yomi-2 と同じ言葉）
         self.ichi_ikkai = T["テーマの論点と分野の対応の表 yomi が「1回だけ」"]
+        # 表示しない印（2回とも同じ判断だったもの、生成AIが選んだ質問）
+        self.kakusu = {T[k] for k in T if re.match(r"^(質問と事項の対応の表|資料の段落と事項の対応の表|予算の事業と事項の対応の表) yomi が「一致」$", k)}
+        self.kakusu.add(T["質問と事項の対応の表 question"])
 
     def kind(self, w):
         if "のうち1回" in w:
@@ -553,6 +584,10 @@ class Fuda:
         return ""
 
     def mark(self, w):
+        """印の HTML。「生成AIの判断：2回とも」と「生成AIが選んだ質問（人は未確認）」は表示しない（docs/design.md 4節の
+        「生成AIの判断の目印」。2026-12-01）。"""
+        if w in self.kakusu:
+            return ""
         k = self.kind(w)
         return f'<span class="ln-j{(" " + k) if k else ""}">{E(w)}</span>'
 
@@ -750,7 +785,8 @@ class Yosan:
                 raise SystemExit(f"止めた：mcp-midashi-issue-yosan の節の、知らない形の行：{it.text} / {t}")
             if c.kids and t != T["yosan-uchiwake"]:
                 raise SystemExit(f"止めた：mcp-midashi-issue-yosan の節の、yosan-uchiwake のほかの行に入れ子がある：{t}")
-        h = [f'<h4><span class="namae">{E(it.text)}</span>' + "".join(f'<span class="ln-tag">{E(k)}</span>' for k in kubun) + "</h4>"]
+        h = [f'<h3><span class="namae">{E(it.text)}</span></h3>'
+             + (f'<p class="ln-hosoku">{"　".join(E(k) for k in kubun)}</p>' if kubun else "")]
         if rows:
             h.append(f'<dl>{"".join(rows)}</dl>')
         h += [f'<p class="ln-ychu">{E(t)}</p>' for t in chu if t == T["yosan-kakunin-nashi"]]
@@ -810,7 +846,8 @@ def yosan_items_html(items, Y, show, rest_word):
 
 
 def p_html(ps, F, cls="ln-lead"):
-    return "".join(f'<p class="{cls}">{inline(p, F)}</p>' for p in ps)
+    c = f' class="{cls}"' if cls else ""
+    return "".join(f'<p{c}>{inline(p, F)}</p>' for p in ps if p)
 
 
 # ---- 総合計画の分野の中の位置（パンくず）。置き先は gamen_sagasu.py の keisan の basho（論点を探すと同じ計算） ----
@@ -836,32 +873,42 @@ def crumb_items(pl, K):
     return it
 
 
-def crumb(pl, K, F, cur=None, label="", cls="ln-crumb", top=True):
-    it = crumb_items(pl, K)
-    if not top:
-        it = it[1:]
-    lis = []
-    for href, t, hi in it:
-        c = f' class="pm p{hi}"' if hi else ""
-        lis.append(f'<li><a href="{E(href)}"{c}>{t}</a></li>' if href else f"<li><span>{t}</span></li>")
-    if cur:
-        lis.append(f'<li><span class="cur" aria-current="page">{cur}</span></li>')
-    if pl["y"] == 2:
-        lis.append(f"<li>{F.mark(F.ichi_ikkai)}</li>")
-    return f'<nav class="{cls}" aria-label="{E(label)}"><ol>{"".join(lis)}</ol></nav>'
+SONOTA = ("x", "t", "h")  # 基本施策を特定していない論点の節の記号（論点を探すでは「そのほか」にまとめる。docs/design.md 4節）
 
 
-def crumb_html(bas, iid, name_html, K, F):
-    """論点のページの頭：1つめの置き先をパンくずにし、2つめからは「ほかの分野での分類」に同じ形で並べる。"""
+def kihon_code(k):
+    """論点を探すの URL の k の値（基本施策の番号。基本施策を特定していない論点の節は x にまとめる）。"""
+    return "x" if k in SONOTA else k
+
+
+def kihon_mei(pl, K):
+    return K.bun("sagasu-sonota") if pl["k"] in SONOTA else pl["kn"]
+
+
+def bunya_lis(pl, K, F):
+    """分類1つの、分野と基本施策の li（論点を探すの分野の表示のその場所へのリンク）。2回のうち1回の判断には印を添える。"""
+    b = (f'<li><a class="pm p{pl["hi"]}" href="{E(_q(b=pl["b"]))}"><span class="no">{E(pl["b"])}</span>'
+         f'<span class="namae">{E(pl["bn"])}</span></a></li>')
+    k = f'<li><a href="{E(_q(b=pl["b"], k=kihon_code(pl["k"])))}"><span class="namae">{E(kihon_mei(pl, K))}</span></a></li>'
+    m = f"<li>{F.mark(F.ichi_ikkai)}</li>" if pl["y"] == 2 else ""
+    return b + k + m
+
+
+def crumb_html(bas, iid, K, F):
+    """論点のページのパンくず（docs/design.md 4節の論点のページの1）：論点ノート（入口）、主な分野、基本施策。
+    ほかの分野での分類は、関連する論点の領域に置く（hoka_bunrui_html）。"""
     ps = bas[iid]["p"] if iid in bas else []
-    if not ps:
-        return (f'<nav class="ln-crumb" aria-label="{E(K.bun("gamen-crumb-aria"))}"><ol><li><a href="{SAGASU}">{E(K.bun("gamen-nav-sagasu"))}</a></li>'
-                f'<li><span class="cur" aria-current="page">{name_html}</span></li></ol></nav>')
-    h = crumb(ps[0], K, F, name_html, K.bun("gamen-crumb-aria"))
-    if len(ps) > 1:
-        h += (f'<div class="ln-hoka"><p>{E(K.bun("gamen-hoka-bunrui"))}</p>'
-              + "".join(crumb(p, K, F, None, K.bun("gamen-hoka-bunrui"), "ln-crumb sub", top=False) for p in ps[1:]) + "</div>")
-    return h
+    top = f'<li><a href="index.html">{E(K.bun("gamen-app"))}</a></li>'
+    return (f'<nav class="ln-crumb" aria-label="{E(K.bun("gamen-crumb-aria"))}"><ol>{top}'
+            + (bunya_lis(ps[0], K, F) if ps else "") + "</ol></nav>")
+
+
+def hoka_bunrui_html(bas, iid, K, F):
+    """2つめからの分類（分野と基本施策）。無ければ空。"""
+    ps = bas[iid]["p"] if iid in bas else []
+    if len(ps) < 2:
+        return ""
+    return "".join(f'<ol class="ln-crumb ln-hokab">{bunya_lis(p, K, F)}</ol>' for p in ps[1:])
 
 
 def mini_crumb(bas, iid, K, F):
@@ -975,10 +1022,12 @@ def github_base(K):
     return url, url.rsplit("/", 1)[0]
 
 
-def hikoshiki(K):
-    """題の下の断り：非公式であることと、論点ノートについてのページへのリンク（docs/design.md 4節の「ページの枠」）。"""
-    return (f'<p class="ln-notice">{E(K.bun("gamen-hikoshiki"))}'
-            f' <a href="{ABOUT}">{E(K.bun("gamen-hikoshiki-link"))}</a></p>')
+def hikoshiki(K, link=True):
+    """題の下の断り：非公式であることと、論点ノートについてのページへのリンク（docs/design.md 4節の「ページの枠」）。
+    論点ノートについてのページ自身では、リンクを置かない（link を偽にする）。"""
+    a = f' <a href="{ABOUT}">{E(K.bun("gamen-hikoshiki-link"))}</a>' if link else ""
+    return f'<p class="ln-notice">{E(K.bun("gamen-hikoshiki"))}{a}</p>'
+
 
 
 def footer(K):
@@ -1019,7 +1068,7 @@ SCRIPT = """
 (function(){
  var ds=function(){return document.querySelectorAll('details')};
  document.querySelectorAll('[data-akeru]').forEach(function(b){b.addEventListener('click',function(){var o=b.getAttribute('data-akeru')==='1';ds().forEach(function(d){if(!d.hasAttribute('data-keep'))d.open=o})})});
- function hiraku(id){var t=id&&document.getElementById(id);while(t){if(t.tagName==='DETAILS')t.open=true;t=t.parentElement;}}
+ function hiraku(id){var t=id&&document.getElementById(id),d=t&&t.hasAttribute('data-hiraku')&&t.querySelector('details');if(d)d.open=true;while(t){if(t.tagName==='DETAILS')t.open=true;t=t.parentElement;}}
  document.querySelectorAll('a[href^="#"]').forEach(function(a){a.addEventListener('click',function(){hiraku(decodeURIComponent(a.getAttribute('href').slice(1)));});});
  if(location.hash)hiraku(decodeURIComponent(location.hash.slice(1)));
  var tt=document.querySelector('.ln-totop');if(tt)window.addEventListener('scroll',function(){tt.hidden=window.scrollY<window.innerHeight});
@@ -1055,7 +1104,7 @@ def page(K, title, area, h1, body, current="", lead="", crumb="", h1extra="", in
     すべて表示」の中身を別のファイルに置いた論点の ID（body の data-zen。読めなかったときの文は data-zen-err）。"""
     lead_h = f'<p class="ln-plead">{lead}</p>' if lead else ""
     area_h = f'<p class="ln-area">{E(area)}</p>' if area else ""
-    notice_h = hikoshiki(K)
+    notice_h = hikoshiki(K, link=current != ABOUT)
     ato = K.bun("gamen-title-ato")
     totop = K.bun("gamen-totop")
     zen_a = f' data-zen="{E(zen)}" data-zen-err="{E(K.bun("gamen-yo-zenbun-yomenai"))}"' if zen else ""
@@ -1132,7 +1181,7 @@ def tiles(items, aria):
 
 
 def sec(id_, title, cnt, inner, cls=""):
-    c = f'<span class="ln-cnt">{E(cnt)}</span>' if cnt else ""
+    c = f'<span class="ln-hosoku">{E(cnt)}</span>' if cnt else ""
     return (f'<section class="ln-sec{(" " + cls) if cls else ""}" id="{id_}" aria-labelledby="{id_}-h">'
             f'<div class="ln-sech"><h2 id="{id_}-h">{E(title)}</h2>{c}</div><div class="ln-secb">{inner}</div></section>')
 

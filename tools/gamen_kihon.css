@@ -8,7 +8,7 @@
 /* ページの見出し */
 .ln-page{padding:var(--ln-sp3) 0 var(--ln-sp2);color:var(--ln-ink)}
 .ln-page .ln-area{font-size:var(--ln-fs-sub);color:var(--ln-muted);margin:0 0 4px}
-.ln-page .ln-title{font-size:var(--ln-fs-h2);margin:0 0 4px;line-height:1.35;font-weight:700}
+.ln-page .ln-title{font-size:var(--ln-fs-dai);margin:0 0 4px;line-height:1.35;font-weight:700}
 .ln-page .ln-plead{margin:0 0 4px}
 /* フッター */
 .ln-foot{margin-top:var(--ln-sp4);background:var(--ln-foot-bg);color:var(--ln-foot-ink);padding:var(--ln-sp3) 0 var(--ln-sp4);font-size:var(--ln-fs-sub)}
