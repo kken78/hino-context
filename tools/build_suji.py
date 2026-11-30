@@ -65,7 +65,7 @@ RE_SETSUMEI = re.compile(r"列の説明「([^」]*)」")
 RE_DASANAI = re.compile(r"（[^（）]*出さない）")           # 画面に出さないと決めた行の、画面の言葉の形
 RE_KAGIKAKKO = re.compile(r"「([^」]*)」")
 CALLS1 = ("kotoba", "retsu_setsumei", "dasanai")             # 1つ目の表を引く呼び出し
-CALLS2 = ("bun",)                                            # 2つ目の表を引く呼び出し
+CALLS2 = ("bun", "ji")                                      # 2つ目の表を引く呼び出し（ji は文の字のまま。渡す名前を見ない）
 NAGASA = 4                                                   # このツールの中に書かれていないことを確認する、字の長さの下限
 
 # 1つ目の表の左の列の形（SCHEMA.md の表の名前 → 列の並び）。テーマの定義・施設の参照表・施設の記録・過程の記録は、
@@ -108,7 +108,15 @@ KATACHI = {"shiryo が発言": (("数値と内容の表", "shiryo"),),
            "一般質問の台帳と質疑の台帳の member": ()}
 # docs/design.md 3節の表を引く、ページを作るツール。表の行は、このどれかが引いていればよい
 PAGE_TOOLS = ("build_suji.py", "build_hyo.py", "build_theme.py", "build_mcp.py", "build_note.py", "build_bunya.py",
-              "keikaku_kankei.py")
+              "keikaku_kankei.py", "gamen.py", "gamen_ronten.py", "gamen_yoten.py", "gamen_tsukoku.py", "gamen_sagasu.py",
+              "build_gamen.py", "build_tsukoku.py")
+# 論点ノートの画面のツールと、その画面の行の ID の頭（design_problems の、表の字を探す範囲。docs/design.md 6節）
+GAMEN_TOOLS = ("gamen.py", "gamen_ronten.py", "gamen_yoten.py", "gamen_tsukoku.py", "gamen_sagasu.py", "build_gamen.py",
+               "build_tsukoku.py")
+GAMEN_ID = ("gamen-", "sagasu-")
+# 論点ノートの画面の型（HTML）。型の K["…"] と {{…}} の gamen- と sagasu- の ID を、2つ目の表を引いたものとして数える
+PAGE_TEMPLATES = ("gamen_sagasu.html",)
+RE_TEMPLATE_KEY = re.compile(r'K\["((?:gamen|sagasu)-[a-z0-9-]+)"\]|\{\{((?:gamen|sagasu)-[a-z0-9-]+)\}\}')
 
 
 class Design:
@@ -208,9 +216,27 @@ def scan_calls(src):
         k = node.args[0].value
         if node.func.attr in CALLS1:
             k1.add(k)
+        elif node.func.attr == "ji":
+            k2.setdefault(k, [])
         else:
             k2.setdefault(k, []).append({x.arg for x in node.keywords})
     return k1, k2, bad
+
+
+def gamen_moji(src):
+    """ツールの文 → プログラムの中の文字列の字（説明の文〔関数・クラス・ファイルの頭の文字列〕と注を除く）を改行でつないだもの。"""
+    tree = ast.parse(src)
+    doc = set()
+    for node in ast.walk(tree):
+        if isinstance(node, (ast.Module, ast.FunctionDef, ast.AsyncFunctionDef, ast.ClassDef)) and node.body:
+            x = node.body[0]
+            if isinstance(x, ast.Expr) and isinstance(x.value, ast.Constant) and isinstance(x.value.value, str):
+                doc.add(id(x.value))
+    out = []
+    for node in ast.walk(tree):
+        if isinstance(node, ast.Constant) and isinstance(node.value, str) and id(node) not in doc:
+            out.append(node.value)
+    return "\n".join(out)
 
 
 def tool_sources(path):
@@ -247,6 +273,11 @@ def design_problems(d, src=None, path=SRC_PATH, others=None):
         o1, o2, _ = scan_calls(o)
         all1 |= o1
         all2 |= set(o2)
+    for name in PAGE_TEMPLATES:
+        tp = os.path.join(HERE, name)
+        if os.path.exists(tp):
+            with open(tp, encoding="utf-8") as f:
+                all2 |= {a or b for a, b in RE_TEMPLATE_KEY.findall(f.read())}
     out += [f"このツールの {n} 行目：ID が字のままでない" for n in bad]
     out += [f"このツールが引く ID「{k}」が、1つ目の表に無い" for k in sorted(k1 - set(d.h1))]
     out += [f"1つ目の表の行「{k}」を、ページを作るツールのどれも引いていない" for k in d.h1 if k not in all1]
@@ -264,12 +295,17 @@ def design_problems(d, src=None, path=SRC_PATH, others=None):
         if _names(w):
             out.append(f"1つ目の表の行「{k}」：画面の言葉に {{}} がある")
         words += [w] + RE_KAGIKAKKO.findall(w) + RE_SETSUMEI.findall(how)
+    gamen_tool = os.path.basename(path) in GAMEN_TOOLS
     for k, t in d.h2.items():
+        # 論点ノートの画面の行（gamen- と sagasu-）は、論点ノートの画面のツールでだけ探す（ほかのツールは、その画面を作らない）
+        if k.startswith(GAMEN_ID) and not gamen_tool:
+            continue
         # 「」の中が {名前} だけのもの（「{theme}」など）は、ツールの入れる字なので、言葉として探さない
         words += _fragments(t) + [w for w in RE_KAGIKAKKO.findall(t) if not re.fullmatch(r"\{[^{}]*\}", w)]
     # 1つ目の表の左の列（データの側の名前）は ID なので、ツールに書いてよい。ID の字と、データの側の言葉（DATA_GO）を
     # 除いてから探す（データの側の言葉には、画面の言葉を一部に含むものがあるため）
-    rest = src
+    # 論点ノートの画面のツールは、プログラムの中の字（文字列。説明の文と注を除く）だけを探す
+    rest = gamen_moji(src) if gamen_tool else src
     for k in sorted(list(d.h1) + list(DATA_GO), key=len, reverse=True):
         rest = rest.replace(k, "")
     for w in sorted({w for w in words if len(w) >= NAGASA}):

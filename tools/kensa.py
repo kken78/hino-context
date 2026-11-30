@@ -23,6 +23,9 @@
   3.5 設計の物と関係に当たる表の検査（tools/sekkei.py。当たる表が無い物と関係の数と名前を出す）
   3.6 物の種類をまたいで ID が重ならないことの検査（tools/kasanari.py。SCHEMA.md §2。2026-11-29）
   4. 試作のページの作成（tools/build_note.py hoiku、kaigo、kokyo、chiiki）と、分野の試作のページの作成（tools/build_bunya.py）
+  4.5 論点ノートの画面の作成（tools/build_gamen.py。全部の論点のページ、論点を探す、目次）と、質問項目のページの例の作成
+      （tools/build_tsukoku.py --rei）と、その全部のページの検査（tools/gamen_kensa.py。docs/design.md 4節の
+      「論点ノートの画面」の「検査」）。ブラウザで開く確認は、ここに入れず、tools/gamen_browser.py で行う
   5. 数値のページの作成（tools/build_suji.py taiki）
   6. 資料の表のページの作成（tools/build_hyo.py pt:youho/honpen 4）
   7. 資料の表のページの作成（tools/build_hyo.py pt:kodomo/honpen 4）
@@ -67,6 +70,9 @@ STEPS = [
     ("試作のページの作成（公共施設の再編）", PY + [os.path.join(TOOLS, "build_note.py"), "kokyo"]),
     ("試作のページの作成（地域のあり方・自治会活動）", PY + [os.path.join(TOOLS, "build_note.py"), "chiiki"]),
     ("分野の試作のページの作成", PY + [os.path.join(TOOLS, "build_bunya.py")]),
+    ("論点ノートの画面の作成", PY + [os.path.join(TOOLS, "build_gamen.py")]),
+    ("質問項目のページの例の作成", PY + [os.path.join(TOOLS, "build_tsukoku.py"), "--rei"]),
+    ("論点ノートの画面の検査", PY + [os.path.join(TOOLS, "gamen_kensa.py")]),
     ("数値のページの作成", PY + [os.path.join(TOOLS, "build_suji.py"), "taiki"]),
     ("資料の表のページの作成（再編整備計画の表4）", PY + [os.path.join(TOOLS, "build_hyo.py"), "pt:youho/honpen", "4"]),
     ("資料の表のページの作成（子ども・子育て支援事業計画の表4）",
