@@ -97,6 +97,7 @@ details.ln-grp>summary h3{display:inline}
 .ln-rows>li:last-child{border-bottom:0}
 .ln-rows .bango{display:inline-block;min-width:2em;font-size:var(--ln-fs-sub);color:var(--ln-muted)}
 .ln-rows .ln-hosoku{margin-left:var(--ln-sp1)}
+.ln-rows .nw{white-space:nowrap}
 .ln-rows.plain{margin-left:0}
 .ln-more{font-family:inherit;font-size:var(--ln-fs-sub);background:none;border:0;color:var(--ln-ai);text-decoration:underline;cursor:pointer;padding:4px 6px}
 .ln-kanren{margin-top:var(--ln-sp3)}
@@ -217,7 +218,7 @@ const gMk=g=>g.slice(g.indexOf(".")+1);
 const kSel=b=>S.k?secOf(b.no,S.k):b.secs.find(s=>s.ids.length)||b.secs[0];
 function scope(st){if(st.b)return bobj(st.b).ids;return null;}
 const pageOf=id=>D.pbase+fmt(D.pname,{id:encodeURIComponent(id)});
-const kazuOf=id=>{const c=D.R[id].c;const x=[];if(c[1]+c[2])x.push(fmt(K["gamen-kazu-shitsumon"],{n:num(c[1]+c[2])}));if(c[0])x.push(fmt(K["gamen-kazu-shiryo-kasho"],{n:num(c[0])}));return x.join(SP);};
+const kazuOf=id=>{const c=D.R[id].c;const x=[];if(c[1]+c[2])x.push(fmt(K["gamen-kazu-shitsumon"],{n:num(c[1]+c[2])}));if(c[0])x.push(fmt(K["gamen-kazu-shiryo-kasho"],{n:num(c[0])}));return x.map(t=>`<span class="nw">${esc(t)}</span>`).join(SP);};
 function yomiTag(y){return y===2?`<span class="ln-j">${esc(K["yomi-2"])}</span>`:"";}
 /* ---- the head: the current place, the title and the line below it ---- */
 function pmB(b){return `<span class="pm p${b.hi+1}">${esc(b.no+" "+b.n)}</span>`;}
@@ -242,7 +243,7 @@ function head(){
 /* ---- rows of issues: the name (a link to the page of the issue), the counts, the mark of one of the two readings ---- */
 function row(id,no,y,hit){
   const k=kazuOf(id);
-  return `<li>${no?`<span class="bango">${no}</span>`:""}<a class="namae" href="${esc(pageOf(id))}">${esc(nm(id))}</a>${k?`<span class="ln-hosoku">${esc(k)}</span>`:""}${yomiTag(y)}${hit?whyText(hit):""}</li>`;}
+  return `<li>${no?`<span class="bango">${no}</span>`:""}<a class="namae" href="${esc(pageOf(id))}">${esc(nm(id))}</a>${k?`<span class="ln-hosoku">${k}</span>`:""}${yomiTag(y)}${hit?whyText(hit):""}</li>`;}
 const GMAX=12;let OPENROWS=new Set();
 function rowsHtml(g,key,plain){
   const all=OPENROWS.has(key);const sh=all?g.ids:g.ids.slice(0,GMAX);

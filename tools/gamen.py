@@ -908,7 +908,7 @@ def hoka_bunrui_html(bas, iid, K, F):
     ps = bas[iid]["p"] if iid in bas else []
     if len(ps) < 2:
         return ""
-    return "".join(f'<ol class="ln-crumb ln-hokab">{bunya_lis(p, K, F)}</ol>' for p in ps[1:])
+    return "".join(f'<div class="ln-crumb ln-hokab"><ol>{bunya_lis(p, K, F)}</ol></div>' for p in ps[1:])
 
 
 def mini_crumb(bas, iid, K, F):

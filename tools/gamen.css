@@ -323,7 +323,6 @@ details.ln-docfold[open]>summary .namae{text-decoration:none;color:var(--ln-ink)
 .ln-docblk>.ln-h3{margin-bottom:0;border-bottom:0;padding-bottom:0}
 .ln-dochs{margin:0 0 var(--ln-sp1)!important;padding-bottom:4px;border-bottom:1px solid var(--ln-line)}
 .ln-hokab{margin:0 0 4px}
-.ln-hokab li:first-child::before{content:none}
 #s-about{scroll-margin-top:64px}
 @media print{.ln-toc{display:none}}
 .ln-iview{margin-top:var(--ln-sp3)}
