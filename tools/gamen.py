@@ -5,10 +5,10 @@ MCP の応答のデータ（mcp/data/outou.json.gz）を読み、応答の文（
 応答の文のうち、MCP のツールの呼び方を述べた文（続きの番号、引数の ID）は、画面では使えないので外す。
 外す文の形は docs/design.md の定型文の表から読む。
 
-ページの枠（ポータルの共通の見出しとフッター、論点ノートの中の移動の帯、断り、上へ戻る）と、部品の HTML もここで作る。
-共通の部品（shell.css・header.html・footer.html）は、hino-portal の shared/ の正本をそのまま写す（環境変数 HINO_PORTAL。
-既定は /home/claude/kken78/hino-portal）。フッターは {{…}} だけを gamen-foot- の文に替える。
-ページの CSS は tools/gamen.css。クラス名は ln- で始まる。
+ページの枠（検索エンジンの設定、論点ノートの中の移動の帯、断り、上へ戻る、フッター）と、部品の HTML もここで作る。
+hino-portal の共通の部品は使わない（docs/design.md 4節の「ページの枠」。2026-12-01）。基本の部品の CSS は tools/gamen_kihon.css で、
+その前に docs/design.md 5節の「論点ノートの画面の値」の表を :root の変数（--ln-…）として入れる。
+ページの CSS は tools/gamen.css。クラス名と変数の名前は ln- で始まる。
 """
 import gzip
 import html
@@ -27,6 +27,11 @@ import yosan as ys  # noqa: E402
 REPO = os.path.dirname(HERE)
 OUTOU = os.path.join(REPO, "mcp", "data", "outou.json.gz")
 CSS_PATH = os.path.join(HERE, "gamen.css")
+KIHON_PATH = os.path.join(HERE, "gamen_kihon.css")
+SAGASU_TPL = os.path.join(HERE, "gamen_sagasu.html")
+DESIGN_MD = os.path.join(REPO, "docs", "design.md")
+# 検索エンジンに表示させない設定（docs/design.md 4節の「検索エンジン」。全部のページの head に入れる）
+ROBOTS = '<meta name="robots" content="noindex">'
 CSS_NAME = "gamen.css"
 E = html.escape
 
@@ -870,21 +875,58 @@ def mini_crumb(bas, iid, K, F):
     return "".join(out)
 
 
-# ---- ページの枠（日野町データポータルの共通の部品と、論点ノートの中の移動の帯） ----
+# ---- ページの枠（検索エンジンの設定、基本の部品の CSS、論点ノートの中の移動の帯、フッター） ----
 
-def _portal():
-    d = os.path.join(os.environ.get("HINO_PORTAL", "/home/claude/kken78/hino-portal"), "shared")
-    out = {}
-    for n in ("shell.css", "header.html", "footer.html"):
-        p = os.path.join(d, n)
-        if not os.path.exists(p):
-            raise SystemExit(f"止めた：hino-portal の共通の部品が無い：{p}（環境変数 HINO_PORTAL で場所を指定する）")
-        with open(p, encoding="utf-8") as f:
-            out[n] = f.read()
+ATAI_RE = re.compile(r"^\| (--ln-[a-z0-9-]+) \| (.+?) \| [^|]*\|$")
+
+
+def atai():
+    """docs/design.md 5節の「論点ノートの画面の値」の表 → [(変数, 値)]。表が無い、同じ変数が2行、は止める。"""
+    with open(DESIGN_MD, encoding="utf-8") as f:
+        L = f.read().split("\n")
+    s = next((k for k, x in enumerate(L) if x.startswith("## 5.")), None)
+    if s is None:
+        raise SystemExit("止めた：docs/design.md に5節が無い")
+    e = next((k for k in range(s + 1, len(L)) if L[k].startswith("## ")), len(L))
+    out, seen = [], set()
+    for x in L[s:e]:
+        m = ATAI_RE.match(x)
+        if m:
+            if m.group(1) in seen:
+                raise SystemExit(f"止めた：docs/design.md 5節の値の表に、同じ変数が2行：{m.group(1)}")
+            seen.add(m.group(1))
+            out.append((m.group(1), m.group(2)))
+    if not out:
+        raise SystemExit("止めた：docs/design.md 5節に、画面の値の表（--ln- の行）が無い")
     return out
 
 
-PORTAL = _portal()
+def tsukau_hensu(text):
+    """CSS の字の中で使っている変数（var(--ln-…)）。"""
+    return set(re.findall(r"var\((--ln-[a-z0-9-]+)\)", text))
+
+
+def hensu_mondai():
+    """tools/gamen_kihon.css、tools/gamen.css、tools/gamen_sagasu.html が、5節の値の表に無い変数を使っていないか。→ 問題の並び"""
+    have = {k for k, _ in atai()}
+    out = []
+    for p in (KIHON_PATH, CSS_PATH, SAGASU_TPL):
+        with open(p, encoding="utf-8") as f:
+            for v in sorted(tsukau_hensu(f.read()) - have):
+                out.append(f"{os.path.basename(p)}：{v} が docs/design.md 5節の値の表に無い")
+    return out
+
+
+def kihon_css():
+    """基本の部品の CSS（5節の値の :root と、tools/gamen_kihon.css）。各ページの中に写す。"""
+    pr = hensu_mondai()
+    if pr:
+        raise SystemExit("止めた：\n" + "\n".join(pr))
+    with open(KIHON_PATH, encoding="utf-8") as f:
+        kihon = f.read()
+    root = ":root{" + ";".join(f"{k}:{v}" for k, v in atai()) + "}"
+    return f"<style>\n{root}\n{kihon}</style>"
+
 
 # 論点ノートの中の移動の帯（ページのファイルの名前）。文は Bar の中で docs/design.md から引く
 ABOUT = "about.html"  # 論点ノートについてのページ（docs/design.md 4節。2026-12-01）
@@ -938,28 +980,18 @@ def hikoshiki(K):
             f' <a href="{ABOUT}">{E(K.bun("gamen-hikoshiki-link"))}</a></p>')
 
 
-def shared_css():
-    return "<!-- portal-shared:css start --><style>\n" + PORTAL["shell.css"] + "</style><!-- portal-shared:css end -->"
-
-
-def shared_header():
-    return "<!-- portal-shared:header start -->" + PORTAL["header.html"] + "<!-- portal-shared:header end -->"
-
-
-def shared_footer(K):
-    f = PORTAL["footer.html"]
-    pairs = (("{{作り方の説明（2文以内）}}", K.bun("gamen-foot-tsukurikata")),
-             ("{{資料の名前と、資料へのリンク（形式と大きさを添える）}}", K.bun("gamen-foot-shutten")),
-             ("{{資料の時点と、データを転記した日}}", K.bun("gamen-foot-jiten", hi=han()["hi"])),
-             ("{{元のデータ（CSV・JSON）へのリンク}}", K.bun("gamen-foot-data")),
-             ("{{GitHub のリポジトリの URL}}", K.bun("gamen-foot-url")),
-             ("{{リポジトリ名}}", K.bun("gamen-foot-repo")),
-             ("{{09 で整理してから書く。それまでは、いまの LICENSE の名前}}", K.bun("gamen-foot-license")))
-    for k, v in pairs:
-        if k not in f:
-            raise SystemExit(f"止めた：hino-portal の footer.html に {k} が無い")
-        f = f.replace(k, E(v))
-    return "<!-- portal-shared:footer start -->" + f + "<!-- portal-shared:footer end -->"
+def footer(K):
+    """フッター（docs/design.md 4節の「フッター」）：非公式であることと作成者、「論点ノートについて」と日野町データポータルへのリンク、
+    作った日と版（hino-context のコミット）。"""
+    H = han()
+    url, _ = github_base(K)
+    h = K.bun("gamen-foot-han", hi=H["hi"], commit="\0").split("\0")
+    c = a_ext(f"{url}/commit/{H['commit']}", E(H["commit"][:12]))
+    henko = E(K.bun("gamen-ab-han-henko")) if H["henko"] else ""
+    li = (f'<li><a href="{ABOUT}">{E(K.bun("gamen-nav-about"))}</a></li>'
+          f'<li>{a_ext(K.bun("gamen-foot-portal-url"), E(K.bun("gamen-foot-portal")))}</li>')
+    return (f'<footer class="ln-foot"><div class="ln-wrap"><p>{E(K.bun("gamen-foot-sakusei"))}</p>'
+            f'<ul>{li}</ul><p>{E(h[0])}{c}{E(h[1])}{henko}</p></div></footer>')
 
 
 def bar(K, current, id_=""):
@@ -973,7 +1005,7 @@ def bar(K, current, id_=""):
     aria = K.bun("gamen-nav-aria")
     app = K.bun("gamen-app")
     i = f' id="{id_}"' if id_ else ""
-    return (f'<div class="ln-bar"{i}><div class="portal-wrap"><p class="ln-app">{E(app)}</p>'
+    return (f'<div class="ln-bar"{i}><div class="ln-wrap"><p class="ln-app">{E(app)}</p>'
             f'<nav aria-label="{E(aria)}"><ul>{"".join(li)}</ul></nav></div></div>')
 
 
@@ -1020,7 +1052,7 @@ def page(K, title, area, h1, body, current="", lead="", crumb="", h1extra="", in
     inline_css のときは、ページの CSS とスクリプトもページの中に写す（質問項目のページ。1つのファイルで開けるように）。
     そうでないときは、ページの CSS（CSS_NAME）とスクリプト（JS_NAME）を外のファイルから読む。zen は、「掲載している部分を
     すべて表示」の中身を別のファイルに置いた論点の ID（body の data-zen。読めなかったときの文は data-zen-err）。"""
-    lead_h = f'<p class="portal-lead">{lead}</p>' if lead else ""
+    lead_h = f'<p class="ln-plead">{lead}</p>' if lead else ""
     notice_h = hikoshiki(K)
     ato = K.bun("gamen-title-ato")
     totop = K.bun("gamen-totop")
@@ -1028,14 +1060,14 @@ def page(K, title, area, h1, body, current="", lead="", crumb="", h1extra="", in
     script = f"<script>{SCRIPT}</script>" if inline_css else f'<script src="{JS_NAME}"></script>'
     return ("<!DOCTYPE html>\n<html lang=\"ja\">\n<head>\n<meta charset=\"utf-8\">\n"
             "<meta name=\"viewport\" content=\"width=device-width,initial-scale=1\">\n"
-            f"<title>{E(title)}｜{E(ato)}</title>\n"
-            f"{shared_css()}\n{page_css(inline_css)}\n</head>\n<body id=\"top\"{zen_a}>\n"
-            f"{shared_header()}\n{bar(K, current)}\n"
-            f'<div class="portal-page"><div class="portal-wrap">\n{crumb}<p class="portal-area">{E(area)}</p>\n'
-            f'<h1 class="portal-title">{h1}</h1>\n{h1extra}{lead_h}{notice_h}\n</div></div>\n'
-            f'<main class="ln-wrapmain"><div class="portal-wrap">\n{body}\n</div></main>\n'
+            f"{ROBOTS}\n<title>{E(title)}｜{E(ato)}</title>\n"
+            f"{kihon_css()}\n{page_css(inline_css)}\n</head>\n<body id=\"top\"{zen_a}>\n"
+            f"{bar(K, current)}\n"
+            f'<div class="ln-page"><div class="ln-wrap">\n{crumb}<p class="ln-area">{E(area)}</p>\n'
+            f'<h1 class="ln-title">{h1}</h1>\n{h1extra}{lead_h}{notice_h}\n</div></div>\n'
+            f'<main class="ln-wrapmain"><div class="ln-wrap">\n{body}\n</div></main>\n'
             f'<a class="ln-totop" href="#top" hidden>{E(totop)}</a>\n'
-            f"{shared_footer(K)}\n{script}\n</body>\n</html>\n")
+            f"{footer(K)}\n{script}\n</body>\n</html>\n")
 
 
 ZEN_LICENSE = ("/* ronten-{id}.html の details（data-zen）の中身（HTML の並びの JSON を gzip で縮めて\n"

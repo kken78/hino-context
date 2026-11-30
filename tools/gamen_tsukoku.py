@@ -332,7 +332,7 @@ class Tsukoku:
                     grp[-1][1].append(it)
                 else:
                     grp.append((q, [it]))
-            H = gamen_yoten.Hyoji(D, iid, self.KJ)
+            H = gamen_yoten.Hyoji(D, iid, self.KJ, files=self.files)
             for q, its in grp:
                 if q is None:
                     # これまでの説明と答弁（人が内容を確認した記述）の答弁は、記述のまま表示する（すでに1か所ずつの記述のため）

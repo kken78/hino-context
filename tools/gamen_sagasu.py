@@ -556,13 +556,15 @@ def kaku(C, out, page_dir):
     nai = sorted(k for k in used if k not in KT)
     if nai:
         raise SystemExit(f"gamen_sagasu.html が使う ID が、docs/design.md の定型文に無い：{nai}")
-    css, header, footer = gamen.shared_css(), gamen.shared_header(), gamen.shared_footer(G.K)
-    for k in ("<!--SHARED-CSS-->", "<!--SHARED-HEADER-->", "<!--SHARED-FOOTER-->", "<!--LN-BAR-->", "<!--LN-NOTICE-->"):
+    # ページの枠は、論点のページと同じ部品（gamen.py。docs/design.md 4節の「ページの枠」。hino-portal の共通の部品は使わない）
+    waku = {"<!--LN-ROBOTS-->": gamen.ROBOTS, "<!--LN-KIHON-CSS-->": gamen.kihon_css(), "<!--LN-FOOT-->": gamen.footer(G.K),
+            "<!--LN-BAR-->": gamen.bar(G.K, gamen.SAGASU, "bar"), "<!--LN-NOTICE-->": gamen.hikoshiki(G.K)}
+    for k in waku:
         if tpl.count(k) != 1:
             raise SystemExit(f"止めた：gamen_sagasu.html の {k} が1か所でない")
-    page = tpl.replace("<!--SHARED-CSS-->", css).replace("<!--SHARED-HEADER-->", header) \
-              .replace("<!--SHARED-FOOTER-->", footer).replace("<!--LN-BAR-->", gamen.bar(G.K, gamen.SAGASU, "bar")) \
-              .replace("<!--LN-NOTICE-->", gamen.hikoshiki(G.K))
+    page = tpl
+    for k, v in waku.items():
+        page = page.replace(k, v)
     page = re.sub(r"\{\{([a-z0-9-]+)\}\}", lambda m: html.escape(KT[m.group(1)]), page)
     js = json.dumps(data, ensure_ascii=False, separators=(",", ":")).replace("</", "<\\/")
     page = page.replace("/*__DATA__*/null", js)

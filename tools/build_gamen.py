@@ -70,7 +70,7 @@ def index_html(G, C, files, out):
     for fn in tsukoku_files(out):
         with open(os.path.join(out, fn), encoding="utf-8") as f:
             h = f.read()
-        t = h[h.index('<h1 class="portal-title">') + 25:h.index("</h1>")]
+        t = h[h.index('<h1 class="ln-title">') + 25:h.index("</h1>")]
         d = K.bun("gamen-i-tsukoku-rei") if fn == "tsukoku-rei.html" else K.bun("gamen-i-tsukoku")
         tsu.append(f'<li><a href="{E(fn)}"><span class="t">{t}</span><span class="d">{E(d)}</span></a></li>')
     tsu_h = (f'<ul class="ln-idx">{"".join(tsu)}</ul>' if tsu
@@ -149,7 +149,7 @@ def about_html(G):
              + "".join("<li>" + K.bun("gamen-ab-han-repo", repo=E(r), sha=gamen.a_ext(f"{owner}/{r}/tree/{sha}", E(sha[:12]))) + "</li>"
                        for r, sha in H["lock"]) + "</ul></li>")
     body = "".join([
-        gamen.sec("s-sakusei", K.bun("gamen-ab-h-sakusei"), "", ps(K.bun("gamen-ab-sakusei"))),
+        gamen.sec("s-sakusei", K.bun("gamen-ab-h-sakusei"), "", ps(K.bun("gamen-ab-sakusei"), K.bun("gamen-ab-kensaku"))),
         gamen.sec("s-mokuteki", K.bun("gamen-ab-h-mokuteki"), "",
                   ps(K.bun("gamen-ab-mokuteki-1"), K.bun("gamen-ab-mokuteki-2"), K.bun("gamen-ab-mokuteki-3"))),
         gamen.sec("s-shiryo", K.bun("gamen-ab-h-shiryo"), "",
@@ -196,6 +196,14 @@ def yoten_kazu(H, nagai=NAGAI):
     for h in H.kakushi:
         c["d"] += 1
         rei["d"].append(h.sid)
+    # (e) 受けの文だけで表示し、ほかの部分を掲載している論点を添えた発言、(f) 添えられなかった発言
+    # （docs/design.md 4節の「受けの文だけの発言の続きの場所」）
+    for sid, ids in H.hoka_soeta:
+        c["e"] += 1
+        rei["e"].append(f"{sid}→{';'.join(ids)}")
+    for sid, ps, zen in H.hoka_nashi:
+        c["f"] += 1
+        rei["f"].append(f"{sid}（掲載 {';'.join(p or '-' for p in ps)}／掲載のある部分 {';'.join(p or '-' for p in zen)}）")
     return c, rei
 
 
@@ -254,7 +262,7 @@ def main(argv=None):
     kaku_index(G, C, out)
     with open(os.path.join(out, gamen.ABOUT), "w", encoding="utf-8") as f:
         f.write(about_html(G))
-    kiroku["yoten_rei"] = {k: v[:20] for k, v in yrei.items()}
+    kiroku["yoten_rei"] = {k: (v if k == "f" else v[:20]) for k, v in yrei.items()}
     sizes = {fn: os.path.getsize(os.path.join(out, fn)) for fn in os.listdir(out) if os.path.isfile(os.path.join(out, fn))}
     zdir = os.path.join(out, gamen.ZEN_DIR)
     zsizes = {fn: os.path.getsize(os.path.join(zdir, fn)) for fn in os.listdir(zdir)}
@@ -280,7 +288,8 @@ def main(argv=None):
     print("時間（秒）", kiroku["jikan"])
     y = kiroku["yoten"]
     print(f"先に表示する文：発言 {y['hatsugen']}、(a) 1つも無い {y['a']}、(b) 選ばない文の形だけ {y['b']}、"
-          f"(c) {NAGAI}字を超える文がある {y['c']}、(d) 受けの文だけで先に表示しなかった {y['d']}")
+          f"(c) {NAGAI}字を超える文がある {y['c']}、(d) 受けの文だけで先に表示しなかった {y['d']}、"
+          f"(e) 受けの文だけで、ほかの部分を掲載している論点を添えた {y['e']}、(f) 添えられなかった {y['f']}")
     return 0
 
 

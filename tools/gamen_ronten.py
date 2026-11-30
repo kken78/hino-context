@@ -86,7 +86,7 @@ class Ronten:
         self.yoten = None
         if yoten_mode:
             import gamen_yoten
-            self.yoten = gamen_yoten.Hyoji(D, iid, self.KJ, soto=zen_soto)
+            self.yoten = gamen_yoten.Hyoji(D, iid, self.KJ, soto=zen_soto, files=files)
         self.shirushi_re = [re.compile(gamen.tmpl_re(T[k])) for k in ("yomi-setsumei", "kisai-yomi-setsumei")]
 
     def name(self):

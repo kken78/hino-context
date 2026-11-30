@@ -10,8 +10,8 @@
 4. 写したフォルダで tools/gamen_kensa.py をもう一度行い、0 のときだけ、場所、ファイルの数、合計の大きさと、ファイルごとの
    sha256 の一覧を表示する（一覧は DIR/sha256.txt にも書く）。
 どこかで失敗したら、件数と該当を示して終了コード 1。DIR が既にあれば、何もせずに止める。
-入力のリポジトリ（HINO_CONTEXT_INPUTS、HINO_CONTEXT_RONTEN）と hino-portal の共通の部品（HINO_PORTAL）は、いまの環境のものを
-使う（入力が lock の版でなければ tools/inputs.py が止める）。
+入力のリポジトリ（HINO_CONTEXT_INPUTS、HINO_CONTEXT_RONTEN）は、いまの環境のものを使う（入力が lock の版でなければ
+tools/inputs.py が止める）。hino-portal は使わない（論点ノートの画面は hino-portal の共通の部品を使わない。2026-12-01）。
 """
 import hashlib
 import os

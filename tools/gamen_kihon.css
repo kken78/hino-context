@@ -1,0 +1,17 @@
+/* 論点ノートの画面の基本の部品（ページの見出し、移動の帯の枠、フッター）。docs/design.md 4節の「ページの枠」。
+   値（色、文字の大きさ、間隔、書体）は docs/design.md 5節の「論点ノートの画面の値」の表に持ち、tools/gamen.py が :root の変数（--ln-…）
+   としてこの前に入れる。ここには値を書かない。 */
+.ln-wrap{max-width:1080px;margin:0 auto;padding:0 var(--ln-sp2);box-sizing:border-box}
+.ln-page,.ln-foot{font-family:var(--ln-font);font-size:var(--ln-fs);line-height:1.7;letter-spacing:.02em}
+.ln-page *,.ln-foot *{box-sizing:border-box}
+.ln-page a:focus-visible,.ln-foot a:focus-visible{outline:2px solid #000;box-shadow:0 0 0 4px #FFD43D;outline-offset:1px}
+/* ページの見出し */
+.ln-page{padding:var(--ln-sp3) 0 var(--ln-sp2);color:var(--ln-ink)}
+.ln-page .ln-area{font-size:var(--ln-fs-sub);color:var(--ln-muted);margin:0 0 4px}
+.ln-page .ln-title{font-size:var(--ln-fs-h2);margin:0 0 4px;line-height:1.35;font-weight:700}
+.ln-page .ln-plead{margin:0 0 4px}
+/* フッター */
+.ln-foot{margin-top:var(--ln-sp4);background:var(--ln-foot-bg);color:var(--ln-foot-ink);padding:var(--ln-sp3) 0 var(--ln-sp4);font-size:var(--ln-fs-sub)}
+.ln-foot a{color:#fff}
+.ln-foot p{margin:0 0 4px}
+.ln-foot ul{display:flex;flex-wrap:wrap;gap:4px var(--ln-sp2);list-style:none;margin:0 0 4px;padding:0}

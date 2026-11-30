@@ -13,6 +13,9 @@ build/gamen/ の全部のページ（論点のページ、質問項目のペー�
      sagasu- の行）に無い（引用と名前と、MCP の応答の文にそのままある字のかたまりを除く。資料の名前の「（仮称）」は除く）。
      /tmp/ と /home/ は、スクリプト・CSS・別のファイルの字（base64 の字の並びを除く）でも探す
   6. どのページにも、題の下の断り（gamen-hikoshiki）と、論点ノートについてのページ（about.html）へのリンクがある
+  7. どのページにも、head に検索エンジンに表示させない設定（gamen.ROBOTS）がある。hino-portal の共通の部品（portal-shared の印、
+     hino-portal の URL のうちフッターの gamen-foot-portal-url 以外のもの、portal- の名前）が、どのページにも無い
+フッターも、ほかの部分と同じに検査する（docs/design.md 4節。2026-12-01）。
 論点のページの「掲載している部分をすべて表示」の中身は、論点ごとの別のファイル（zen/ronten-<ID>.js）から読み、ページの中に
 戻した形で 1〜4 を行う（中身のファイルが無い、番号が合わない、使うページの無いファイルがある、も止める）。
 """
@@ -73,8 +76,22 @@ def strip_span(t, cls):
 
 
 def body(h):
-    h = re.sub(r"<style>.*?</style>|<script>.*?</script>", "", h, flags=re.S)
-    return re.sub(r"<!-- portal-shared:(css|header|footer) start -->.*?<!-- portal-shared:\1 end -->", "", h, flags=re.S)
+    return re.sub(r"<style>.*?</style>|<script>.*?</script>", "", h, flags=re.S)
+
+
+def waku(h, K):
+    """検索エンジンの設定と、hino-portal の共通の部品が無いこと（docs/design.md 4節の「ページの枠」「検索エンジン」）。→ 問題の並び"""
+    out = []
+    head = h[:h.find("</head>")] if "</head>" in h else ""
+    if head.count(gamen.ROBOTS) != 1:
+        out.append(f"head に {gamen.ROBOTS} が1つでない（{head.count(gamen.ROBOTS)}）")
+    if "portal-shared" in h or re.search(r"\bportal-[a-z]", h):
+        out.append("hino-portal の共通の部品の名前（portal-…）がある")
+    portal = K.bun("gamen-foot-portal-url")
+    for u in re.findall(r'https?://[^"\s<>]*hino-portal[^"\s<>]*', h):
+        if html.unescape(u) != portal:
+            out.append(f"hino-portal の URL がある：{u}")
+    return out
 
 
 def kotoba(h, ng, ok, resp=""):
@@ -195,7 +212,8 @@ def text_lines(h):
 def shogo(G, iid, h, kaigi_re, gaku_re):
     """論点のページと、MCP の応答（issue の続きの全部）の、引用・会議録の行・リンクの先・額の集まりを比較する。→ 違いの並び"""
     resp = "\n".join(G.pages("issue", f"issue={iid}"))
-    b = body(h)
+    # ページの枠のフッター（作った版と日野町データポータルへのリンク）は、応答の中身ではないので比較しない（ほかの検査は行う）
+    b = re.sub(r'<footer class="ln-foot">.*?</footer>', "", body(h), flags=re.S)
     out = []
     pq, rq = set(page_quotes(b)), set(resp_quotes(resp, G.teikei["yosan-uchiwake"]))
     if pq != rq:
@@ -285,7 +303,7 @@ def main(argv=None):
     kagi = gamen.Kesu(G).kagi
     mondai = collections.defaultdict(list)
     cache = {}
-    n_yo = n_zen = n_sagyo = 0
+    n_yo = n_zen = n_sagyo = n_robots = 0
     atama = T["mcp-atama"]
     # 画面の定型文（論点を探すのスクリプトが表示する文を含む）
     for k, v in sorted(T.items()):
@@ -348,6 +366,10 @@ def main(argv=None):
             mondai["作業の途中の言葉"].append(f"{name}：{x}")
         for x in hikoshiki(name, h, G.K):
             mondai["非公式の表示"].append(f"{name}：{x}")
+        wk = waku(h, G.K)
+        n_robots += not any(x.startswith("head に") for x in wk)
+        for x in wk:
+            mondai["ページの枠"].append(f"{name}：{x}")
         if name.startswith("ronten-"):
             iid = name[len("ronten-"):-len(".html")]
             for x in shogo(G, iid, h, kaigi_re, gaku_re):
@@ -362,7 +384,7 @@ def main(argv=None):
     n_in, n_page, n_file, bad = links(d, set(names), lambda n: cache[n])
     for x in bad:
         mondai["リンク"].append(f"{x[0]} → {x[1]}")
-    print(f"ページ {len(names)}、すべて表示の中身 {len(zused)} ファイル・{n_zen} か所、先に表示する文の部分 {n_yo}、"
+    print(f"ページ {len(names)}（検索エンジンに表示させない設定のあるページ {n_robots}）、すべて表示の中身 {len(zused)} ファイル・{n_zen} か所、先に表示する文の部分 {n_yo}、"
           f"ページの中のリンク {n_in}、ページの間のリンク {n_page}、読むファイル {n_file}、"
           f"時間 {time.time() - t0:.1f}秒")
     if mondai:

@@ -8,8 +8,10 @@
    横のはみ出し、14px 未満の文字、エラー、「すべて開く」「すべて閉じる」、印刷のときに開く details の数を確認する。
 2. 論点を探すで、検索の例を入力し、検索結果の数と、入力から表示までの時間を測る。論点のページから論点を探すへのリンクの
    # の状態（b・k・g・h）が、そのまま残るかを確認する。
-3. hino-portal の shared/check.py（文字の大きさ、共通の部品の写し）を、同じページに通す。
-抜き取りの選び方：試作の例の論点（teiin、b33-07、b06-k2、hoiku03、kaigo01、kokyo03、hiyo）と、質問と答弁の無い論点、
+3. 文字の大きさの静的な検査：同じページの中の CSS（<style> と style 属性）と、ページが読む CSS のファイルの font-size が、
+   docs/design.md 5節の値の表の文字の大きさの変数（--ln-fs…）か inherit で、その変数の値が 14px 以上であること
+   （hino-portal の shared/check.py は使わない。docs/design.md 4節の「検査」。2026-12-01）。
+抜き取りの選び方：試作の例の論点（teiin、b33-07、b06-k2、hoiku03、kaigo01、kokyo03、hiyo、b02-k6）と、質問と答弁の無い論点、
 町の資料の記述だけの論点、資料が12を超える論点、質問項目が100を超える論点、名前に記号がある論点、案の論点、
 章立ての論点、グループに分類されていない論点、いちばん大きいページ、から重ならないように選ぶ。
 """
@@ -18,7 +20,6 @@ import html
 import json
 import os
 import re
-import subprocess
 import sys
 import time
 from urllib.parse import quote, unquote
@@ -28,7 +29,7 @@ sys.path.insert(0, HERE)
 import gamen  # noqa: E402
 
 CHROME = os.environ.get("CHROMIUM_PATH", "/usr/bin/google-chrome")
-REI = ["teiin", "b33-07", "b06-k2", "hoiku03", "kaigo01", "kokyo03", "hiyo"]
+REI = ["teiin", "b33-07", "b06-k2", "hoiku03", "kaigo01", "kokyo03", "hiyo", "b02-k6"]
 KENSAKU = ["公民館の機能強化", "公民館　機能強化", "学童保育", "新こども園 費用", "新こども園の建設費は適正か", "参与", "文化財 計画",
            "介護予防", "水道料金の値上げ", "わたむきホール虹の改修", "デマンドタクシー", "空き家", "防災無線", "町営住宅",
            "給食費の無償化について伺う"]
@@ -40,6 +41,43 @@ JS_SIZE = """() => {let small=[];document.querySelectorAll('body *').forEach(e=>
 JS_OVER = """() => {const w=document.documentElement.clientWidth; let o=[];
  document.querySelectorAll('body *').forEach(e=>{const r=e.getBoundingClientRect(); if(r.width>0 && r.right>w+1) o.push(e.tagName+'.'+e.className);});
  return {sw:document.documentElement.scrollWidth, cw:w, n:o.length, over:o.slice(0,3)};}"""
+
+
+FS = re.compile(r"font-size\s*:\s*([^;}\"]+)")
+
+
+def moji_ookisa(d, files):
+    """文字の大きさの静的な検査 → 問題の並び。ページの中の <style> と style 属性と、ページが読む CSS のファイルの font-size が、
+    5節の値の表の文字の大きさの変数（--ln-fs…）か inherit で、その変数の値が 14px 以上であること。"""
+    atai = dict(gamen.atai())
+    out = []
+    for k, v in atai.items():
+        if k.startswith("--ln-fs"):
+            m = re.fullmatch(r"(\d+)px", v)
+            if not m or int(m.group(1)) < 14:
+                out.append(f"docs/design.md 5節の {k} の値が 14px 以上の px でない：{v}")
+    css = {}
+    for fn in files:
+        with open(os.path.join(d, fn), encoding="utf-8") as f:
+            h = f.read()
+        texts = re.findall(r"<style>(.*?)</style>", h, re.S) + re.findall(r'\sstyle="([^"]*)"', h)
+        for u in re.findall(r'<link [^>]*href="([^"]+\.css)"', h):
+            if u not in css:
+                with open(os.path.join(d, u), encoding="utf-8") as f:
+                    css[u] = f.read()
+        for x in texts:
+            out += [f"{fn}：font-size:{v}" for v in FS.findall(x) if not ok_fs(v, atai)]
+    for u, x in css.items():
+        out += [f"{u}：font-size:{v}" for v in FS.findall(x) if not ok_fs(v, atai)]
+    return out
+
+
+def ok_fs(v, atai):
+    v = re.sub(r"\s*!important$", "", v.strip())
+    if v == "inherit":
+        return True
+    m = re.fullmatch(r"var\((--ln-fs[a-z0-9-]*)\)", v)
+    return bool(m) and m.group(1) in atai
 
 
 def erabu(d):
@@ -208,13 +246,10 @@ def main(argv=None):
         print(f"論点を探すの絞り込みの状態へのリンク {len(sag)} 種類、状態が変わったもの {len(ng)} {ng[:3]}")
         mondai += [f"論点を探すの状態：{x}" for x in ng]
         b.close()
-    # hino-portal の静的検査
-    chk = os.path.join(os.environ.get("HINO_PORTAL", "/home/claude/kken78/hino-portal"), "shared", "check.py")
-    r = subprocess.run([sys.executable, chk] + [os.path.join(d, f) for f in files], capture_output=True, text=True)
-    print(f"hino-portal shared/check.py：終了コード {r.returncode}")
-    print("\n".join(r.stdout.strip().split("\n")[-8:]))
-    if r.returncode:
-        mondai.append("hino-portal shared/check.py が失敗した")
+    # 文字の大きさの静的な検査（hino-portal の shared/check.py は使わない）
+    fs = moji_ookisa(d, files)
+    print(f"文字の大きさの静的な検査：ページ {len(files)}、問題 {len(fs)}")
+    mondai += [f"文字の大きさ：{x}" for x in fs]
     print(f"時間 {time.time() - t0:.0f}秒")
     if mondai:
         print(f"止めた：{len(mondai)}件")

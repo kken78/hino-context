@@ -160,10 +160,10 @@ class TestKokai(unittest.TestCase):
     """公開できる状態の点検（docs/design.md 4節。2026-12-01）：作業の途中の言葉、非公式の表示、読むファイル、公開の手順。"""
 
     def test_sagyo(self):
-        h = ("<html><head><title>布引の森（仮称）｜論点ノート｜日野町データポータル（非公式）</title></head><body>"
+        h = ("<html><head><title>布引の森（仮称）｜論点ノート（非公式）</title></head><body>"
              "<p>この試作では</p><blockquote>試作の段階に</blockquote><span class=\"namae\">ひの若者会議（仮）</span>"
              "<p>布引の森（仮称）</p><p>TODO</p><p>仮の値</p><button aria-label=\"ダミー\">x</button></body></html>")
-        w = [x for x, _ in gk.sagyo(h, ato="論点ノート｜日野町データポータル（非公式）")]
+        w = [x for x, _ in gk.sagyo(h, ato="論点ノート（非公式）")]
         self.assertEqual(sorted(w), sorted(["試作", "TODO", "仮", "ダミー"]))
         # 応答の文にそのままある字のかたまりは除く（引数で渡す応答の文に mcp-atama を入れないのは呼ぶ側）
         self.assertEqual([x for x, _ in gk.sagyo("<p>仮の値</p>", "前の文\n仮の値")], [])
@@ -246,6 +246,98 @@ class TestKokai(unittest.TestCase):
             self.assertEqual([p for p, _, _ in L], [".nojekyll", "index.html", "zen/ronten-a.js"])
             import hashlib
             self.assertEqual(L[1][1:], (len(b"index.html"), hashlib.sha256(b"index.html").hexdigest()))
+
+
+class TestWaku(unittest.TestCase):
+    """ページの枠を論点ノートの自分の部品にしたこと（hino-portal の共通の部品を使わない）、検索エンジンの設定、フッター、連絡先
+    （docs/design.md 4節の「ページの枠」「フッター」「検索エンジン」、5節の値の表。2026-12-01）。"""
+
+    def test_atai(self):
+        A = dict(gamen.atai())
+        self.assertEqual(gamen.hensu_mondai(), [])
+        fs = {k: v for k, v in A.items() if k.startswith("--ln-fs")}
+        self.assertEqual(sorted(int(v[:-2]) for v in fs.values()), [14, 16, 18, 20, 24, 32])
+        # CSS のファイルと型に、値（色）を直に書いていない変数の定義が無い（値は5節の表だけ）
+        for p in (gamen.KIHON_PATH, gamen.CSS_PATH, gamen.SAGASU_TPL):
+            with open(p, encoding="utf-8") as f:
+                s = f.read()
+            self.assertNotRegex(s, r"--ln-[a-z0-9-]+\s*:")
+            self.assertNotIn("portal", s)
+
+    def test_page(self):
+        G = gamen.Data()
+        h = gamen.page(G.K, "t", "a", "h", "<p>b</p>")
+        head = h[:h.index("</head>")]
+        self.assertEqual(head.count(gamen.ROBOTS), 1)
+        self.assertEqual(gk.waku(h, G.K), [])
+        self.assertNotIn("portal", h.replace(G.K.bun("gamen-foot-portal-url"), ""))
+        foot = h[h.index('<footer class="ln-foot">'):h.index("</footer>")]
+        for k in ("gamen-foot-sakusei", "gamen-nav-about", "gamen-foot-portal"):
+            self.assertIn(gamen.E(G.K.bun(k)), foot)
+        self.assertIn(f'href="{gamen.ABOUT}"', foot)
+        self.assertIn(f'href="{G.K.bun("gamen-foot-portal-url")}"', foot)
+        self.assertIn(gamen.han()["commit"][:12], foot)
+        self.assertEqual(gk.sagyo(foot), [])
+        # 検査：noindex が無い、2つある、ポータルの部品の名前、フッターの外の hino-portal の URL
+        self.assertEqual(len(gk.waku("<html><head></head><body></body></html>", G.K)), 1)
+        self.assertEqual(len(gk.waku(f"<head>{gamen.ROBOTS}{gamen.ROBOTS}</head>", G.K)), 1)
+        self.assertEqual(len(gk.waku(f'<head>{gamen.ROBOTS}</head><div class="portal-wrap"></div>', G.K)), 1)
+        self.assertEqual(len(gk.waku(f'<head>{gamen.ROBOTS}</head><a href="https://kken78.github.io/hino-portal/#g-plan">x</a>', G.K)), 1)
+
+    def test_renraku(self):
+        G = gamen.Data()
+        h = bg.about_html(G)
+        self.assertIn(gamen.E(G.K.bun("gamen-ab-kensaku")), h)
+        r = h[h.index('id="s-renraku"'):h.index('id="s-han"')]
+        self.assertIn(gamen.E(G.K.bun("gamen-ab-renraku")), r)
+        self.assertIn("町の公式の問い合わせ先ではありません", G.K.bun("gamen-ab-renraku"))
+        self.assertEqual(set(__import__("re").findall(r'href="(https?://[^"]+)"', r)), {G.K.bun("gamen-foot-url") + "/issues"})
+
+
+class TestHoka(unittest.TestCase):
+    """受けの文だけの発言に添える、ほかの部分を掲載している論点（docs/design.md 4節の「受けの文だけの発言の続きの場所」）。"""
+
+    def mk(self, idx, files, iid="x"):
+        class D:
+            pass
+        d = D()
+        d._keisai_basho = (idx, {"a": "論点A", "b": "論点B", "c": "論点C", "x": "論点X"})
+        H = gy.Hyoji.__new__(gy.Hyoji)
+        H.D, H.iid, H.files = d, iid, files
+        H.K = gamen.Data().K
+        H.hoka_soeta, H.hoka_nashi, H.card_hoka = [], [], {}
+        return H
+
+    class Bu:
+        def __init__(self, p):
+            self.p = p
+
+    class Ha:
+        kind = "kotae"
+
+        def __init__(self, sid, ps, bun):
+            self.sid = sid
+            self.parts = [TestHoka.Bu(p) for p in ps]
+            self.bun = [(0, i, x) for i, x in enumerate(bun)]
+
+    def test_narabi(self):
+        # 部分の番号の小さい順（件数の順にしない）。同じなら論点の ID の順。この論点と、ページの無い論点は並べない
+        idx = {"s1": {"1": {"x"}, "2": {"b"}, "3": {"a", "c"}, "4": {"a"}, "5": {"z"}}}
+        H = self.mk(idx, {"a": "ronten-a.html", "b": "ronten-b.html", "c": "ronten-c.html", "x": "ronten-x.html"})
+        uke = "ただいま齋藤議員より、議第13号、令和２年度一般会計補正予算の関係でご質問いただきました。"
+        h = self.Ha("s1", ["1"], [uke])
+        self.assertEqual(H.hoka(h), ["b", "a", "c"])
+        out = H.hoka_html(h)
+        self.assertIn("この発言のほかの部分は、論点「", out)
+        self.assertLess(out.index("ronten-b.html"), out.index("ronten-a.html"))
+        self.assertIn('<span class="namae">論点B</span>', out)
+        self.assertEqual(H.hoka_soeta, [("s1", ["b", "a", "c"])])
+        # 受けの文だけでない発言には添えない
+        self.assertEqual(H.hoka_html(self.Ha("s1", ["1"], ["10件中、歩道がないところは３件でした。"])), "")
+        # ほかの部分がどの論点のページにも無い発言には添えず、記録に残す
+        H2 = self.mk({"s2": {"1": {"x"}}}, {"x": "ronten-x.html"})
+        self.assertEqual(H2.hoka_html(self.Ha("s2", ["1"], [uke])), "")
+        self.assertEqual(H2.hoka_nashi, [("s2", ["1"], ["1"])])
 
 
 if __name__ == "__main__":
