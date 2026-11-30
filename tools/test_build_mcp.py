@@ -854,23 +854,33 @@ class TestReal(unittest.TestCase):
 
     def test_kokyo_chiiki(self):
         """公共施設の再編と地域のあり方（2026-11-28）：論点の一覧は、作成者が決めたまとまりごと。共通の事項の issue は1つで、
-        どちらのテーマで読んだ質問も並べる。範囲の文は、読んだ質問の数（定義の問いは、台帳の turns で照合する）。"""
+        どちらのテーマで読んだ質問も並べる。範囲の文は、読んだ質問の数（定義の問いは、台帳の turns で照合する）。
+        公共施設の再編は、2026-11-30 に5つの論点に公共施設等総合管理計画の章立てを入れたので、章立ての見出しごとの論点のあとに、
+        章立てに該当しない論点を、まとまりごとに並べる（SCHEMA.md 7.9）。"""
         t = self.bun("theme", "theme=kokyo")
         part = self.setsu(t, f"## {D.bun('mcp-midashi-ronten')}")
-        self.assertIn(D.bun("mcp-ronten-setsumei-matome"), part)
+        self.assertNotIn(D.bun("mcp-ronten-setsumei-matome"), part)
+        self.assertIn(D.bun("mcp-ronten-setsumei-jiko", keikaku="日野町公共施設等総合管理計画"), part)
+        self.assertEqual([x[4:] for x in part.split("\n") if x.startswith("### ")],
+                         ["４－１ 本町が抱える公共施設等に関する課題", "４－２ 公共施設等の管理における全体の基本方針",
+                          "基本方針 1 施設の長寿命化", "基本方針 2 施設保有量の適正化",
+                          "基本方針 3 施設維持管理費や更新(建替え)費用の財源確保",
+                          D.bun("ronten-nashi", keikaku="日野町公共施設等総合管理計画")])
+        self.assertIn("### 基本方針 1 施設の長寿命化\n- 基本方針1 施設の長寿命化（issue：kokyo03）", part)
         # まとまりは、表で最初に出る順（2026-11-28 の案で、前のまとまりを分けた。まとまりに入れていない論点は無い）
-        self.assertEqual([re.sub("（issue：.*", "", x[4:]) for x in part.split("\n") if x.startswith("### ")][:7],
+        self.assertEqual([re.sub("（issue：.*", "", x[5:]) for x in part.split("\n") if x.startswith("#### ")][:7],
                          ["総合管理計画と基本方針", "老朽化と更新費用", "公民館の施設と利用", "公民館の制度と運営", "学校の施設",
                           "跡地と使わなくなった施設", "公園の施設"])
         self.assertNotIn(D.bun("ronten-matome-nashi"), part)
-        self.assertIn("### 学校の施設（issue：kokyo:学校の施設）\n" + D.bun("ronten-matome-setsumei") + "\n", part)
+        self.assertIn("#### 学校の施設（issue：kokyo:学校の施設）\n" + D.bun("ronten-matome-setsumei") + "\n", part)
         self.assertEqual(part.count(f"（{D.bun('ronten-mada')}）"), 0)   # 計画の読み取りで、記録の無い論点4にも記述が付いた（2026-11-28）
         # 共通の事項は、テーマごとに違うまとまりに入る（事項の表の matome の「<テーマ>=<名前>」の形）
         c = self.setsu(self.bun("theme", "theme=chiiki"), f"## {D.bun('mcp-midashi-ronten')}")
+        self.assertIn(D.bun("mcp-ronten-setsumei-matome"), c)
         mi = [re.sub("（issue：.*", "", x[4:]) for x in c.split("\n") if x.startswith("### ")]
         self.assertEqual((mi[0], mi[-1]), ("公民館", bn.jiko.HOKA))
         self.assertIn("kokyo10", self.setsu(c, "### 公民館（issue：chiiki:公民館）"))
-        self.assertIn("kokyo10", self.setsu(part, "### 公民館の制度と運営（issue：kokyo:公民館の制度と運営）"))
+        self.assertIn("kokyo10", self.setsu(part, "#### 公民館の制度と運営（issue：kokyo:公民館の制度と運営）"))
         for slug in ("kokyo10", "kokyo11", "kokyo35"):
             self.assertIn(f"（issue：{slug}）", part)
             self.assertIn(f"（issue：{slug}）", c)
