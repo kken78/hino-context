@@ -814,7 +814,6 @@
 | sagasu-crumb-q-x | 検索をやめる |
 | sagasu-motto | 残りの{n}件を表示 |
 | sagasu-motto-10 | 次の{n}件を表示 |
-| sagasu-res-h | 論点の一覧 |
 | sagasu-res-q | 「{q}」の検索結果 {n}件 |
 | sagasu-res-q-shibori | 「{q}」の検索結果 {n}件のうち、{basho}の{m}件 |
 | sagasu-res-bun-shibori | そのうち、{basho}の{m}件を表示しています。 |
