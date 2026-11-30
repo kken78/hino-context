@@ -862,15 +862,21 @@ class TestReal(unittest.TestCase):
         self.assertNotIn(D.bun("mcp-ronten-setsumei-matome"), part)
         self.assertIn(D.bun("mcp-ronten-setsumei-jiko", keikaku="日野町公共施設等総合管理計画"), part)
         self.assertEqual([x[4:] for x in part.split("\n") if x.startswith("### ")],
-                         ["４－１ 本町が抱える公共施設等に関する課題", "４－２ 公共施設等の管理における全体の基本方針",
+                         ["② 維持管理運営費", "③ 有形固定資産減価償却率", "３－２ インフラ資産の現況",
+                          "４－１ 本町が抱える公共施設等に関する課題", "４－２ 公共施設等の管理における全体の基本方針",
                           "基本方針 1 施設の長寿命化", "基本方針 2 施設保有量の適正化",
                           "基本方針 3 施設維持管理費や更新(建替え)費用の財源確保",
-                          D.bun("ronten-nashi", keikaku="日野町公共施設等総合管理計画")])
+                          "④耐震化の実施方針", "⑥ユニバーサルデザイン化の推進方針",
+                          "②総合的かつ計画的な管理を実現するための体制の構築方針", "①集会施設", "②資料館",
+                          "（４）産業系施設", "（６）子育て支援施設", "（７）保健・福祉施設", "②障害福祉施設", "②消防施設",
+                          "③その他施設",
+                          D.bun("ronten-nashi", keikaku="日野町公共施設等総合管理計画")])   # 2026-11-30 その2 で14の論点を足した
         self.assertIn("### 基本方針 1 施設の長寿命化\n- 基本方針1 施設の長寿命化（issue：kokyo03）", part)
         # まとまりは、表で最初に出る順（2026-11-28 の案で、前のまとまりを分けた。まとまりに入れていない論点は無い）
+        # 2026-11-30 その2 で章立ての見出しが増え、最初のページに入るまとまりは6つになった
         self.assertEqual([re.sub("（issue：.*", "", x[5:]) for x in part.split("\n") if x.startswith("#### ")][:7],
-                         ["総合管理計画と基本方針", "老朽化と更新費用", "公民館の施設と利用", "公民館の制度と運営", "学校の施設",
-                          "跡地と使わなくなった施設", "公園の施設"])
+                         ["総合管理計画と基本方針", "老朽化と更新費用", "公民館の制度と運営", "公民館の施設と利用", "学校の施設",
+                          "跡地と使わなくなった施設"])
         self.assertNotIn(D.bun("ronten-matome-nashi"), part)
         self.assertIn("#### 学校の施設（issue：kokyo:学校の施設）\n" + D.bun("ronten-matome-setsumei") + "\n", part)
         self.assertEqual(part.count(f"（{D.bun('ronten-mada')}）"), 0)   # 計画の読み取りで、記録の無い論点4にも記述が付いた（2026-11-28）

@@ -509,7 +509,8 @@ class TestReal(unittest.TestCase):
     def test_matome_saki(self):
         """章立てが無いテーマ（chiiki）は、まとまりを先に、まとまりの無い論点をそのあとに、「ほかの分野にかかわる話題」を
         最後に並べる。共通の事項は、両方のテーマに出る（2026-11-28）。公共施設の再編（kokyo）は、2026-11-30 に5つの論点に
-        公共施設等総合管理計画の章立てを入れたので、章立ての見出しのあとに、章立てに該当しない論点のまとまりを並べる（SCHEMA.md 7.9）。"""
+        公共施設等総合管理計画の章立てを入れたので、章立ての見出しのあとに、章立てに該当しない論点のまとまりを並べる（SCHEMA.md 7.9）。
+        同じ日のその2で kokyo09 を章立てに入れ、「公民館の施設と利用」の最初の行が kokyo13 になったので、「公民館の制度と運営」が先になった。"""
         D = bs_design()
         tops = {}
         for th in ("kokyo", "chiiki"):
@@ -522,7 +523,7 @@ class TestReal(unittest.TestCase):
         self.assertIn("日野町公共施設等総合管理計画の章立てに該当しない論点", tops["kokyo"])
         k = tops["kokyo"]
         self.assertLess(k.index("基本方針 3 施設維持管理費や更新(建替え)費用の財源確保"), k.index("<tr><th colspan='4'>総合管理計画と基本方針</th></tr>"))
-        heads = ["総合管理計画と基本方針", "老朽化と更新費用", "公民館の施設と利用", "公民館の制度と運営", "学校の施設",
+        heads = ["総合管理計画と基本方針", "老朽化と更新費用", "公民館の制度と運営", "公民館の施設と利用", "学校の施設",
                  "跡地と使わなくなった施設", "公園の施設"]
         idx = [k.index(f"<tr><th colspan='4'>{x}</th></tr>") for x in heads]
         self.assertEqual(idx, sorted(idx))
