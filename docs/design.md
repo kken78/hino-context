@@ -688,7 +688,6 @@
 | gamen-t-hito | 人が選んだ論点 |
 | gamen-t-qno | 質問項目 |
 | gamen-t-bunya | 総合計画の分野 |
-| gamen-t-shu | 主な分野 |
 | gamen-t-ronten | この質問項目にかかわる論点 |
 | gamen-t-ronten-nashi | この質問項目にかかわる論点は、まだありません。 |
 | gamen-t-ronten-nashi-riyu | {bunya}の一般質問は、会議録を読んで論点に分類する作業を、まだしていないためです。 |
@@ -1163,5 +1162,5 @@ MCP サーバーの形（ツール、引数、続き、JSON の形）は docs/mc
 - 画面に出る文に、2節の「使わない」言葉が残っていない（資料からの文は除く）。一般質問の題のように「」で囲んで出す字は、外側の「」の全体を資料からの文とする。題名の中に「」があるとき（例：「「こども誰でも通園制度」日野町の対応は」）も、外側の「」までを1つの資料からの文とする（2026-11-28。tools/build_note.py の S_kagi）。
 - データの側が返す印のすべてに、3節の行がある。
 - 3節の「データの側」が、SCHEMA.md にある印か列である。
-- ページを作るツールの中に、3節にある言葉が書かれていない（言葉は、この文書から読む）。
+- ページを作るツールの中に、3節にある言葉が書かれていない（言葉は、この文書から読む）。論点ノートの画面の行（ID が gamen- と sagasu- で始まる行）の言葉は、論点ノートの画面のツール（tools/gamen*.py、tools/build_gamen.py、tools/build_tsukoku.py）でだけ探し、その画面のツールでは、プログラムの中の字（文字列。説明の文と注を除く）を探す（2026-11-30。画面の行には「質問項目」「論点のページ」のような短い言葉が多く、ほかのツールの注にも出るため）。
 - 3節の表の行を、ページを作るツール（tools/build_suji.py、tools/build_hyo.py、tools/build_theme.py、tools/build_note.py、tools/build_bunya.py、論点ノートの画面のツール tools/gamen*.py と型 tools/gamen_sagasu.html）と、MCP の応答を作るツール（tools/build_mcp.py）のどれかが引いている。
