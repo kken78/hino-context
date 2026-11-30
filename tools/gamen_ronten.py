@@ -55,7 +55,7 @@ def section_names(D):
 
 
 class Ronten:
-    def __init__(self, D, iid, files, bas, yoten_mode=True):
+    def __init__(self, D, iid, files, bas, yoten_mode=True, zen_soto=False):
         self.D = D
         self.iid = iid
         self.files = files
@@ -86,7 +86,7 @@ class Ronten:
         self.yoten = None
         if yoten_mode:
             import gamen_yoten
-            self.yoten = gamen_yoten.Hyoji(D, iid, self.KJ)
+            self.yoten = gamen_yoten.Hyoji(D, iid, self.KJ, soto=zen_soto)
         self.shirushi_re = [re.compile(gamen.tmpl_re(T[k])) for k in ("yomi-setsumei", "kisai-yomi-setsumei")]
 
     def name(self):
@@ -369,6 +369,11 @@ class Ronten:
                 a, z = K.bun("gamen-nai-yosan-kanren", names="\0").split("\0")
                 names = ""
                 for n, i in ari:
+                    # 1つの文に論点の名前をつないで並べるので、計画の名前は添えない（docs/design.md 4節の
+                    # 「論点の名前に添える計画の名前」の添えない所）。応答の字に添えてあれば外す
+                    s = self.D.kei_soe_ji(i)
+                    if s and n.endswith(s):
+                        n = n[:-len(s)]
                     x, y = K.bun("gamen-nai-yosan-kanren-mei", name="\0").split("\0")
                     names += E(x) + P.ronten(n, i) + E(y)
                 r += " " + E(a) + names + E(z)
@@ -455,8 +460,16 @@ class Ronten:
         body.append(self.nai_html(self.nai_items(P), hid="s-nai"))
         body.append(fb_html(D, self.iid))
         crumb = gamen.crumb_html(self.bas, self.iid, f'<span class="namae">{E(name)}</span>', K, self.F)
-        return gamen.page(K, K.bun("dai", name=name), K.bun("gamen-area-ronten"), f'<span class="namae">{E(name)}</span>', "".join(body),
-                           crumb=crumb, h1extra=h1extra)
+        zen = self.iid if self.yoten is not None and self.yoten.soto else None
+        # <title> は論点の名前だけにする（試作であることは、後ろの gamen-title-ato にある。dai の「（試作）」と重ねない）
+        return gamen.page(K, name, K.bun("gamen-area-ronten"), f'<span class="namae">{E(name)}</span>', "".join(body),
+                           crumb=crumb, h1extra=h1extra, zen=zen)
+
+    def zen_js(self):
+        """「掲載している部分をすべて表示」の中身のファイル（gamen.zen_js）。中身が無い論点は None。"""
+        if self.yoten is None or not self.yoten.soto:
+            return None
+        return gamen.zen_js(self.iid, self.yoten.soto)
 
 
 DATE_RE = re.compile(r"^(.*)（([^（）]*)）$")

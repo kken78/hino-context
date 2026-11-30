@@ -484,8 +484,8 @@ def basho_of(C):
 
 
 def kotoba_of(C, tpl):
-    """型が使う画面の文（ID → 文）。型の K["…"] と {{…}} の gamen- と sagasu- の行と、ツールが入れる3つ（案の印、
-    分類の読みの目印、グループに分類していない論点の見出し）。"""
+    """型が使う画面の文（ID → 文）。型の K["…"] と {{…}} の gamen- と sagasu- の行と、ツールが入れる5つ（案の印、
+    分類の読みの目印、グループに分類していない論点の見出し、論点の名前に添える計画の名前、論点のページの無い論点の文）。"""
     G = C["G"]
     KT = {}
     for a, b in RE_KEY.findall(tpl):
@@ -494,6 +494,8 @@ def kotoba_of(C, tpl):
     KT["an"] = G.design.kotoba("事項の表 jotai が「案」")
     KT["yomi-2"] = G.design.kotoba("テーマの論点と分野の対応の表 yomi が「1回だけ」")
     KT["group-nashi"] = G.K.ji("ronten-matome-nashi")
+    KT["keikaku"] = G.K.ji("ronten-keikaku")
+    KT["mada"] = G.K.ji("ronten-mada")   # 論点のページの無い論点（sagasu-page-nashi の {mada}）
     return KT
 
 
@@ -524,6 +526,10 @@ def kaku(C, out, page_dir):
             R[i]["ds"] = KZ["ds"][i]
         if KZ["ys"].get(i):
             R[i]["y"] = KZ["ys"][i]
+        # 添える計画の名前（docs/design.md 4節の「論点の名前に添える計画の名前」）。表示だけに使い、検索で
+        # 名前に該当したかを決める字（n）には含めない（計画の名前は、計画・資料の名前の言葉として検索する）
+        if i in G.kei:
+            R[i]["k"] = G.kei[i]
 
     nashi = [i for i in R if not R[i]["p"]]
     masu = sum(len(R[i]["p"]) for i in R)

@@ -122,8 +122,23 @@ def main(argv=None):
                     pg.screenshot(path=os.path.join(a.shot, fn.replace(".html", f"-{w}.png")))
                 has_btn = pg.locator("button[data-akeru='1']").count() > 0
                 n_det = pg.evaluate("document.querySelectorAll('details').length")
+                n_zen = pg.evaluate("document.querySelectorAll('details[data-zen]').length")
                 if has_btn:
                     pg.click("button[data-akeru='1']")
+                zen = ""
+                if n_zen:
+                    # 「掲載している部分をすべて表示」の中身を、別のファイルから読んで入れたか（すべて開くで開いたもの）
+                    try:
+                        pg.wait_for_function("[...document.querySelectorAll('details[data-zen][open] .ln-zenin')].every("
+                                             "c=>c.childNodes.length&&!c.hasAttribute('data-err'))", timeout=20000)
+                    except Exception:
+                        errs.append("すべて表示の中身を読み込めなかった")
+                    z = pg.evaluate("""()=>{const c=[...document.querySelectorAll('details[data-zen] .ln-zenin')];
+                      return {n:c.length,ari:c.filter(x=>x.querySelector('blockquote')).length,iro:document.querySelectorAll('.ln-zenin .ln-ys').length,
+                        ysiro:(()=>{const y=document.querySelector('.ln-zenin .ln-ys');return y?getComputedStyle(y).backgroundColor:''})()}}""")
+                    zen = f"、すべて表示の中身 {z['ari']}／{z['n']}（色の文 {z['iro']}、色 {z['ysiro']}）"
+                    if z["ari"] != z["n"]:
+                        errs.append(f"すべて表示の中身が入っていない {z['n'] - z['ari']}")
                 ov1 = pg.evaluate(JS_OVER)
                 small = pg.evaluate(JS_SIZE)
                 n_open = pg.evaluate("document.querySelectorAll('details[open]').length")
@@ -135,7 +150,7 @@ def main(argv=None):
                 n_print = pg.evaluate("document.querySelectorAll('details[open]').length")
                 pg.evaluate("window.dispatchEvent(new Event('afterprint'))")
                 line = (f"{fn} 幅{w}：はみ出し {ov0['n']}（すべて開く {ov1['n']}）、14px 未満 {len(small)}、エラー {len(errs)}、"
-                        f"details {n_det}（すべて開く {n_open}、すべて閉じる {n_close}、印刷 {n_print}）")
+                        f"details {n_det}（すべて開く {n_open}、すべて閉じる {n_close}、印刷 {n_print}）{zen}")
                 print(line)
                 if ov0["n"] or ov1["n"] or small or errs:
                     mondai.append(line + f" {ov0['over']} {ov1['over']} {small[:2]} {errs[:2]}")

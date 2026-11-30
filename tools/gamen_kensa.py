@@ -8,6 +8,8 @@ build/gamen/ の全部のページ（論点のページ、質問項目のペー�
   2. 論点のページの、引用・会議録の行・リンクの先・額が、MCP の応答の同じ論点の文と同じ集まり
   3. 先に表示する文（p.ln-yq）を「…」で分けた字が、どれも、同じ質問のカードの掲載している部分の字の中にそのままある
   4. ページの中とページの間のリンクが切れていない（# の先の id と、ページのファイル）
+論点のページの「掲載している部分をすべて表示」の中身は、論点ごとの別のファイル（zen/ronten-<ID>.js）から読み、ページの中に
+戻した形で 1〜4 を行う（中身のファイルが無い、番号が合わない、使うページの無いファイルがある、も止める）。
 """
 import collections
 import glob
@@ -226,10 +228,35 @@ def main(argv=None):
     kagi = gamen.Kesu(G).kagi
     mondai = collections.defaultdict(list)
     cache = {}
-    n_yo = 0
+    n_yo = n_zen = 0
+    # 「掲載している部分をすべて表示」の中身（論点ごとの別のファイル）と、ページのスクリプト
+    zdir = os.path.join(d, gamen.ZEN_DIR)
+    zfiles = set(os.listdir(zdir)) if os.path.isdir(zdir) else set()
+    zused = set()
+    jp = os.path.join(d, gamen.JS_NAME)
+    if not os.path.exists(jp) or open(jp, encoding="utf-8").read() != gamen.SCRIPT:
+        mondai["スクリプト"].append(f"{gamen.JS_NAME} が無いか、tools/gamen.py の SCRIPT と違う")
     for name in names:
         with open(os.path.join(d, name), encoding="utf-8") as f:
             h = f.read()
+        m = re.search(r'<body id="top" data-zen="([^"]+)"', h)
+        if m:
+            iid = html.unescape(m.group(1))
+            zn = f"ronten-{iid}.js"
+            try:
+                if name != f"ronten-{iid}.html" or zn not in zfiles:
+                    raise ValueError(f"中身のファイル {gamen.ZEN_DIR}/{zn} が無い")
+                with open(os.path.join(zdir, zn), encoding="utf-8") as f:
+                    zid, parts = gamen.zen_yomu(f.read())
+                if zid != iid:
+                    raise ValueError(f"中身のファイルの論点の ID が {zid}")
+                h = gamen.zen_tenkai(h, parts)
+                n_zen += len(parts)
+                zused.add(zn)
+            except ValueError as e:
+                mondai["すべて表示の中身"].append(f"{name}：{e}")
+        elif 'data-zen="' in h:
+            mondai["すべて表示の中身"].append(f"{name}：data-zen の details があるが、body に論点の ID が無い")
         cache[name] = set(re.findall(r'\sid="([^"]+)"', h))
         resp = ""
         if name.startswith("ronten-"):
@@ -250,10 +277,13 @@ def main(argv=None):
             n_yo += n
             for x in bad:
                 mondai["先に表示する文"].append(f"{name}：{x}")
+    for zn in sorted(zfiles - zused):
+        mondai["すべて表示の中身"].append(f"{gamen.ZEN_DIR}/{zn}：使うページが無い")
     n_in, n_page, bad = links(d, set(names), lambda n: cache[n])
     for x in bad:
         mondai["リンク"].append(f"{x[0]} → {x[1]}")
-    print(f"ページ {len(names)}、先に表示する文の部分 {n_yo}、ページの中のリンク {n_in}、ページの間のリンク {n_page}、"
+    print(f"ページ {len(names)}、すべて表示の中身 {len(zused)} ファイル・{n_zen} か所、先に表示する文の部分 {n_yo}、"
+          f"ページの中のリンク {n_in}、ページの間のリンク {n_page}、"
           f"時間 {time.time() - t0:.1f}秒")
     if mondai:
         for k, v in mondai.items():

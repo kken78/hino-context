@@ -493,7 +493,10 @@ class Hyoji:
     """1つの論点のページ（か、質問項目のページの論点1つ）で、先に表示する文を表示する。
     kiroku に (発言, 選んだ番号, 表示した番号) を残す（検査と、文の数の集計に使う）。"""
 
-    def __init__(self, D, iid, KJ):
+    def __init__(self, D, iid, KJ, soto=False):
+        """soto が真のときは、「掲載している部分をすべて表示」の中身を、ページに書かず self.soto に順に残す
+        （論点のページ。tools/build_gamen.py が論点ごとの別のファイルに書き、押したときに読む。docs/design.md 4節の
+        「論点ノートの画面」の「ページの大きさ」）。偽のときは、ページの中に書く（質問項目のページ。1つのファイルで開くため）。"""
         self.D, self.iid, self.KJ = D, iid, KJ
         self.K = D.K
         row_names, groups = ronten_names(D, iid)
@@ -501,6 +504,7 @@ class Hyoji:
         self.kiroku = []
         self.zen = []   # すべての発言の (発言, 選んだ番号, 表示した番号)。検査と集計に使う
         self.hissu = {}
+        self.soto = [] if soto else None
 
     def turn(self, h, sel, words, hizuke=False):
         """発言1つの表示。hizuke=True は、会議録の行の日付を残す（質問項目のページ）。"""
@@ -580,6 +584,11 @@ class Hyoji:
                 disp.setdefault(id(h.parts[pi].it), set()).add(j)
         full = "".join(full_part_html(self.KJ, it, disp.get(id(it), set())) for it in items)
         setsumei = K.bun("gamen-yo-zenbun-setsumei")
+        if self.soto is not None:
+            # 中身は別のファイル（番号は、この論点の中の順）。押したときに、gamen.py の SCRIPT が読んで ln-zenin に入れる
+            self.soto.append(full)
+            return (f'<details class="ln-more ln-yzen" data-zen="{len(self.soto) - 1}"><summary>{E(summary)}</summary>'
+                    f'<p class="ln-ynote">{E(setsumei)}</p><div class="ln-zenin"></div></details>')
         return (f'<details class="ln-more ln-yzen"><summary>{E(summary)}</summary>'
                 f'<p class="ln-ynote">{E(setsumei)}</p>{full}</details>')
 

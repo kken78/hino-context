@@ -82,7 +82,8 @@ def index_html(G, C, files, out):
 
     def a(i):
         n = bas[i]["n"] + (an if bas[i]["an"] else "")
-        return f'<li><a class="namae" href="{E(files[i])}">{E(n)}</a></li>'
+        # 計画の章立てに該当する論点は、計画の名前を添える（docs/design.md 4節の「論点の名前に添える計画の名前」）
+        return f'<li><a class="namae" href="{E(files[i])}">{E(n)}{G.kei_soe(i)}</a></li>'
     det = []
     for no, ids in per.items():
         if not ids:
@@ -154,16 +155,26 @@ def main(argv=None):
         shutil.rmtree(out)
     os.makedirs(out, exist_ok=True)
     shutil.copyfile(gamen.CSS_PATH, os.path.join(out, gamen.CSS_NAME))
+    with open(os.path.join(out, gamen.JS_NAME), "w", encoding="utf-8") as f:
+        f.write(gamen.SCRIPT)
+    os.makedirs(os.path.join(out, gamen.ZEN_DIR), exist_ok=True)
     files = {i: f"ronten-{i}.html" for i in ids}
     kiroku = dict(ronten={}, yoten=collections.Counter(), yoten_rei={}, tomatta=[])
     yrei = collections.defaultdict(list)
     for i in ids:
         t = time.time()
-        R = mr.Ronten(G, i, files, bas)
+        R = mr.Ronten(G, i, files, bas, zen_soto=True)
         h = R.html()
         with open(os.path.join(out, files[i]), "w", encoding="utf-8") as f:
             f.write(h)
-        kiroku["ronten"][i] = dict(bytes=len(h.encode()), sec=round(time.time() - t, 3))
+        zj = R.zen_js()
+        zp = os.path.join(out, gamen.ZEN_DIR, f"ronten-{i}.js")
+        if zj is not None:
+            with open(zp, "w", encoding="utf-8") as f:
+                f.write(zj)
+        elif os.path.exists(zp):
+            os.remove(zp)
+        kiroku["ronten"][i] = dict(bytes=len(h.encode()), zen=len(zj.encode()) if zj else 0, sec=round(time.time() - t, 3))
         if R.yoten is not None:
             c, rei = yoten_kazu(R.yoten)
             kiroku["yoten"].update(c)
@@ -174,17 +185,26 @@ def main(argv=None):
     t3 = time.time()
     kaku_index(G, C, out)
     kiroku["yoten_rei"] = {k: v[:20] for k, v in yrei.items()}
-    sizes = {fn: os.path.getsize(os.path.join(out, fn)) for fn in os.listdir(out)}
+    sizes = {fn: os.path.getsize(os.path.join(out, fn)) for fn in os.listdir(out) if os.path.isfile(os.path.join(out, fn))}
+    zdir = os.path.join(out, gamen.ZEN_DIR)
+    zsizes = {fn: os.path.getsize(os.path.join(zdir, fn)) for fn in os.listdir(zdir)}
     big = max(((kiroku["ronten"][i]["bytes"], i) for i in ids), default=(0, ""))
     kiroku["jikan"] = dict(junbi=round(t1 - t0, 1), ronten=round(t2 - t1, 1), sagasu=round(t3 - t2, 1),
                            zenbu=round(time.time() - t0, 1))
-    kiroku["ookisa"] = dict(files=len(sizes), goukei=sum(sizes.values()), ronten=sum(v for k, v in sizes.items() if k.startswith("ronten-")),
+    zbig = max(((kiroku["ronten"][i]["zen"], i) for i in ids), default=(0, ""))
+    kiroku["ookisa"] = dict(files=len(sizes) + len(zsizes), goukei=sum(sizes.values()) + sum(zsizes.values()),
+                            ronten=sum(v for k, v in sizes.items() if k.startswith("ronten-")),
+                            zen=dict(files=len(zsizes), goukei=sum(zsizes.values()), ichiban=dict(id=zbig[1], bytes=zbig[0])),
                             ichiban=dict(id=big[1], bytes=big[0]), sagasu=sizes.get("sagasu.html"),
-                            honbun=sizes.get(gs.HONBUN_NAME), hitotsu=sizes.get(gs.HITOTSU_NAME), css=sizes.get(gamen.CSS_NAME))
+                            honbun=sizes.get(gs.HONBUN_NAME), hitotsu=sizes.get(gs.HITOTSU_NAME), css=sizes.get(gamen.CSS_NAME),
+                            js=sizes.get(gamen.JS_NAME))
     with open(os.path.join(out, "sakusei.json"), "w", encoding="utf-8") as f:
         json.dump(kiroku, f, ensure_ascii=False, indent=1)
-    print(f"ronten-*.html {len(ids)}、ファイル {len(sizes)}、合計 {sum(sizes.values()):,} バイト"
-          f"（ronten-*.html {kiroku['ookisa']['ronten']:,}。いちばん大きいもの {big[1]} {big[0]:,}）")
+    oo = kiroku["ookisa"]
+    print(f"ronten-*.html {len(ids)}、ファイル {oo['files']}、合計 {oo['goukei']:,} バイト"
+          f"（ronten-*.html {oo['ronten']:,}。いちばん大きいもの {big[1]} {big[0]:,}）")
+    print(f"{gamen.ZEN_DIR}/ronten-*.js {oo['zen']['files']}、合計 {oo['zen']['goukei']:,}"
+          f"（いちばん大きいもの {zbig[1]} {zbig[0]:,}）")
     print(f"sagasu.html {sizes.get('sagasu.html', 0):,}、本文のデータ {sizes.get(gs.HONBUN_NAME, 0):,}、"
           f"1つに収めた形 {sizes.get(gs.HITOTSU_NAME, 0):,}")
     print("時間（秒）", kiroku["jikan"])

@@ -318,7 +318,7 @@ const SHU={r:K["sagasu-kz-shu-r"],g:K["sagasu-kz-shu-g"],f:K["sagasu-kz-shu-f"],
 const $=s=>document.querySelector(s);
 const esc=s=>String(s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
 const fmt=(t,o)=>t.replace(/\{(\w+)\}/g,(m,k)=>(k in o)?o[k]:m);
-const nm=id=>D.R[id].n+(D.R[id].an?K["an"]:"");
+const nm=id=>D.R[id].n+(D.R[id].an?K["an"]:"")+(D.R[id].k?fmt(K["keikaku"],{keikaku:D.R[id].k}):"");
 const num=n=>n.toLocaleString("en-US");
 const SP="\u3000",JN="\u3001";
 const WIDE=()=>window.innerWidth>=1200;
@@ -805,7 +805,7 @@ function ovHtml(id){
     h+=per.map(([b,js])=>`<details class="ln-relb"><summary><span class="pm p${b.hi+1}"><span class="no">${esc(b.no)}</span>${esc(b.n)}</span>${SP}${esc(fmt(K["sagasu-side-kensu"],{n:js.length}))}</summary><ul>${js.map(j=>`<li><a href="${esc(H(W({r:j})))}" data-rel="1">${esc(nm(j))}</a><span class="q">${esc(fmt(K["sagasu-rel-kazu"],{n:rel.get(j)}))}</span></li>`).join("")}</ul></details>`).join("");}
   else h+=`<p class="note">${esc(K["sagasu-rel-nashi"])}</p>`;
   h+=`</dd><dt>${esc(K["sagasu-dt-id"])}</dt><dd>${r.mcp?`<code>${esc(id)}</code>`:esc(K["sagasu-id-nashi"])}</dd></dl>`;
-  h+=r.pg?`<a class="open" href="${esc(D.pbase+fmt(D.pname,{id:encodeURIComponent(id)}))}">${esc(K["sagasu-page-link"])}</a>`:`<p class="note">${esc(K["sagasu-page-nashi"])}</p>`;
+  h+=r.pg?`<a class="open" href="${esc(D.pbase+fmt(D.pname,{id:encodeURIComponent(id)}))}">${esc(K["sagasu-page-link"])}</a>`:`<p class="note">${esc(fmt(K["sagasu-page-nashi"],{mada:K["mada"]}))}</p>`;
   return h;}
 const OV=document.createElement("aside");OV.className="ln-ov";OV.id="ov";OV.setAttribute("aria-labelledby","ov-h");OV.hidden=true;
 function placeOv(){

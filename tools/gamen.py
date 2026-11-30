@@ -88,6 +88,23 @@ class Data:
             raise SystemExit(f"止めた：事項の表に無い論点：{iid}")
         return self.jiko[iid]
 
+    @property
+    def kei(self):
+        """論点の ID → 添える計画の名前（tools/build_note.py の keikaku_mei_of。docs/design.md 4節の
+        「論点の名前に添える計画の名前」）。計画の章立てに該当しない論点は入らない。"""
+        if not hasattr(self, "_kei"):
+            import inputs
+            self._kei = bn.keikaku_mei_of(inputs.Inputs(), list(self.jiko.values()))
+        return self._kei
+
+    def kei_soe(self, iid):
+        """論点の名前のあとに添える計画の名前（ronten-keikaku の文。HTML。tools/build_note.py の keikaku_soe）。添えない論点は空。"""
+        return bn.keikaku_soe(self.design, self.kei, iid)
+
+    def kei_soe_ji(self, iid):
+        """kei_soe の字（HTML にしない。応答の字から外すときと、論点を探すのデータに使う）。"""
+        return self.K.bun("ronten-keikaku", keikaku=self.kei[iid]) if iid in self.kei else ""
+
 
 def tmpl_re(t):
     """定型文（{…} を含む）→ 正規表現。"""
@@ -911,6 +928,11 @@ def bar(K, current):
             f'<nav aria-label="{E(aria)}"><ul>{"".join(li)}</ul></nav></div></div>')
 
 
+ZEN_DIR = "zen"     # 「掲載している部分をすべて表示」の中身のファイルを置くフォルダ（build/gamen/ の下）
+JS_NAME = "gamen.js"  # 論点のページと目次が読むスクリプト（中身は SCRIPT）
+
+# SCRIPT の終わりの部分は、details[data-zen] を初めて開いたときに、中身を ZEN_DIR/ronten-<ID>.js から読む（zen_js の形）
+
 SCRIPT = """
 (function(){
  var ds=function(){return document.querySelectorAll('details')};
@@ -922,6 +944,16 @@ SCRIPT = """
  var before=[];
  window.addEventListener('beforeprint',function(){before=[];ds().forEach(function(d){before.push(d.open);if(!d.classList.contains('ln-yzen'))d.open=true})});
  window.addEventListener('afterprint',function(){ds().forEach(function(d,i){if(i<before.length)d.open=before[i]})});
+ var zb=document.body.getAttribute('data-zen'),zd=null,zw=null;
+ function zload(){if(zw)return zw;zw=new Promise(function(res,rej){var Z=window.LN_ZEN;if(Z&&Z[zb])return res();
+  var s=document.createElement('script');s.src='""" + ZEN_DIR + """/ronten-'+encodeURIComponent(zb)+'.js';s.onload=function(){(window.LN_ZEN&&window.LN_ZEN[zb])?res():rej()};s.onerror=rej;document.head.appendChild(s);})
+  .then(function(){var b=atob(window.LN_ZEN[zb]),u=new Uint8Array(b.length);for(var i=0;i<b.length;i++)u[i]=b.charCodeAt(i);
+   return new Response(new Blob([u]).stream().pipeThrough(new DecompressionStream('gzip'))).text();})
+  .then(function(t){zd=JSON.parse(t);});return zw;}
+ document.querySelectorAll('details[data-zen]').forEach(function(d){d.addEventListener('toggle',function(){
+  var c=d.querySelector('.ln-zenin');if(!d.open||!c||(c.childNodes.length&&!c.hasAttribute('data-err')))return;
+  zload().then(function(){c.removeAttribute('data-err');c.innerHTML=zd[+d.getAttribute('data-zen')];},
+   function(){zw=null;c.setAttribute('data-err','1');c.textContent=document.body.getAttribute('data-zen-err');});});});
 })();
 """
 
@@ -934,22 +966,70 @@ def page_css(inline=False):
     return f'<link rel="stylesheet" href="{CSS_NAME}">'
 
 
-def page(K, title, area, h1, body, current="", lead="", crumb="", h1extra="", notice="", inline_css=False):
-    """ページ全体。title は <title> の初めの部分。notice は題の下に置く断りの文（空なら置かない）。"""
+def page(K, title, area, h1, body, current="", lead="", crumb="", h1extra="", notice="", inline_css=False, zen=None):
+    """ページ全体。title は <title> の初めの部分。notice は題の下に置く断りの文（空なら置かない）。
+    inline_css のときは、ページの CSS とスクリプトもページの中に写す（質問項目のページ。1つのファイルで開けるように）。
+    そうでないときは、ページの CSS（CSS_NAME）とスクリプト（JS_NAME）を外のファイルから読む。zen は、「掲載している部分を
+    すべて表示」の中身を別のファイルに置いた論点の ID（body の data-zen。読めなかったときの文は data-zen-err）。"""
     lead_h = f'<p class="portal-lead">{lead}</p>' if lead else ""
     notice_h = f'<p class="ln-notice">{E(notice)}</p>' if notice else ""
     ato = K.bun("gamen-title-ato")
     totop = K.bun("gamen-totop")
+    zen_a = f' data-zen="{E(zen)}" data-zen-err="{E(K.bun("gamen-yo-zenbun-yomenai"))}"' if zen else ""
+    script = f"<script>{SCRIPT}</script>" if inline_css else f'<script src="{JS_NAME}"></script>'
     return ("<!DOCTYPE html>\n<html lang=\"ja\">\n<head>\n<meta charset=\"utf-8\">\n"
             "<meta name=\"viewport\" content=\"width=device-width,initial-scale=1\">\n"
             f"<title>{E(title)}｜{E(ato)}</title>\n"
-            f"{shared_css()}\n{page_css(inline_css)}\n</head>\n<body id=\"top\">\n"
+            f"{shared_css()}\n{page_css(inline_css)}\n</head>\n<body id=\"top\"{zen_a}>\n"
             f"{shared_header()}\n{bar(K, current)}\n"
             f'<div class="portal-page"><div class="portal-wrap">\n{crumb}<p class="portal-area">{E(area)}</p>\n'
             f'<h1 class="portal-title">{h1}</h1>\n{h1extra}{lead_h}{notice_h}\n</div></div>\n'
             f'<main class="ln-wrapmain"><div class="portal-wrap">\n{body}\n</div></main>\n'
             f'<a class="ln-totop" href="#top" hidden>{E(totop)}</a>\n'
-            f"{shared_footer(K)}\n<script>{SCRIPT}</script>\n</body>\n</html>\n")
+            f"{shared_footer(K)}\n{script}\n</body>\n</html>\n")
+
+
+ZEN_LICENSE = ("/* ronten-{id}.html の details（data-zen）の中身（HTML の並びの JSON を gzip で縮めて\n"
+               "   base64 にしたもの。data-zen の番号の順）。会議録の字は、町議会が公開している会議録の字で、このファイルの\n"
+               "   ライセンスの対象外です。読むプログラムは gamen.js にあり、外のソフトウェアは使っていません。 */\n")
+ZEN_RE = re.compile(r'^\(window\.LN_ZEN=window\.LN_ZEN\|\|\{\}\)\[("(?:[^"\\]|\\.)*")\]="([A-Za-z0-9+/=]*)";$', re.M)
+
+
+def zen_js(iid, parts):
+    """「掲載している部分をすべて表示」の中身のファイルの字（ZEN_DIR/ronten-<ID>.js）。"""
+    import base64
+    body = json.dumps(parts, ensure_ascii=False, separators=(",", ":")).encode("utf-8")
+    z = base64.b64encode(gzip.compress(body, compresslevel=9, mtime=0)).decode("ascii")
+    return ZEN_LICENSE.replace("{id}", iid) + f"(window.LN_ZEN=window.LN_ZEN||{{}})[{json.dumps(iid, ensure_ascii=False)}]=\"{z}\";\n"
+
+
+def zen_yomu(js):
+    """zen_js の字 → (論点の ID, 中身の並び)。形が違えば ValueError。"""
+    import base64
+    m = ZEN_RE.search(js)
+    if not m:
+        raise ValueError(f"{ZEN_DIR}/ronten-*.js の形が違う")
+    return json.loads(m.group(1)), json.loads(gzip.decompress(base64.b64decode(m.group(2))).decode("utf-8"))
+
+
+ZENIN_RE = re.compile(r'(<details class="ln-more ln-yzen" data-zen="(\d+)"><summary>.*?</summary><p class="ln-ynote">.*?</p><div class="ln-zenin">)(</div></details>)', re.S)
+
+
+def zen_tenkai(h, parts):
+    """論点のページの字に、「掲載している部分をすべて表示」の中身を入れた字（検査で、ページの中にあった形と同じに読むため）。
+    番号が 0 から順にそろっていないか、中身の数と合わなければ ValueError。"""
+    seen = []
+
+    def rep(m):
+        k = int(m.group(2))
+        seen.append(k)
+        if k >= len(parts):
+            raise ValueError(f"data-zen の番号 {k} の中身が無い")
+        return m.group(1) + parts[k] + m.group(3)
+    out = ZENIN_RE.sub(rep, h)
+    if seen != list(range(len(parts))):
+        raise ValueError(f"data-zen の番号の並び（{len(seen)}）と、中身の数（{len(parts)}）が合わない")
+    return out
 
 
 # ---- 部品 ----

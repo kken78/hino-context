@@ -82,5 +82,54 @@ class TestKensa(unittest.TestCase):
         self.assertEqual(gk.yoten(h2)[1], ["あい"])
 
 
+class TestZen(unittest.TestCase):
+    """「掲載している部分をすべて表示」の中身を、論点ごとの別のファイルに置く形（docs/design.md 4節の「ページの大きさ」）。"""
+
+    def test_yomikaki(self):
+        parts = ['<div class="ln-turn toi"><blockquote>あ<span class="ln-ys">い</span></blockquote></div>', "う\"え"]
+        iid, got = gamen.zen_yomu(gamen.zen_js("地域で育てる", parts))
+        self.assertEqual(iid, "地域で育てる")
+        self.assertEqual(got, parts)
+        with self.assertRaises(ValueError):
+            gamen.zen_yomu("window.X=1;")
+
+    def test_tenkai(self):
+        d = ('<details class="ln-more ln-yzen" data-zen="{k}"><summary>s</summary><p class="ln-ynote">n</p>'
+             '<div class="ln-zenin"></div></details>')
+        h = "<article>" + d.format(k=0) + "</article><article>" + d.format(k=1) + "</article>"
+        out = gamen.zen_tenkai(h, ["<p>A</p>", "<p>B</p>"])
+        self.assertIn('<div class="ln-zenin"><p>A</p></div>', out)
+        self.assertIn('<div class="ln-zenin"><p>B</p></div>', out)
+        with self.assertRaises(ValueError):
+            gamen.zen_tenkai(h, ["<p>A</p>"])
+        with self.assertRaises(ValueError):
+            gamen.zen_tenkai(h, ["<p>A</p>", "<p>B</p>", "<p>C</p>"])
+
+    def test_page(self):
+        # 論点のページは、スクリプトを外のファイルから読み、body に論点の ID と、読めなかったときの文を持つ。
+        # 質問項目のページ（inline_css）は、スクリプトをページの中に写す
+        G = gamen.Data()
+        h = gamen.page(G.K, "t", "a", "h", "<p>b</p>", zen="x1")
+        self.assertIn(f'<script src="{gamen.JS_NAME}"></script>', h)
+        self.assertIn('data-zen="x1"', h)
+        self.assertIn(G.K.bun("gamen-yo-zenbun-yomenai"), h)
+        h2 = gamen.page(G.K, "t", "a", "h", "<p>b</p>", inline_css=True)
+        self.assertIn(gamen.SCRIPT, h2)
+        self.assertIn('<body id="top">', h2)
+
+
+class TestKeikaku(unittest.TestCase):
+    def test_kei(self):
+        # 計画の章立てに該当する論点だけに、計画の名前を添える（docs/design.md 4節の「論点の名前に添える計画の名前」）
+        G = gamen.Data()
+        ch = [i for i, r in G.jiko.items() if r["taikei"] != "nashi"]
+        self.assertEqual(sorted(G.kei), sorted(ch))
+        i = ch[0]
+        self.assertEqual(G.kei_soe_ji(i), G.K.bun("ronten-keikaku", keikaku=G.kei[i]))
+        nashi = next(i for i, r in G.jiko.items() if r["taikei"] == "nashi")
+        self.assertEqual(G.kei_soe_ji(nashi), "")
+        self.assertEqual(G.kei_soe(nashi), "")
+
+
 if __name__ == "__main__":
     unittest.main()
