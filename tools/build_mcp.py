@@ -47,6 +47,7 @@ sys.path.insert(0, HERE)
 import build_bunya as bb  # noqa: E402
 import build_hyo as bh  # noqa: E402
 import build_note as bn  # noqa: E402
+import keikaku_kankei as kk  # noqa: E402
 import bunya as bu  # noqa: E402
 import build_suji as bs  # noqa: E402
 import build_theme as bt  # noqa: E402
@@ -977,7 +978,9 @@ class Tsukuru:
         if R["shiryo"]:
             head.append(E(D.bun("mcp-issue-shiryo-narabi")))
         # 論点の資料（mcp-midashi-issue-shiryo-ichiran。資料ごとに、名前と ID、記述の数、取り上げた質問の数。docs/design.md 4節の issue の2。2026-11-30）
-        ichiran = ([f"## {E(D.bun('mcp-midashi-issue-shiryo-ichiran'))}", E(D.bun("shiryo-ichiran-setsumei"))],
+        # 資料が2つ以上の論点は、一覧の説明のあとに、並びの根拠の文（docs/design.md 4節の issue の2。2026-11-30）
+        riyu = [E(x) for x in self.narabi_riyu(P, R)] if len(R["shiryo"]) >= 2 else []
+        ichiran = ([f"## {E(D.bun('mcp-midashi-issue-shiryo-ichiran'))}", E(D.bun("shiryo-ichiran-setsumei"))] + riyu,
                    [f"- {self.shiryo_ichiran_gyo(d)}" for d in R["shiryo"]])
         sitems = [(d, [self.kijutsu(pg, x, False) for x in d["items"]]) for d in R["shiryo"]]
         ato_blocks = [([f"## {E(D.bun('mcp-midashi-issue-setsumei'))}"], [self.kijutsu(pg, x) for x in R["ko"]])]
@@ -1056,8 +1059,18 @@ class Tsukuru:
         return self.bunsho_kagi(b) if b in self.by else self.namae.bunsho(b)
 
     def shiryo_ichiran_gyo(self, d):
-        """論点の資料の1行（shiryo-ichiran-gyo。docs/design.md 4節の issue の2。2026-11-30）。"""
+        """論点の資料の1行（shiryo-ichiran-gyo。sakuteichu が1以上の資料は shiryo-ichiran-gyo-sakutei。docs/design.md 4節の issue の2。2026-11-30）。"""
+        if d.get("sakuteichu"):
+            return self.D.bun("shiryo-ichiran-gyo-sakutei", shiryo=self.shiryo_mei(d["bunsho"]), n=len(d["items"]), q=d["shitsumon"],
+                              s=d["sakuteichu"])
         return self.D.bun("shiryo-ichiran-gyo", shiryo=self.shiryo_mei(d["bunsho"]), n=len(d["items"]), q=d["shitsumon"])
+
+    def narabi_riyu(self, P, R):
+        """論点の資料の並びの根拠（tools/keikaku_kankei.py の riyu_bun。字のまま）。資料の名前は、資料の一覧の表の namae
+        （表に無い資料は、資料の名前の出し方 Namae.bunsho）。"""
+        def mei(b):
+            return self.by[b]["namae"] if b in self.by else self.namae.bunsho(b)
+        return kk.riyu_bun(self.D, kk.kankei_of(self.inp), R["narabi_riyu"], P, R["shiryo"], mei)
 
     def yosan_item(self, x):
         """SCHEMA.md 7.16 の事業1つ → 項目（docs/design.md 4節）。"""

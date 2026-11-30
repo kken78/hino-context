@@ -1,4 +1,4 @@
-"""tools/ronten_shiryo.py の検査（論点の町の資料の一覧と、記述の並び。SCHEMA.md 7.13。2026-11-30）。"""
+"""tools/ronten_shiryo.py の検査（論点の町の資料の一覧と、記述の並び。SCHEMA.md 7.13。2026-11-30）。並びの決まりの検査は test_keikaku_kankei.py。"""
 import collections
 import os
 import sys
@@ -62,17 +62,18 @@ class TestNarabi(unittest.TestCase):
         return dict(source=src, bunsho=b, jun=(b, page, n), quote=f"{b}{page}-{n}", source_date=hi)
 
     def test_narabi(self):
-        """取り上げた質問がある資料を先に（数の多い順）、残りは資料の日付の新しい順。資料の中はページと段落の順。"""
+        """計画どうしの関係を渡さないときは、資料の日付の新しい順（取り上げた質問の数では並べない。2026-11-30）。資料の中はページと段落の順。"""
         docs = [self.kijutsu("plan:b", 22, 1, "2025-04"), self.kijutsu("plan:b", 6, 8, "2025-04"),
                 self.kijutsu("plan:a", 31, 6, "2020-03"),
                 self.kijutsu("pt:c/honpen", 6, 21, "2024-12"), self.kijutsu("pt:c/honpen", 3, 6, "2024-12")]
         konkyo = [dict(question="iq:0000009999_20260310_0001", n="", theme="t", aite="日野町シーの計画", hani="", yomi="一致", chu=""),
                   dict(question="iq:0000009999_20260310_0001", n="3", theme="t", aite="plan:a", hani="", yomi="一致", chu="")]
         qkeys = [{("iq:0000009999_20260310_0001", "")}]
-        out = rs.narabi(FakeInputs(), docs, qkeys, konkyo, ate(), lambda b, xs: xs[0]["source_date"], fj={})
-        self.assertEqual([(d["bunsho"], d["shitsumon"]) for d in out], [("pt:c/honpen", 1), ("plan:b", 0), ("plan:a", 0)])
-        self.assertEqual([x["quote"] for x in out[0]["items"]], ["pt:c/honpen3-6", "pt:c/honpen6-21"])
-        self.assertEqual([x["quote"] for x in out[1]["items"]], ["plan:b6-8", "plan:b22-1"])
+        out, riyu = rs.narabi(FakeInputs(), docs, qkeys, konkyo, ate(), lambda b, xs: xs[0]["source_date"], fj={})
+        self.assertEqual([(d["bunsho"], d["shitsumon"]) for d in out], [("plan:b", 0), ("pt:c/honpen", 1), ("plan:a", 0)])
+        self.assertIsNone(riyu["kimari"])
+        self.assertEqual([x["quote"] for x in out[1]["items"]], ["pt:c/honpen3-6", "pt:c/honpen6-21"])
+        self.assertEqual([x["quote"] for x in out[0]["items"]], ["plan:b6-8", "plan:b22-1"])
         # 質問の n が違う行（ほかの質問項目の行）は数えない
         self.assertEqual(out[2]["shitsumon"], 0)
 
@@ -102,6 +103,18 @@ class TestReal(unittest.TestCase):
         R = pg.ronten("歴史遺産の保存・継承・活用の推進")
         self.assertEqual([d["bunsho"] for d in R["shiryo"]], ["plan:bunkazai", "plan:kyoiku4", "plan:kyoiku3"])
         self.assertGreater(R["shiryo"][0]["shitsumon"], 0)
+        # 計画の関係で決まる（日野町文化財保存活用地域計画が、上位計画に第3期の教育振興基本計画を挙げている）。策定中の質問を数える
+        self.assertEqual((R["narabi_riyu"]["kimari"], R["narabi_riyu"]["shu"]), ("計画の関係", ["bunkazai"]))
+        self.assertGreater(R["shiryo"][0]["sakuteichu"], 0)
+        self.assertEqual([d["dan"] for d in R["shiryo"]], [1, 3, 3])
+
+    def test_shotate(self):
+        """章立てから取った論点は、その計画が先頭（取りまとめ役の決定の5。2026-11-30）。"""
+        for th, P, saki in (("hoiku", "新こども園の開園時期", "pt:youho/honpen"), ("kaigo", "介護予防の取り組み", "pt:kaigo9/honpen")):
+            T, pg = self.pages[th]
+            R = pg.ronten(P)
+            self.assertEqual(R["shiryo"][0]["bunsho"], saki, P)
+            self.assertEqual(R["narabi_riyu"]["kimari"], "章立て", P)
 
     def test_onaji_atsumari(self):
         """記述の集まり（資料のページと引用）は、並べ方を変える前と同じ。並びだけが変わる。"""

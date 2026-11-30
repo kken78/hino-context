@@ -102,6 +102,17 @@ def match_lock(pattern, path):
     return len(pp) == len(fp) and all(fnmatchcase(f, p) for p, f in zip(pp, fp))
 
 
+GEN_KAKKO = ("\uff62".encode("utf-8"), "\uff63".encode("utf-8"))   # 「｢」「｣」
+
+
+def gen_kakko_nozoku(b):
+    """計画の JSON の字から、もとの資料の字の引用の印「｢」「｣」（U+FF62・U+FF63。shiga-hino-plans PLAN_SCHEMA.md §8）を除く
+    （SCHEMA.md §1。2026-11-30）。2つの字は JSON の記号ではないので、ファイルの字から除くことと、文字列の値から除くことは同じ。"""
+    for k in GEN_KAKKO:
+        b = b.replace(k, b"")
+    return b
+
+
 def read_tsv(data, name, columns=None):
     """TSV（1行目が列名、引用符を使わない）を辞書の並びで読む。columns があれば列名を確認する。"""
     text = data.decode("utf-8") if isinstance(data, bytes) else data
@@ -153,7 +164,10 @@ class Inputs:
             raise InputError(f"lock の files に無いパス（{repo}: {path}）")
         key = (repo, path)
         if key not in self._cache:
-            self._cache[key] = _git(repo, "show", f"{self.lock[repo]['sha']}:{path}")
+            b = _git(repo, "show", f"{self.lock[repo]['sha']}:{path}")
+            if repo == SP and match_lock("data/plans/*.json", path):
+                b = gen_kakko_nozoku(b)
+            self._cache[key] = b
         return self._cache[key]
 
     def read_text(self, repo, path):
@@ -340,6 +354,18 @@ class Inputs:
     def plan(self, pid):
         path = f"data/plans/{pid}.json"
         return self.read_json(SP, path) if path in self.files(SP, "data/plans/*.json") else None
+
+    def metas(self):
+        """計画のメタデータ（data/meta/<id>.json。shiga-hino-plans PLAN_SCHEMA.md §13）→ 計画の id → JSON。
+        検査用の見本（「_」で始まるファイル）は読まない（SCHEMA.md §1。2026-11-30）。"""
+        if "metas" not in self._cache:
+            out = {}
+            for path in sorted(self.files(SP, "data/meta/*.json")):
+                pid = os.path.basename(path)[:-5]
+                if not pid.startswith("_"):
+                    out[pid] = self.read_json(SP, path)
+            self._cache["metas"] = out
+        return self._cache["metas"]
 
     def sources_index(self):
         if "sources_index" not in self._cache:

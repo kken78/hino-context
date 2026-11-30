@@ -1006,14 +1006,18 @@ class TestReal(unittest.TestCase):
 
     def test_shiryo_narabi(self):
         """論点の町の資料の一覧と、資料ごとの記述（docs/design.md 4節の issue の2。2026-11-30）。歴史遺産の保存・継承・活用の
-        推進（b06-k2）は、議会の質問が取り上げた日野町文化財保存活用地域計画が先頭。一覧の記述の数は、資料の段落と事項の
-        対応の表の、その資料の範囲の数と同じ。"""
+        推進（b06-k2）は、上位計画に第3期の教育振興基本計画を挙げている日野町文化財保存活用地域計画が先頭（計画の位置づけによる
+        並び。SCHEMA.md 7.13）。並びの根拠の文と、策定中の質問の数を出す。一覧の記述の数は、資料の段落と事項の対応の表の、その資料の
+        範囲の数と同じ。"""
         first = self.issue_pages("b06-k2")[0]
         a = first.index("## " + D.bun("mcp-midashi-issue-shiryo-ichiran"))
         z = first.index("## " + D.bun("mcp-midashi-issue-shiryo") + "\n")
         gyo = [x for x in first[a:z].split("\n") if x.startswith("- ")]
         bunkazai = "日野町文化財保存活用地域計画（2024年12月）（document：plan:bunkazai）"
-        self.assertEqual(gyo[0], "- " + D.bun("shiryo-ichiran-gyo", shiryo=bunkazai, n=9, q=3))
+        self.assertEqual(gyo[0], "- " + D.bun("shiryo-ichiran-gyo-sakutei", shiryo=bunkazai, n=9, q=8, s=5))
+        self.assertIn(D.bun("narabi-ue-joui", keikaku="日野町文化財保存活用地域計画", aite="「第６次日野町総合計画」「第３期 日野町教育振興基本計画」",
+                            basho="「序章 はじめに」6・7ページ"), first[a:z])
+        self.assertIn(D.bun("narabi-saki", keikaku="日野町文化財保存活用地域計画"), first[a:z])
         self.assertEqual([g.split("（document：")[1].split("）")[0] for g in gyo], ["plan:bunkazai", "plan:kyoiku4", "plan:kyoiku3"])
         # 記述の数は、taio/kisai.tsv の b06-k2 の行の範囲（「,」で区切った続いた段落）の数
         import kisai as ks

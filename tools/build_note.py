@@ -27,6 +27,7 @@ import keys  # noqa: E402
 import kisai as ks  # noqa: E402
 import ronten  # noqa: E402
 import ronten_kisai as rk  # noqa: E402
+import keikaku_kankei as kk  # noqa: E402
 import ronten_shiryo as rs  # noqa: E402
 import shitsugi as st  # noqa: E402
 import shogo  # noqa: E402
@@ -972,7 +973,8 @@ class Page:
             qs.append(dict(question=q, date=qdate(q), sitsugi=q.startswith("sq:"), giin=giin_of(self.inp, q), dai=dai, paras=paras,
                            mikakunin=True, yomi=fl, gian=n, ji=ji.get((q, n), []), kumi=kumi[(q, n)]))
         qs.sort(key=lambda x: x["date"], reverse=True)
-        shiryo = rs.narabi(self.inp, docs0, [x["kumi"] for x in qs], self.konkyo_rows(), self.ate, self.shiryo_hiduke)
+        shiryo, narabi_riyu = rs.narabi(self.inp, docs0, [x["kumi"] for x in qs], self.konkyo_rows(), self.ate, self.shiryo_hiduke,
+                                        P=P, kankei=self.kankei())
         docs = [x for d in shiryo for x in d["items"]]
         slugs = {p: k for p, k, _, _ in self.t["topics"]}
         aite = {}
@@ -986,7 +988,7 @@ class Page:
         # SCHEMA.md 7.16 の事業。確定済みの記録（町の資料の記述）にある事業は出さず、数だけを持つ
         yx = self.m.get("yosan", {}).get(P, [])
         ydasu = [x for x in yx if not ys.kakutei_ni_aru(x, docs)]
-        return dict(ko=ko, docs=docs, shiryo=shiryo, tome=tome, jisseki=any(x["kind"] == "実績" for x in ko), qs=qs,
+        return dict(ko=ko, docs=docs, shiryo=shiryo, narabi_riyu=narabi_riyu, tome=tome, jisseki=any(x["kind"] == "実績" for x in ko), qs=qs,
                     mokuteki=moku, yosan=ys.narabe(ydasu), yosan_kakutei=len(yx) - len(ydasu))
 
     def konkyo_rows(self):
@@ -998,6 +1000,12 @@ class Page:
     def ate(self):
         """konkyo の aite → 資料の ID（tools/ronten_shiryo.py の Ate）。入力ごとに1つ。"""
         return rs.ate_of(self.inp)
+
+    def kankei(self):
+        """計画どうしの関係（tools/keikaku_kankei.py の Kankei）。入力ごとに1つ。model に kankei があればそれ（None なら使わない）。"""
+        if "kankei" in self.m:
+            return self.m["kankei"]
+        return kk.kankei_of(self.inp)
 
     def shiryo_hiduke(self, b, xs):
         """資料の ID と記述の並び → 資料の日付の字（資料の一覧の表の hiduke。表に無い資料は、記述の日付のいちばん新しいもの）。"""
@@ -1035,12 +1043,22 @@ class Page:
                 + (f"<p class='m'>{wa}</p>" if wa else "") + sec1
         ichiran = ""
         if R["shiryo"]:
-            li = "".join("<li>" + D.bun("shiryo-ichiran-gyo", shiryo=f"<a href='#{slug}-s{i + 1}' onclick=\"document.getElementById("
-                                                                     f"'{slug}-s{i + 1}').open=true\">{self.shiryo_mei_html(d['bunsho'])}</a>",
-                                                n=len(d["items"]), q=d["shitsumon"]) + "</li>"
-                         for i, d in enumerate(R["shiryo"]))
+            def gyo(i, d):
+                a = (f"<a href='#{slug}-s{i + 1}' onclick=\"document.getElementById('{slug}-s{i + 1}').open=true\">"
+                     f"{self.shiryo_mei_html(d['bunsho'])}</a>")
+                if d.get("sakuteichu"):
+                    return D.bun("shiryo-ichiran-gyo-sakutei", shiryo=a, n=len(d["items"]), q=d["shitsumon"], s=d["sakuteichu"])
+                return D.bun("shiryo-ichiran-gyo", shiryo=a, n=len(d["items"]), q=d["shitsumon"])
+            li = "".join(f"<li>{gyo(i, d)}</li>" for i, d in enumerate(R["shiryo"]))
+            # 資料が2つ以上の論点は、並びの根拠の文（docs/design.md 4節の issue の2。2026-11-30）
+            riyu = ""
+            if len(R["shiryo"]) >= 2 and self.kankei() is not None:
+                by = self.bunsho_by()
+                riyu = "".join(f"<p class='m'>{E(x)}</p>" for x in kk.riyu_bun(
+                    D, self.kankei(), R["narabi_riyu"], P, R["shiryo"],
+                    lambda b: by[b]["namae"] if b in by else re.sub(r"<[^>]*>", "", self.shiryo_mei_html(b))))
             ichiran = (f"<div class='nav'><b>{E(D.bun('mcp-midashi-issue-shiryo-ichiran'))}</b><ul>{li}</ul>"
-                       f"<p class='m'>{E(D.bun('shiryo-ichiran-setsumei'))}</p></div>")
+                       f"<p class='m'>{E(D.bun('shiryo-ichiran-setsumei'))}</p>{riyu}</div>")
         rows2 = "".join(f"<tr><td class='nw'>{keys.ymd(x['source_date'])}</td><td class='nw'>{self.doko(x)}</td>"
                         f"<td>「{S(x['quote'])}」{self.iken(x)}{'<br><span class=m>' + self.atai(x) + '</span>' if self.atai(x) else ''}{self.chu(x['source'], x['quote'])}</td>"
                         f"<td>{self.link(x)}</td></tr>" for x in ko)
