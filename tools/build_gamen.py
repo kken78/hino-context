@@ -7,10 +7,9 @@
 
 作ったあと、ページの数、かかった時間、大きさ、先に表示する文の数（docs/design.md 4節の「先に表示する文」）を表示し、
 build/gamen/sakusei.json に書く（tools/gamen_kensa.py が読む）。
-質問項目のページは tools/build_tsukoku.py で作る（目次は、そのときに作り直す）。
+質問項目のページは tools/build_tsukoku.py で、公開する画面とは別の場所（build/tsukoku/）に作る（docs/design.md 4節）。
 """
 import collections
-import glob
 import json
 import os
 import shutil
@@ -48,81 +47,38 @@ def ronten_ids(G):
     return [i for i in G.jiko if f"issue={i}" in O or f"issue={i}&page=1" in O]
 
 
-def tsukoku_files(out):
-    return sorted(os.path.basename(p) for p in glob.glob(os.path.join(out, "tsukoku-*.html")))
-
-
 def index_html(G, C, files, out):
-    """目次（論点ノートの入口。docs/design.md 4節の「目次」）：言葉の検索の欄、論点を探すと論点ノートについての入口、
-    総合計画の分野の一覧（論点を探すの分野の絞り込みへのリンク）、質問項目のページの一覧、分野ごとの論点のページの一覧。"""
+    """目次（論点ノートの入口。docs/design.md 4節の「目次」）：論点ノートが何かの文、言葉の検索の欄、総合計画の分野の一覧
+    （論点を探すの分野の絞り込みへのリンク）、論点ノートについての入口だけ。分野ごとの論点のページの一覧と質問項目のページの節は置かない。"""
     K = G.K
     bas = C["basho"]
-    an = G.taio["事項の表 jotai が「案」"]
     SAGASU = gamen.SAGASU
     form = (f'<form class="ln-isearch" role="search" action="{SAGASU}" method="get">'
             f'<label for="iq">{E(K.bun("sagasu-q-label"))}</label>'
             f'<div class="row"><input id="iq" name="q" type="search" autocomplete="off">'
             f'<button class="ln-btn" type="submit">{E(K.bun("sagasu-go"))}</button></div></form>')
-    cards = [(SAGASU, K.bun("gamen-nav-sagasu"), K.bun("gamen-i-sagasu")),
-             (gamen.ABOUT, K.bun("gamen-nav-about"), K.bun("gamen-i-about"))]
-    li = "".join(f'<li><a href="{E(h)}"><span class="t">{E(t)}</span><span class="d">{E(d)}</span></a></li>' for h, t, d in cards)
-    tsu = []
-    for fn in tsukoku_files(out):
-        with open(os.path.join(out, fn), encoding="utf-8") as f:
-            h = f.read()
-        t = h[h.index('<h1 class="ln-title">') + 25:h.index("</h1>")]
-        d = K.bun("gamen-i-tsukoku-rei") if fn == "tsukoku-rei.html" else K.bun("gamen-i-tsukoku")
-        tsu.append(f'<li><a href="{E(fn)}"><span class="t">{t}</span><span class="d">{E(d)}</span></a></li>')
-    tsu_h = (f'<ul class="ln-idx">{"".join(tsu)}</ul>' if tsu
-             else f'<p class="ln-lead">{E(K.bun("gamen-i-tsukoku-nashi"))}</p>')
-    # 分野ごと（総合計画の体系の順）。論点は、分野の中の分類先の順
-    per = collections.OrderedDict((no, []) for no in C["bjun"])
-    nashi = []
-    for r in C["R0"]:
-        i = r["id"]
-        if i not in files:
-            continue
-        ps = bas[i]["p"] if i in bas else []
-        if not ps:
-            nashi.append(i)
-        for p in ps:
-            if i not in per[p["b"]]:
-                per[p["b"]].append(i)
+    # 分野ごとの論点のページの数（分野の大きさ。件数の順には並べない）
+    per = collections.OrderedDict((no, set()) for no in C["bjun"])
+    for i in files:
+        for p in (bas[i]["p"] if i in bas else []):
+            per[p["b"]].add(i)
     # 総合計画の分野の一覧（政策の柱ごと）。分野は、論点を探すの、その分野の絞り込みの状態へのリンク
     hashira = []
     for hi, h in enumerate(C["kk"]["hashira"], 1):
         bl = "".join(f'<li><a class="pm p{hi}" href="{E(gamen._q(b=x["no"]))}"><span class="no">{E(x["no"])}</span>'
                      f'<span class="namae">{E(x["name"])}</span>'
-                     f'<span class="ln-cnt">{E(K.bun("gamen-kazu-ronten", n=len(per.get(x["no"], []))))}</span></a></li>'
+                     f'<span class="ln-cnt">{E(K.bun("gamen-kazu-ronten", n=len(per.get(x["no"], ()))))}</span></a></li>'
                      for x in h["bunya"])
         hashira.append(f'<div class="ln-ihashira"><p class="pm p{hi}"><span class="no">{E(str(h["no"]))}</span>'
                        f'<span class="namae">{E(h["name"])}</span></p><ul class="ln-ibunya">{bl}</ul></div>')
-
-    def a(i):
-        n = bas[i]["n"] + (an if bas[i]["an"] else "")
-        # 計画の章立てに該当する論点は、計画の名前を添える（docs/design.md 4節の「論点の名前に添える計画の名前」）
-        return f'<li><a class="namae" href="{E(files[i])}">{E(n)}{G.kei_soe(i)}</a></li>'
-    det = []
-    for no, ids in per.items():
-        if not ids:
-            continue
-        b = C["bunya_info"][no]
-        hi = C["bunya_hashira"][no] + 1
-        det.append(f'<details class="ln-more"><summary><span class="pm p{hi}"><span class="no">{E(no)}</span><span class="namae">{E(b["name"])}</span></span>'
-                   f'<span class="ln-cnt">{E(K.bun("gamen-kazu", n=len(ids)))}</span></summary>'
-                   f'<ul class="ln-list ln-idxl">{"".join(a(i) for i in ids)}</ul></details>')
-    if nashi:
-        det.append(f'<details class="ln-more"><summary>{E(K.bun("gamen-i-ronten-nashi"))}'
-                   f'<span class="ln-cnt">{E(K.bun("gamen-kazu", n=len(nashi)))}</span></summary>'
-                   f'<ul class="ln-list ln-idxl">{"".join(a(i) for i in nashi)}</ul></details>')
-    body = (form + f'<ul class="ln-idx">{li}</ul>'
+    about = (f'<ul class="ln-idx"><li><a href="{E(gamen.ABOUT)}"><span class="t">{E(K.bun("gamen-nav-about"))}</span>'
+             f'<span class="d">{E(K.bun("gamen-i-about"))}</span></a></li></ul>')
+    body = (form
             + gamen.sec("s-bunya", K.bun("gamen-i-bunya"), "",
                         f'<p class="ln-lead">{E(K.bun("gamen-i-bunya-setsumei"))}</p>' + "".join(hashira))
-            + gamen.sec("s-tsukoku", K.bun("gamen-nav-tsukoku"), "", tsu_h)
-            + gamen.sec("s-ronten", K.bun("gamen-i-ronten"), K.bun("gamen-kazu", n=len(files)),
-                        f'<p class="ln-lead">{E(K.bun("gamen-i-ronten-setsumei"))}</p>' + "".join(det)))
-    return gamen.page(K, K.bun("gamen-i-title"), K.bun("gamen-area-index"), E(K.bun("gamen-i-dai")), body, current="index.html",
-                      lead=E(K.bun("gamen-i-bun")))
+            + about)
+    return gamen.page(K, K.bun("gamen-i-title"), "", E(K.bun("gamen-i-dai")), body, current="index.html",
+                      lead=E(K.bun("gamen-i-bun")) + E(K.bun("gamen-i-bun-mcp")))
 
 
 def about_html(G):

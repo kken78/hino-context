@@ -104,7 +104,8 @@ class Data:
 
     def kei_soe(self, iid):
         """論点の名前のあとに添える計画の名前（ronten-keikaku の文。HTML。tools/build_note.py の keikaku_soe）。添えない論点は空。"""
-        return bn.keikaku_soe(self.design, self.kei, iid)
+        # build_note の資料からの文の目印（私用領域の字）は、画面では使わないので外す（docs/design.md 4節の「検査」。2026-12-01）
+        return bn.keikaku_soe(self.design, self.kei, iid).replace(bn.A, "").replace(bn.B, "")
 
     def kei_soe_ji(self, iid):
         """kei_soe の字（HTML にしない。応答の字から外すときと、論点を探すのデータに使う）。"""
@@ -930,7 +931,7 @@ def kihon_css():
 
 # 論点ノートの中の移動の帯（ページのファイルの名前）。文は Bar の中で docs/design.md から引く
 ABOUT = "about.html"  # 論点ノートについてのページ（docs/design.md 4節。2026-12-01）
-NAV = ("index.html", "sagasu.html", "index.html#s-tsukoku", ABOUT)
+NAV = ("index.html", "sagasu.html", ABOUT)
 
 
 # ---- 論点ノートの版（作ったときのコミット、作った日、入力の版。docs/design.md 4節の「論点ノートについて」） ----
@@ -995,7 +996,7 @@ def footer(K):
 
 
 def bar(K, current, id_=""):
-    names = (K.bun("gamen-nav-mokuji"), K.bun("gamen-nav-sagasu"), K.bun("gamen-nav-tsukoku"), K.bun("gamen-nav-about"))
+    names = (K.bun("gamen-nav-mokuji"), K.bun("gamen-nav-sagasu"), K.bun("gamen-nav-about"))
     li = []
     for href, name in zip(NAV, names):
         if href == current:
@@ -1053,6 +1054,7 @@ def page(K, title, area, h1, body, current="", lead="", crumb="", h1extra="", in
     そうでないときは、ページの CSS（CSS_NAME）とスクリプト（JS_NAME）を外のファイルから読む。zen は、「掲載している部分を
     すべて表示」の中身を別のファイルに置いた論点の ID（body の data-zen。読めなかったときの文は data-zen-err）。"""
     lead_h = f'<p class="ln-plead">{lead}</p>' if lead else ""
+    area_h = f'<p class="ln-area">{E(area)}</p>' if area else ""
     notice_h = hikoshiki(K)
     ato = K.bun("gamen-title-ato")
     totop = K.bun("gamen-totop")
@@ -1063,7 +1065,7 @@ def page(K, title, area, h1, body, current="", lead="", crumb="", h1extra="", in
             f"{ROBOTS}\n<title>{E(title)}｜{E(ato)}</title>\n"
             f"{kihon_css()}\n{page_css(inline_css)}\n</head>\n<body id=\"top\"{zen_a}>\n"
             f"{bar(K, current)}\n"
-            f'<div class="ln-page"><div class="ln-wrap">\n{crumb}<p class="ln-area">{E(area)}</p>\n'
+            f'<div class="ln-page"><div class="ln-wrap">\n{crumb}{area_h}\n'
             f'<h1 class="ln-title">{h1}</h1>\n{h1extra}{lead_h}{notice_h}\n</div></div>\n'
             f'<main class="ln-wrapmain"><div class="ln-wrap">\n{body}\n</div></main>\n'
             f'<a class="ln-totop" href="#top" hidden>{E(totop)}</a>\n'

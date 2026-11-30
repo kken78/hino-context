@@ -1,9 +1,9 @@
 """論点ノートの画面を、ブラウザ（Chrome。Playwright）で開いて確認する（docs/design.md 4節の「論点ノートの画面」の「検査」）。
-時間がかかるので tools/kensa.py には入れない。先に tools/build_gamen.py と tools/build_tsukoku.py --rei を動かす。
+時間がかかるので tools/kensa.py には入れない。先に tools/build_gamen.py を動かす。
 
   python3 -B tools/gamen_browser.py [--dir build/gamen] [--shot DIR] [--pages a.html,b.html] [--haba 360,1280]
 
-1. 抜き取りの論点のページ25（下の選び方）と、質問項目のページと、目次と、論点を探すと、論点ノートについてを、幅 360px と
+1. 抜き取りの論点のページ25（下の選び方）と、目次と、論点を探すと、論点ノートについてを、幅 360px と
    1280px（--haba で指定できる）で開き、
    横のはみ出し、14px 未満の文字、エラー、「すべて開く」「すべて閉じる」、印刷のときに開く details の数を確認する。
 2. 論点を探すで、検索の例を入力し、検索結果の数と、入力から表示までの時間を測る。論点のページから論点を探すへのリンクの
@@ -150,8 +150,7 @@ def main(argv=None):
             return 1
     else:
         sample = erabu(d)
-        files = [f"ronten-{i}.html" for i, _ in sample] + sorted(os.path.basename(p) for p in glob.glob(os.path.join(d, "tsukoku-*.html"))) \
-            + ["index.html", "sagasu.html", gamen.ABOUT]
+        files = [f"ronten-{i}.html" for i, _ in sample] + ["index.html", "sagasu.html", gamen.ABOUT]
         print("抜き取り：", ", ".join(f"{i}（{w}）" for i, w in sample))
     mondai = []
     t0 = time.time()
@@ -166,7 +165,7 @@ def main(argv=None):
                 pg.goto("file://" + os.path.join(d, fn))
                 pg.wait_for_timeout(100)
                 ov0 = pg.evaluate(JS_OVER)
-                if a.shot and w == max(habas) and fn in ("sagasu.html", "index.html", "ronten-b06-k2.html", "tsukoku-rei.html", gamen.ABOUT):
+                if a.shot and w == max(habas) and fn in ("sagasu.html", "index.html", "ronten-b06-k2.html", gamen.ABOUT):
                     os.makedirs(a.shot, exist_ok=True)
                     pg.screenshot(path=os.path.join(a.shot, fn.replace(".html", f"-{w}.png")))
                 has_btn = pg.locator("button[data-akeru='1']").count() > 0

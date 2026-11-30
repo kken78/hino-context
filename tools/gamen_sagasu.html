@@ -174,6 +174,7 @@ a:focus-visible,button:focus-visible,summary:focus-visible,input:focus-visible,s
 .ln-ksec>h3 a{font-weight:400;font-size:var(--ln-fs-sub)}
 .ln-ksec.fold>h3{margin:0}
 /* related fields (2026-11-30) */
+.ln-bnav{display:flex;flex-wrap:wrap;gap:4px var(--ln-sp2);margin:0 0 var(--ln-sp2);font-size:var(--ln-fs-sub)}
 .ln-kanren{background:var(--ln-card);border:1px solid var(--ln-line);border-radius:6px;padding:8px 12px;margin:0 0 var(--ln-sp2)}
 .ln-kanren h3{font-size:var(--ln-fs);margin:0;line-height:1.5}
 .ln-kanren .ks{font-size:var(--ln-fs-sub);color:var(--ln-muted);margin:0 0 4px}
@@ -746,7 +747,12 @@ function renderBunya(out,head){
   head.textContent=fmt(K["sagasu-res-shibori"],{basho:basho(S),n:num(scope(S).length)});
   const gsec=S.g?gSec(S.g):null;
   const secs=S.k?b.secs.filter(s=>s.code===S.k):b.secs;
-  let h=kanrenHtml(b);
+  /* the field list (index.html#s-bunya) and the previous / next field in the order of the plan */
+  const bi=BL.findIndex(x=>x.no===b.no),pv=BL[bi-1],nx=BL[bi+1];
+  let h=`<nav class="ln-bnav" aria-label="${esc(K["sagasu-bunya-nav-aria"])}"><a href="index.html#s-bunya">${esc(K["sagasu-bunya-modoru"])}</a>`
+    +(pv?`<a href="${esc(H({b:pv.no}))}">${esc(fmt(K["sagasu-bunya-mae"],{no:pv.no,n:pv.n}))}</a>`:"")
+    +(nx?`<a href="${esc(H({b:nx.no}))}">${esc(fmt(K["sagasu-bunya-tsugi"],{no:nx.no,n:nx.n}))}</a>`:"")+`</nav>`;
+  h+=kanrenHtml(b);
   if(!S.k&&b.secs.length>=4)h+=`<nav class="ln-toc" aria-label="${esc(K["sagasu-mokuji"])}">${esc(K["sagasu-mokuji"])}<ol>${b.secs.map(s=>`<li><a href="#" data-to="sec-${esc(s.code)}">${esc(s.label)}</a> ${esc(num(s.ids.length))}</li>`).join("")}</ol></nav>`;
   for(const s of secs){
     h+=`<section class="ln-ksec p${b.hi+1}" id="sec-${esc(s.code)}" aria-labelledby="sech-${esc(s.code)}"><h3 id="sech-${esc(s.code)}">${esc(s.label)}<span class="c">${esc(fmt(K["sagasu-group-kensu"],{n:num(s.ids.length)}))}</span>${S.k?"":`<a href="${esc(H({b:S.b,k:s.code}))}">${esc(K["sagasu-sec-hiraku"])}</a>`}</h3>`;

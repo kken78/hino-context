@@ -340,5 +340,48 @@ class TestHoka(unittest.TestCase):
         self.assertEqual(H2.hoka_nashi, [("s2", ["1"], ["1"])])
 
 
+class TestIriguchi(unittest.TestCase):
+    """入口と、公開する画面の中身（docs/design.md 4節の「目次」「検査」。2026-12-01）。"""
+
+    def test_moji(self):
+        self.assertEqual([c for c, _ in gk.hen_moji("あ\ue000い\ue001う\ufffd\x07え\nお\t")], ["U+E000", "U+E001", "U+FFFD", "U+0007"])
+        self.assertEqual(gk.hen_moji("ふつうの字\n"), [])
+
+    def test_kei_soe(self):
+        # 計画の名前を添える所に、資料からの文の目印（私用領域の字）が残らない
+        G = gamen.Data()
+        i = next(i for i, r in G.jiko.items() if r["taikei"] != "nashi")
+        s = G.kei_soe(i)
+        self.assertTrue(s)
+        self.assertEqual(gk.hen_moji(s), [])
+
+    def test_todoku(self):
+        idx = '<form role="search" action="sagasu.html" method="get"></form>'
+        D = {"taikei": [{"b": [{"no": "①", "sec": [["1", "x", [["g", [["a", 1]]]]]]}]}],
+             "R": {"a": {"pg": True, "p": [["①", "1", "g", 1]]}, "b": {"pg": True, "p": []},
+                   "c": {"pg": True, "p": [["①", "2", "", 1]]}}}
+        bad, nashi = gk.todoku({"ronten-a.html", "ronten-b.html", "ronten-c.html", "ronten-d.html"}, idx, D)
+        self.assertEqual(nashi, 1)
+        self.assertEqual(len(bad), 2)   # c は分野の表示のデータに無い、d は論点を探すのデータに無い
+        bad, _ = gk.todoku({"ronten-a.html"}, "<p>x</p>", D)
+        self.assertEqual(len(bad), 2)   # 論点を探すへのリンクと検索の欄が無い
+
+    def test_index(self):
+        G = gamen.Data()
+        self.assertNotIn("tsukoku", "".join(gamen.NAV))
+        h = gamen.bar(G.K, "index.html")
+        self.assertNotIn("tsukoku", h)
+        self.assertNotIn(gamen.E(G.K.bun("gamen-t-title")), h)
+
+    def test_base(self):
+        import build_tsukoku as bt
+        h = '<a href="ronten-a.html">a</a><a href="#s1">b</a><a href="https://x.example/">c</a><a class="k" href="about.html#s">d</a>'
+        out, n = bt.base_tsukeru(h, "https://example.org/ronten/")
+        self.assertEqual(n, 2)
+        self.assertIn('href="https://example.org/ronten/ronten-a.html"', out)
+        self.assertIn('href="https://example.org/ronten/about.html#s"', out)
+        self.assertIn('href="#s1"', out)
+
+
 if __name__ == "__main__":
     unittest.main()
