@@ -74,9 +74,13 @@ class TestYomi(unittest.TestCase):
         self.assertIn("読み手 b の束 1：論点 p2 に、置かない行と置く行が両方ある", p)
         p = ichi.check_yomi(t, {("a", 1): ok[("a", 1)]}, set(BJUN), KIHON)
         self.assertIn("読み手 b の束 1 の結果が無い", p)
-        many = {("a", 1): [gyo("p1", "①"), gyo("p1", "④"), gyo("p1", "㉚"), gyo("p1", "㉜"), gyo("p2", "①")],
+        many = {("a", 1): [gyo("p1", "①"), gyo("p1", "④"), gyo("p1", "㉚"), gyo("p1", "㉞"), gyo("p2", "①")],
                 ("b", 1): ok[("b", 1)]}
-        self.assertIn("読み手 a の束 1：論点 p1 の分野が 3 を超える", ichi.check_yomi(t, many, set(BJUN), KIHON))
+        self.assertIn("読み手 a の束 1：論点 p1 の分野が 3 を超える（㉜を含まない）", ichi.check_yomi(t, many, set(BJUN), KIHON))
+        # ㉜を含む論点は、4つ以上の分野でもよい（SKILL.md 4.12 の P5 の、複数の施設をまとめた論点。2026-11-30）
+        shisetsu = {("a", 1): [gyo("p1", "①"), gyo("p1", "④(3)"), gyo("p1", "㉚"), gyo("p1", "㉞"), gyo("p1", "㉜"), gyo("p2", "①")],
+                    ("b", 1): ok[("b", 1)]}
+        self.assertEqual(ichi.check_yomi(t, shisetsu, set(BJUN), KIHON), [])
 
 
 class TestNaoshi(unittest.TestCase):
