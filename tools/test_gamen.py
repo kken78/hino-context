@@ -20,7 +20,8 @@ class TestKatachi(unittest.TestCase):
 
     def test_kijun(self):
         k = gy.kt().kijun
-        for x in ("max-bun", "max-ji", "min-ji", "muki-ato-min", "iinaoshi-nagasa", "tadaima-nagasa", "jaku-df", "sub-max"):
+        for x in ("max-bun", "max-ji", "min-ji", "muki-ato-min", "iinaoshi-nagasa", "tadaima-nagasa", "iinaoshi-nagai", "jaku-df",
+                  "sub-max"):
             self.assertIn(x, k)
 
     def test_katachi(self):
@@ -31,6 +32,30 @@ class TestKatachi(unittest.TestCase):
         self.assertFalse(R["muki"].search("令和3年3月に22名のメンバーで活動を開始いたしました。"))
         self.assertTrue(R["kazu-bun"].search("令和３年３月に22名のメンバーで活動を開始いたしました。"))
         self.assertFalse(R["kazu-bun"].search("１点目の質問です。"))
+
+    def test_nozoku(self):
+        # 受けの文は除く。問いを言い直す形の長い文と、「ただいま」で始まる数字の文は除かない（docs/design.md 4節。2026-12-01）
+        class H:
+            kind = "kotae"
+
+            def __init__(self, bun):
+                self.bun = [(0, i, x) for i, x in enumerate(bun)]
+        uke = "ただいま齋藤議員より、議第13号、令和２年度一般会計補正予算の関係でご質問いただきました。"
+        kazu = "ただいまご質問いただきました歩道のないところでの事故の件数ですけれども、10件中、歩道がないところは３件でした。"
+        nagai = ("そういった中で、唯一歩道がない必佐小学校の前というのは、果たしてこのご時世ほんでいいのかという思いがやはりあったので、"
+                 "この交付金が使えるときに、迅速に判断をしていきたいという思いがあったということでございます。")
+        mijikai = "行政懇談会での災害等に関連する要望はあったかということでございます。"
+        self.assertEqual([f["nozoku"] for f in gy.bun_kata(H([uke, kazu, nagai, mijikai]))], [True, False, False, True])
+        # 受けの文だけの発言は、同じ側に選べる文のある発言があれば先に表示しない
+        a, b = H([uke]), H([kazu])
+        self.assertTrue(gy.uke_dake(a))
+        self.assertEqual(gy.mieru([a, b]), ([b], [a]))
+        self.assertEqual(gy.mieru([a]), ([a], []))
+
+    def test_sid(self):
+        # 発言の ID の英字の部分まで読む
+        m = gy.SID.search("https://x.example/#sid=0000004568_gijiroku_0062&p=3")
+        self.assertEqual(m.groups(), ("0000004568_gijiroku_0062", "3"))
 
     def test_bad_columns(self):
         with tempfile.TemporaryDirectory() as tmp:
