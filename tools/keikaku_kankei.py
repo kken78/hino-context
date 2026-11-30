@@ -320,8 +320,11 @@ def riyu_bun(D, K, riyu, P, docs, mei):
     mei は資料の ID → 資料の名前。主に扱う計画が決まらなければ、決まらなかったことの文1つ（narabi-kimaranai）。
     メタデータの引用と見出しは、出す前にもとの資料の文字と照合する（check_inyo）。"""
     inp = K.inp
+    # そのほかの資料（決まらない論点は全部の資料）に、資料の日付が無い資料があれば、最後に hiduke-nashi-setsumei の文
+    # （docs/design.md 4節の issue の2。2026-11-30）
+    nashi = [D.bun("hiduke-nashi-setsumei")] if any(d["dan"] == 4 and not d["hiduke"] for d in docs) else []
     if not riyu["kimari"]:
-        return [D.bun("narabi-kimaranai")]
+        return [D.bun("narabi-kimaranai")] + nashi
     node = riyu["node"]
 
     def node_mei(n):
@@ -405,4 +408,4 @@ def riyu_bun(D, K, riyu, P, docs, mei):
                 out.append(D.bun("narabi-sakutei-shiryo", basho=f"{pg}ページ", **kw))
     names = [node_mei(n) for n in riyu["shu"]]
     out.append(D.bun("narabi-saki", keikaku="、".join(names)))
-    return out
+    return out + nashi

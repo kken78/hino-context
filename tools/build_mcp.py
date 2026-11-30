@@ -133,13 +133,30 @@ class Outou:
         self.hajime = []
 
     def pages(self, D):
-        """→ 応答の文（HTML の断片）の並び。1つ目から。"""
+        """→ 応答の文（HTML の断片）の並び。1つ目から。
+        節（`## ` の見出しの下）が応答をまたいで続き、続きの応答の頭が `## ` の見出しでないときは、その前に、節の見出しの続きの
+        見出し（tsuzuki_midashi）を置く（docs/design.md 4節の MCP の応答。2026-11-30）。"""
         atama = [E(D.bun("mcp-atama")), f"# {self.title}"]
         self.hajime = []
         yobi = len(owari(E(D.bun("mcp-tsuzuki", n=99)))) + len(owari(E(D.bun("mcp-tsuzuki-dai", n=99, m=99)))) + 4
 
         def nagasa(lines):
             return len(owari("\n".join(lines))) + yobi
+
+        setsu = [None]          # いまの節の見出し（`## ` の行。置いた行の中で最後のもの）
+
+        def miru(lines):
+            for x in lines:
+                for y in x.split("\n"):
+                    if y.startswith("## "):
+                        setsu[0] = y
+
+        def mae(lines, top):
+            # 応答の頭（top）に lines を置くとき、lines が `## ` の見出しで始まらなければ、節の見出しの続きの見出し
+            if not top or setsu[0] is None:
+                return []
+            first = next((y for x in lines for y in x.split("\n") if y.strip()), "")
+            return [] if first.startswith("## ") else [tsuzuki_midashi(D, setsu[0])]
 
         out, cur, aru = [], atama + self.intro, False      # aru：いまの応答に、ブロックの中身が入っているか
         for blk in self.blocks:
@@ -150,25 +167,34 @@ class Outou:
                     out.append(cur)
                     cur, aru = list(atama), False
                 self.hajime.append(len(out) + 1)
-            cand = cur + [""] + (head if aru else kashira + head) + items
+            x = (head if aru else kashira + head) + items
+            cand = cur + [""] + mae(x, not aru and bool(out)) + x
             if nagasa(cand) <= JOGEN:
                 cur, aru = cand, True
+                miru(x)
                 continue
             if aru:
                 out.append(cur)
                 cur, aru = list(atama), False
-                cand = cur + [""] + kashira + head + items
+                x = kashira + head + items
+                cand = cur + [""] + mae(x, True) + x
                 if nagasa(cand) <= JOGEN:
                     cur, aru = cand, True
+                    miru(x)
                     continue
-            cur = cur + [""] + (head if aru else kashira + head)
+            x = head if aru else kashira + head
+            cur = cur + [""] + mae(x + items, not aru and bool(out)) + x
+            miru(x)
             n0 = len(cur)
             for it in items:
                 if len(cur) > n0 and nagasa(cur + [it]) > JOGEN:
                     out.append(cur)
-                    cur = list(atama) + [""] + kashira + head
+                    x = kashira + head
+                    cur = list(atama) + [""] + mae(x + [it], True) + x
+                    miru(x)
                     n0 = len(cur)
                 cur.append(it)
+                miru([it])
             aru = True
         out.append(cur)
         m = len(out)
@@ -178,6 +204,30 @@ class Outou:
                 if i + 1 < m:
                     p += ["", E(D.bun("mcp-tsuzuki", n=i + 2))]
         return ["\n".join(p) for p in out]
+
+
+def tsuzuki_midashi(D, setsu):
+    """節の見出し（`## ` の行）→ 続きの応答の頭に置く、節の見出しの続きの見出し（docs/design.md 4節の MCP の応答。2026-11-30）。
+    節の見出しが mcp-midashi-issue-yosan なら mcp-midashi-issue-yosan-tsuzuki、ほかの節は mcp-midashi-tsuzuki。"""
+    midashi = setsu[3:]
+    if midashi == E(D.bun("mcp-midashi-issue-yosan")):
+        return f"## {E(D.bun('mcp-midashi-issue-yosan-tsuzuki'))}"
+    return f"## {D.bun('mcp-midashi-tsuzuki', midashi=midashi)}"
+
+
+def setsu_nashi(bun_list, outou):
+    """応答の全部（bun と outou）→ 続きの応答（2つめから）で、頭が節の見出し（`## `）でない組の並び（ツール、組の字、頭の行）。
+    docs/design.md 4節の MCP の応答（2026-11-30）。"""
+    out = []
+    for tool, m in outou.items():
+        for k, i in m.items():
+            lines = bun_list[i].split("\n")
+            if len(lines) < 3 or not re.fullmatch(r"（([0-9]+)／[0-9]+）", lines[2]) or lines[2].startswith("（1／"):
+                continue
+            first = next((x for x in lines[3:] if x.strip()), "")
+            if not first.startswith("## "):
+                out.append((tool, k, first))
+    return out
 
 
 # ---- 組ごとの応答を作る ----
@@ -2374,6 +2424,11 @@ def build(inp, tables, kotoba, read_problems=(), design=None, skill=None, notes=
         raise Stop([("(b) 使わない言葉", m) for _, m in dict.fromkeys(problems)])
     data = dict(name=NAME, version=VERSION, description=setsumei, instructions=skill, top=top, tools=tools,
                 nai=nai, outou=outou, bun=[owari(x) for x in bun])
+    # 続きの応答は、節の見出しから始まる（docs/design.md 4節の MCP の応答。2026-11-30）
+    nashi = setsu_nashi(data["bun"], outou)
+    if nashi:
+        raise Stop([("(b) 続きの応答の頭", f"{len(nashi)} の組が、節の見出しから始まっていない（{tool}：{k}：{first[:40]}）")
+                    for tool, k, first in nashi[:1]] + [("(b) 続きの応答の頭", f"{tool}：{k}：{first[:40]}") for tool, k, first in nashi[1:20]])
     info = dict(kumi=sum(len(v) for v in outou.values()), bun=len(bun), nagai=max(len(owari(x)) for x in bun),
                 kaisei_shinai=tk.kaisei.shinai, kaisei_hoka=tk.kaisei.hoka,
                 dasenai=dasenai, kazu={k: len(v) for k, v in outou.items()}, katei_dasanai=katei_dasanai,

@@ -132,6 +132,25 @@ class TestNarabe(unittest.TestCase):
         self.assertIsNone(riyu["kimari"])
         self.assertEqual(kk.riyu_bun(D, K(), riyu, "分野の無い論点", out, str), ["narabi-kimaranai|"])
 
+    def test_hiduke_nashi(self):
+        """資料の日付の無い資料（hiduke が空）は、同じ順の中の最後。そのほかの資料にあれば、根拠の文の最後に hiduke-nashi-setsumei
+        （docs/design.md 4節の issue の2。2026-11-30。論点「新こども園の整備費用と財源」の並び）。"""
+        out = [doc("doc:pabu", "", 2), doc("doc:gaiyou", "2026-03"), doc("doc:fuhyo", ""), doc("plan:fuku", "2026-04")]
+        riyu = rs.narabe(out, "分野の無い論点", K())
+        self.assertEqual([d["bunsho"] for d in out], ["plan:fuku", "doc:gaiyou", "doc:pabu", "doc:fuhyo"])
+        self.assertEqual(kk.riyu_bun(D, K(), riyu, "分野の無い論点", out, str), ["narabi-kimaranai|", "hiduke-nashi-setsumei|"])
+        # 主に扱う計画が決まる論点でも、そのほかの資料の中の最後に置き、文を添える
+        out = [doc("doc:pabu", ""), doc("plan:kyo3", "2020-03"), doc("plan:bunka", "2024-12"), doc("doc:koho", "2026-07")]
+        k = K()
+        riyu = rs.narabe(out, "歴史の論点", k)
+        self.assertEqual([(d["bunsho"], d["dan"]) for d in out],
+                         [("plan:bunka", 1), ("plan:kyo3", 3), ("doc:koho", 4), ("doc:pabu", 4)])
+        self.assertEqual(kk.riyu_bun(D, k, riyu, "歴史の論点", out, lambda b: b)[-1], "hiduke-nashi-setsumei|")
+        # 日付の無い資料が無ければ、文を出さない
+        out = [doc("plan:fuku", "2021-03"), doc("doc:koho", "2026-07")]
+        riyu = rs.narabe(out, "分野の無い論点", K())
+        self.assertNotIn("hiduke-nashi-setsumei|", kk.riyu_bun(D, K(), riyu, "分野の無い論点", out, str))
+
     def test_sakutei_shiryo(self):
         """主に扱う計画の資料が資料どうしの関係の表で記している、計画でない資料を、その計画の次に並べる。"""
         r = dict(kara="plan:bunka", e="doc:teigen", hyogen="基本とした", inyo="", tokoro="plan:bunka/1", chu="")

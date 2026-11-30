@@ -70,6 +70,28 @@ class TestParts(unittest.TestCase):
         self.assertEqual(len(one), 1)
         self.assertNotIn(D.bun("mcp-tsuzuki-dai", n=1, m=1), bm.owari(one[0]))
 
+    def test_pages_setsu_tsuzuki(self):
+        """節が応答をまたいで続くとき、続きの応答は節の見出しから始まる。節の途中の `### ` の見出しや項目から始まるときは、
+        節の見出しの続きの見出しを置く（docs/design.md 4節の MCP の応答。2026-11-30。論点 kaigo01 の予算の事業）。"""
+        yosan = f"## {D.bun('mcp-midashi-issue-yosan')}"
+        items = [f"- 項目{i}：" + "あ" * 900 for i in range(8)]
+        o = bm.Outou("題", [], [(["## はじめ"], ["- 1"]), ([yosan, "説明"] + ["### 種類1"], items[:4]), (["### 種類2"], items[4:]),
+                                ([], ["- 見出しの無いブロック：" + "い" * 3000])])
+        pages = [bm.owari(p) for p in o.pages(D)]
+        self.assertGreaterEqual(len(pages), 3)
+        for p in pages[1:]:
+            self.assertTrue(p.split("\n")[4].startswith("## "), p[:200])
+        self.assertTrue(any(f"\n## {D.bun('mcp-midashi-issue-yosan-tsuzuki')}\n### 種類2" in p for p in pages))
+        alltext = "".join(pages)
+        self.assertEqual([alltext.count(f"- 項目{i}：") for i in range(8)], [1] * 8)
+        # ほかの節は mcp-midashi-tsuzuki
+        o = bm.Outou("題", [], [(["## 論点の一覧"], ["- a"]), (["### グループ"], ["- " + "う" * 5000]), (["#### 小見出し"], ["- " + "え" * 3000])])
+        pages = [bm.owari(p) for p in o.pages(D)]
+        self.assertIn(f"\n## {D.bun('mcp-midashi-tsuzuki', midashi='論点の一覧')}\n#### 小見出し", pages[-1])
+        self.assertEqual(bm.setsu_nashi(pages, {"x": {f"page={i}": i - 1 for i in range(1, len(pages) + 1)}}), [])
+        self.assertEqual(len(bm.setsu_nashi([pages[0], pages[-1].replace(f"## {D.bun('mcp-midashi-tsuzuki', midashi='論点の一覧')}\n", "")],
+                                            {"x": {"a": 0, "b": 1}})), 1)
+
     def test_read_skill(self):
         s = bm.read_skill()
         self.assertTrue(all(x.startswith("- ") for x in s.split("\n")))
@@ -631,6 +653,10 @@ class TestReal(unittest.TestCase):
         self.assertEqual((len(T["topics"]), len(T["junbi"]), len(T["jiko"])), (150, 0, 150))   # 議案への質疑の論点24を足した。計画の読み取りの前は 57（2026-11-28）
         t = "\n".join(self.data["bun"][i] for k, i in sorted(self.data["outou"]["theme"].items())
                       if k.startswith("theme=hoiku&page="))
+        # 続きの応答の頭の、節の見出しの続きの見出し（docs/design.md 4節の MCP の応答。2026-11-30）は、つなぐときに除く
+        tsuzuki = f"\n## {D.bun('mcp-midashi-tsuzuki', midashi=D.bun('mcp-midashi-ronten'))}\n"
+        self.assertEqual(t.count(tsuzuki), 2)
+        t = t.replace(tsuzuki, "\n")
         s = t.index(f"## {D.bun('mcp-midashi-ronten')}\n")
         part = t[s:t.index("\n## ", s + 1)]
         keikaku = "日野町幼児教育保育施設再編整備計画"

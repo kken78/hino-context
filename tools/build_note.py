@@ -1008,10 +1008,12 @@ class Page:
         return kk.kankei_of(self.inp)
 
     def shiryo_hiduke(self, b, xs):
-        """資料の ID と記述の並び → 資料の日付の字（資料の一覧の表の hiduke。表に無い資料は、記述の日付のいちばん新しいもの）。"""
+        """資料の ID と記述の並び → 資料の日付の字（資料の一覧の表の hiduke。表に無い資料は、記述の日付のいちばん新しいもの）。
+        表にあって hiduke が空の資料（「資料に日付が書かれていない」と出す資料）は、空（日付の無い資料として、同じ順の中の最後に
+        置く。記述の日付は使わない。SCHEMA.md 7.13 の「資料の並び」。2026-11-30）。"""
         by = self.bunsho_by()
         if b in by:
-            return by[b]["hiduke"] or max((x["source_date"] for x in xs), default="")
+            return by[b]["hiduke"]
         return max((x["source_date"] for x in xs), default="")
 
     def dai(self, q, paras):
