@@ -166,6 +166,7 @@ flowchart BT
     P1["taio/bunya.tsv・kensho-bunya.tsv"]:::aru
     P2["jiko.tsv の kihon と taikei"]:::ichibu
     P3["入力：sogo6.json・ref/taikei.tsv"]:::nyu
+    P4["teigi/taikei.tsv（公共施設等総合管理計画の5つの見出し）"]:::ichibu
   end
   L1 --> L2 --> L3 -.-> L4
 ```
@@ -192,7 +193,7 @@ flowchart BT
 | 論点 | まとまり（作成者が付けた論点の束） | `teigi/matome.tsv` | ある | 364（決定355、案9）。位置づけの層に入れない | 事項が、分類の体系の要素に入る |
 | 位置づけ | 論点を基本施策に置く | `teigi/jiko.tsv` の kihon と、theme の列の分野のテーマ | 一部だけ・形を変える | 基本施策は分野ごとに1つまで。基本施策62が論点の行として入っている（作り替えまで、そのまま） | 事項が、分類の体系の要素に入る |
 | 位置づけ | 総合計画の体系（柱、政策、分野、基本施策） | 入力の shiga-hino-plans data/plans/sogo6.json | 入力を読む | | 質問の題が、分類の体系の要素に入る |
-| 位置づけ | 個別の計画の章立て | `teigi/jiko.tsv` の taikei、入力の hino-ronten ref/taikei.tsv | 入力を読む | 再編整備計画と第9期の介護の計画 | 事項が、分類の体系の要素に入る |
+| 位置づけ | 個別の計画の章立て | `teigi/jiko.tsv` の taikei、入力の hino-ronten ref/taikei.tsv、`teigi/taikei.tsv` | 入力を読む、一部だけ | 再編整備計画と第9期の介護の計画（入力）。公共施設等総合管理計画は、見出しから名前を取った19の論点の見出しと、その上の見出しだけをこのリポジトリの表に持つ（2026-11-30。SCHEMA.md 7.9） | 事項が、分類の体系の要素に入る |
 | 位置づけ | 質問の題、総合戦略の取り組みを分野に置く | `taio/bunya.tsv`、`teigi/bunya-wadai.tsv`、`taio/kensho-bunya.tsv` | ある | 1,363、70、61 | 質問の題が、分類の体系の要素に入る、総合戦略の取り組みが、分類の体系の要素に入る |
 
 いまのデータとの違い：

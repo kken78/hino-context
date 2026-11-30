@@ -97,6 +97,37 @@ class TestNaoshi(unittest.TestCase):
         with self.assertRaises(ichi.IchiError):
             ichi.naoshi_tasu(t0, z0, texts, ["p1"], "")
 
+    def test_naoshi_kawatta(self):
+        # 材料が変わった論点を読み直しの束にする（SCHEMA.md 7.17。2026-11-30）
+        mae = {"p1": "## p1 a\n", "p2": "## p2 b\n", "p3": "## p3 c\n"}
+        t0 = dict(kyotsu=ichi.sha256_of("k"), ban={}, taba=[dict(n=1, jiko=["p1", "p2", "p3"], sha256=ichi.sha256_of(ichi.taba_ji(mae, ["p1", "p2", "p3"])))])
+        z0 = [dict(taba="1", jiko=j, sha256=ichi.sha256_of(mae[j])) for j in ("p1", "p2", "p3")]
+        texts = dict(mae, p2="## p2 b\n- 計画の章立ての見出し：x\n", p3="## p3 c\n- 計画の章立ての見出し：y\n")
+        ids = ["p1", "p2", "p3"]
+        self.assertEqual(ichi.kawatta(t0, z0, texts), ["p2", "p3"])
+        p = ichi.check_zairyo(t0, z0, "k", texts, ids)
+        self.assertIn("束 1 の論点 p2：読み手に渡した材料が、lock の版で作り直した材料と違う（読み直しが要る）", p)
+        # 読み直す論点の分だけは、束を足す前の検査で数えない。ほかの論点の違いは数える
+        self.assertEqual(ichi.check_zairyo(t0, z0, "k", texts, ids, {"p2", "p3"}), [])
+        self.assertTrue(any("論点 p3：読み手に渡した材料" in m for m in ichi.check_zairyo(t0, z0, "k", texts, ids, {"p2"})))
+        t, z = ichi.naoshi_tasu(t0, z0, texts, ["p2", "p3"], "章立てを入れた")
+        self.assertEqual(z[:3], z0)                                      # 前の束の行は書き換えない
+        self.assertEqual(z[3:], [dict(taba="2", jiko=j, sha256=ichi.sha256_of(texts[j])) for j in ("p2", "p3")])
+        self.assertEqual(ichi.check_zairyo(t, z, "k", texts, ids), [])   # 足したあとは、検査の1が通る
+        self.assertEqual(ichi.kawatta(t, z, texts), [])
+        # 材料が変わった論点の一部だけ、材料の変わっていない論点をまぜる、は止まる
+        for js in (["p2"], ["p1", "p2", "p3"]):
+            with self.assertRaises(ichi.IchiError):
+                ichi.naoshi_tasu(t0, z0, texts, js, "x")
+        # 読み直しの束に入っていない論点は、いままでどおり止まる
+        t2, z2 = ichi.naoshi_tasu(t0, z0, mae, ["p1"], "決まりの改定")
+        self.assertTrue(any("論点 p2：読み手に渡した材料" in m for m in ichi.check_zairyo(t2, z2, "k", texts, ids)))
+        # 作り直した材料が、前の束の材料の記録と同じなら止まる
+        z3 = z0 + [dict(taba="2", jiko="p2", sha256=ichi.sha256_of("別\n"))]
+        t3 = dict(t0, taba=t0["taba"] + [dict(n=2, jiko=["p2"], sha256="", riyu="r")])
+        with self.assertRaises(ichi.IchiError):
+            ichi.naoshi_tasu(t3, z3, mae, ["p2"], "x")
+
 
 class TestZairyo(unittest.TestCase):
     def setUp(self):
@@ -197,7 +228,7 @@ class TestHyo(unittest.TestCase):
         # 束9 で読み直して、行629（一致539、1回だけ90）。置かない論点0
         rows = self.rows
         self.assertEqual(len({r["jiko"] for r in rows}), 423)
-        self.assertEqual((len(rows), sum(r["yomi"] == ichi.ICCHI for r in rows)), (629, 539))
+        self.assertEqual((len(rows), sum(r["yomi"] == ichi.ICCHI for r in rows)), (625, 537))
         # 束9：計画そのものの章の論点は、主に扱う1つの分野だけ（SKILL.md 4.12 の P7）
         for j, b in (("hoiku91", "①"), ("kaigo84", "⑱"), ("kokyo103", "㉗")):
             self.assertEqual([(r["oku"], r["yomi"]) for r in rows if r["jiko"] == j], [(b, ichi.ICCHI)])

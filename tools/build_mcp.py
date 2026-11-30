@@ -47,6 +47,7 @@ sys.path.insert(0, HERE)
 import build_bunya as bb  # noqa: E402
 import build_hyo as bh  # noqa: E402
 import build_note as bn  # noqa: E402
+import keikaku_kankei as kk  # noqa: E402
 import bunya as bu  # noqa: E402
 import build_suji as bs  # noqa: E402
 import build_theme as bt  # noqa: E402
@@ -123,6 +124,8 @@ class Outou:
     """1つの組の応答。title は題（HTML の断片）、intro は題の下の行、blocks は (頭の行の並び, 項目の並び) の並び。
     項目は、改行を含んでよい（分けるときは、項目の途中では分けない）。
     ブロックに3つ目の要素 True を付けると、そのブロックは新しい応答から始める（論点の、質問ごとの部分）。
+    ブロックに4つ目の要素（行の並び）を付けると、そのブロックが応答の頭から始まるときと、応答をまたいで続くときに、頭の行の
+    前に、その行を置く（論点の、資料ごとにまとめた記述の、2つめからの資料。節の見出しを置くため。2026-11-30）。
     pages を呼んだあと、hajime に、新しい応答から始めたブロックの、始まりの応答の番号（1から）が入る。"""
 
     def __init__(self, title, intro=(), blocks=()):
@@ -130,7 +133,9 @@ class Outou:
         self.hajime = []
 
     def pages(self, D):
-        """→ 応答の文（HTML の断片）の並び。1つ目から。"""
+        """→ 応答の文（HTML の断片）の並び。1つ目から。
+        節（`## ` の見出しの下）が応答をまたいで続き、続きの応答の頭が `## ` の見出しでないときは、その前に、節の見出しの続きの
+        見出し（tsuzuki_midashi）を置く（docs/design.md 4節の MCP の応答。2026-11-30）。"""
         atama = [E(D.bun("mcp-atama")), f"# {self.title}"]
         self.hajime = []
         yobi = len(owari(E(D.bun("mcp-tsuzuki", n=99)))) + len(owari(E(D.bun("mcp-tsuzuki-dai", n=99, m=99)))) + 4
@@ -138,33 +143,58 @@ class Outou:
         def nagasa(lines):
             return len(owari("\n".join(lines))) + yobi
 
+        setsu = [None]          # いまの節の見出し（`## ` の行。置いた行の中で最後のもの）
+
+        def miru(lines):
+            for x in lines:
+                for y in x.split("\n"):
+                    if y.startswith("## "):
+                        setsu[0] = y
+
+        def mae(lines, top):
+            # 応答の頭（top）に lines を置くとき、lines が `## ` の見出しで始まらなければ、節の見出しの続きの見出し
+            if not top or setsu[0] is None:
+                return []
+            first = next((y for x in lines for y in x.split("\n") if y.strip()), "")
+            return [] if first.startswith("## ") else [tsuzuki_midashi(D, setsu[0])]
+
         out, cur, aru = [], atama + self.intro, False      # aru：いまの応答に、ブロックの中身が入っているか
         for blk in self.blocks:
             head, items = blk[0], blk[1]
+            kashira = list(blk[3]) if len(blk) > 3 else []
             if len(blk) > 2 and blk[2]:
                 if aru:
                     out.append(cur)
                     cur, aru = list(atama), False
                 self.hajime.append(len(out) + 1)
-            cand = cur + [""] + head + items
+            x = (head if aru else kashira + head) + items
+            cand = cur + [""] + mae(x, not aru and bool(out)) + x
             if nagasa(cand) <= JOGEN:
                 cur, aru = cand, True
+                miru(x)
                 continue
             if aru:
                 out.append(cur)
                 cur, aru = list(atama), False
-                cand = cur + [""] + head + items
+                x = kashira + head + items
+                cand = cur + [""] + mae(x, True) + x
                 if nagasa(cand) <= JOGEN:
                     cur, aru = cand, True
+                    miru(x)
                     continue
-            cur = cur + [""] + head
+            x = head if aru else kashira + head
+            cur = cur + [""] + mae(x + items, not aru and bool(out)) + x
+            miru(x)
             n0 = len(cur)
             for it in items:
                 if len(cur) > n0 and nagasa(cur + [it]) > JOGEN:
                     out.append(cur)
-                    cur = list(atama) + [""] + head
+                    x = kashira + head
+                    cur = list(atama) + [""] + mae(x + [it], True) + x
+                    miru(x)
                     n0 = len(cur)
                 cur.append(it)
+                miru([it])
             aru = True
         out.append(cur)
         m = len(out)
@@ -174,6 +204,30 @@ class Outou:
                 if i + 1 < m:
                     p += ["", E(D.bun("mcp-tsuzuki", n=i + 2))]
         return ["\n".join(p) for p in out]
+
+
+def tsuzuki_midashi(D, setsu):
+    """節の見出し（`## ` の行）→ 続きの応答の頭に置く、節の見出しの続きの見出し（docs/design.md 4節の MCP の応答。2026-11-30）。
+    節の見出しが mcp-midashi-issue-yosan なら mcp-midashi-issue-yosan-tsuzuki、ほかの節は mcp-midashi-tsuzuki。"""
+    midashi = setsu[3:]
+    if midashi == E(D.bun("mcp-midashi-issue-yosan")):
+        return f"## {E(D.bun('mcp-midashi-issue-yosan-tsuzuki'))}"
+    return f"## {D.bun('mcp-midashi-tsuzuki', midashi=midashi)}"
+
+
+def setsu_nashi(bun_list, outou):
+    """応答の全部（bun と outou）→ 続きの応答（2つめから）で、頭が節の見出し（`## `）でない組の並び（ツール、組の字、頭の行）。
+    docs/design.md 4節の MCP の応答（2026-11-30）。"""
+    out = []
+    for tool, m in outou.items():
+        for k, i in m.items():
+            lines = bun_list[i].split("\n")
+            if len(lines) < 3 or not re.fullmatch(r"（([0-9]+)／[0-9]+）", lines[2]) or lines[2].startswith("（1／"):
+                continue
+            first = next((x for x in lines[3:] if x.strip()), "")
+            if not first.startswith("## "):
+                out.append((tool, k, first))
+    return out
 
 
 # ---- 組ごとの応答を作る ----
@@ -971,7 +1025,14 @@ class Tsukuru:
             wa = bn.wariate_bun(D, R["docs"], self.by)
             if wa:
                 head.append(wa)
-        ditems = [(x, self.kijutsu(pg, x, False)) for x in R["docs"]]
+        if R["shiryo"]:
+            head.append(E(D.bun("mcp-issue-shiryo-narabi")))
+        # 論点の資料（mcp-midashi-issue-shiryo-ichiran。資料ごとに、名前と ID、記述の数、取り上げた質問の数。docs/design.md 4節の issue の2。2026-11-30）
+        # 資料が2つ以上の論点は、一覧の説明のあとに、並びの根拠の文（docs/design.md 4節の issue の2。2026-11-30）
+        riyu = [E(x) for x in self.narabi_riyu(P, R)] if len(R["shiryo"]) >= 2 else []
+        ichiran = ([f"## {E(D.bun('mcp-midashi-issue-shiryo-ichiran'))}", E(D.bun("shiryo-ichiran-setsumei"))] + riyu,
+                   [f"- {self.shiryo_ichiran_gyo(d)}" for d in R["shiryo"]])
+        sitems = [(d, [self.kijutsu(pg, x, False) for x in d["items"]]) for d in R["shiryo"]]
         ato_blocks = [([f"## {E(D.bun('mcp-midashi-issue-setsumei'))}"], [self.kijutsu(pg, x) for x in R["ko"]])]
         if R["tome"]:
             ato_blocks.append(([f"## {E(D.bun('mcp-midashi-issue-kongo'))}"],
@@ -982,14 +1043,27 @@ class Tsukuru:
         qs = R["qs"]
         matome_blocks = self.issue_matome(slug, theme)
 
+        def shiryo_blocks(xs, atama, shin=False):
+            """資料と記述の組 xs（(資料, 項目の並び) の並び）→ ブロックの並び。資料ごとに、資料の名前の見出し（### ）を置き、
+            2つめからの資料のブロックは、応答の頭から始まるときに、節の見出し atama[0] を置く。"""
+            out = []
+            for i, (d, its) in enumerate(xs):
+                mi = f"### {self.shiryo_mei(d['bunsho'])}"
+                if i == 0:
+                    out.append((list(atama) + [mi], its, shin))
+                else:
+                    out.append(([mi], its, False, [atama[0]]))
+            return out
+
         def tsukuru(gentei):
             # gentei：資料の記述（mcp-midashi-issue-shiryo）を、資料ごとに最初の SHIRYO_SAISHO つまでにし、残りを続きの応答で返す（docs/design.md 4節）。
             # SCHEMA.md 7.16 の事業（mcp-midashi-issue-yosan）も、種類と対象の年度ごとに最初の YOSAN_SAISHO つまでにし、残りを続きの応答で返す
-            items, nokori, kazu = [], [], {}
-            for x, it in ditems:
-                b = x.get("bunsho") or sj.bunsho_of(x["source"]) or x["source"]
-                kazu[b] = kazu.get(b, 0) + 1
-                (items if not gentei or kazu[b] <= SHIRYO_SAISHO else nokori).append(it)
+            mae_x, ato_x = [], []
+            for d, its in sitems:
+                mae_x.append((d, its[:SHIRYO_SAISHO] if gentei else its))
+                if gentei and its[SHIRYO_SAISHO:]:
+                    ato_x.append((d, its[SHIRYO_SAISHO:]))
+            nokori = [it for _, its in ato_x for it in its]
             ymae, yato = [], []
             for shu, xs in R["yosan"]:
                 a, z = ys.saisho(xs, YOSAN_SAISHO) if gentei else (xs, [])
@@ -999,7 +1073,7 @@ class Tsukuru:
             ynokori = sum(len(z) for _, z in yato)
             tsuzuki_blocks = []
             if nokori:
-                tsuzuki_blocks.append(([f"## {E(D.bun('mcp-midashi-issue-shiryo-tsuzuki'))}"], nokori, True))
+                tsuzuki_blocks += shiryo_blocks(ato_x, [f"## {E(D.bun('mcp-midashi-issue-shiryo-tsuzuki'))}"], True)
             if yato:
                 # 種類の見出しは、項目の1つとして置く（続きの応答は、ブロックごとに新しい応答から始めるため、1つのブロックにする）
                 tsuzuki_blocks.append(([f"## {E(D.bun('mcp-midashi-issue-yosan-tsuzuki'))}"],
@@ -1007,16 +1081,16 @@ class Tsukuru:
                                         + [self.yosan_item(x) for x in z]], True))
 
             def blocks_of(bango):
-                its = list(items) or [E(D.bun("mcp-issue-shiryo-nashi"))]
+                sb = shiryo_blocks([(d, list(its)) for d, its in mae_x], head) or [(head, [E(D.bun("mcp-issue-shiryo-nashi"))])]
                 if nokori:
-                    its.append(self.kagi_ji(E(D.bun("mcp-issue-shiryo-tsuzuki", n=len(nokori), m=SHIRYO_SAISHO)),
-                                            TSUZUKI, str(bango[0])))
+                    sb[-1][1].append(self.kagi_ji(E(D.bun("mcp-issue-shiryo-tsuzuki", n=len(nokori), m=SHIRYO_SAISHO)),
+                                                  TSUZUKI, str(bango[0])))
                 yb = self.yosan_blocks(R, short, ymae)
                 if ynokori:
                     n = bango[1 if nokori else 0]
                     yb[-1][1].append(self.kagi_ji(E(D.bun("mcp-issue-yosan-tsuzuki", n=ynokori, m=YOSAN_SAISHO)),
                                                   TSUZUKI, str(n)))
-                return [(head, its)] + yb + ato_blocks
+                return [ichiran] + sb + yb + ato_blocks
             mae = (blocks_of, tsuzuki_blocks)
             return self.gikai(self.kagi_ji(E(P), "issue", slug), intro, None, qs, short, lambda q: pg,
                               f"## {E(D.bun('mcp-midashi-issue-gikai', n=len(qs)))}", hani, slug,
@@ -1029,6 +1103,24 @@ class Tsukuru:
             if wake:
                 return o2
         return o
+
+    def shiryo_mei(self, b):
+        """資料の ID → 資料の名前（資料の一覧の表 bunsho.tsv にある資料は、名前のあとの括弧に ID。document で引けるため）。"""
+        return self.bunsho_kagi(b) if b in self.by else self.namae.bunsho(b)
+
+    def shiryo_ichiran_gyo(self, d):
+        """論点の資料の1行（shiryo-ichiran-gyo。sakuteichu が1以上の資料は shiryo-ichiran-gyo-sakutei。docs/design.md 4節の issue の2。2026-11-30）。"""
+        if d.get("sakuteichu"):
+            return self.D.bun("shiryo-ichiran-gyo-sakutei", shiryo=self.shiryo_mei(d["bunsho"]), n=len(d["items"]), q=d["shitsumon"],
+                              s=d["sakuteichu"])
+        return self.D.bun("shiryo-ichiran-gyo", shiryo=self.shiryo_mei(d["bunsho"]), n=len(d["items"]), q=d["shitsumon"])
+
+    def narabi_riyu(self, P, R):
+        """論点の資料の並びの根拠（tools/keikaku_kankei.py の riyu_bun。字のまま）。資料の名前は、資料の一覧の表の namae
+        （表に無い資料は、資料の名前の出し方 Namae.bunsho）。"""
+        def mei(b):
+            return self.by[b]["namae"] if b in self.by else self.namae.bunsho(b)
+        return kk.riyu_bun(self.D, kk.kankei_of(self.inp), R["narabi_riyu"], P, R["shiryo"], mei)
 
     def yosan_item(self, x):
         """SCHEMA.md 7.16 の事業1つ → 項目（docs/design.md 4節）。"""
@@ -1218,7 +1310,7 @@ class Tsukuru:
         mae_fn, mae_blocks = mae if mae else (None, [])
 
         def tsukuru(bango):
-            nm = len(mae_blocks)
+            nm = sum(1 for b in mae_blocks if len(b) > 2 and b[2])      # 新しい応答から始めるブロックの数（hajime の数）
             items = [f"- {shitsumon(q)}\n  - {kakunin(q)}" + "".join(f"\n  - {x}" for x in ji(q))
                      + f"\n  - {self.kagi_ji(bubun(q), TSUZUKI, str(n))}"
                      f"\n  - {zentai}：{E(keys.source_url(inp, q['question']))}" for q, n in zip(qs, bango[nm:])]
@@ -2332,6 +2424,11 @@ def build(inp, tables, kotoba, read_problems=(), design=None, skill=None, notes=
         raise Stop([("(b) 使わない言葉", m) for _, m in dict.fromkeys(problems)])
     data = dict(name=NAME, version=VERSION, description=setsumei, instructions=skill, top=top, tools=tools,
                 nai=nai, outou=outou, bun=[owari(x) for x in bun])
+    # 続きの応答は、節の見出しから始まる（docs/design.md 4節の MCP の応答。2026-11-30）
+    nashi = setsu_nashi(data["bun"], outou)
+    if nashi:
+        raise Stop([("(b) 続きの応答の頭", f"{len(nashi)} の組が、節の見出しから始まっていない（{tool}：{k}：{first[:40]}）")
+                    for tool, k, first in nashi[:1]] + [("(b) 続きの応答の頭", f"{tool}：{k}：{first[:40]}") for tool, k, first in nashi[1:20]])
     info = dict(kumi=sum(len(v) for v in outou.values()), bun=len(bun), nagai=max(len(owari(x)) for x in bun),
                 kaisei_shinai=tk.kaisei.shinai, kaisei_hoka=tk.kaisei.hoka,
                 dasenai=dasenai, kazu={k: len(v) for k, v in outou.items()}, katei_dasanai=katei_dasanai,

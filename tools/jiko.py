@@ -250,7 +250,10 @@ def main():
     inp = inputs.Inputs()
     rows = read()
     kn = kihon_names_of(inp)
-    bad = check(rows, taikei_ids(inp), kn)
+    tk_teigi = ronten.taikei_teigi()
+    bad = ronten.taikei_kensa(inp, tk_teigi)       # このリポジトリの章立ての表（SCHEMA.md 7.9。2026-11-30）
+    if not bad:
+        bad = check(rows, taikei_ids(inp), kn)
     if not bad:
         mrows = read_matome()
         bad = check_matome(rows, mrows, inp)
@@ -272,6 +275,8 @@ def main():
               + (f"。基本施策の行 {len(kihon_gyo(rs, kn))}、基本施策に入る論点 {sum(bool(kihon_of(r)) for r in rs) - len(kihon_gyo(rs, kn))}"
                  if is_bunya(th) else ""))
     mj = collections.Counter(m["jotai"] for m in mrows)
+    print(f"このリポジトリの章立ての表 {len(tk_teigi)} 要素（体系 {len(set(r['taikei'] for r in tk_teigi))}。"
+          + "どの要素の名前も、もとの資料の文字と照合した）")
     print(f"まとまり {len(mrows)}（" + "、".join(f"{k} {mj[k]}" for k in JOTAI) + f"。名前の出所がある {sum(bool(m['moto']) for m in mrows)}）")
     print(f"問題は無い（事項 {len(rows)}：" + "、".join(f"{SHURUI[k]} {c[k]}" for k in SHURUI)
           + f"。計画の章立てに入らない事項 {nashi}。"

@@ -70,6 +70,28 @@ class TestParts(unittest.TestCase):
         self.assertEqual(len(one), 1)
         self.assertNotIn(D.bun("mcp-tsuzuki-dai", n=1, m=1), bm.owari(one[0]))
 
+    def test_pages_setsu_tsuzuki(self):
+        """節が応答をまたいで続くとき、続きの応答は節の見出しから始まる。節の途中の `### ` の見出しや項目から始まるときは、
+        節の見出しの続きの見出しを置く（docs/design.md 4節の MCP の応答。2026-11-30。論点 kaigo01 の予算の事業）。"""
+        yosan = f"## {D.bun('mcp-midashi-issue-yosan')}"
+        items = [f"- 項目{i}：" + "あ" * 900 for i in range(8)]
+        o = bm.Outou("題", [], [(["## はじめ"], ["- 1"]), ([yosan, "説明"] + ["### 種類1"], items[:4]), (["### 種類2"], items[4:]),
+                                ([], ["- 見出しの無いブロック：" + "い" * 3000])])
+        pages = [bm.owari(p) for p in o.pages(D)]
+        self.assertGreaterEqual(len(pages), 3)
+        for p in pages[1:]:
+            self.assertTrue(p.split("\n")[4].startswith("## "), p[:200])
+        self.assertTrue(any(f"\n## {D.bun('mcp-midashi-issue-yosan-tsuzuki')}\n### 種類2" in p for p in pages))
+        alltext = "".join(pages)
+        self.assertEqual([alltext.count(f"- 項目{i}：") for i in range(8)], [1] * 8)
+        # ほかの節は mcp-midashi-tsuzuki
+        o = bm.Outou("題", [], [(["## 論点の一覧"], ["- a"]), (["### グループ"], ["- " + "う" * 5000]), (["#### 小見出し"], ["- " + "え" * 3000])])
+        pages = [bm.owari(p) for p in o.pages(D)]
+        self.assertIn(f"\n## {D.bun('mcp-midashi-tsuzuki', midashi='論点の一覧')}\n#### 小見出し", pages[-1])
+        self.assertEqual(bm.setsu_nashi(pages, {"x": {f"page={i}": i - 1 for i in range(1, len(pages) + 1)}}), [])
+        self.assertEqual(len(bm.setsu_nashi([pages[0], pages[-1].replace(f"## {D.bun('mcp-midashi-tsuzuki', midashi='論点の一覧')}\n", "")],
+                                            {"x": {"a": 0, "b": 1}})), 1)
+
     def test_read_skill(self):
         s = bm.read_skill()
         self.assertTrue(all(x.startswith("- ") for x in s.split("\n")))
@@ -631,6 +653,10 @@ class TestReal(unittest.TestCase):
         self.assertEqual((len(T["topics"]), len(T["junbi"]), len(T["jiko"])), (150, 0, 150))   # 議案への質疑の論点24を足した。計画の読み取りの前は 57（2026-11-28）
         t = "\n".join(self.data["bun"][i] for k, i in sorted(self.data["outou"]["theme"].items())
                       if k.startswith("theme=hoiku&page="))
+        # 続きの応答の頭の、節の見出しの続きの見出し（docs/design.md 4節の MCP の応答。2026-11-30）は、つなぐときに除く
+        tsuzuki = f"\n## {D.bun('mcp-midashi-tsuzuki', midashi=D.bun('mcp-midashi-ronten'))}\n"
+        self.assertEqual(t.count(tsuzuki), 2)
+        t = t.replace(tsuzuki, "\n")
         s = t.index(f"## {D.bun('mcp-midashi-ronten')}\n")
         part = t[s:t.index("\n## ", s + 1)]
         keikaku = "日野町幼児教育保育施設再編整備計画"
@@ -854,23 +880,39 @@ class TestReal(unittest.TestCase):
 
     def test_kokyo_chiiki(self):
         """公共施設の再編と地域のあり方（2026-11-28）：論点の一覧は、作成者が決めたまとまりごと。共通の事項の issue は1つで、
-        どちらのテーマで読んだ質問も並べる。範囲の文は、読んだ質問の数（定義の問いは、台帳の turns で照合する）。"""
+        どちらのテーマで読んだ質問も並べる。範囲の文は、読んだ質問の数（定義の問いは、台帳の turns で照合する）。
+        公共施設の再編は、2026-11-30 に5つの論点に公共施設等総合管理計画の章立てを入れたので、章立ての見出しごとの論点のあとに、
+        章立てに該当しない論点を、まとまりごとに並べる（SCHEMA.md 7.9）。"""
         t = self.bun("theme", "theme=kokyo")
         part = self.setsu(t, f"## {D.bun('mcp-midashi-ronten')}")
-        self.assertIn(D.bun("mcp-ronten-setsumei-matome"), part)
+        self.assertNotIn(D.bun("mcp-ronten-setsumei-matome"), part)
+        self.assertIn(D.bun("mcp-ronten-setsumei-jiko", keikaku="日野町公共施設等総合管理計画"), part)
+        self.assertEqual([x[4:] for x in part.split("\n") if x.startswith("### ")],
+                         ["② 維持管理運営費", "③ 有形固定資産減価償却率", "３－２ インフラ資産の現況",
+                          "４－１ 本町が抱える公共施設等に関する課題", "４－２ 公共施設等の管理における全体の基本方針",
+                          "基本方針 1 施設の長寿命化", "基本方針 2 施設保有量の適正化",
+                          "基本方針 3 施設維持管理費や更新(建替え)費用の財源確保",
+                          "④耐震化の実施方針", "⑥ユニバーサルデザイン化の推進方針",
+                          "②総合的かつ計画的な管理を実現するための体制の構築方針", "①集会施設", "②資料館",
+                          "（４）産業系施設", "（６）子育て支援施設", "（７）保健・福祉施設", "②障害福祉施設", "②消防施設",
+                          "③その他施設",
+                          D.bun("ronten-nashi", keikaku="日野町公共施設等総合管理計画")])   # 2026-11-30 その2 で14の論点を足した
+        self.assertIn("### 基本方針 1 施設の長寿命化\n- 基本方針1 施設の長寿命化（issue：kokyo03）", part)
         # まとまりは、表で最初に出る順（2026-11-28 の案で、前のまとまりを分けた。まとまりに入れていない論点は無い）
-        self.assertEqual([re.sub("（issue：.*", "", x[4:]) for x in part.split("\n") if x.startswith("### ")][:7],
-                         ["総合管理計画と基本方針", "老朽化と更新費用", "公民館の施設と利用", "公民館の制度と運営", "学校の施設",
-                          "跡地と使わなくなった施設", "公園の施設"])
+        # 2026-11-30 その2 で章立ての見出しが増え、最初のページに入るまとまりは6つになった
+        self.assertEqual([re.sub("（issue：.*", "", x[5:]) for x in part.split("\n") if x.startswith("#### ")][:7],
+                         ["総合管理計画と基本方針", "老朽化と更新費用", "公民館の制度と運営", "公民館の施設と利用", "学校の施設",
+                          "跡地と使わなくなった施設"])
         self.assertNotIn(D.bun("ronten-matome-nashi"), part)
-        self.assertIn("### 学校の施設（issue：kokyo:学校の施設）\n" + D.bun("ronten-matome-setsumei") + "\n", part)
+        self.assertIn("#### 学校の施設（issue：kokyo:学校の施設）\n" + D.bun("ronten-matome-setsumei") + "\n", part)
         self.assertEqual(part.count(f"（{D.bun('ronten-mada')}）"), 0)   # 計画の読み取りで、記録の無い論点4にも記述が付いた（2026-11-28）
         # 共通の事項は、テーマごとに違うまとまりに入る（事項の表の matome の「<テーマ>=<名前>」の形）
         c = self.setsu(self.bun("theme", "theme=chiiki"), f"## {D.bun('mcp-midashi-ronten')}")
+        self.assertIn(D.bun("mcp-ronten-setsumei-matome"), c)
         mi = [re.sub("（issue：.*", "", x[4:]) for x in c.split("\n") if x.startswith("### ")]
         self.assertEqual((mi[0], mi[-1]), ("公民館", bn.jiko.HOKA))
         self.assertIn("kokyo10", self.setsu(c, "### 公民館（issue：chiiki:公民館）"))
-        self.assertIn("kokyo10", self.setsu(part, "### 公民館の制度と運営（issue：kokyo:公民館の制度と運営）"))
+        self.assertIn("kokyo10", self.setsu(part, "#### 公民館の制度と運営（issue：kokyo:公民館の制度と運営）"))
         for slug in ("kokyo10", "kokyo11", "kokyo35"):
             self.assertIn(f"（issue：{slug}）", part)
             self.assertIn(f"（issue：{slug}）", c)
@@ -992,14 +1034,45 @@ class TestReal(unittest.TestCase):
         返す（docs/design.md 4節。2026-11-28）。行政運営の「職員研修とOJT」で確認する。"""
         pages = self.issue_pages("b33-07")
         first = pages[0]
-        jinji = "日野町人材育成基本方針（2021年4月）"
+        # 記述ごとの「もとの資料」の行で数える（資料の名前は、この論点の町の資料の一覧と、資料ごとの見出しにも出る。2026-11-30）
+        jinji = "  - もとの資料：日野町人材育成基本方針（2021年4月）"
         self.assertEqual(first.count(jinji), bm.SHIRYO_SAISHO)
+        self.assertEqual(first.count("### 日野町人材育成基本方針（2021年4月）（document：doc:jinji-ikusei-hoshin）"), 1)
         m = re.search(re.escape(D.bun("mcp-issue-shiryo-tsuzuki", n=13, m=bm.SHIRYO_SAISHO)) + "（page：([0-9]+)）", first)
         self.assertIsNotNone(m)
         nokori = pages[int(m.group(1)) - 1]
         self.assertIn("## " + D.bun("mcp-midashi-issue-shiryo-tsuzuki"), nokori)
         self.assertEqual(nokori.count(jinji), 13)
+        self.assertIn("\n### 日野町人材育成基本方針（2021年4月）（document：doc:jinji-ikusei-hoshin）\n", nokori)
         self.assertIn("## " + D.bun("mcp-midashi-issue-gikai", n=7), "\n".join(pages))    # 議案への質疑の読み取りで1件加わった（2026-11-28）
+
+    def test_shiryo_narabi(self):
+        """論点の町の資料の一覧と、資料ごとの記述（docs/design.md 4節の issue の2。2026-11-30）。歴史遺産の保存・継承・活用の
+        推進（b06-k2）は、上位計画に第3期の教育振興基本計画を挙げている日野町文化財保存活用地域計画が先頭（計画の位置づけによる
+        並び。SCHEMA.md 7.13）。並びの根拠の文と、策定中の質問の数を出す。一覧の記述の数は、資料の段落と事項の対応の表の、その資料の
+        範囲の数と同じ。"""
+        first = self.issue_pages("b06-k2")[0]
+        a = first.index("## " + D.bun("mcp-midashi-issue-shiryo-ichiran"))
+        z = first.index("## " + D.bun("mcp-midashi-issue-shiryo") + "\n")
+        gyo = [x for x in first[a:z].split("\n") if x.startswith("- ")]
+        bunkazai = "日野町文化財保存活用地域計画（2024年12月）（document：plan:bunkazai）"
+        self.assertEqual(gyo[0], "- " + D.bun("shiryo-ichiran-gyo-sakutei", shiryo=bunkazai, n=9, q=8, s=5))
+        self.assertIn(D.bun("narabi-ue-joui", keikaku="日野町文化財保存活用地域計画", aite="「第６次日野町総合計画」「第３期 日野町教育振興基本計画」",
+                            basho="「序章 はじめに」6・7ページ"), first[a:z])
+        self.assertIn(D.bun("narabi-saki", keikaku="日野町文化財保存活用地域計画"), first[a:z])
+        self.assertEqual([g.split("（document：")[1].split("）")[0] for g in gyo], ["plan:bunkazai", "plan:kyoiku4", "plan:kyoiku3"])
+        # 記述の数は、taio/kisai.tsv の b06-k2 の行の範囲（「,」で区切った続いた段落）の数
+        import kisai as ks
+        kazu = {}
+        for r in ks.read():
+            if r["jiko"] == "b06-k2":
+                b = ks.bunsho_of(r["shiryo"])
+                kazu[b] = kazu.get(b, 0) + len(ks.hanchi(r["hani"]))
+        for g in gyo:
+            b = g.split("（document：")[1].split("）")[0]
+            self.assertIn(f"記述 {kazu[b]}件", g)
+        midashi = [x for x in first[z:].split("\n") if x.startswith("### ")]
+        self.assertEqual(midashi[0], "### " + bunkazai)
 
     def test_kisai_shihyo(self):
         """指標の表の段落で、計画ライブラリの指標の表とページで結べるものは、表の字を、事項とページごとに1つ出す

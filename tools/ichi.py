@@ -5,8 +5,9 @@
   python3 -B tools/ichi.py --taba               材料を作り、束の並び（taio/yomi-ichi/taba.json）と材料の記録
                                                 （taio/yomi-ichi/zairyo.tsv）を書く。taba.json があれば止まる
   python3 -B tools/ichi.py --naoshi <ID,ID,…> --riyu <理由>
-                                                決まり（SKILL.md 4.12）を改めて読み直す論点の束を、taba.json に足す
-                                                （番号は最大の次。束の riyu に理由。材料の記録にも足す。SCHEMA.md 7.17）
+                                                読み直しの束を、taba.json に足す（番号は最大の次。束の riyu に理由。材料の
+                                                記録にも足す。SCHEMA.md 7.17）。決まり（SKILL.md 4.12）を改めて読み直す
+                                                論点か、材料が変わった論点（検査の1の(2)で止まる論点）の全部
   python3 -B tools/ichi.py --shiji <フォルダ>    lock の版で材料を作り直し、taba.json と同じであることを確認してから、
                                                 共通の材料、束ごとの材料、束と読み手ごとの読み手への指示の文を、フォルダに書く
   python3 -B tools/ichi.py                      読み取りの結果（taio/yomi-ichi/<読み手>-<束>.tsv）から taio/ichi.tsv を作る
@@ -328,8 +329,20 @@ def tsukau(taba):
     return out
 
 
-def check_zairyo(taba, zrows, kyo, texts, ids):
-    """材料の検査（SCHEMA.md 7.17 の検査の1）→ 問題の並び。"""
+def kawatta(taba, zrows, texts):
+    """使う読み取りの材料の記録の sha256 が、作り直した材料と違う論点（検査の1の(2)で止まる論点）の ID の並び。"""
+    use = tsukau(taba)
+    out = []
+    for r in zrows:
+        j = r["jiko"]
+        if j in texts and use.get(j) == int(r["taba"]) and sha256_of(texts[j]) != r["sha256"] and j not in out:
+            out.append(j)
+    return sorted(out)
+
+
+def check_zairyo(taba, zrows, kyo, texts, ids, yurusu=()):
+    """材料の検査（SCHEMA.md 7.17 の検査の1）→ 問題の並び。yurusu は、材料が変わった論点を読み直しの束にするとき
+    （--naoshi）の、読み直す論点の ID。その論点の(2)の違いと、その論点を含む束の材料の字の違いを数えない。"""
     bad = []
     kumi = {(str(t["n"]), j) for t in taba["taba"] for j in t["jiko"]}
     rec = {}
@@ -353,7 +366,7 @@ def check_zairyo(taba, zrows, kyo, texts, ids):
             continue
         same = sha256_of(t) == r["sha256"]
         if use[j] == int(n):
-            if not same:
+            if not same and j not in yurusu:
                 bad.append(f"束 {n} の論点 {j}：読み手に渡した材料が、lock の版で作り直した材料と違う（読み直しが要る）")
         elif same and not riyu.get(use[j]):
             bad.append(f"束 {n} の論点 {j}：後の束 {use[j]} で読み直したが、材料は作り直した材料と同じ（同じ材料を2回読ませた）")
@@ -364,6 +377,8 @@ def check_zairyo(taba, zrows, kyo, texts, ids):
     bad += [f"taba.json の論点 {j} が、いまの対象の論点に無い" for j in sorted(aru - set(ids))]
     for t in taba["taba"]:
         s = sha256_of(taba_ji(texts, t["jiko"])) if all(j in texts for j in t["jiko"]) else None
+        if any(j in yurusu for j in t["jiko"]):
+            continue
         if use and all(use[j] == t["n"] for j in t["jiko"]) and s != t.get("sha256"):
             bad.append(f"束 {t['n']}：束の材料の字の sha256 が、作り直した束の材料と違う")
     return bad
@@ -390,13 +405,23 @@ def write_tsv(path, cols, rows):
 
 
 def naoshi_tasu(taba, zrows, texts, jikos, riyu):
-    """決まりを改めて読み直す論点の束を足す（SCHEMA.md 7.17。2026-11-30）。→ (taba.json の中身, zairyo.tsv の行)。"""
+    """読み直しの束を足す（SCHEMA.md 7.17。2026-11-30）。→ (taba.json の中身, zairyo.tsv の行)。読み直す論点に、材料が
+    変わった論点（kawatta）があれば、材料が変わった論点の全部で、ほかの論点をまぜない。その論点の作り直した材料は、
+    前のどの束の材料の記録とも違うこと。材料が変わった論点が無ければ、決まりを改めて読み直す束。前の束の行は書き換えない。"""
     if not riyu:
         raise IchiError("--riyu が空")
     aru = {j for t in taba["taba"] for j in t["jiko"]}
     nai = [j for j in jikos if j not in aru or j not in texts]
     if nai or not jikos or len(set(jikos)) != len(jikos):
         raise IchiError(f"読み直す論点が、束に無いか、重なっている：{nai or jikos}")
+    kw = kawatta(taba, zrows, texts)
+    if set(jikos) & set(kw):
+        if set(jikos) != set(kw):
+            raise IchiError("材料が変わった論点を読み直すときは、材料が変わった論点の全部を入れ、ほかの論点をまぜない"
+                            f"（材料が変わった論点：{','.join(kw)}。読み直す論点：{','.join(jikos)}）")
+        mae = [f"{r['jiko']}（束 {r['taba']}）" for r in zrows if r["jiko"] in kw and r["sha256"] == sha256_of(texts[r["jiko"]])]
+        if mae:
+            raise IchiError("作り直した材料が、前の束の材料の記録と同じ（その束の読み取りが使えるかを先に決める）：" + "、".join(mae))
     n = max(t["n"] for t in taba["taba"]) + 1
     taba = dict(taba, taba=taba["taba"] + [dict(n=n, jiko=list(jikos), sha256=sha256_of(taba_ji(texts, jikos)), riyu=riyu)])
     zrows = list(zrows) + [dict(taba=str(n), jiko=j, sha256=sha256_of(texts[j])) for j in jikos]
@@ -607,12 +632,16 @@ def main(argv=None):
             print(f"共通の材料 {len(kyo)} 字。論点 {len(ids)}。taio/yomi-ichi/taba.json と zairyo.tsv を書いた")
             return 0
         taba = read_taba()
-        bad = check_zairyo(taba, read_zairyo(), kyo, texts, ids)
+        jikos = [x for x in a.naoshi.split(",") if x] if a.naoshi is not None else []
+        yurusu = set(jikos) & set(kawatta(taba, read_zairyo(), texts))      # 材料が変わった論点の読み直し（SCHEMA.md 7.17）
+        bad = check_zairyo(taba, read_zairyo(), kyo, texts, ids, yurusu)
         if bad:
             raise IchiError(f"材料：{len(bad)} 件\n" + "\n".join(f"  - {m}" for m in bad))
         if a.naoshi is not None:
-            jikos = [x for x in a.naoshi.split(",") if x]
             taba, zrows = naoshi_tasu(taba, read_zairyo(), texts, jikos, a.riyu)
+            bad = check_zairyo(taba, zrows, kyo, texts, ids)
+            if bad:
+                raise IchiError(f"束を足したあとの材料：{len(bad)} 件（書いていない）\n" + "\n".join(f"  - {m}" for m in bad))
             write_taba(taba)
             write_tsv(ZAIRYO_PATH, ZAIRYO_COLS, zrows)
             print(f"束 {taba['taba'][-1]['n']}（論点 {len(jikos)}）を、taio/yomi-ichi/taba.json と zairyo.tsv に足した")

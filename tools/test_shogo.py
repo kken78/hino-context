@@ -51,6 +51,10 @@ class FakeInputs:
     def sources_index(self):
         return self._si
 
+    def metas(self):
+        """計画のメタデータ。テスト用の入力には無い（計画どうしの関係が無いので、論点の町の資料は資料の日付の新しい順）。"""
+        return getattr(self, "_metas", {})
+
     def pt_text(self, pid, name, layer):
         return self._pt.get((pid, name, layer))
 

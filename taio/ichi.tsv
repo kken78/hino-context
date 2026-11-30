@@ -128,8 +128,8 @@ kaigo43	⑱(1)	一致
 kaigo44	⑱(1)	一致		
 kaigo44	⑲(2)	一致		
 kaigo45	㉒(1)	一致		
-kokyo01	㉜(1)	一致		
-kokyo02	㉜(1)	一致		
+kokyo01	㉜	一致		
+kokyo02	㉜	一致		
 kokyo03	㉜(1)	一致		
 kokyo04	㉜(1)	一致		
 kokyo05	㉜(1)	一致		
@@ -165,8 +165,8 @@ kokyo21	㉜(1)	一致
 kokyo22	㉜(1)	一致		
 kokyo23	㉜(1)	一致		
 kokyo24	㉜(1)	一致		
-kokyo25	㉜(1)	一致		
-kokyo25	㉞(1)	一致		迷い：a,b
+kokyo25	㉜	一致		迷い：a
+kokyo25	㉞(1)	1回だけ		b；迷い：b
 kokyo26	④(3)	一致		迷い：a,b
 kokyo27	㉚(2)	一致		
 chiiki01	㉚(1)	一致		
@@ -441,13 +441,11 @@ chiiki43	③(1)	1回だけ		b
 chiiki44	⑦(2)	一致		
 kokyo61	㉜	一致		
 kokyo62	㉜	一致		
-kokyo63	㉜(1)	一致		
+kokyo63	㉜	一致		
 kokyo64	㉜	1回だけ		b
 kokyo64	㉜(1)	1回だけ		a
 kokyo65	㉜(1)	一致		
-kokyo66	㉜(1)	一致		
-kokyo66	㉔(2)	1回だけ		b
-kokyo66	㉗(1)	1回だけ		b
+kokyo66	㉜	一致		迷い：a,b
 kokyo67	㉜(1)	一致		
 kokyo68	㉔(2)	一致		
 kokyo68	㉗(1)	一致		
@@ -459,28 +457,26 @@ kokyo71	㉜	一致
 kokyo72	㉜(1)	一致		
 kokyo72	⑤	1回だけ		a
 kokyo72	⑤(1)	1回だけ		b
-kokyo73	⑥(1)	一致		
+kokyo73	⑥(2)	一致		
 kokyo73	㉜(1)	一致		
 kokyo74	⑭	一致		
 kokyo74	㉜(1)	一致		
 kokyo75	㉜(1)	一致		
 kokyo75	⑭	1回だけ		b
-kokyo76	㉜(1)	一致		迷い：a
+kokyo76	㉜(1)	一致		迷い：a,b
 kokyo77	②(6)	一致		
 kokyo77	㉜(1)	一致		
-kokyo78	①	一致		
+kokyo78	①	一致		迷い：a
 kokyo78	㉜(1)	一致		
 kokyo79	①(3)	一致		迷い：b
 kokyo79	㉜(1)	1回だけ		a；迷い：a
-kokyo80	⑱	一致		
-kokyo80	⑲	一致		迷い：b
-kokyo80	㉜(1)	一致		
+kokyo80	㉜(1)	一致		迷い：a,b
 kokyo81	㉓(2)	一致		
 kokyo81	㉜(1)	一致		
-kokyo82	⑥(2)	一致		迷い：b
+kokyo82	⑥(2)	一致		
 kokyo82	㉜(1)	一致		
-kokyo82	㉓	1回だけ		a；迷い：a
-kokyo82	㉓(1)	1回だけ		b；迷い：b
+kokyo82	㉓	1回だけ		b
+kokyo82	㉓(1)	1回だけ		a
 kokyo83	㉖(1)	一致		
 kokyo83	㉜(1)	一致		
 kokyo84	㉖(1)	一致		
@@ -494,9 +490,9 @@ kokyo88	㉜(1)	一致
 kokyo89	㉜(1)	一致		
 kokyo90	⑱	一致		
 kokyo90	㉜(1)	一致		
-kokyo91	⑲(2)	一致		迷い：a,b
+kokyo91	①(4)	一致		
+kokyo91	⑲(2)	一致		迷い：b
 kokyo91	㉜(1)	一致		
-kokyo91	①(4)	1回だけ		b；迷い：b
 kokyo92	㉜(1)	一致		
 kokyo92	⑰	1回だけ		a
 kokyo92	⑰(1)	1回だけ		b

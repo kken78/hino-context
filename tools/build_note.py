@@ -27,6 +27,8 @@ import keys  # noqa: E402
 import kisai as ks  # noqa: E402
 import ronten  # noqa: E402
 import ronten_kisai as rk  # noqa: E402
+import keikaku_kankei as kk  # noqa: E402
+import ronten_shiryo as rs  # noqa: E402
 import shitsugi as st  # noqa: E402
 import shogo  # noqa: E402
 import yomi as ym  # noqa: E402
@@ -935,11 +937,11 @@ class Page:
 
     def _ronten_atsume(self, P):
         ko = sorted([x for x in self.m["ko"] if x["point"] == P], key=lambda x: x["source_date"], reverse=True)
-        # 町の資料の記述：確定済みの事柄の記録と、生成AIが資料を2回読んで付けた記述（SCHEMA.md 7.13）。資料の日付の新しい順。
-        # 同じ日付の、生成AIが付けた記述は、資料、ページ、段落の順
-        docs = sorted([x for x in ko if not x["source"].startswith("sp:")]
-                      + sorted([x for x in self.m.get("kisai", []) if x["point"] == P], key=lambda x: x["jun"]),
-                      key=lambda x: x["source_date"], reverse=True)
+        # 町の資料の記述：確定済みの事柄の記録と、生成AIが資料を2回読んで付けた記述（SCHEMA.md 7.13）。資料ごとにまとめ、
+        # 資料の並びは、論点の質問が取り上げた資料を先に（取り上げた質問の多い順）、残りは資料の日付の新しい順。資料の中は、
+        # 資料の中の場所の順（tools/ronten_shiryo.py の narabi。docs/design.md 4節の issue の2。2026-11-30）。下の qs のあとで決める
+        docs0 = [x for x in ko if not x["source"].startswith("sp:")] \
+            + sorted([x for x in self.m.get("kisai", []) if x["point"] == P], key=lambda x: x["jun"])
         tome = [x for x in ko if self.pat and self.pat.search(x["quote"])]
         ta = [r for r in self.m["ta"] if r["point"] == P]
         qs = []
@@ -953,11 +955,14 @@ class Page:
         # 生成AIの2回の読み取りの行（SCHEMA.md 7.10）。質問ごとに段落をまとめ、段落ごとに一致か1回だけかを持つ。
         # 同じ質問と論点に、入力の確定済みの対応の記録があるときは、確定済みの記録だけを出す（SCHEMA.md 7.10。案）
         kakutei = {r["question"] for r in ta}
-        yq, ji = {}, {}
+        for x in qs:
+            x["kumi"] = {(x["question"], "")}
+        yq, ji, kumi = {}, {}, {}
         for r in self.m.get("yomi", []):
             if r["point"] == P and r["question"] not in kakutei:
                 # 議案への質疑の読み取りの行は、区切りと議案ごとに1つの質問にする（SCHEMA.md 7.10。2026-11-28）
                 k = (r["question"], r["n"] if r["question"].startswith("sq:") else "")
+                kumi.setdefault(k, set()).add((r["question"], r["n"]))
                 for p in keys.paras_of(r["hani"]):
                     d = yq.setdefault(k, {})
                     d[p] = ym.yomi_awase(d.get(p), r["yomi"])     # 2つのテーマの読み取りの行（SCHEMA.md 7.10）
@@ -966,8 +971,11 @@ class Page:
             paras = [(sid, i, inputs.paragraphs(self.inp.statement_text(sid))[i - 1]) for sid, i in sorted(fl)]
             dai = st.dai(self.inp, q, n) if n else self.dai(q, set(fl))
             qs.append(dict(question=q, date=qdate(q), sitsugi=q.startswith("sq:"), giin=giin_of(self.inp, q), dai=dai, paras=paras,
-                           mikakunin=True, yomi=fl, gian=n, ji=ji.get((q, n), [])))
+                           mikakunin=True, yomi=fl, gian=n, ji=ji.get((q, n), []), kumi=kumi[(q, n)]))
         qs.sort(key=lambda x: x["date"], reverse=True)
+        shiryo, narabi_riyu = rs.narabi(self.inp, docs0, [x["kumi"] for x in qs], self.konkyo_rows(), self.ate, self.shiryo_hiduke,
+                                        P=P, kankei=self.kankei())
+        docs = [x for d in shiryo for x in d["items"]]
         slugs = {p: k for p, k, _, _ in self.t["topics"]}
         aite = {}
         for r in self.m.get("mokuteki", []):
@@ -980,8 +988,33 @@ class Page:
         # SCHEMA.md 7.16 の事業。確定済みの記録（町の資料の記述）にある事業は出さず、数だけを持つ
         yx = self.m.get("yosan", {}).get(P, [])
         ydasu = [x for x in yx if not ys.kakutei_ni_aru(x, docs)]
-        return dict(ko=ko, docs=docs, tome=tome, jisseki=any(x["kind"] == "実績" for x in ko), qs=qs, mokuteki=moku,
-                    yosan=ys.narabe(ydasu), yosan_kakutei=len(yx) - len(ydasu))
+        return dict(ko=ko, docs=docs, shiryo=shiryo, narabi_riyu=narabi_riyu, tome=tome, jisseki=any(x["kind"] == "実績" for x in ko), qs=qs,
+                    mokuteki=moku, yosan=ys.narabe(ydasu), yosan_kakutei=len(yx) - len(ydasu))
+
+    def konkyo_rows(self):
+        """質問が取り上げた資料と出来事の表（taio/konkyo.tsv）の行。model に konkyo があればそれ。"""
+        if "konkyo" in self.m:
+            return self.m["konkyo"]
+        return rs.konkyo_rows()
+
+    def ate(self):
+        """konkyo の aite → 資料の ID（tools/ronten_shiryo.py の Ate）。入力ごとに1つ。"""
+        return rs.ate_of(self.inp)
+
+    def kankei(self):
+        """計画どうしの関係（tools/keikaku_kankei.py の Kankei）。入力ごとに1つ。model に kankei があればそれ（None なら使わない）。"""
+        if "kankei" in self.m:
+            return self.m["kankei"]
+        return kk.kankei_of(self.inp)
+
+    def shiryo_hiduke(self, b, xs):
+        """資料の ID と記述の並び → 資料の日付の字（資料の一覧の表の hiduke。表に無い資料は、記述の日付のいちばん新しいもの）。
+        表にあって hiduke が空の資料（「資料に日付が書かれていない」と出す資料）は、空（日付の無い資料として、同じ順の中の最後に
+        置く。記述の日付は使わない。SCHEMA.md 7.13 の「資料の並び」。2026-11-30）。"""
+        by = self.bunsho_by()
+        if b in by:
+            return by[b]["hiduke"]
+        return max((x["source_date"] for x in xs), default="")
 
     def dai(self, q, paras):
         """質問の題（dai_of）。paras は、出すものに付いた段落（発言の sid と段落の番号の組）の集まり。"""
@@ -991,14 +1024,43 @@ class Page:
         inp, T, qsrc = self.inp, self.t, self.m["qsrc"]
         R = self.ronten(P)
         ko, docs = R["ko"], R["docs"]
-        sec1 = "".join(f"<div class='now'><div>{self.inyo_html(x)}</div>{self.iken(x)}<div class='m'>{self.hiduke_ji(x)}　"
-                       f"{self.link(x)}{'　' + self.atai(x) if self.atai(x) else ''}"
-                       f"{'　' + E(self.kisai_go(x['yomi'])) if x.get('yomi') else ''}</div></div>" for x in docs) \
+        D = self.D
+
+        def kijutsu(x):
+            return (f"<div class='now'><div>{self.inyo_html(x)}</div>{self.iken(x)}<div class='m'>{self.hiduke_ji(x)}　"
+                    f"{self.link(x)}{'　' + self.atai(x) if self.atai(x) else ''}"
+                    f"{'　' + E(self.kisai_go(x['yomi'])) if x.get('yomi') else ''}</div></div>")
+        # 町の資料の記述は、資料ごとに、資料の名前の見出しの下に並べる。論点の頭に、この論点の町の資料の一覧を出し、
+        # 資料の名前から、その資料の記述へ移る（docs/design.md 4節の issue の2。2026-11-30）
+        # 初めに開いておく資料は、先頭の資料だけ（ほかの資料は、見出しを押すと開く）
+        sec1 = "".join(f"<details id='{slug}-s{i + 1}'{' open' if i == 0 else ''}><summary><b>{self.shiryo_mei_html(d['bunsho'])}</b>"
+                       f"</summary>" + "".join(kijutsu(x) for x in d["items"]) + "</details>"
+                       for i, d in enumerate(R["shiryo"])) \
             or "<p class='m'>町の資料の記述は、まだ整理できていません。</p>"
+        if R["shiryo"]:
+            sec1 = f"<p class='m'>{E(D.bun('mcp-issue-shiryo-narabi'))}</p>" + sec1
         if any(x.get("yomi") for x in docs):
-            wa = wariate_bun(self.D, docs, self.bunsho_by())
-            sec1 = f"<p class='m'>{E(self.D.bun('kisai-yomi-setsumei', short=short))}</p>" \
+            wa = wariate_bun(D, docs, self.bunsho_by())
+            sec1 = f"<p class='m'>{E(D.bun('kisai-yomi-setsumei', short=short))}</p>" \
                 + (f"<p class='m'>{wa}</p>" if wa else "") + sec1
+        ichiran = ""
+        if R["shiryo"]:
+            def gyo(i, d):
+                a = (f"<a href='#{slug}-s{i + 1}' onclick=\"document.getElementById('{slug}-s{i + 1}').open=true\">"
+                     f"{self.shiryo_mei_html(d['bunsho'])}</a>")
+                if d.get("sakuteichu"):
+                    return D.bun("shiryo-ichiran-gyo-sakutei", shiryo=a, n=len(d["items"]), q=d["shitsumon"], s=d["sakuteichu"])
+                return D.bun("shiryo-ichiran-gyo", shiryo=a, n=len(d["items"]), q=d["shitsumon"])
+            li = "".join(f"<li>{gyo(i, d)}</li>" for i, d in enumerate(R["shiryo"]))
+            # 資料が2つ以上の論点は、並びの根拠の文（docs/design.md 4節の issue の2。2026-11-30）
+            riyu = ""
+            if len(R["shiryo"]) >= 2 and self.kankei() is not None:
+                by = self.bunsho_by()
+                riyu = "".join(f"<p class='m'>{E(x)}</p>" for x in kk.riyu_bun(
+                    D, self.kankei(), R["narabi_riyu"], P, R["shiryo"],
+                    lambda b: by[b]["namae"] if b in by else re.sub(r"<[^>]*>", "", self.shiryo_mei_html(b))))
+            ichiran = (f"<div class='nav'><b>{E(D.bun('mcp-midashi-issue-shiryo-ichiran'))}</b><ul>{li}</ul>"
+                       f"<p class='m'>{E(D.bun('shiryo-ichiran-setsumei'))}</p>{riyu}</div>")
         rows2 = "".join(f"<tr><td class='nw'>{keys.ymd(x['source_date'])}</td><td class='nw'>{self.doko(x)}</td>"
                         f"<td>「{S(x['quote'])}」{self.iken(x)}{'<br><span class=m>' + self.atai(x) + '</span>' if self.atai(x) else ''}{self.chu(x['source'], x['quote'])}</td>"
                         f"<td>{self.link(x)}</td></tr>" for x in ko)
@@ -1006,7 +1068,6 @@ class Page:
         rows3 = "".join(f"<tr><td class='nw'>{keys.ymd(x['source_date'])}</td><td>「{S(x['quote'])}」</td>"
                         f"<td>{self.link(x)}</td></tr>" for x in tome)
         ta = R["qs"]
-        D = self.D
         blocks = []
         for r in ta:
             q = r["question"]
@@ -1041,7 +1102,8 @@ class Page:
 <h1>{E(P)}</h1>
 <p class='lead'>「{th}」のうち、{E(setsumei)}について、町の資料と議会の会議録の記述を集めたページです。意見や評価は加えていません。各項目のリンクから、もとの資料を確認できます。</p>
 <div class='nav'><b>同じテーマのほかのページ</b>：{sib}　<a href='#top'>テーマのページへ戻る</a></div>
-<h2>町の資料の記述（新しい順）</h2>{sec1}
+{ichiran}
+<h2>{E(D.bun('mcp-midashi-issue-shiryo'))}</h2>{sec1}
 {self.yosan_html(R, short)}
 <h2>これまでの説明と答弁（新しい順）</h2>
 <table><tr><th>時期</th><th>区分</th><th>内容</th><th>もとの資料</th></tr>{rows2}</table>{jis}
@@ -1051,6 +1113,17 @@ class Page:
 <p class='m'>{keisai}</p>
 </section>"""
         return h, len(ko), len(ta), [(r["question"], {(sid, i) for sid, i, _ in r["paras"]}) for r in ta]
+
+    def shiryo_mei_html(self, b):
+        """資料の ID → 資料の名前（HTML）。MCP の応答と同じ字（tools/build_theme.py の Namae.bunsho。資料の一覧の表にある資料は、
+        名前と、括弧に版の表記と資料の日付）。"""
+        if not hasattr(self, "_namae"):
+            import build_theme  # build_theme が、このファイルを読み込むので、ここで読む
+            self._namae = build_theme.Namae(self.D, self.inp, self.bunsho_by())
+        mei = self._namae.bunsho(b)
+        if self._namae.problems:
+            raise Stop(self._namae.problems)
+        return mei
 
     def yosan_html(self, R, short):
         """SCHEMA.md 7.16 の事業の節（docs/design.md 4節）。出す事業が無ければ空（確定済みの記録にある事業だけのときは、

@@ -107,7 +107,8 @@ KATACHI = {"shiryo が発言": (("数値と内容の表", "shiryo"),),
            "会議録の発言者の役職が、議長でも「数字＋番」でもない": (),
            "一般質問の台帳と質疑の台帳の member": ()}
 # docs/design.md 3節の表を引く、ページを作るツール。表の行は、このどれかが引いていればよい
-PAGE_TOOLS = ("build_suji.py", "build_hyo.py", "build_theme.py", "build_mcp.py", "build_note.py", "build_bunya.py")
+PAGE_TOOLS = ("build_suji.py", "build_hyo.py", "build_theme.py", "build_mcp.py", "build_note.py", "build_bunya.py",
+              "keikaku_kankei.py")
 
 
 class Design:
