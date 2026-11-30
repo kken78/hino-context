@@ -427,7 +427,8 @@ class Tsukuru:
             mi = f"### {S(youso['name'])}" if youso else f"### {E(D.bun('ronten-nashi', keikaku=S(keikaku)))}"
             mae = []        # 論点が無い見出し（章立てに入らない論点が全部まとまりに入っているとき）は、次のブロックの頭に付ける
             for mt, rs in ([("", rs0)] if youso else bn.nashi_wake(rs0)):
-                items = [self.ronten_item(r) for r in rs]
+                # theme の応答では、論点は計画の章立ての見出しの下に並ぶので、計画の名前を添えない（docs/design.md 4節。2026-11-30）
+                items = [self.ronten_item(r, False) for r in rs]
                 if mt:
                     head = mae + self.matome_head("####", theme, theme, mt)
                 else:
@@ -469,13 +470,19 @@ class Tsukuru:
         """事項の表の1行 → 名前がまだ案の論点なら、名前のすぐあとに付ける字（docs/design.md 3節。2026-11-29）。"""
         return E(self.D.kotoba("事項の表 jotai が「案」")) if r.get("jotai") == jiko.JOTAI[0] else ""
 
-    def ronten_item(self, r):
-        """事項の表の1行 → theme の応答の、論点の項目の行。"""
+    def kei(self, slug):
+        """論点の名前のあとに添える計画の名前（docs/design.md 4節の「論点の名前に添える計画の名前」。2026-11-30）。
+        taikei が nashi の論点は空。"""
+        return bn.keikaku_soe(self.D, self.bu["_kei"], slug)
+
+    def ronten_item(self, r, soe=True):
+        """事項の表の1行 → theme と field の応答の、論点の項目の行。soe が偽なら、計画の名前を添えない（theme の応答）。"""
         D = self.D
         shu = f"{E(D.kotoba('事項の表 shurui'))}：{E(self.shurui(r))}"
+        kei = self.kei(r["id"]) if soe else ""
         if r["aru"]:
-            return f"- {self.kagi_ji(E(r['name']) + self.an(r), 'issue', r['id'])}　{shu}{self.kazu(r)}"
-        return f"- {E(r['name'])}{self.an(r)}　{shu}　（{E(D.bun('ronten-mada'))}）"
+            return f"- {self.kagi_ji(E(r['name']) + self.an(r) + kei, 'issue', r['id'])}　{shu}{self.kazu(r)}"
+        return f"- {E(r['name'])}{self.an(r)}{kei}　{shu}　（{E(D.bun('ronten-mada'))}）"
 
     def ronten_ichiran_matome(self, rows, midashi, theme):
         """章立てが無いテーマ（kokyo と chiiki）の theme の応答の、論点のブロックの並び（docs/design.md 4節。2026-11-28）。まとまり（事項の表の matome）
@@ -1092,7 +1099,7 @@ class Tsukuru:
                                                   TSUZUKI, str(n)))
                 return [ichiran] + sb + yb + ato_blocks
             mae = (blocks_of, tsuzuki_blocks)
-            return self.gikai(self.kagi_ji(E(P), "issue", slug), intro, None, qs, short, lambda q: pg,
+            return self.gikai(self.kagi_ji(E(P) + self.kei(slug), "issue", slug), intro, None, qs, short, lambda q: pg,
                               f"## {E(D.bun('mcp-midashi-issue-gikai', n=len(qs)))}", hani, slug,
                               ato=matome_blocks, mae=mae), bool(nokori or ynokori)
         o, _ = tsukuru(False)
@@ -1170,8 +1177,8 @@ class Tsukuru:
     def ronten_mei(self, r, theme=None):
         """事項の行 → 論点の名前の項目（issue がある論点は ID を付ける。theme と違うテーマの論点は、テーマの名前を添える）。"""
         D = self.D
-        name = self.kagi_ji(E(r["name"]) + self.an(r), "issue", r["id"]) if r["id"] in self.issue_ari \
-            else f"{E(r['name'])}{self.an(r)}　（{E(D.bun('ronten-mada'))}）"
+        name = self.kagi_ji(E(r["name"]) + self.an(r) + self.kei(r["id"]), "issue", r["id"]) if r["id"] in self.issue_ari \
+            else f"{E(r['name'])}{self.an(r)}{self.kei(r['id'])}　（{E(D.bun('ronten-mada'))}）"
         th = jiko.themes_of(r)[0]
         if theme is not None and th != theme and th in self.note:
             name += "　" + D.bun("ronten-theme-mei", theme=self.theme_ji(th))
@@ -1228,7 +1235,7 @@ class Tsukuru:
         for r in g["rows"]:
             shu = f"{E(D.kotoba('事項の表 shurui'))}：{E(self.shurui(r))}"
             if r["id"] not in self.issue_ari:
-                blocks.append(([f"## {E(r['name'])}{self.an(r)}　{shu}"], [E(D.bun("ronten-mada"))]))
+                blocks.append(([f"## {E(r['name'])}{self.an(r)}{self.kei(r['id'])}　{shu}"], [E(D.bun("ronten-mada"))]))
                 continue
             T, pg = self.note[jiko.themes_of(r)[0]]
             qs = pg.ronten(r["name"])["qs"]
@@ -1236,7 +1243,7 @@ class Tsukuru:
             for q in qs:
                 items.append(f"- {bn.qhead(D, q['question'], q['giin'], q['dai'])}"
                              f"　{E(D.bun('mcp-matome-bubun', n=len(q['paras'])))}\n  - {E(bn.kakunin_go(D, q))}")
-            blocks.append(([f"## {self.kagi_ji(E(r['name']) + self.an(r), 'issue', r['id'])}　{shu}{self.kazu(r)}"],
+            blocks.append(([f"## {self.kagi_ji(E(r['name']) + self.an(r) + self.kei(r['id']), 'issue', r['id'])}　{shu}{self.kazu(r)}"],
                            items or [E(D.bun("mcp-matome-shitsumon-nashi"))]))
         if ts:
             blocks.append(ts)
@@ -1259,7 +1266,7 @@ class Tsukuru:
         """つながりの記録の相手1つ（Page.ronten の mokuteki の1つ）→ 項目。相手の名前のあとに、issue があれば ID を付ける。"""
         D = self.D
         yaku = D.kotoba("つながりの記録 upper") if a["gawa"] == "upper" else D.kotoba("つながりの記録 lower")
-        name = self.kagi_ji(E(a["name"]), "issue", a["slug"]) if a["slug"] else E(a["name"])
+        name = self.kagi_ji(E(a["name"]) + self.kei(a["slug"]), "issue", a["slug"]) if a["slug"] else E(a["name"])
         lines = [f"- {E(yaku)}：{name}"]
         for r in a["rows"]:
             nm, url = self.moto(r["source"], r["quote"])
@@ -1458,7 +1465,7 @@ class Tsukuru:
                 head = [f"### {S(bt.Theme(self.inp, t).namae[0])}"]
                 if not out:
                     head = [midashi, E(D.bun("mcp-ronten-bunya-yomanai"))] + head
-                out.append((head, ["- " + self.kagi_ji(E(P), "issue", slug) for P, slug in ps]))
+                out.append((head, ["- " + self.kagi_ji(E(P) + self.kei(slug), "issue", slug) for P, slug in ps]))
             return out
         out = []
         th = jiko.bunya_theme(fid)
@@ -1583,6 +1590,7 @@ class Tsukuru:
                 self.field_kagi(x["bunya"]) if x["bunya"] else self.wadai_kagi(x["wadai"]) for x in hoka)))
         ron = self.bunya_ronten.get(k)
         if ron:
+            # 1行に論点の名前をつないで並べる文なので、計画の名前は添えない（docs/design.md 4節の「論点の名前に添える計画の名前」。2026-11-30）
             lines.append("  - " + D.bun("bunya-ronten", ronten="、".join(self.kagi_ji(E(P), "issue", s) for P, s, _ in ron)))
         sid, p = bu.start_of(r)
         lines.append(f"  - {E(D.bun('bunya-link'))}：{E(keys.search_url(sid, p))}")

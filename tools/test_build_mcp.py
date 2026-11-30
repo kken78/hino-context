@@ -112,6 +112,20 @@ class TestReal(unittest.TestCase):
     def bun(self, tool, k):
         return self.data["bun"][self.data["outou"][tool][k]]
 
+    def test_keikaku_soe(self):
+        """計画の章立てに該当する論点の名前に、計画の名前を添える（docs/design.md 4節。2026-11-30）。theme の論点の一覧では添えない。"""
+        self.assertEqual(self.bun("issue", "issue=kokyo71").split("\n")[1],
+                         "# 本計画のフォローアップ（日野町公共施設等総合管理計画）（issue：kokyo71）")
+        self.assertIn("# 新こども園の開園時期（日野町幼児教育保育施設再編整備計画）（issue：hoiku03）\n", self.bun("issue", "issue=hoiku03"))
+        self.assertIn("# 協働のまちづくりの推進（issue：chiiki01）\n", self.bun("issue", "issue=chiiki01"))
+        o = self.data["outou"]
+        t = "\n".join(self.data["bun"][i] for k, i in o["theme"].items() if k.startswith("theme=kokyo"))
+        self.assertIn("- 本計画のフォローアップ（issue：kokyo71）　", t)
+        self.assertNotIn("（日野町公共施設等総合管理計画）（issue：", t)
+        # 保健・福祉施設（kokyo80）は、P5 の改定（2026-11-30）で、高齢者福祉の分野（⑱）の論点の一覧にも出る
+        f = "\n".join(self.data["bun"][i] for k, i in o["field"].items() if k == "field=⑱" or k.startswith("field=⑱&"))
+        self.assertIn("- 保健・福祉施設（日野町公共施設等総合管理計画）（issue：kokyo80）　種類：取り組み　", f)
+
     def test_yosan_ran(self):
         """予算の事業の欄の順（docs/design.md 4節の issue の13。2026-11-30）：名前、区分、年度、額、款、担当課、事業概要、内訳（入れ子と字下げ）、
         読みの言葉、もとの資料。額は桁区切り。款と担当課は入力の字。"""
@@ -711,11 +725,11 @@ class TestReal(unittest.TestCase):
         part = self.setsu(t, "## 目的と手段")
         self.assertIn(D.bun("mokuteki-setsumei"), part)
         self.assertEqual([x for x in part.split("\n") if x.startswith("- ")],
-                         ["- 手段：幼保連携型認定こども園の新設（issue：hoiku08）",
-                          "- 手段：幼児教育保育施設の再編整備（issue：hoiku11）"])
+                         ["- 手段：幼保連携型認定こども園の新設（日野町幼児教育保育施設再編整備計画）（issue：hoiku08）",
+                          "- 手段：幼児教育保育施設の再編整備（日野町幼児教育保育施設再編整備計画）（issue：hoiku11）"])
         self.assertEqual(part.count("  - 資料の文：「"), 4)
         self.assertIn("    - もとの資料：日野町認定こども園整備基本構想（2025年8月）　5ページ　https://", part)
-        self.assertIn("- 目的：適正な集団規模の確保（issue：hoiku10）", "\n".join(self.issue_pages("hoiku08")))
+        self.assertIn("- 目的：適正な集団規模の確保（日野町幼児教育保育施設再編整備計画）（issue：hoiku10）", "\n".join(self.issue_pages("hoiku08")))
         self.assertNotIn("## 目的と手段", "\n".join(self.issue_pages("hiyo")))
         # 両端の片方が事項の表に無い組（「より良い幼児教育保育環境を…」→ 再編整備）は出さない
         self.assertNotIn("より良い幼児教育保育環境", self.setsu("\n".join(self.issue_pages("hoiku11")), "## 目的と手段"))
@@ -888,15 +902,15 @@ class TestReal(unittest.TestCase):
         self.assertNotIn(D.bun("mcp-ronten-setsumei-matome"), part)
         self.assertIn(D.bun("mcp-ronten-setsumei-jiko", keikaku="日野町公共施設等総合管理計画"), part)
         self.assertEqual([x[4:] for x in part.split("\n") if x.startswith("### ")],
-                         ["② 維持管理運営費", "③ 有形固定資産減価償却率", "３－２ インフラ資産の現況",
+                         ["１－１ 計画策定の背景と目的", "② 維持管理運営費", "③ 有形固定資産減価償却率", "３－２ インフラ資産の現況",
                           "４－１ 本町が抱える公共施設等に関する課題", "４－２ 公共施設等の管理における全体の基本方針",
                           "基本方針 1 施設の長寿命化", "基本方針 2 施設保有量の適正化",
                           "基本方針 3 施設維持管理費や更新(建替え)費用の財源確保",
-                          "④耐震化の実施方針", "⑥ユニバーサルデザイン化の推進方針",
+                          "④耐震化の実施方針", "⑥ユニバーサルデザイン化の推進方針", "（３）本計画のフォローアップ",
                           "②総合的かつ計画的な管理を実現するための体制の構築方針", "①集会施設", "②資料館",
                           "（４）産業系施設", "（６）子育て支援施設", "（７）保健・福祉施設", "②障害福祉施設", "②消防施設",
                           "③その他施設",
-                          D.bun("ronten-nashi", keikaku="日野町公共施設等総合管理計画")])   # 2026-11-30 その2 で14の論点を足した
+                          D.bun("ronten-nashi", keikaku="日野町公共施設等総合管理計画")])   # 2026-11-30 その2 で14、その3 で2の論点を足した
         self.assertIn("### 基本方針 1 施設の長寿命化\n- 基本方針1 施設の長寿命化（issue：kokyo03）", part)
         # まとまりは、表で最初に出る順（2026-11-28 の案で、前のまとまりを分けた。まとまりに入れていない論点は無い）
         # 2026-11-30 その2 で章立ての見出しが増え、最初のページに入るまとまりは6つになった
