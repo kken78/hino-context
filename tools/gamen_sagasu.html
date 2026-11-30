@@ -1,0 +1,866 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>{{sagasu-title-tag}}</title>
+<!--SHARED-CSS-->
+<style>
+/* the base rules are copied from template2.html (ln- classes). New rules for this page start at "page 3". */
+body{margin:0;background:var(--portal-bg);color:var(--portal-ink);font-family:var(--portal-font);font-size:var(--portal-fs);line-height:1.7;letter-spacing:.02em}
+*,*::before,*::after{box-sizing:border-box}
+main{display:block}
+a{color:var(--portal-ai)}
+a:visited{color:#6B2A8C}
+a:focus-visible,button:focus-visible,summary:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid #000;box-shadow:0 0 0 4px #FFD43D;outline-offset:1px}
+.ln-bar{background:var(--portal-ai-ink);color:#fff}
+.ln-bar .portal-wrap{display:flex;flex-wrap:wrap;align-items:center;gap:4px var(--portal-sp3);padding-top:var(--portal-sp1);padding-bottom:var(--portal-sp1)}
+.ln-app{font-weight:700;margin:0}
+.ln-bar nav ul{display:flex;flex-wrap:wrap;gap:4px var(--portal-sp2);list-style:none;margin:0;padding:0}
+.ln-bar nav a,.ln-bar nav span{color:#fff;font-size:var(--portal-fs-sub);padding:2px 0;border-bottom:2px solid transparent}
+.ln-bar nav span[aria-current]{font-weight:700;border-bottom-color:#fff}
+@media (min-width:768px){.ln-bar{position:sticky;top:0;z-index:20}}
+@media (max-width:767px){.ln-app{display:none}}
+.ln-totop[hidden]{display:none}
+.ln-totop{position:fixed;right:var(--portal-sp2);bottom:var(--portal-sp2);z-index:20;background:var(--portal-card);border:1px solid var(--portal-ai);border-radius:6px;padding:4px 12px;font-size:var(--portal-fs-sub)}
+.ln-notice{font-size:var(--portal-fs-sub);color:var(--portal-ink);background:var(--portal-card);border:1px solid var(--portal-line);border-radius:4px;padding:4px 12px;margin:var(--portal-sp1) 0 0;max-width:46em}
+.ln-chip{display:inline-flex;align-items:baseline;gap:6px;border:1px solid var(--portal-line);border-left:6px solid var(--pc);background:var(--portal-card);border-radius:3px;padding:0 8px;font-size:var(--portal-fs-sub);line-height:1.8;color:var(--portal-ink)}
+.ln-chip .no{font-weight:700;color:var(--pi)}
+.p1{--pc:var(--portal-pillar1);--pi:var(--portal-pillar1-ink)}.p2{--pc:var(--portal-pillar2);--pi:var(--portal-pillar2-ink)}.p3{--pc:var(--portal-pillar3);--pi:var(--portal-pillar3-ink)}.p4{--pc:var(--portal-pillar4);--pi:var(--portal-pillar4-ink)}.p5{--pc:var(--portal-pillar5);--pi:var(--portal-pillar5-ink)}
+.ln-tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:var(--portal-sp2);margin:var(--portal-sp3) 0 0;padding:0;list-style:none;max-width:600px}
+.ln-tile{display:flex;flex-direction:column;background:var(--portal-card);border:1px solid var(--portal-line);border-top:4px solid var(--portal-ai);border-radius:6px;padding:12px var(--portal-sp2);color:var(--portal-ink);height:100%}
+.ln-tile .lbl{font-size:var(--portal-fs-sub);font-weight:700;color:var(--portal-muted);line-height:1.5}
+.ln-tile .val{font-size:var(--portal-fs-num);font-weight:800;line-height:1.25;margin-top:4px;white-space:nowrap}
+.ln-tile .sub{font-size:var(--portal-fs-sub);color:var(--portal-muted);line-height:1.5}
+@media (max-width:767px){.ln-tiles{grid-template-columns:repeat(2,minmax(0,1fr));gap:var(--portal-sp1)}.ln-tile{padding:8px 12px}}
+.ln-about{background:var(--portal-card);border:1px solid var(--portal-line);border-radius:6px;margin:var(--portal-sp2) 0 0;max-width:46em}
+.ln-about summary{cursor:pointer;padding:8px var(--portal-sp2);font-weight:700}
+.ln-about .in{padding:0 var(--portal-sp2) var(--portal-sp2);border-top:1px solid var(--portal-line)}
+.ln-about p{margin:var(--portal-sp1) 0 0}
+.ln-j{display:inline-block;font-size:var(--portal-fs-sub);font-weight:400;color:var(--portal-ink);background:var(--portal-card);border:1px solid var(--portal-ink);border-radius:3px;padding:0 6px;line-height:1.6;white-space:nowrap}
+.ln-j.ikkai{border-style:dashed}
+.ln-ns{display:flex;flex-wrap:wrap;gap:4px var(--portal-sp1);margin:var(--portal-sp1) 0 0;padding:0;list-style:none}
+.ln-n{font-size:var(--portal-fs-sub);border:1px solid var(--portal-line);border-radius:3px;padding:0 8px;background:#F6F8FB;white-space:nowrap;line-height:1.7}
+.ln-n b{font-weight:700}
+.ln-n.zero{color:var(--portal-muted);background:var(--portal-card)}
+.ln-btn{font-family:inherit;font-size:var(--portal-fs-sub);background:var(--portal-card);color:var(--portal-ai);border:1px solid var(--portal-ai);border-radius:4px;padding:4px 12px;cursor:pointer}
+.ln-btn:hover{background:#E4ECF7}
+.ln-wrapmain{padding-bottom:var(--portal-sp4)}
+.ln-search{background:var(--portal-card);border:1px solid var(--portal-line);border-top:6px solid var(--portal-ai);border-radius:6px;padding:var(--portal-sp3);margin:var(--portal-sp3) 0 0}
+.ln-search label{display:block;font-size:var(--portal-fs-h1);font-weight:700;margin:0 0 var(--portal-sp1)}
+.ln-search .row{display:flex;gap:var(--portal-sp1)}
+.ln-search input{flex:1;min-width:0;font-family:inherit;font-size:var(--portal-fs-h3);padding:10px var(--portal-sp2);border:2px solid var(--portal-ai-ink);border-radius:6px;color:var(--portal-ink);background:#fff}
+.ln-search .go{font-family:inherit;font-size:var(--portal-fs-h1);font-weight:700;padding:0 var(--portal-sp3);background:var(--portal-ai);color:#fff;border:0;border-radius:6px;cursor:pointer;white-space:nowrap}
+.ln-search .hint{font-size:var(--portal-fs-sub);color:var(--portal-muted);margin:var(--portal-sp1) 0 0}
+.ln-ex{display:flex;flex-wrap:wrap;align-items:center;gap:var(--portal-sp1);margin:var(--portal-sp1) 0 0;font-size:var(--portal-fs-sub)}
+.ln-ex button{font-family:inherit;font-size:var(--portal-fs-sub);background:#fff;color:var(--portal-ai);border:1px solid var(--portal-ai);border-radius:999px;padding:2px 12px;cursor:pointer}
+.ln-search details{margin:var(--portal-sp1) 0 0;font-size:var(--portal-fs-sub)}
+.ln-search details summary{cursor:pointer;color:var(--portal-ai)}
+.ln-search details p{max-width:46em;color:var(--portal-ink);margin:4px 0 0}
+@media (max-width:767px){.ln-search{padding:var(--portal-sp2)}.ln-search .go{padding:0 12px}}
+.ln-rhead{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:var(--portal-sp1);margin:0 0 var(--portal-sp2)}
+.ln-rhead p{margin:0;font-weight:700}
+.ln-rhead label{font-size:var(--portal-fs-sub)}
+.ln-rhead select{font-family:inherit;font-size:var(--portal-fs-sub);padding:4px 8px;border:1px solid var(--portal-muted);border-radius:4px;background:#fff;color:var(--portal-ink);max-width:100%}
+.ln-rc{position:relative;border:1px solid var(--portal-line);border-radius:6px;padding:12px var(--portal-sp2);margin:0 0 var(--portal-sp1);background:var(--portal-card)}
+.ln-rc h4{font-size:var(--portal-fs-h1);margin:0 0 4px;line-height:1.5}
+.ln-rc h4 button{font-family:inherit;font-size:inherit;font-weight:700;color:var(--portal-ai);text-decoration:underline;background:none;border:0;padding:0;text-align:left;cursor:pointer}
+.ln-rc .where{font-size:var(--portal-fs-sub);color:var(--portal-muted);margin:var(--portal-sp1) 0 0}
+.ln-rc.sel{border:2px solid var(--portal-ai);padding:11px 15px;background:#F3F7FC}
+.ln-rc .sl{display:none;font-size:var(--portal-fs-sub);font-weight:700;margin:0 0 2px}
+.ln-rc.sel .sl{display:block}
+.ln-ov{border:1px solid var(--portal-line);border-top:6px solid var(--portal-ai-ink);border-radius:6px;background:var(--portal-card);padding:var(--portal-sp2)}
+.ln-ov .cap{font-size:var(--portal-fs-sub);color:var(--portal-muted);margin:0}
+.ln-ov h3{font-size:var(--portal-fs-h3);margin:0 0 var(--portal-sp1);line-height:1.4}
+.ln-ov dl{margin:0}
+.ln-ov dt{font-size:var(--portal-fs-sub);font-weight:700;color:var(--portal-muted);margin:12px 0 2px}
+.ln-ov dd{margin:0}
+.ln-ov ul{margin:0;padding-left:1.2em;font-size:var(--portal-fs-sub)}
+.ln-ov .open{display:block;text-align:center;margin:var(--portal-sp2) 0 0;padding:10px;border:2px solid var(--portal-ai);border-radius:6px;font-weight:700}
+.ln-ov .note{font-size:var(--portal-fs-sub);color:var(--portal-muted);margin:4px 0 0}
+.ln-ov .setsu{font-size:var(--portal-fs-sub);margin:0 0 4px}
+/* page 3: filter on the left, results on the right (new for this page) */
+:root{--barh:0px;--crh:0px}
+.ln-wide{max-width:1280px}
+.ln-head{display:flex;flex-wrap:wrap;align-items:flex-end;justify-content:space-between;gap:var(--portal-sp1) var(--portal-sp3)}
+.ln-head .hl{flex:1 1 420px;min-width:0}
+.ln-head .portal-lead{margin:0}
+.ln-head .ln-tiles{margin:0;flex:0 1 auto;grid-template-columns:repeat(2,minmax(150px,1fr));max-width:none}
+.ln-head .ln-tile{padding:4px 12px 6px;border-top-width:3px}
+.ln-head .ln-tile .val{font-size:var(--portal-fs-num);line-height:1.2;margin-top:0}
+.ln-sub{display:flex;flex-wrap:wrap;align-items:flex-start;gap:var(--portal-sp1) var(--portal-sp2);margin:var(--portal-sp1) 0 0}
+.ln-sub .ln-notice{margin:0;flex:0 1 auto;max-width:none}
+.ln-sub .ln-about{margin:0;flex:1 1 300px;max-width:none}
+.ln-sub .ln-about summary{padding:4px 12px;font-size:var(--portal-fs-sub)}
+.portal-page{padding:var(--portal-sp2) 0 0}
+.ln-search{margin:12px 0 0;padding:12px var(--portal-sp3)}
+.ln-search label{margin:0 0 4px}
+.ln-search .under{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px var(--portal-sp2);margin:var(--portal-sp1) 0 0}
+.ln-search .under .hint,.ln-search .under .ln-ex,.ln-search .under details{margin:0}
+.ln-search details[open]{flex-basis:100%}
+@media (max-width:767px){.ln-search{padding:var(--portal-sp2)}.ln-head .ln-tiles{width:100%}}
+/* the current place */
+.ln-crumbbar{margin:4px 0 0;padding:4px 0;background:var(--portal-bg);display:flex;flex-wrap:wrap;align-items:center;gap:4px var(--portal-sp2)}
+@media (min-width:768px){.ln-crumbbar{position:sticky;top:var(--barh);z-index:15;box-shadow:0 6px 6px -6px rgba(12,37,71,.25)}}
+.ln-crumb ol{display:flex;flex-wrap:wrap;align-items:center;gap:4px 0;list-style:none;margin:0;padding:0;font-size:var(--portal-fs)}
+.ln-crumb li{display:inline-flex;align-items:center;min-width:0;overflow-wrap:anywhere}
+.ln-crumb li+li::before{content:"\FF1E";color:var(--portal-muted);margin:0 6px;font-size:var(--portal-fs-sub)}
+.ln-crumb a,.ln-crumb span.cur{padding:2px 4px;border-radius:3px}
+.ln-crumb .cur{font-weight:700;color:var(--portal-ink)}
+.ln-crumb .pm{border-left:6px solid var(--pc);padding-left:6px}
+.ln-crumb .pm .no{color:var(--pi);font-weight:700;margin-right:4px}
+.ln-qtag{display:inline-flex;flex-wrap:wrap;align-items:center;gap:4px var(--portal-sp1);font-weight:700;background:var(--portal-card);border:1px solid var(--portal-ai);border-radius:4px;padding:2px 4px 2px 10px}
+.ln-qtag[hidden]{display:none}
+.ln-qtag a{font-weight:400;font-size:var(--portal-fs-sub)}
+/* columns */
+.ln-cols{display:grid;grid-template-columns:240px minmax(0,1fr);gap:var(--portal-sp3);align-items:start;margin-top:var(--portal-sp1)}
+@media (min-width:1200px){.ln-cols{grid-template-columns:260px minmax(0,1fr) 380px}}
+@media (max-width:767px){.ln-cols{grid-template-columns:minmax(0,1fr);gap:var(--portal-sp2)}}
+.ln-stick{position:sticky;top:calc(var(--barh) + var(--crh) + 8px);max-height:calc(100vh - var(--barh) - var(--crh) - 16px);overflow:auto}
+@media (max-width:767px){.ln-stick{position:static;max-height:none;overflow:visible}}
+/* filter */
+.ln-side{background:var(--portal-card);border:1px solid var(--portal-line);border-radius:6px;padding:12px}
+.ln-side>h2{font-size:var(--portal-fs-h1);margin:0 0 4px;line-height:1.4}
+.ln-side .ln-note{font-size:var(--portal-fs-sub);color:var(--portal-muted);margin:0 0 4px}
+.ln-res>.ln-note{font-size:var(--portal-fs-sub);color:var(--portal-muted);margin:0 0 var(--portal-sp1);max-width:46em}
+.ln-sidebtn{display:none;width:100%;font-family:inherit;font-size:var(--portal-fs);font-weight:700;text-align:left;background:var(--portal-card);color:var(--portal-ai);border:2px solid var(--portal-ai);border-radius:6px;padding:8px 12px;cursor:pointer}
+.ln-sidebtn::after{content:"";display:inline-block;width:8px;height:8px;margin-left:8px;border-right:2px solid currentColor;border-bottom:2px solid currentColor;transform:rotate(45deg);vertical-align:3px}
+.ln-sidebtn[aria-expanded="true"]::after{transform:rotate(-135deg);vertical-align:-1px}
+@media (max-width:767px){.ln-sidebtn{display:block}.ln-side[hidden]{display:none}.ln-sidewrap{margin-top:0}}
+@media (min-width:768px){.ln-side[hidden]{display:block}}
+.ln-hb{margin:var(--portal-sp1) 0 0}
+.ln-hb>h3{margin:0;font-size:var(--portal-fs-sub);line-height:1.5}
+.ln-hb>h3 a{display:flex;gap:6px;align-items:baseline;border-left:6px solid var(--pc);padding:2px 6px;color:var(--portal-ink);text-decoration:none;background:#F6F8FB}
+.ln-hb>h3 a .no{color:var(--pi);white-space:nowrap}
+.ln-hb>h3 a:hover{text-decoration:underline}
+.ln-tree,.ln-tree ul{list-style:none;margin:0;padding:0}
+.ln-tree ul{margin:2px 0 4px 10px;border-left:2px solid var(--portal-line);padding-left:4px}
+.ln-node{display:flex;align-items:baseline;gap:6px;padding:3px 6px;border-radius:3px;text-decoration:none;color:var(--portal-ink);font-size:var(--portal-fs-sub);line-height:1.5}
+.ln-node:hover{background:#F3F7FC;text-decoration:underline}
+.ln-node .no{font-weight:700;color:var(--pi,var(--portal-ink));flex:none}
+.ln-node .t{flex:1;min-width:0;overflow-wrap:anywhere}
+.ln-node .c{flex:none;font-variant-numeric:tabular-nums}
+.ln-node.b{font-size:var(--portal-fs)}
+.ln-node[aria-current]{background:#E4ECF7;font-weight:700;box-shadow:inset 4px 0 0 var(--portal-ai)}
+.ln-node[aria-current] .t::before{content:"\25B6";font-size:var(--portal-fs-sub);margin-right:4px;color:var(--portal-ai)}
+.ln-node .mk{font-size:var(--portal-fs-sub);font-weight:700;border:1px solid var(--portal-ai);border-radius:3px;padding:0 4px;color:var(--portal-ai);flex:none}
+.ln-node.on-path{font-weight:700}
+.ln-side details{margin:var(--portal-sp1) 0 0}
+.ln-side details summary{cursor:pointer;font-size:var(--portal-fs-sub);color:var(--portal-ai)}
+.ln-more{font-family:inherit;font-size:var(--portal-fs-sub);background:none;border:0;color:var(--portal-ai);text-decoration:underline;cursor:pointer;padding:4px 6px}
+/* results */
+.ln-res{background:var(--portal-card);border:1px solid var(--portal-line);border-radius:6px;padding:8px var(--portal-sp2) var(--portal-sp2);min-width:0}
+.ln-res>h2{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+#rescount{font-weight:700;margin:0 0 4px;outline:none}
+.ln-susume{font-size:var(--portal-fs-sub);border:1px solid var(--portal-line);background:#F6F8FB;border-radius:6px;padding:8px 12px;margin:0 0 var(--portal-sp2)}
+.ln-susume p{margin:0 0 4px}
+.ln-susume .ln-ent{flex-wrap:nowrap;overflow-x:auto;padding-bottom:4px}
+.ln-susume .ln-ent li{flex:none}
+.ln-ent{display:flex;flex-wrap:wrap;gap:4px;list-style:none;margin:0;padding:0}
+.ln-ent a{display:inline-flex;gap:6px;align-items:baseline;border:1px solid var(--portal-line);border-left:5px solid var(--pc);border-radius:3px;background:var(--portal-card);padding:0 6px;font-size:var(--portal-fs-sub);line-height:1.6;text-decoration:none;color:var(--portal-ink)}
+.ln-ent a .no{font-weight:700;color:var(--pi)}
+.ln-ent a .c{color:var(--portal-ink);font-weight:700}
+.ln-ent a:hover .t{text-decoration:underline}
+.ln-guide p{margin:0 0 var(--portal-sp1);max-width:40em}
+.ln-guide .ln-hb{margin-top:var(--portal-sp2)}
+.ln-guide .ln-hb>h3{font-size:var(--portal-fs)}
+.ln-guide .ln-ent{margin-top:6px}
+.ln-toc{font-size:var(--portal-fs-sub);margin:0 0 var(--portal-sp1)}
+.ln-toc ol{display:flex;flex-wrap:wrap;gap:2px var(--portal-sp2);list-style:none;margin:2px 0 0;padding:0}
+.ln-ksec{margin:12px 0 0}
+.ln-ksec>h3{display:flex;flex-wrap:wrap;align-items:baseline;gap:0 var(--portal-sp1);font-size:var(--portal-fs);margin:0 0 2px;padding:2px 0 2px var(--portal-sp1);border-left:4px solid var(--pc);line-height:1.5}
+.ln-ksec>h3 .c{font-weight:400;font-size:var(--portal-fs-sub);color:var(--portal-muted)}
+.ln-ksec>h3 a{font-weight:400;font-size:var(--portal-fs-sub)}
+.ln-ksec.fold>h3{margin:0}
+/* related fields (2026-11-30) */
+.ln-kanren{background:var(--portal-card);border:1px solid var(--portal-line);border-radius:6px;padding:8px 12px;margin:0 0 var(--portal-sp2)}
+.ln-kanren h3{font-size:var(--portal-fs);margin:0;line-height:1.5}
+.ln-kanren .ks{font-size:var(--portal-fs-sub);color:var(--portal-muted);margin:0 0 4px}
+.ln-kchips{display:flex;flex-wrap:wrap;gap:4px var(--portal-sp1);list-style:none;margin:0;padding:0}
+.ln-kchip{font-family:inherit;font-size:var(--portal-fs-sub);background:var(--portal-card);color:var(--portal-ink);border:1px solid var(--portal-line);border-left:5px solid var(--pc);border-radius:3px;padding:0 8px;line-height:1.8;cursor:pointer}
+.ln-kchip .no{color:var(--pi);font-weight:700;margin-right:4px}
+.ln-kchip[aria-expanded="true"]{border-color:var(--portal-ai);border-left-color:var(--pc);box-shadow:inset 0 -3px 0 var(--portal-ai)}
+.ln-kmore{font-family:inherit;font-size:var(--portal-fs-sub);background:none;border:0;color:var(--portal-ai);text-decoration:underline;cursor:pointer;padding:0 4px}
+.ln-kpanel{margin:var(--portal-sp1) 0 0;padding:8px 12px;background:#F6F8FB;border:1px solid var(--portal-line);border-radius:4px}
+.ln-kpanel ul{list-style:none;margin:0;padding:0}
+.ln-kpanel li{font-size:var(--portal-fs-sub);margin:2px 0}
+.ln-ghoka{display:block;font-size:var(--portal-fs-sub);color:var(--portal-muted);padding:0 12px 6px 12px}
+.ln-ghoka a{margin-left:4px}
+.ln-kpanel .ln-j,.ln-kchips .ln-j,.ln-ghoka .ln-j{margin-left:6px}
+.ln-grows{list-style:none;margin:0;padding:0;border-top:1px solid var(--portal-line)}
+.ln-grows>li{border-bottom:1px solid var(--portal-line)}
+.ln-g{display:flex;align-items:baseline;gap:0 var(--portal-sp1);padding:4px 8px 4px 28px;position:relative;text-decoration:none;color:var(--portal-ink);line-height:1.5}
+.ln-g::before{content:"";position:absolute;left:10px;top:12px;width:8px;height:8px;border-right:2px solid var(--portal-ai);border-bottom:2px solid var(--portal-ai);transform:rotate(-45deg)}
+.ln-g[aria-expanded="true"]::before{transform:rotate(45deg);top:11px}
+.ln-g .gn{font-weight:700;color:var(--portal-ai);text-decoration:underline;flex:none;max-width:60%}
+.ln-g .gc{font-size:var(--portal-fs-sub);white-space:nowrap;flex:none}
+.ln-g .gr{flex:1;min-width:0;font-size:var(--portal-fs-sub);color:var(--portal-muted);overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+@media (max-width:767px){.ln-g{flex-wrap:wrap}.ln-g .gn{max-width:none;flex:0 1 auto}.ln-g .gr{flex-basis:100%}}
+.ln-g:hover{background:#F3F7FC}
+.ln-gopen>.ln-g{background:#E4ECF7;position:sticky;top:calc(var(--barh) + var(--crh));z-index:5}
+.ln-gopen>.ln-g .gr{display:none}
+@media (max-width:767px){.ln-gopen>.ln-g{position:static}}
+.ln-gopen>.ln-rows{padding:4px 0 8px 12px}
+.ln-rows{list-style:none;margin:0;padding:0}
+.ln-row{display:flex;flex-wrap:wrap;align-items:baseline;gap:0 var(--portal-sp1);padding:4px 8px;border-bottom:1px dotted var(--portal-line);line-height:1.5}
+.ln-row:last-child{border-bottom:0}
+.ln-row>a{font-weight:700}
+.ln-row .rs,.ln-rc .rs{display:inline-flex;flex-wrap:wrap;gap:2px 6px;font-size:var(--portal-fs-sub);color:var(--portal-muted)}
+.ln-row .rs b,.ln-rc .rs b{color:var(--portal-ink)}
+.ln-row .hk{font-size:var(--portal-fs-sub);color:var(--portal-ink)}
+.ln-row.sel{background:#E4ECF7;box-shadow:inset 4px 0 0 var(--portal-ai)}
+.ln-row.sel .sl{font-size:var(--portal-fs-sub);font-weight:700;flex-basis:100%;margin:0}
+.ln-row .sl{display:none}
+.ln-row.sel .sl{display:block}
+.ln-ovli{list-style:none;padding:0 0 8px 12px}
+.ln-rc{margin:0 0 6px;padding:8px 12px}
+.ln-rc h4{margin:0}
+.ln-rc .cs{margin:2px 0 0}
+.ln-rc .where{margin:2px 0 0}
+.ln-kz{font-size:var(--portal-fs-sub);margin:0 0 var(--portal-sp1);max-width:46em}
+.ln-kz b{font-weight:700}
+.ln-rc.sel{padding:7px 11px}
+.ln-rc h4 a{font-weight:700}
+.ln-rc.sel{border:2px solid var(--portal-ai);padding:11px 15px;background:#F3F7FC}
+.ln-mini{display:flex;flex-wrap:wrap;align-items:center;gap:2px 0;list-style:none;margin:2px 0 0;padding:0;font-size:var(--portal-fs-sub)}
+.ln-mini li{display:inline-flex;align-items:center}
+.ln-mini li+li::before{content:"\FF1E";color:var(--portal-muted);margin:0 4px}
+.ln-mini .pm{border-left:5px solid var(--pc);padding-left:5px}
+.ln-mini .pm .no{color:var(--pi);font-weight:700;margin-right:3px}
+.ln-pls{list-style:none;margin:4px 0 0;padding:0;display:grid;gap:2px}
+.ln-pls>li{display:flex;flex-wrap:wrap;align-items:center;gap:2px var(--portal-sp1)}
+/* overview */
+.ln-ov{padding:12px var(--portal-sp2) var(--portal-sp2)}
+.ln-ov[hidden]{display:none}
+.ln-ov h3{outline:none}
+.ln-ov .top{display:flex;justify-content:space-between;align-items:baseline;gap:var(--portal-sp1)}
+.ln-ov .ln-pls>li{padding:2px 0}
+.ln-ov .ln-pls a{font-size:var(--portal-fs-sub)}
+.ln-ov ul.dai{list-style:none;padding:0;margin:0;font-size:var(--portal-fs-sub)}
+.ln-ov ul.dai li{padding:3px 0;border-bottom:1px solid var(--portal-line)}
+.ln-relb{border-bottom:1px solid var(--portal-line)}
+.ln-relb>summary{cursor:pointer;padding:4px 0;font-size:var(--portal-fs-sub);color:var(--portal-ink)}
+.ln-relb>summary .pm{border-left:5px solid var(--pc);padding-left:5px;font-weight:700}
+.ln-relb>summary .pm .no{color:var(--pi);margin-right:3px}
+.ln-relb ul{list-style:none;margin:0 0 6px;padding:0 0 0 12px;font-size:var(--portal-fs-sub)}
+.ln-relb li{display:flex;flex-wrap:wrap;gap:0 8px;align-items:baseline;padding:2px 0}
+.ln-relb li .q{color:var(--portal-muted);white-space:nowrap}
+.ln-ovside .ln-ov{border:1px solid var(--portal-line);border-top:6px solid var(--portal-ai-ink);border-radius:6px;background:var(--portal-card)}
+.ln-row .where{flex-basis:100%;margin:0;font-size:var(--portal-fs-sub);color:var(--portal-muted)}
+@media (min-width:1200px){.ln-cols.noov{grid-template-columns:260px minmax(0,1fr)}.ln-cols.noov>.ln-ovside{display:none}}
+.ln-ovin{border:2px solid var(--portal-ai);border-radius:6px;background:var(--portal-card);margin:4px 0 8px}
+@media (max-width:1199px){.ln-ovside{display:none}}
+.ln-sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+.ln-nt{display:inline-block;width:.8em;height:.8em;margin-left:3px;border:1.5px solid currentColor;border-radius:1px;vertical-align:-1px;position:relative}
+.ln-nt::after{content:"";position:absolute;right:-3px;top:-3px;width:5px;height:5px;border-top:1.5px solid currentColor;border-right:1.5px solid currentColor;background:var(--portal-card)}
+.ln-hb{flex-basis:100%;margin:var(--portal-sp1) 0 0;min-width:0}
+.ln-hbl{list-style:none;margin:0;padding:0}
+.ln-hbl>li{margin:0 0 var(--portal-sp1);padding:0 0 0 var(--portal-sp2);border-left:2px solid var(--portal-line);list-style:none}
+.ln-hbm{margin:0;font-size:var(--portal-fs-sub);color:var(--portal-muted)}
+.ln-hbt{margin:0;font-size:var(--portal-fs-sub);line-height:1.7;overflow-wrap:anywhere}
+.ln-hbt mark{background:#E4ECF7;color:inherit;font-weight:700}
+.ln-gai{margin:var(--portal-sp3) 0 0;padding:var(--portal-sp2) 0 0;border-top:1px solid var(--portal-line);font-size:var(--portal-fs-sub)}
+.ln-gai p{margin:0 0 var(--portal-sp1)}
+.ln-gai a{color:var(--portal-ai)}
+</style>
+</head>
+<body id="top">
+<!--SHARED-HEADER-->
+<div class="ln-bar" id="bar"><div class="portal-wrap"><p class="ln-app">{{gamen-app}}</p><nav aria-label="{{gamen-nav-aria}}"><ul><li><a href="index.html">{{gamen-nav-mokuji}}</a></li><li><span aria-current="page">{{gamen-nav-sagasu}}</span></li><li><a href="index.html#s-tsukoku">{{gamen-nav-tsukoku}}</a></li></ul></nav></div></div>
+<div class="portal-page"><div class="portal-wrap ln-wide">
+<div class="ln-head">
+<div class="hl"><p class="portal-area">{{sagasu-area}}</p><h1 class="portal-title">{{sagasu-title}}</h1><p class="portal-lead">{{sagasu-lead}}</p></div>
+<ul class="ln-tiles" aria-label="{{sagasu-tiles-aria}}">
+<li><div class="ln-tile"><span class="lbl">{{sagasu-tile-ronten}}</span><span class="val" id="v-ronten"></span></div></li>
+<li><div class="ln-tile"><span class="lbl">{{sagasu-tile-group}}</span><span class="val" id="v-group"></span></div></li>
+</ul>
+</div>
+<div class="ln-sub"><p class="ln-notice">{{sagasu-notice}}</p>
+<details class="ln-about"><summary>{{sagasu-about}}</summary><div class="in">
+<p>{{sagasu-hantei}}</p>
+<p>{{sagasu-ichi-setsumei}}</p>
+<p>{{sagasu-group-setsumei}}</p>
+<p id="ansetsu"></p>
+<p>{{sagasu-narabi-setsumei}}</p>
+<p>{{gamen-kazu-setsumei}}</p>
+<p id="pagesetsu"></p>
+</div></details></div>
+</div></div>
+<main class="ln-wrapmain"><div class="portal-wrap ln-wide">
+<form class="ln-search" role="search" id="f"><label for="q">{{sagasu-q-label}}</label>
+<div class="row"><input id="q" type="search" autocomplete="off"><button class="go" type="submit">{{sagasu-go}}</button></div>
+<div class="under"><p class="hint">{{sagasu-hint}}</p>
+<div class="ln-ex"><span>{{sagasu-rei}}</span><button type="button">{{sagasu-rei-1}}</button><button type="button">{{sagasu-rei-2}}</button><button type="button">{{sagasu-rei-3}}</button></div>
+<details><summary>{{sagasu-q-setsumei-sum}}</summary><p>{{sagasu-q-setsumei}}</p></details></div></form>
+<div class="ln-crumbbar" id="crumbbar">
+<nav class="ln-crumb" aria-label="{{gamen-crumb-aria}}"><ol id="crumb"></ol></nav>
+<p class="ln-qtag" id="qtag" hidden><span id="qtag-t"></span><a id="qtag-x" href="#">{{sagasu-crumb-q-x}}</a></p>
+</div>
+<div class="ln-cols">
+<div class="ln-sidewrap ln-stick" id="sidewrap">
+<button type="button" class="ln-sidebtn" id="sidebtn" aria-expanded="false" aria-controls="side">{{sagasu-side-h}}</button>
+<section class="ln-side" id="side" aria-labelledby="side-h" hidden><h2 id="side-h">{{sagasu-side-h}}</h2><div id="tree"></div></section>
+</div>
+<section class="ln-res" aria-labelledby="res-h" id="li"><h2 id="res-h">{{sagasu-res-h}}</h2>
+<p class="ln-note">{{sagasu-ichi-meyasu}}</p>
+<p id="rescount" tabindex="-1"></p>
+<div id="res"></div>
+</section>
+<div class="ln-ovside ln-stick" id="ovside"></div>
+</div>
+</div></main>
+<a class="ln-totop" href="#top" hidden>{{gamen-totop}}</a>
+<!--SHARED-FOOTER-->
+<script>
+const D=/*__DATA__*/null;
+const K=D.K;
+const SHU={r:K["sagasu-kz-shu-r"],g:K["sagasu-kz-shu-g"],f:K["sagasu-kz-shu-f"],d:K["sagasu-kz-shu-d"],y:K["sagasu-kz-shu-y"],b:K["sagasu-kz-shu-b"],i:K["sagasu-kz-shu-i"]};
+const $=s=>document.querySelector(s);
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+const fmt=(t,o)=>t.replace(/\{(\w+)\}/g,(m,k)=>(k in o)?o[k]:m);
+const nm=id=>D.R[id].n+(D.R[id].an?K["an"]:"");
+const num=n=>n.toLocaleString("en-US");
+const SP="\u3000",JN="\u3001";
+const WIDE=()=>window.innerWidth>=1200;
+/* ---- the plan: pillars, fields, sections, groups ---- */
+const BL=[],BI={};
+D.taikei.forEach((h,hi)=>h.b.forEach(b=>{
+  const o={no:b.no,n:b.n,s:b.s,hi,secs:[],ids:[],pos:{}};
+  for(const [code,label,segs] of b.sec){
+    const s={code,label,segs,groups:new Map(),ids:[]};const seen=new Set();
+    for(const [mk,xs] of segs){const key=mk||"-";if(!s.groups.has(key))s.groups.set(key,{mk:key,ids:[]});const g=s.groups.get(key);
+      for(const [id] of xs){if(!g.ids.includes(id))g.ids.push(id);if(!seen.has(id)){seen.add(id);s.ids.push(id);}
+        if(!(id in o.pos)){o.pos[id]=o.ids.length;o.ids.push(id);}}}
+    /* the row of the issues without a group comes last */
+    if(s.groups.has("-")&&s.groups.size>1){const x=s.groups.get("-");s.groups.delete("-");s.groups.set("-",x);}
+    o.secs.push(s);}
+  BI[b.no]=BL.length;BL.push(o);}));
+const bobj=no=>BL[BI[no]];
+const secOf=(no,code)=>bobj(no).secs.find(s=>s.code===code);
+const kihonName=s=>s.label;
+const groupName=mk=>mk==="-"?K["group-nashi"]:D.M[mk].n;
+const ORD={};Object.keys(D.R).forEach((id,k)=>{const p=D.R[id].p;ORD[id]=(p.length?BI[p[0][0]]:99)*1e5+k;});
+$("#v-ronten").textContent=num(D.stats.ronten);
+$("#v-group").textContent=num(D.stats.matome);
+$("#ansetsu").textContent=fmt(K["sagasu-an-setsumei"],{an:K["an"]});
+$("#pagesetsu").textContent=D.stats.page<D.stats.ronten?fmt(K["sagasu-page-setsumei"],{n:D.stats.page}):"";
+/* ---- search (2026-11-30). The input is cut into words that the notebook has as names of things (issues, groups, facilities, plans
+   and documents, budget projects, fields and basic measures of the plan, items); the rest is kept as words of 2 or more kanji or
+   katakana. Each word is matched to the places of an issue (its name, its groups and places in the plan, the titles of the questions,
+   the documents and budget projects in the issue). The issues connected to all the words are listed. When none, the issues connected to
+   the words that name things are listed, with a sentence. Counts are not the first key of the order. ---- */
+const VAR=D.J.v;
+const SEP=/[\s\u3000\u3001\u3002\u30fb\u300c\u300d\u300e\u300f\uff08\uff09()\uff3b\uff3d\[\]?\uff1f!\uff01,\uff0c.\uff0e:\uff1a;\uff1b\u301c\uff5e\uff0d\-\/\uff0f"'\u201c\u201d]+/;
+const nz=s=>{let r="";for(const c of s)r+=(VAR[c]??c).normalize("NFKC").toLowerCase();return r;};
+const flat=s=>nz(s).split(SEP).join("");
+const SYN=new Map();for(const g of D.J.s){const f=g.map(flat);for(const k of f)SYN.set(k,f);}
+const isH=c=>c>="\u3041"&&c<="\u309f";
+const TF=D.T.map(t=>flat(t[0])),DF=D.DS.map(flat),YF=D.Y.map(flat);
+/* words that name things, and their kind: r issue, g group, f facility, d plan or document, y budget project, b field or basic measure, i item, s other word of the dictionary of the council search */
+const MONO="rgfdybi";
+const DICT=new Map();const addD=(w,k)=>{const f=flat(w);if(f.length>=2&&!DICT.has(f))DICT.set(f,k);};
+Object.values(D.M).forEach(m=>addD(m.n,"g"));Object.values(D.R).forEach(r=>r.g.forEach(n=>addD(n,"g")));
+D.Z.forEach(([w,k])=>addD(w,k));
+Object.values(D.R).forEach(r=>{addD(r.n,"r");r.b.forEach(b=>addD(b,"r"));});
+for(const g of D.J.s){const f=g.map(flat);const k=f.map(x=>DICT.get(x)).find(k=>k&&MONO.includes(k))||"s";f.forEach(x=>{if(x.length>=2&&!DICT.has(x))DICT.set(x,k);});}
+const DW=[...DICT.keys()].sort((a,b)=>b.length-a.length);
+const NAMES="\u0001"+DW.join("\u0001")+"\u0001";
+const CORPUS=NAMES+TF.join("\u0001")+"\u0001";
+function seg(p){
+  const L=p.length,own=new Array(L).fill(-1),sp=[];
+  for(const w of DW){if(w.length>L)continue;let i=p.indexOf(w);
+    while(i>=0){let ok=true;for(let j=i;j<i+w.length;j++)if(own[j]>=0){ok=false;break;}
+      if(ok){for(let j=i;j<i+w.length;j++)own[j]=sp.length;sp.push([i,i+w.length,DICT.get(w)]);}
+      i=p.indexOf(w,i+1);}}
+  /* a word is joined with the kanji or katakana next to it (up to hiragana or another word) when the joined form is in a name or a title
+     (kaigo + yobou, shin + kodomoen) */
+  for(const s of sp){
+    let e=s[1];while(e<L&&own[e]<0&&!isH(p[e]))e++;
+    if(e>s[1]&&CORPUS.includes(p.slice(s[0],e))){for(let j=s[1];j<e;j++)own[j]=own[s[0]];s[1]=e;s[2]=DICT.get(p.slice(s[0],e))||"";}
+    let a=s[0];while(a>0&&own[a-1]<0&&!isH(p[a-1]))a--;
+    if(a<s[0]&&CORPUS.includes(p.slice(a,s[1]))){for(let j=a;j<s[0];j++)own[j]=own[s[1]-1];s[0]=a;s[2]=DICT.get(p.slice(a,s[1]))||"";}}
+  const out=sp.map(([a,e,k])=>[a,p.slice(a,e),k]);
+  /* the rest: cut at hiragana (kept when the hiragana with the letters next to it is in a name), keep parts of 2 or more letters */
+  for(let i=0;i<L;){if(own[i]>=0){i++;continue;}let j=i;while(j<L&&own[j]<0)j++;
+    let cur="",ci=i;const push=()=>{if(cur.length>=2&&[...cur].filter(c=>!isH(c)).length>=2)out.push([ci,cur,""]);cur="";};
+    for(let x=i;x<j;){if(!isH(p[x])){if(!cur)ci=x;cur+=p[x];x++;continue;}
+      let y=x;while(y<j&&isH(p[y]))y++;const run=p.slice(x,y);
+      if(x===0&&y<j){
+        /* hiragana at the head of the input that begins a name (gomi): a word of its own, without a particle at its end */
+        const c=[run.slice(0,-1),run].find(w=>w.length>=2&&NAMES.includes("\u0001"+w));
+        if(c){push();out.push([0,c,DICT.get(c)||""]);x=y;continue;}}
+      /* hiragana inside a word (a name with hiragana in it): kept when it is in a name with the letters on both sides */
+      if(run.length>=2&&x>i&&y<j&&NAMES.includes(p[x-1]+run+p[y])){if(!cur)ci=x;cur+=run;}else push();
+      x=y;}
+    push();i=j;}
+  return out.sort((a,b)=>a[0]-b[0]).map(([,w,k])=>w);}
+function terms(q){const seen=new Set(),out=[];
+  /* a part that is in a name as it is (watamuki hall niji) is one word */
+  for(const p of nz(q).split(SEP).filter(Boolean)){let ws=p.length>=3&&!DICT.has(p)&&NAMES.includes(p)?[p]:seg(p);if(!ws.length){const f=flat(p);if(f)ws=[f];}
+    for(const w of ws){if(seen.has(w))continue;seen.add(w);const k=DICT.get(w)||"";out.push({w,k,mono:!!k&&MONO.includes(k),alts:SYN.get(w)||[w]});}}
+  return out;}
+/* ---- body text (2026-11-30). The text of the issue pages (excerpts of the minutes, the descriptions of the town documents, the
+   descriptions of the budget projects) is in a file of the same folder (D.hb.f, gzip and base64), read by a script element on the first
+   search (a fetch of a file does not work when the page is opened as a file). Search: the same normalization as the words (the
+   variants and NFKC), with the white space removed; a word is found by its place in the joined text (indexOf). ---- */
+const HB={st:0,p:null,rows:null,N:"",ST:null,RI:null,ids:null,ms:0,cache:new Map(),M:new Map()};
+const nzc=c=>{let m=HB.M.get(c);if(m===undefined){m=(VAR[c]??c).normalize("NFKC").toLowerCase();if(/^\s+$/.test(m))m="";HB.M.set(c,m);}return m;};
+function hbLoad(){
+  if(HB.st)return HB.p;
+  HB.st=1;
+  HB.p=new Promise(res=>{
+    const ng=()=>{HB.st=3;res(false);};
+    const go=()=>hbDecode(window.HONBUN).then(()=>{HB.st=2;res(true);},ng);
+    if(window.HONBUN){go();return;}
+    const sc=document.createElement("script");sc.src=D.hb.f;sc.onload=()=>window.HONBUN?go():ng();sc.onerror=ng;document.head.appendChild(sc);});
+  return HB.p;}
+async function hbDecode(x){
+  const t0=performance.now();
+  if(!x||x.h!==D.hb.h)throw new Error("version");
+  const b=atob(x.z),u=new Uint8Array(b.length);for(let i=0;i<b.length;i++)u[i]=b.charCodeAt(i);
+  const o=JSON.parse(await new Response(new Blob([u]).stream().pipeThrough(new DecompressionStream("gzip"))).text());
+  if(o.H.length!==D.hb.n)throw new Error("rows");
+  const ks=[];for(const c of o.C){if(nzc(c)!==c)ks.push(c);}
+  const re=new RegExp("["+ks.map(c=>"\\u{"+c.codePointAt(0).toString(16)+"}").join("")+"]","gu");
+  const N=o.H.map(r=>r[1]).join("\u0001");
+  HB.N=ks.length?N.replace(re,c=>HB.M.get(c)):N;
+  const ST=new Int32Array(o.H.length+1);let p=0;for(let i=0;i<o.H.length;i++){ST[i]=p;p=HB.N.indexOf("\u0001",p)+1||HB.N.length+1;}ST[o.H.length]=HB.N.length+1;
+  HB.ST=ST;HB.rows=o.H;HB.ids=Object.keys(o.P);
+  const RI=o.H.map(()=>[]);HB.ids.forEach((id,k)=>{for(const r of o.P[id])RI[r].push(k);});HB.RI=RI;
+  HB.pos={};HB.ids.forEach(id=>{const m=new Map();o.P[id].forEach((r,k)=>m.set(r,k));HB.pos[id]=m;});
+  HB.ms=performance.now()-t0;}
+function hbRow(pos){let lo=0,hi=HB.rows.length-1;while(lo<hi){const m=(lo+hi+1)>>1;if(HB.ST[m]<=pos)lo=m;else hi=m-1;}return lo;}
+/* the rows of the body where a word (or a word of the same meaning) is found → Map(issue → [rows]) */
+function hbTerm(alts){
+  const key=alts.join("\u0001");if(HB.cache.has(key))return HB.cache.get(key);
+  const rows=new Set();
+  for(const a of alts){if(a.length<2)continue;let i=HB.N.indexOf(a);
+    while(i>=0){const r=hbRow(i);if(i+a.length<HB.ST[r+1]){rows.add(r);i=HB.N.indexOf(a,HB.ST[r+1]);}else i=HB.N.indexOf(a,i+1);}}
+  const m=new Map();for(const r of rows)for(const k of HB.RI[r]){const id=HB.ids[k];if(!m.has(id))m.set(id,[]);m.get(id).push(r);}
+  HB.cache.set(key,m);return m;}
+/* the places of the plan of an issue: field, policy, basic measure */
+function tkOf(r){const m=new Map();for(const [no,code] of r.p){const b=bobj(no);m.set(b.no+b.n,b.n);if(b.s)m.set(b.s,b.s);
+    if(/^\d+$/.test(code)){const l=secOf(no,code).label;m.set(b.no+l,l);}}
+  return [...m.entries()].map(([n,f])=>[n,flat(f)]);}
+const IDX=Object.entries(D.R).map(([id,r])=>({id,r,fn:flat(r.n),fb:r.b.map(flat),fm:r.g.map(flat),tk:tkOf(r),ord:ORD[id]}));
+/* where a word is found in an issue. c: 1 name or other name, 2 group or place in the plan, 3 title of a question, 4 document or budget project */
+function mt(x,alts){const inc=f=>alts.some(a=>f.includes(a));const r=x.r;
+  const o={n:inc(x.fn),b:r.b.filter((_,i)=>inc(x.fb[i])),m:r.g.filter((_,i)=>inc(x.fm[i])),k:x.tk.filter(t=>inc(t[1])).map(t=>t[0]),
+    t:r.t.filter(i=>inc(TF[i])),d:(r.ds||[]).filter(i=>inc(DF[i])),y:(r.y||[]).filter(i=>inc(YF[i]))};
+  o.c=o.n||o.b.length?1:o.m.length||o.k.length?2:o.t.length?3:o.d.length||o.y.length?4:0;
+  o.keys=new Set([...(o.n?["n"]:[]),...o.b.map(v=>"b"+v),...o.m.map(v=>"m"+v),...o.k.map(v=>"k"+v),...o.t.map(v=>"t"+v),...o.d.map(v=>"d"+v),...o.y.map(v=>"y"+v)]);
+  return o;}
+/* ---- order of the result (2026-11-30): by the strength of the connection between the words and the issue, computed from the things
+   and relations of the notebook. Per word: the weight of the place where it is found (FW), plus the number of titles of questions,
+   documents and budget projects where it is found (log, capped). The weight of a word: log(1+N/df) (df: the number of issues where the
+   word is found), lower for a word that does not name a thing. The sum is multiplied by (0.5+0.5*the share of the weight of the words found). A word found in more than 10%
+   of the issues is not required. Words found in the same place (one title, one name) add, by the weight of the place. A title of a
+   question that is the input adds. An issue whose name is the input, or has the input in it, comes first. Same strength:
+   the order of the plan. ---- */
+const NI=IDX.length;
+const FW={n:10,b:8,m:6,k:4,t:3,d:2,y:2,h:1},WEAK=0.6,COMMON=0.1,COW=0.5,HBCOV=0.5;
+/* body: a word found only in the body counts by the weight of the body (h) and the number of the rows where it is found (log, capped;
+   the sum stays lower than the weight of a document or a budget project), and adds half of its weight to the share of the words found (cover). A word found in a
+   name is counted by the name only (the order of the issues found by names does not change by the body). */
+const hbN=o=>Math.min(0.9,0.3*Math.log2(1+o.h.length));
+const found=o=>o.c>0||o.h.length>0;
+function sc2(o){return o.c?sc1(o):o.h.length?FW.h+hbN(o):0;}
+function sc1(o){if(!o.c)return 0;
+  const base=Math.max(o.n?FW.n:0,o.b.length?FW.b:0,o.m.length?FW.m:0,o.k.length?FW.k:0,o.t.length?FW.t:0,o.d.length?FW.d:0,o.y.length?FW.y:0);
+  const kinds=[o.n||o.b.length,o.m.length||o.k.length,o.t.length,o.d.length||o.y.length].filter(Boolean).length;
+  return base+(kinds-1)+Math.min(6,1.5*Math.log2(1+o.t.length)+0.5*Math.log2(1+o.d.length+o.y.length));}
+function rel(ts,qf){
+  const hb=HB.st===2;
+  const BH=ts.map(t=>hb&&t.w.length>=2?hbTerm(t.alts):null);
+  const PER=ts.map((t,j)=>IDX.map(x=>{const o=mt(x,t.alts);o.h=BH[j]?.get(x.id)||[];return o;}));
+  const df=PER.map(a=>a.reduce((n,o)=>n+(o.c?1:0),0));
+  const dfh=PER.map(a=>a.reduce((n,o)=>n+(o.h.length?1:0),0));
+  const dfa=PER.map(a=>a.reduce((n,o)=>n+(found(o)?1:0),0));
+  /* the weight of a word: by the issues where it is found in a name or a title; a word found only in the body, by the issues of the body */
+  const wt=ts.map((t,j)=>Math.log(1+NI/Math.max(1,df[j]||dfh[j]))*(t.mono?1:WEAK));
+  const wtAll=wt.reduce((a,v)=>a+v,0)||1;
+  const need=df.map((d,j)=>d>0?d<=NI*COMMON:dfh[j]>0&&dfh[j]<=NI*COMMON);const anyNeed=need.some(Boolean);
+  const out=[];
+  IDX.forEach((x,i)=>{const per=PER.map(a=>a[i]);
+    if(!per.some((o,j)=>found(o)&&(need[j]||!anyNeed)))return;
+    /* the share of the weight of the words that are found (coord) */
+    const cover=per.reduce((a,o,j)=>a+(o.c?wt[j]:o.h.length?HBCOV*wt[j]:0),0)/wtAll;
+    let s=per.reduce((a,o,j)=>a+wt[j]*sc2(o),0)*(0.5+0.5*cover);
+    let co=null,cow=null;const hit=ts.map((_,j)=>j).filter(j=>found(per[j]));
+    if(hit.length>1){let best=0,bb=0;
+      for(const k of new Set(hit.flatMap(j=>[...per[j].keys]))){const js=hit.filter(j=>per[j].keys.has(k));
+        const v=js.reduce((a,j)=>a+wt[j],0)*FW[k[0]];if(js.length>1&&v>best){best=v;co=k;cow=js;}}
+      /* words found in one row of the body */
+      const hs=hit.filter(j=>per[j].h.length);
+      /* (only when a word of the row is not found in a name: the order of the issues found by names does not change by the body) */
+      if(hs.length>1&&hs.some(j=>!per[j].c)){const cnt=new Map();for(const j of hs)for(const r of per[j].h){const c=cnt.get(r)||[0,0,0];c[0]+=wt[j];c[1]++;if(!per[j].c)c[2]=1;cnt.set(r,c);}
+        for(const [v,n,b] of cnt.values())if(n>1&&b&&v>bb)bb=v;}
+      s+=COW*best+COW*FW.h*bb;}
+    /* a title of a question that is the input itself */
+    if(x.r.t.some(i=>TF[i]===qf))s+=FW.n*Math.max(...wt);
+    let top=0;if(qf.length>=2){if(x.fn===qf||x.fb.includes(qf))top=2;else if(x.fn.includes(qf)||x.fb.some(f=>f.includes(qf)))top=1;}
+    /* allf: every word that is found somewhere is found in this issue. nm: a word is found in a name, a title, a document or a project */
+    const allf=per.every((o,j)=>found(o)||!dfa[j]),nmh=per.some(o=>o.c>0)?1:0;
+    /* mna: every word is found, and the words that name things are found in a name (a word that names a thing in a name, the other
+       words in the body: above the issues found by the name only) */
+    const mna=allf&&nmh&&ts.every((t,j)=>!t.mono||!df[j]||per[j].c>0)?1:0;
+    out.push({x,ts,per,s,top,co,cow,all:hit.length===ts.length,nmh,mna});});
+  return out;}
+const cmpHit=o=>(a,b)=>b.top-a.top||b.nmh-a.nmh||b.s-a.s||o(a)-o(b);
+function find(q){
+  const ts=terms(q);if(!ts.length)return {res:[],mode:"nashi",ts};
+  const res=rel(ts,flat(q));
+  if(res.length){res.sort(cmpHit(h=>h.x.ord));return {res,mode:"rel",ts,full:res.some(h=>h.all)};}
+  const parts=nz(q).split(SEP).filter(Boolean);const qf=flat(q);
+  if(parts.length>1||qf.length<7)return {res:[],mode:"nashi",ts};
+  /* the last way: parts of the sentence (2 or more letters) found in the name, other names, groups and titles */
+  const ov=f=>{const out=[];let i=0;while(i<qf.length-1){let L=0;for(let n=Math.min(qf.length-i,f.length);n>=2;n--){if(f.includes(qf.substr(i,n))){L=n;break;}}
+      if(L>=2){const w=qf.substr(i,L).replace(/^[\u3041-\u309f]+|[\u3041-\u309f]+$/g,"");if(w.length>=2&&w.replace(/[\u3041-\u309f]/g,"").length>=2)out.push(w);i+=L;}else i++;}return out;};
+  const sq=ws=>ws.reduce((a,w)=>a+w.length*w.length,0);
+  const out=[];
+  for(const x of IDX){const wn=ov(x.fn);let wb=[],wm=[],wt=[],bt=-1;
+    for(const f of x.fb){const w=ov(f);if(sq(w)>sq(wb))wb=w;}
+    for(const f of x.fm){const w=ov(f);if(sq(w)>sq(wm))wm=w;}
+    for(const ti of x.r.t){const w=ov(TF[ti]);if(sq(w)>sq(wt)){wt=w;bt=ti;}}
+    const sc=3*sq(wn)+2*sq(wb)+sq(wm)+sq(wt);if(sc<9)continue;
+    out.push({x,k:sc,bun:{n:wn.length>0,b:wb.length>0,m:wm.length>0,t:bt},ws:[...new Set([...wn,...wb,...wm,...wt])].sort((a,b)=>b.length-a.length).slice(0,4)});}
+  out.sort((a,b)=>b.k-a.k||a.x.ord-b.x.ord);
+  return {res:out.slice(0,30),mode:"bun",ts};
+}
+/* ---- state in the # of the URL: q (words), h (pillar 1-5), b (field), k (basic measure), g (section.group), r (issue) ---- */
+let S={},FOUND=null,HIT=null,LASTQ=null;
+const KEYS=["q","h","b","k","g","r"];
+function parse(){const p=new URLSearchParams(location.hash.slice(1));const o={};for(const k of KEYS){const v=p.get(k);if(v)o[k]=v;}
+  if(o.b&&!(o.b in BI))delete o.b;
+  if(!o.b){delete o.k;delete o.g;}
+  if(o.k&&!secOf(o.b,o.k))delete o.k;
+  if(o.g){const i=o.g.indexOf(".");const sc=i>0&&secOf(o.b,o.g.slice(0,i));if(!sc||!sc.groups.has(o.g.slice(i+1)))delete o.g;}
+  if(o.r&&!D.R[o.r])delete o.r;
+  if(o.b)o.h=String(bobj(o.b).hi+1);
+  if(o.h&&!D.taikei[+o.h-1])delete o.h;
+  return o;}
+function H(o){const p=new URLSearchParams();for(const k of KEYS)if(o[k]&&!(k==="h"&&o.b))p.set(k,o[k]);const s=p.toString();return "#"+s;}
+const W=(o)=>Object.assign({},S,o);
+const gSec=g=>g.slice(0,g.indexOf("."));
+const gMk=g=>g.slice(g.indexOf(".")+1);
+function scope(st){
+  if(st.g)return secOf(st.b,gSec(st.g)).groups.get(gMk(st.g)).ids;
+  if(st.k)return secOf(st.b,st.k).ids;
+  if(st.b)return bobj(st.b).ids;
+  if(st.h){const u=new Set();BL.filter(b=>b.hi===+st.h-1).forEach(b=>b.ids.forEach(i=>u.add(i)));return [...u];}
+  return null;}
+const cntHit=ids=>HIT?ids.reduce((a,i)=>a+(HIT.has(i)?1:0),0):ids.length;
+function basho(st){const p=[];if(st.b){const b=bobj(st.b);p.push(b.no+" "+b.n);
+    const kc=st.k||(st.g&&gSec(st.g));if(kc)p.push(kihonName(secOf(st.b,kc)));if(st.g)p.push(groupName(gMk(st.g)));}
+  else if(st.h){const h=D.taikei[+st.h-1];p.push(h.no+" "+h.n);}
+  return p.join(" \uFF1E ");}
+/* ---- the current place ---- */
+function pm(hi,no,n){return `<span class="pm p${hi+1}"><span class="no">${esc(no)}</span>${esc(n)}</span>`;}
+function crumb(){
+  const it=[];const st=S;const base={q:st.q};
+  it.push([H(base),esc(K["sagasu-crumb-top"])]);
+  if(st.h){const hi=+st.h-1,h=D.taikei[hi];it.push([H(W({b:"",k:"",g:"",r:"",h:st.h})),pm(hi,h.no,h.n)]);}
+  if(st.b){const b=bobj(st.b);it.push([H(W({k:"",g:"",r:""})),pm(b.hi,b.no,b.n)]);
+    const kc=st.k||(st.g&&gSec(st.g));if(kc)it.push([H(W({k:kc,g:"",r:""})),esc(kihonName(secOf(st.b,kc)))]);
+    if(st.g)it.push([H(W({r:""})),esc(groupName(gMk(st.g)))]);}
+  $("#crumb").innerHTML=it.map(([h,t],i)=>i===it.length-1?`<li><span class="cur" aria-current="location">${t}</span></li>`:`<li><a href="${esc(h)}">${t}</a></li>`).join("");
+  const qt=$("#qtag");qt.hidden=!st.q;if(st.q){$("#qtag-t").textContent=fmt(K["sagasu-crumb-q"],{q:st.q});$("#qtag-x").href=H(W({q:"",r:""}));}
+}
+/* ---- filter (left) ---- */
+const GMAX=12;let SHOWALLG=null;
+/* field view without a basic measure chosen: fewer group rows per section when the field has many sections */
+const foldCap=b=>S.k?GMAX:b.secs.length>=6?3:b.secs.length>=3?5:GMAX;
+function node(href,cls,no,t,c,cur,pc){return `<a class="ln-node ${cls}${pc?" "+pc:""}" href="${esc(href)}"${cur?' aria-current="true"':""} aria-label="${esc(fmt(K["sagasu-side-aria"],{name:(no?no+" ":"")+t,n:c}))}">${no?`<span class="no">${esc(no)}</span>`:""}<span class="t">${esc(t)}</span><span class="c">${esc(num(c))}</span></a>`;}
+function tree(){
+  let h="",dim=[];
+  D.taikei.forEach((p,hi)=>{
+    const bs=BL.filter(b=>b.hi===hi).map(b=>[b,cntHit(b.ids)]);
+    const vis=HIT?bs.filter(x=>x[1]>0):bs;dim.push(...(HIT?bs.filter(x=>!x[1]):[]));
+    if(!vis.length)return;
+    const hc=cntHit(scope({h:String(hi+1)}));
+    h+=`<div class="ln-hb p${hi+1}"><h3><a href="${esc(H({q:S.q,h:String(hi+1)}))}"${S.h===String(hi+1)&&!S.b?' aria-current="true"':""}><span class="no">${esc(p.no)}</span><span>${esc(p.n)}</span></a></h3><ul class="ln-tree">`;
+    for(const [b,c] of vis){
+      const on=S.b===b.no;
+      h+=`<li>${node(H({q:S.q,b:b.no}),"b",b.no,b.n,c,on&&!S.k&&!S.g,"p"+(b.hi+1))}`;
+      if(on)h+=kihonTree(b);
+      h+=`</li>`;}
+    h+=`</ul></div>`;});
+  if(dim.length)h+=`<details><summary>${esc(fmt(K["sagasu-side-dim"],{n:dim.length}))}</summary><ul class="ln-tree">${dim.map(([b])=>`<li>${node(H({q:S.q,b:b.no}),"b",b.no,b.n,0,false,"p"+(b.hi+1))}</li>`).join("")}</ul></details>`;
+  $("#tree").innerHTML=h;
+  const bt=$("#sidebtn");
+  bt.textContent=S.h?fmt(K["sagasu-side-btn-sel"],{basho:basho(S),n:num(cntHit(scope(S)))}):K["sagasu-side-h"];
+}
+function kihonTree(b){
+  let h="<ul>";const kc=S.k||(S.g&&gSec(S.g));
+  for(const s of b.secs){const c=cntHit(s.ids);if(HIT&&!c)continue;
+    const on=kc===s.code;
+    h+=`<li>${node(H({q:S.q,b:b.no,k:s.code}),"",null,s.label,c,on&&!S.g,"")}`;
+    if(on&&!(s.groups.size===1&&s.groups.has("-"))){
+      const gs=[...s.groups.values()].map(g=>[g,cntHit(g.ids)]).filter(x=>!HIT||x[1]);
+      const all=SHOWALLG===b.no+"."+s.code;const cut=all?gs:gs.slice(0,GMAX);
+      h+="<ul>"+cut.map(([g,c])=>`<li>${node(H({q:S.q,b:b.no,k:S.k,g:s.code+"."+g.mk}),"",null,groupName(g.mk),c,S.g===s.code+"."+g.mk,"")}</li>`).join("");
+      if(gs.length>cut.length)h+=`<li><button type="button" class="ln-more" data-allg="${esc(b.no+"."+s.code)}">${esc(fmt(K["sagasu-motto-group"],{n:gs.length-cut.length}))}</button></li>`;
+      h+="</ul>";}
+    h+=`</li>`;}
+  return h+"</ul>";}
+$("#tree").addEventListener("click",e=>{const m=e.target.closest("[data-allg]");if(m){SHOWALLG=m.dataset.allg;tree();}});
+$("#sidebtn").addEventListener("click",()=>{const b=$("#sidebtn"),o=b.getAttribute("aria-expanded")!=="true";b.setAttribute("aria-expanded",String(o));$("#side").hidden=!o;});
+/* ---- rows and cards ---- */
+function chips(c){const L=[K["sagasu-kazu-s"],K["sagasu-kazu-i"],K["sagasu-kazu-g"],K["sagasu-kazu-y"]];const x=c.map((v,i)=>v?`<span>${esc(L[i])} <b>${v}</b></span>`:"").join("");return x?`<span class="rs">${x}</span>`:"";}
+function cntList(c){const L=[K["sagasu-kazu-s"],K["sagasu-kazu-i"],K["sagasu-kazu-g"],K["sagasu-kazu-y"]];return `<ul class="ln-ns">${c.map((v,i)=>`<li class="ln-n${v?"":" zero"}">${esc(L[i])} <b>${v}</b></li>`).join("")}</ul>`;}
+let KF=null,KALL=null;
+function fobj(no){return bobj(no);}
+function kanrenHtml(b){const A=(D.A[b.no]||{}).f;if(!A||!A.length)return "";
+  const cap=KALL===b.no?A.length:8;const sh=A.slice(0,cap);
+  let h=`<section class="ln-kanren" aria-labelledby="kanren-h"><h3 id="kanren-h">${esc(K["sagasu-kanren-h"])}</h3><p class="ks">${esc(K["sagasu-kanren-s"])}</p><ul class="ln-kchips">`;
+  for(const [f,n,ik] of sh){const o=fobj(f);const ex=KF===b.no+"."+f;
+    h+=`<li><button type="button" class="ln-kchip p${o.hi+1}" data-kf="${esc(f)}" aria-expanded="${ex}" aria-controls="kpanel"><span class="no">${esc(o.no)}</span>${esc(fmt(K["sagasu-kanren-chip"],{name:o.n,n:num(n)}))}</button>${ik?yomiTag(2):""}</li>`;}
+  h+=`</ul>`;
+  if(A.length>sh.length)h+=`<button type="button" class="ln-kmore" data-kall="1">${esc(fmt(K["sagasu-kanren-hoka"],{n:A.length-sh.length}))}</button>`;
+  const cur=KF&&KF.startsWith(b.no+".")?A.find(x=>x[0]===KF.slice(b.no.length+1)):null;
+  if(cur){const o=fobj(cur[0]);const bn=o.no+o.n;
+    h+=`<div class="ln-kpanel" id="kpanel"><ul>${cur[3].map(([shu,name,here,there,ik,sk])=>`<li><a href="${esc(H(sk))}">${esc(fmt((shu==="group"?K["sagasu-kanren-group"]:K["sagasu-kanren-taikei"]),{name,keikaku:name,n:num(here),bunya:bn,m:num(there)}))}</a>${ik?yomiTag(2):""}</li>`).join("")}</ul></div>`;}
+  return h+`</section>`;}
+function ghoka(b,mk){const g=((D.A[b.no]||{}).g||{})[mk];if(!g||!g.length)return "";
+  const sh=g.slice(0,3);const lst=sh.map(([f,n,ik,sk])=>`<a href="${esc(H(sk))}">${esc(fmt(K["sagasu-hoka-g-item"],{no:f,n:num(n)}))}</a>${ik?yomiTag(2):""}`).join(JN);
+  const rest=g.length>3?JN+esc(fmt(K["sagasu-hoka-g-nokori"],{n:g.length-3})):"";
+  const [ga,gz]=K["sagasu-hoka-g"].split("{list}");return `<span class="ln-ghoka">${esc(ga)}${lst}${rest}${esc(gz)}</span>`;}
+function yomiTag(y){return y===2?`<span class="ln-j ikkai">${esc(K["yomi-2"])}</span>`:"";}
+function bunyaList(id){return [...new Set(D.R[id].p.map(p=>p[0]))];}
+function row(id,ctxB,hit){
+  const r=D.R[id];const bs=bunyaList(id);let x="";
+  if(ctxB){const o=bs.filter(n=>n!==ctxB);if(o.length)x=`<span class="hk">${esc(fmt(K["sagasu-hoka-ni"],{list:o.join(JN)}))}</span>`;
+    const y=r.p.filter(p=>p[0]===ctxB).map(p=>p[3]).find(v=>v);if(y)x+=yomiTag(y);}
+  else if(bs.length)x=`<span class="hk">${esc(fmt(K["sagasu-row-bunya"],{list:bs.join(JN)}))}</span>`;
+  const sel=id===S.r;
+  return `<li class="ln-row${sel?" sel":""}" data-id="${esc(id)}"><p class="sl">${esc(K["sagasu-sel-label"])}</p><a href="${esc(H(W({r:id})))}"${sel?' aria-current="true"':""}>${esc(nm(id))}</a>${x}${chips(r.c)}${hit?whyText(hit):""}</li>`;}
+function mini(p,link){const [no,code,mk,y]=p;const b=bobj(no),s=secOf(no,code);
+  const it=[[{b:no},pm(b.hi,b.no,b.n)],[{b:no,k:code},esc(s.label)]];if(mk)it.push([{b:no,g:code+"."+mk},esc(groupName(mk))]);
+  return `<ol class="ln-mini">${it.map(([o,t])=>`<li>${link?`<a href="${esc(H(Object.assign({q:S.q,r:S.r},o)))}">${t}</a>`:t}</li>`).join("")}</ol>`;}
+function places(r,link){return `<ul class="ln-pls">${r.p.map(p=>`<li>${mini(p,link)}${yomiTag(p[3])}</li>`).join("")}</ul>`;}
+const qw=w=>fmt(K["sagasu-kz-q"],{w});
+const hoka=(list,f)=>list.length?f(list[0])+(list.length>1?fmt(K["sagasu-dai-hoka"],{n:list.length-1}):""):"";
+/* where each word was found in the issue */
+function plText(o){const it=[];
+  if(o.n)it.push(K["sagasu-fukumu-namae"]);if(o.b.length)it.push(K["sagasu-fukumu-betsumei"]);
+  if(o.m.length)it.push(fmt(K["sagasu-fukumu-group"],{m:o.m.join(JN)}));
+  if(o.k.length)it.push(fmt(K["sagasu-fukumu-taikei"],{m:o.k.join(JN)}));
+  it.push(hoka(o.t,i=>fmt(K["sagasu-fukumu-dai"],{t:D.T[i][0]})));
+  it.push(hoka(o.d,i=>fmt(K["sagasu-fukumu-shiryo"],{t:D.DS[i]})));
+  it.push(hoka(o.y,i=>fmt(K["sagasu-fukumu-yosan"],{t:D.Y[i]})));
+  if(o.h&&o.h.length)it.push(fmt(K["sagasu-fukumu-honbun"],{n:o.h.length}));
+  return it.filter(Boolean).join(JN);}
+function coText(h){const c=h.co,v=c.slice(1);const r=h.x.r;
+  const t=c==="n"?K["sagasu-fukumu-namae"]:c[0]==="b"?K["sagasu-fukumu-betsumei"]:c[0]==="m"?fmt(K["sagasu-fukumu-group"],{m:v}):c[0]==="k"?fmt(K["sagasu-fukumu-taikei"],{m:v}):
+    c[0]==="t"?fmt(K["sagasu-fukumu-dai"],{t:D.T[+v][0]}):c[0]==="d"?fmt(K["sagasu-fukumu-shiryo"],{t:D.DS[+v]}):fmt(K["sagasu-fukumu-yosan"],{t:D.Y[+v]});
+  return fmt(K["sagasu-kz-onaji"],{w:h.cow.map(j=>qw(h.ts[j].w)).join(K["sagasu-kz-to"]),basho:t});}
+function whyText(hit){
+  if(hit.ws){const w=hit.bun,why=[fmt(K["sagasu-fukumu-kotoba"],{w:hit.ws.join(JN)})];
+    if(w.n)why.push(K["sagasu-fukumu-namae"]);if(w.b)why.push(K["sagasu-fukumu-betsumei"]);if(w.m)why.push(fmt(K["sagasu-fukumu-group"],{m:hit.x.r.g.join(JN)}));
+    if(w.t>=0)why.push(fmt(K["sagasu-fukumu-dai"],{t:D.T[w.t][0]}));
+    return `<p class="where">${esc(fmt(K["sagasu-fukumu"],{why:why.join(JN)}))}</p>`;}
+  const one=hit.ts.length===1;
+  const why=hit.ts.map((t,j)=>one?plText(hit.per[j]):fmt(K["sagasu-kz-w"],{w:qw(t.w),basho:found(hit.per[j])?plText(hit.per[j]):K["sagasu-kz-nashi"]})).join(K["sagasu-kz-sep"]);
+  let h=`<p class="where">${esc(fmt(K["sagasu-fukumu"],{why}))}</p>`;
+  if(hit.co)h+=`<p class="where">${esc(coText(hit))}</p>`;
+  return h+hbHtml(hit);}
+/* ---- the places in the body where the words are found: up to HBMAX rows of an issue, each with the kind, the date and the speaker or
+   the document, and the text around the word (HBW letters on each side), the words marked. The rows with more of the words that are
+   not found in a name come first, then the rows with more of the words, then the newer ones. ---- */
+const HBMAX=3,HBW=40;
+function hbHtml(hit){
+  if(!hit.per)return "";
+  /* rows with a word not found in a name come first (the body is the only place of that word) */
+  const cnt=new Map(),only=new Map();hit.per.forEach(o=>{for(const r of o.h||[]){cnt.set(r,(cnt.get(r)||0)+1);if(!o.c)only.set(r,(only.get(r)||0)+1);}});
+  if(!cnt.size)return "";
+  const pos=HB.pos[hit.x.id];
+  const rs=[...cnt.keys()].sort((a,b)=>(only.get(b)||0)-(only.get(a)||0)||cnt.get(b)-cnt.get(a)||(HB.rows[b][2]>HB.rows[a][2]?1:HB.rows[b][2]<HB.rows[a][2]?-1:0)||pos.get(a)-pos.get(b));
+  const li=rs.slice(0,HBMAX).map(r=>{const [k,,,w]=HB.rows[r];
+    return `<li><p class="ln-hbm">${esc(k==="s"?fmt(K["sagasu-hb-s"],{w}):k==="y"?fmt(K["sagasu-hb-y"],{w}):w)}</p><p class="ln-hbt"><span class="inyo">${hbSnip(r,hit.ts)}</span></p></li>`;}).join("");
+  const more=rs.length>HBMAX?`<p class="ln-hbm">${esc(fmt(K["sagasu-hb-hoka"],{n:rs.length-HBMAX}))}</p>`:"";
+  return `<div class="ln-hb"><ul class="ln-hbl">${li}</ul>${more}</div>`;}
+function hbSnip(r,ts){
+  const T=HB.rows[r][1];let n="";const map=[];
+  for(let i=0;i<T.length;){const cp=T.codePointAt(i),ch=String.fromCodePoint(cp),m=nzc(ch);for(const c of m){n+=c;map.push(i);}i+=ch.length;}
+  const rg=[];
+  for(const t of ts)for(const a of t.alts){if(a.length<2)continue;let p=n.indexOf(a);
+    while(p>=0){const e0=map[p+a.length-1];rg.push([map[p],e0+(T.codePointAt(e0)>0xffff?2:1)]);p=n.indexOf(a,p+a.length);}}
+  rg.sort((a,b)=>a[0]-b[0]||b[1]-a[1]);
+  const mg=[];for(const x of rg){const l=mg[mg.length-1];if(l&&x[0]<=l[1])l[1]=Math.max(l[1],x[1]);else mg.push(x.slice());}
+  if(!mg.length)return esc(T.slice(0,HBW*2));
+  const ws=Math.max(0,mg[0][0]-HBW),we=Math.min(T.length,mg[0][1]+HBW);
+  const sh=x=>esc(x.replace(/\n/g,SP));
+  let h=ws>0?K["sagasu-hb-ryaku"]:"",p=ws;
+  for(const [a,b] of mg){if(a>=we)break;h+=sh(T.slice(p,a))+`<mark>${sh(T.slice(a,Math.min(b,we)))}</mark>`;p=Math.min(b,we);}
+  return h+sh(T.slice(p,we))+(we<T.length?K["sagasu-hb-ryaku"]:"");}
+/* the guide to the council search (the minutes in full) */
+function hbGuide(){
+  const u=D.hb.u+"#"+new URLSearchParams({tab:"search",q:S.q}).toString();
+  return `<div class="ln-gai"><p>${esc(K["sagasu-hb-annai"])}</p><p><a href="${esc(u)}" target="_blank" rel="noopener">${esc(fmt(K["sagasu-hb-annai-link"],{q:S.q}))}<span class="ln-nt" aria-hidden="true"></span><span class="ln-sr">${esc(K["gamen-shintab"])}</span></a></p></div>`;}
+function hbState(){return HB.st===1?`<p class="ln-kz">${esc(K["sagasu-hb-junbi"])}</p>`:HB.st===3?`<p class="ln-kz">${esc(K["sagasu-hb-ng"])}</p>`:"";}
+function card(id,hit){const r=D.R[id];const sel=id===S.r;
+  return `<li class="ln-rc${sel?" sel":""}" data-id="${esc(id)}" style="list-style:none"><p class="sl">${esc(K["sagasu-sel-label"])}</p><h4><a href="${esc(H(W({r:id})))}"${sel?' aria-current="true"':""}>${esc(nm(id))}</a></h4>${places(r,false)}<p class="cs">${chips(r.c)}</p>${hit?whyText(hit):""}</li>`;}
+/* ---- results ---- */
+const NCARD=3,PERWORD=20;
+let NWORD=PERWORD,LISTKEY="";
+function ent(list){return `<ul class="ln-ent">${list.map(([b,c])=>`<li><a class="p${b.hi+1}" href="${esc(H({q:S.q,b:b.no}))}"><span class="no">${esc(b.no)}</span><span class="t">${esc(b.n)}</span><span class="c">${esc(num(c))}</span></a></li>`).join("")}</ul>`;}
+/* the words used for the search, and what each word names (shown when the input was cut into words) */
+function kotobaLine(){const ts=FOUND.ts;if(!ts.length)return "";
+  const raw=nz(S.q).split(SEP).filter(Boolean);
+  if(ts.length===raw.length&&ts.every((t,i)=>t.w===flat(raw[i]))&&!ts.some(t=>t.mono))return "";
+  return fmt(K["sagasu-kz-kotoba"],{list:ts.map(t=>qw(t.w)+(t.mono?fmt(K["sagasu-kz-shu"],{shu:SHU[t.k]}):"")).join(JN)});}
+function render(){
+  const out=$("#res"),head=$("#rescount");
+  const key=[S.q,S.h,S.b,S.k,S.g].join("|");if(key!==LISTKEY){NWORD=PERWORD;LISTKEY=key;}
+  const sc=scope(S);
+  if(S.q){
+    const all=FOUND.res;const res=sc?all.filter(r=>sc.includes(r.x.id)):all.slice();
+    const bpos=S.b?bobj(S.b).pos:null;const o=r=>bpos?bpos[r.x.id]:r.x.ord;
+    let h="";
+    if(!all.length){head.textContent=K["sagasu-kensu-nashi"];out.innerHTML=hbState()+(FOUND.ts.length?`<p class="ln-kz">${esc(kotobaLine())}</p>`:"")+hbGuide();return;}
+    h+=hbState();
+    if(FOUND.mode==="bun"){head.textContent=K["sagasu-kensu-bun"]+(sc?fmt(K["sagasu-res-bun-shibori"],{basho:basho(S),m:res.length}):"");}
+    else{head.textContent=sc?fmt(K["sagasu-res-q-shibori"],{q:S.q,n:all.length,basho:basho(S),m:res.length}):fmt(K["sagasu-res-q"],{q:S.q,n:all.length});
+      const kl=kotobaLine();if(kl)h+=`<p class="ln-kz">${esc(kl)}</p>`;
+      if(!FOUND.full){const a=FOUND.ts.map(t=>qw(t.w));
+        h+=`<p class="ln-kz"><b>${esc(fmt(a.length===2?K["sagasu-kz-zenbu-nashi-2"]:K["sagasu-kz-zenbu-nashi-n"],{all:a.join(a.length===2?K["sagasu-kz-to"]:"")}))}</b></p>`;}
+      h+=`<p class="ln-kz">${esc(K["sagasu-kz-narabi"])}</p>`;}
+    if(!S.b&&res.length>30){const bl=BL.filter(b=>!S.h||b.hi===+S.h-1).map(b=>[b,cntHit(b.ids)]).filter(x=>x[1]);
+      h+=`<div class="ln-susume"><p>${esc(K["sagasu-bunya-susume"])}</p>${ent(bl)}</div>`;}
+    /* cards (with the places) only at the top of a short list (30 or less) */
+    let k=res.length>30?NCARD:0;
+    if(FOUND.mode!=="bun")res.sort(cmpHit(o));
+    const sh=res.slice(0,NWORD);
+    h+=`<ul class="ln-rows">${sh.map(r=>k++<NCARD?card(r.x.id,r):row(r.x.id,S.b,r)).join("")}</ul>`;
+    if(res.length>sh.length)h+=`<button type="button" class="ln-more" data-word="1">${esc(fmt(K["sagasu-motto-10"],{n:Math.min(PERWORD,res.length-sh.length)}))}</button>`;
+    out.innerHTML=h+hbGuide();return;}
+  if(S.b){renderBunya(out,head);return;}
+  if(S.h){const hi=+S.h-1;head.textContent=fmt(K["sagasu-res-hashira"],{basho:basho(S)});
+    out.innerHTML=`<div class="ln-guide">${ent(BL.filter(b=>b.hi===hi).map(b=>[b,b.ids.length]))}</div>`;return;}
+  head.textContent="";
+  let h=`<div class="ln-guide"><p>${esc(K["sagasu-annai"])}</p><p class="ln-note">${esc(K["sagasu-narabi-setsumei"])}</p>`;
+  D.taikei.forEach((p,hi)=>{h+=`<div class="ln-hb p${hi+1}"><h3><a href="${esc(H({h:String(hi+1)}))}"><span class="no">${esc(p.no)}</span><span>${esc(p.n)}</span></a></h3>${ent(BL.filter(b=>b.hi===hi).map(b=>[b,b.ids.length]))}</div>`;});
+  out.innerHTML=h+"</div>";}
+function renderBunya(out,head){
+  const b=bobj(S.b);
+  head.textContent=fmt(K["sagasu-res-shibori"],{basho:basho(S),n:num(scope(S).length)});
+  const gsec=S.g?gSec(S.g):null;
+  const secs=S.k?b.secs.filter(s=>s.code===S.k):b.secs;
+  let h=kanrenHtml(b);
+  if(!S.k&&b.secs.length>=4)h+=`<nav class="ln-toc" aria-label="${esc(K["sagasu-mokuji"])}">${esc(K["sagasu-mokuji"])}<ol>${b.secs.map(s=>`<li><a href="#" data-to="sec-${esc(s.code)}">${esc(s.label)}</a> ${esc(num(s.ids.length))}</li>`).join("")}</ol></nav>`;
+  for(const s of secs){
+    h+=`<section class="ln-ksec p${b.hi+1}" id="sec-${esc(s.code)}" aria-labelledby="sech-${esc(s.code)}"><h3 id="sech-${esc(s.code)}">${esc(s.label)}<span class="c">${esc(fmt(K["sagasu-group-kensu"],{n:num(s.ids.length)}))}</span>${S.k?"":`<a href="${esc(H({b:S.b,k:s.code}))}">${esc(K["sagasu-sec-hiraku"])}</a>`}</h3>`;
+    if(!s.ids.length){h+=`<p class="ln-empty">${esc(K["sagasu-kihon-kara"])}</p></section>`;continue;}
+    const gs=[...s.groups.values()];
+    const all=SHOWALLG===b.no+"."+s.code||(gsec===s.code&&gs.findIndex(g=>g.mk===gMk(S.g))>=foldCap(b));
+    const cap=foldCap(b);
+    const cut=all?gs:gs.slice(0,cap);
+    h+=`<ul class="ln-grows">`;
+    for(const g of cut){const gk=s.code+"."+g.mk;const open=S.g===gk;
+      const rei=g.ids.slice(0,3).map(nm).join(JN);
+      const label=g.mk==="-"&&gs.length===1?null:groupName(g.mk);
+      h+=`<li class="${open?"ln-gopen":""}" id="g-${esc(gk)}"><a class="ln-g" href="${esc(H(open?{b:S.b,k:S.k}:{b:S.b,k:S.k,g:gk}))}" aria-expanded="${open}"><span class="gn">${esc(label||groupName("-"))}</span><span class="gc">${esc(fmt(K["sagasu-group-kensu"],{n:num(g.ids.length)}))}</span><span class="gr">${esc(fmt(K["sagasu-group-rei"],{names:rei}))}</span></a>`;
+      h+=ghoka(b,g.mk);
+      if(open)h+=rowsWithCap(g.ids,b.no,"g");
+      h+=`</li>`;}
+    h+=`</ul>`;
+    if(gs.length>cut.length)h+=`<button type="button" class="ln-more" data-allg="${esc(b.no+"."+s.code)}">${esc(fmt(K["sagasu-motto-group"],{n:gs.length-cut.length}))}</button>`;
+    h+=`</section>`;}
+  out.innerHTML=h;}
+let OPENROWS=null;
+function rowsWithCap(ids,no,tag){const all=OPENROWS===S.g;const sh=all?ids:ids.slice(0,GMAX);
+  let h=`<ul class="ln-rows">${sh.map(id=>row(id,no,null)).join("")}</ul>`;
+  if(ids.length>sh.length)h+=`<button type="button" class="ln-more" data-rows="1">${esc(fmt(K["sagasu-motto"],{n:ids.length-sh.length}))}</button>`;
+  return h;}
+$("#res").addEventListener("click",e=>{
+  const w=e.target.closest("[data-word]");if(w){NWORD+=PERWORD;render();placeOv();return;}
+  const kf=e.target.closest("[data-kf]");if(kf){const k=S.b+"."+kf.dataset.kf;KF=KF===k?null:k;render();placeOv();const x=document.querySelector(`[data-kf="${kf.dataset.kf}"]`);if(x)x.focus();return;}
+  const ka=e.target.closest("[data-kall]");if(ka){KALL=S.b;render();placeOv();return;}
+  const g=e.target.closest("[data-allg]");if(g){SHOWALLG=g.dataset.allg;render();placeOv();return;}
+  const rr=e.target.closest("[data-rows]");if(rr){OPENROWS=S.g;render();placeOv();return;}
+  const to=e.target.closest("[data-to]");if(to){e.preventDefault();const x=document.getElementById(to.dataset.to);x.scrollIntoView({block:"start"});const a=x.querySelector("h3");a.tabIndex=-1;a.focus({preventScroll:true});return;}
+});
+function keepFocus(f){f();}
+/* ---- overview ---- */
+const TR=D.T.map(()=>[]);for(const [id,r] of Object.entries(D.R))for(const t of r.t)TR[t].push(id);
+function together(id){const m=new Map();for(const t of D.R[id].t)for(const j of TR[t])if(j!==id)m.set(j,(m.get(j)||0)+1);return m;}
+function ovHtml(id){
+  const r=D.R[id];
+  let h=`<div class="top"><p class="cap">${esc(K["sagasu-gaiyo-cap"])}</p><a href="${esc(H(W({r:""})))}" class="cl">${esc(K["sagasu-ov-tojiru"])}</a></div><h3 tabindex="-1" id="ov-h">${esc(nm(id))}</h3><dl>`;
+  if(r.d.length)h+=`<dt>${esc(K["sagasu-dt-setsumei"])}</dt><dd>${r.d.map(x=>`<p class="setsu">${esc(x)}</p>`).join("")}</dd>`;
+  h+=`<dt>${esc(K["sagasu-dt-shurui"])}</dt><dd>${esc(r.s)}</dd>`;
+  h+=`<dt>${esc(K["sagasu-dt-taikei"])}</dt><dd>${places(r,true)}</dd>`;
+  const ms=[...new Set(r.p.map(p=>p[2]).filter(x=>x))].map(groupName);
+  h+=`<dt>${esc(K["sagasu-dt-group"])}</dt><dd>${ms.length?esc(ms.join(JN)):esc(K["group-nashi"])}</dd>`;
+  if(r.b.length)h+=`<dt>${esc(K["sagasu-dt-betsumei"])}</dt><dd>${esc(r.b.join(JN))}</dd>`;
+  h+=`<dt>${esc(K["sagasu-dt-kazu"])}</dt><dd>${cntList(r.c)}</dd>`;
+  if(r.t.length){const ts=r.t.slice().reverse();const li=i=>"<li>"+esc(D.T[i][1])+"</li>";
+    h+=`<dt>${esc(fmt(K["sagasu-dt-dai-n"],{n:ts.length}))}</dt><dd><ul class="dai">${ts.slice(0,5).map(li).join("")}</ul>`;
+    if(ts.length>5)h+=`<details><summary>${esc(fmt(K["sagasu-rel-nokori"],{n:ts.length-5}))}</summary><ul class="dai">${ts.slice(5).map(li).join("")}</ul></details>`;
+    h+=`</dd>`;}
+  const rel=together(id);
+  const per=BL.map(b=>[b,[...rel.keys()].filter(j=>b.pos[j]!==undefined).sort((x,y)=>b.pos[x]-b.pos[y])]).filter(x=>x[1].length);
+  h+=`<dt>${esc(fmt(K["sagasu-dt-rel"],{n:rel.size,b:per.length}))}</dt><dd>`;
+  if(rel.size){h+=`<p class="note">${esc(K["sagasu-rel-setsumei"])}</p>`;
+    h+=per.map(([b,js])=>`<details class="ln-relb"><summary><span class="pm p${b.hi+1}"><span class="no">${esc(b.no)}</span>${esc(b.n)}</span>${SP}${esc(fmt(K["sagasu-side-kensu"],{n:js.length}))}</summary><ul>${js.map(j=>`<li><a href="${esc(H(W({r:j})))}" data-rel="1">${esc(nm(j))}</a><span class="q">${esc(fmt(K["sagasu-rel-kazu"],{n:rel.get(j)}))}</span></li>`).join("")}</ul></details>`).join("");}
+  else h+=`<p class="note">${esc(K["sagasu-rel-nashi"])}</p>`;
+  h+=`</dd><dt>${esc(K["sagasu-dt-id"])}</dt><dd>${r.mcp?`<code>${esc(id)}</code>`:esc(K["sagasu-id-nashi"])}</dd></dl>`;
+  h+=r.pg?`<a class="open" href="${esc(D.pbase+fmt(D.pname,{id:encodeURIComponent(id)}))}">${esc(K["sagasu-page-link"])}</a>`:`<p class="note">${esc(K["sagasu-page-nashi"])}</p>`;
+  return h;}
+const OV=document.createElement("aside");OV.className="ln-ov";OV.id="ov";OV.setAttribute("aria-labelledby","ov-h");OV.hidden=true;
+function placeOv(){
+  document.querySelectorAll(".ln-ovli").forEach(x=>{if(!x.contains(OV))x.remove();});
+  if(!S.r){OV.hidden=true;OV.innerHTML="";$("#ovside").appendChild(OV);document.querySelectorAll(".ln-ovli").forEach(x=>x.remove());return;}
+  OV.hidden=false;
+  document.querySelectorAll(".ln-row.sel,.ln-rc.sel").forEach(x=>{if(x.dataset.id!==S.r){x.classList.remove("sel");x.querySelector("a").removeAttribute("aria-current");}});
+  const me=[...document.querySelectorAll(`#res [data-id="${CSS.escape(S.r)}"]`)];
+  me.forEach(x=>{x.classList.add("sel");x.querySelector("a").setAttribute("aria-current","true");});
+  if(WIDE()){$("#ovside").appendChild(OV);OV.classList.remove("ln-ovin");document.querySelectorAll(".ln-ovli").forEach(x=>{if(!x.contains(OV))x.remove();});document.querySelectorAll(".ln-ovli").forEach(x=>x.remove());return;}
+  OV.classList.add("ln-ovin");
+  let li=document.querySelector(".ln-ovli");if(!li){li=document.createElement("li");li.className="ln-ovli";}
+  if(me.length){me[0].after(li);}else{$("#res").prepend(li);}
+  li.appendChild(OV);}
+function showOv(){document.querySelector(".ln-cols").classList.toggle("noov",!S.r);if(S.r){OV.innerHTML=ovHtml(S.r);OV.scrollTop=0;}placeOv();}
+/* ---- apply the state ---- */
+function apply(focusOv){
+  const prev=S;S=parse();
+  if(S.q!==LASTQ){LASTQ=S.q;if(S.q){FOUND=find(S.q);HIT=new Map(FOUND.res.map(r=>[r.x.id,r]));}else{FOUND=null;HIT=null;}SHOWALLG=null;}
+  /* the body is read on the first search; the search is done again when it is ready */
+  if(S.q&&HB.st===0)hbLoad().then(()=>{LASTQ=null;LISTKEY="";apply(false);});
+  if($("#q").value!==(S.q||"")&&document.activeElement!==$("#q"))$("#q").value=S.q||"";
+  const onlyR=prev&&["q","h","b","k","g"].every(k=>prev[k]===S[k])&&LISTKEY!=="";
+  if(S.g!==prev.g)OPENROWS=null;
+  crumb();
+  if(!onlyR){tree();render();}
+  showOv();
+  measure();
+  if(focusOv&&S.r){const x=$("#ov-h");if(x)x.focus({preventScroll:!WIDE()?false:true});if(!WIDE())OV.scrollIntoView({block:"nearest"});}
+  if(S.g&&!onlyR&&prev.g!==S.g){const g=document.getElementById("g-"+S.g);if(g){const r=g.getBoundingClientRect();const top=parseFloat(getComputedStyle(document.documentElement).getPropertyValue("--crh"))+parseFloat(getComputedStyle(document.documentElement).getPropertyValue("--barh"));if(r.top<top||r.top>window.innerHeight*.6)window.scrollTo(0,window.scrollY+r.top-top-8);}}
+}
+let FOCUSKIND=null;
+document.addEventListener("click",e=>{const a=e.target.closest("a[href^='#']");if(!a)return;
+  FOCUSKIND=a.closest("#tree")?"tree":a.closest(".ln-crumb")?"crumb":(a.closest(".ln-row,.ln-rc")||a.dataset.rel)?"ov":a.closest("#res")?"res":null;
+  FOCUSHREF=a.getAttribute("href");});
+let FOCUSHREF=null;
+window.addEventListener("hashchange",()=>{const k=FOCUSKIND;FOCUSKIND=null;apply(k==="ov");
+  if(k==="tree"||k==="res"){const a=[...document.querySelectorAll(k==="tree"?"#tree a":"#res a")].find(x=>x.getAttribute("href")===FOCUSHREF);if(a)a.focus({preventScroll:true});else $("#rescount").focus({preventScroll:true});}
+  if(k==="crumb")$("#rescount").focus({preventScroll:true});});
+/* ---- input ---- */
+let st;
+function setQ(q,push){const h=H(Object.assign({},S,{q:q.trim(),r:""}));if(push)location.hash=h;else{history.replaceState(null,"",h||"#");apply(false);}}
+$("#q").addEventListener("input",()=>{clearTimeout(st);st=setTimeout(()=>setQ($("#q").value,!S.q),200);});
+$("#f").addEventListener("submit",e=>{e.preventDefault();clearTimeout(st);const q=$("#q").value.trim();if(q===(S.q||""))return;setQ(q,true);});
+document.querySelectorAll(".ln-ex button").forEach(b=>b.addEventListener("click",()=>{$("#q").value=b.textContent;setQ(b.textContent,true);}));
+/* ---- sticky offsets ---- */
+function measure(){const r=document.documentElement.style;const bar=$("#bar");
+  r.setProperty("--barh",(getComputedStyle(bar).position==="sticky"?bar.offsetHeight:0)+"px");
+  const cb=$("#crumbbar");r.setProperty("--crh",(getComputedStyle(cb).position==="sticky"?cb.offsetHeight:0)+"px");}
+let rt,wasWide=WIDE();window.addEventListener("resize",()=>{clearTimeout(rt);rt=setTimeout(()=>{measure();if(WIDE()!==wasWide){wasWide=WIDE();placeOv();}},100);});
+const tt=document.querySelector(".ln-totop");window.addEventListener("scroll",()=>{tt.hidden=window.scrollY<window.innerHeight;},{passive:true});
+S={};apply(false);
+window.__kensaku=q=>{const t0=performance.now();location.hash=H({q});apply(false);return performance.now()-t0;};
+window.__state=()=>S;
+window.__honbun=()=>hbLoad().then(ok=>({ok,ms:HB.ms,rows:HB.rows?HB.rows.length:0,chars:HB.N.length}));
+</script>
+</body>
+</html>

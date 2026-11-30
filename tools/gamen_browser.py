@@ -1,0 +1,196 @@
+"""論点ノートの画面を、ブラウザ（Chrome。Playwright）で開いて確認する（docs/design.md 4節の「論点ノートの画面」の「検査」）。
+時間がかかるので tools/kensa.py には入れない。先に tools/build_gamen.py と tools/build_tsukoku.py --rei を動かす。
+
+  python3 -B tools/gamen_browser.py [--dir build/gamen] [--shot DIR]
+
+1. 抜き取りの論点のページ25（下の選び方）と、質問項目のページと、目次と、論点を探すを、幅 360px と 1280px で開き、
+   横のはみ出し、14px 未満の文字、エラー、「すべて開く」「すべて閉じる」、印刷のときに開く details の数を確認する。
+2. 論点を探すで、検索の例を入力し、検索結果の数と、入力から表示までの時間を測る。論点のページから論点を探すへのリンクの
+   # の状態（b・k・g・h）が、そのまま残るかを確認する。
+3. hino-portal の shared/check.py（文字の大きさ、共通の部品の写し）を、同じページに通す。
+抜き取りの選び方：試作の例の論点（teiin、b33-07、b06-k2、hoiku03、kaigo01、kokyo03、hiyo）と、質問と答弁の無い論点、
+町の資料の記述だけの論点、資料が12を超える論点、質問項目が100を超える論点、名前に記号がある論点、案の論点、
+章立ての論点、グループに分類されていない論点、いちばん大きいページ、から重ならないように選ぶ。
+"""
+import glob
+import html
+import json
+import os
+import re
+import subprocess
+import sys
+import time
+from urllib.parse import unquote
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+sys.path.insert(0, HERE)
+import gamen  # noqa: E402
+
+CHROME = os.environ.get("CHROMIUM_PATH", "/usr/bin/google-chrome")
+REI = ["teiin", "b33-07", "b06-k2", "hoiku03", "kaigo01", "kokyo03", "hiyo"]
+KENSAKU = ["公民館の機能強化", "公民館　機能強化", "学童保育", "新こども園 費用", "新こども園の建設費は適正か", "参与", "文化財 計画",
+           "介護予防", "水道料金の値上げ", "わたむきホール虹の改修", "デマンドタクシー", "空き家", "防災無線", "町営住宅",
+           "給食費の無償化について伺う"]
+JS_SIZE = """() => {let small=[];document.querySelectorAll('body *').forEach(e=>{
+ const has=[...e.childNodes].some(n=>n.nodeType===3&&n.textContent.trim()); if(!has) return;
+ const r=e.getBoundingClientRect(); if(r.width===0&&r.height===0) return;
+ const fs=parseFloat(getComputedStyle(e).fontSize); if(fs<14) small.push(e.tagName+' '+fs+' '+e.textContent.slice(0,30));});
+ return small;}"""
+JS_OVER = """() => {const w=document.documentElement.clientWidth; let o=[];
+ document.querySelectorAll('body *').forEach(e=>{const r=e.getBoundingClientRect(); if(r.width>0 && r.right>w+1) o.push(e.tagName+'.'+e.className);});
+ return {sw:document.documentElement.scrollWidth, cw:w, n:o.length, over:o.slice(0,3)};}"""
+
+
+def erabu(d):
+    """抜き取りの論点（25まで）。"""
+    G = gamen.Data()
+    out = []
+
+    def add(i, why):
+        if i and i not in [x for x, _ in out] and os.path.exists(os.path.join(d, f"ronten-{i}.html")) and len(out) < 25:
+            out.append((i, why))
+    for i in REI:
+        add(i, "試作の例")
+    info = {}
+    for p in glob.glob(os.path.join(d, "ronten-*.html")):
+        i = os.path.basename(p)[len("ronten-"):-len(".html")]
+        with open(p, encoding="utf-8") as f:
+            h = f.read()
+        info[i] = dict(qa=h.count('<article class="ln-qa">'), docs=len(re.findall(r'<ul class="ln-docs">(.*?)</ul>', h, re.S)[0].split("<li>")) - 1
+                       if '<ul class="ln-docs">' in h else 0, shiryo='id="s-shiryo"' in h, size=len(h))
+    ids = sorted(info)
+    add(next((i for i in ids if info[i]["qa"] == 0 and not info[i]["shiryo"]), None), "質問と答弁も町の資料の記述も無い")
+    add(next((i for i in ids if info[i]["qa"] == 0 and info[i]["shiryo"]), None), "町の資料の記述だけ")
+    add(max(ids, key=lambda i: info[i]["docs"]), "資料がいちばん多い")
+    add(next((i for i in ids if info[i]["docs"] > 12 and i not in [x for x, _ in out]), None), "資料が12を超える")
+    add(max(ids, key=lambda i: info[i]["qa"]), "質問がいちばん多い")
+    add(next((i for i in sorted(ids, key=lambda i: -info[i]["qa"]) if 100 < info[i]["qa"] and i not in [x for x, _ in out]), None),
+        "質問が100を超える")
+    add(max(ids, key=lambda i: info[i]["size"]), "いちばん大きいページ")
+    for i in ids:
+        r = G.jiko.get(i)
+        if r and re.search(r"[「」（）()・〜～/／＋+&＆]", r["name"]):
+            add(i, "名前に記号")
+            break
+    for i in ids:
+        r = G.jiko.get(i)
+        if r and r["jotai"] == "案":
+            add(i, "案の論点")
+            break
+    for i in ids:
+        r = G.jiko.get(i)
+        if r and r["taikei"] and r["taikei"] != "nashi":
+            add(i, "章立ての論点")
+            break
+    for i in ids:
+        r = G.jiko.get(i)
+        if r and not r["matome"]:
+            add(i, "グループに分類されていない")
+            break
+    for i in ids[::max(1, len(ids) // 30)]:
+        add(i, "順に抜き取り")
+    return out
+
+
+def main(argv=None):
+    import argparse
+    from playwright.sync_api import sync_playwright
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--dir", default=os.path.join(gamen.REPO, "build", "gamen"))
+    ap.add_argument("--shot", default="")
+    a = ap.parse_args(argv)
+    d = os.path.abspath(a.dir)
+    sample = erabu(d)
+    files = [f"ronten-{i}.html" for i, _ in sample] + sorted(os.path.basename(p) for p in glob.glob(os.path.join(d, "tsukoku-*.html"))) \
+        + ["index.html", "sagasu.html"]
+    print("抜き取り：", ", ".join(f"{i}（{w}）" for i, w in sample))
+    mondai = []
+    t0 = time.time()
+    with sync_playwright() as p:
+        b = p.chromium.launch(executable_path=CHROME, args=["--no-sandbox"])
+        for fn in files:
+            for w in (360, 1280):
+                pg = b.new_page(viewport={"width": w, "height": 900})
+                errs = []
+                pg.on("pageerror", lambda e: errs.append(str(e)))
+                pg.on("console", lambda m: errs.append(m.text) if m.type == "error" else None)
+                pg.goto("file://" + os.path.join(d, fn))
+                pg.wait_for_timeout(100)
+                ov0 = pg.evaluate(JS_OVER)
+                if a.shot and w == 1280 and fn in ("sagasu.html", "index.html", "ronten-b06-k2.html", "tsukoku-rei.html"):
+                    os.makedirs(a.shot, exist_ok=True)
+                    pg.screenshot(path=os.path.join(a.shot, fn.replace(".html", f"-{w}.png")))
+                has_btn = pg.locator("button[data-akeru='1']").count() > 0
+                n_det = pg.evaluate("document.querySelectorAll('details').length")
+                if has_btn:
+                    pg.click("button[data-akeru='1']")
+                ov1 = pg.evaluate(JS_OVER)
+                small = pg.evaluate(JS_SIZE)
+                n_open = pg.evaluate("document.querySelectorAll('details[open]').length")
+                if has_btn:
+                    pg.click("button[data-akeru='0']")
+                n_close = pg.evaluate("document.querySelectorAll('details[open]').length")
+                pg.emulate_media(media="print")
+                pg.evaluate("window.dispatchEvent(new Event('beforeprint'))")
+                n_print = pg.evaluate("document.querySelectorAll('details[open]').length")
+                pg.evaluate("window.dispatchEvent(new Event('afterprint'))")
+                line = (f"{fn} 幅{w}：はみ出し {ov0['n']}（すべて開く {ov1['n']}）、14px 未満 {len(small)}、エラー {len(errs)}、"
+                        f"details {n_det}（すべて開く {n_open}、すべて閉じる {n_close}、印刷 {n_print}）")
+                print(line)
+                if ov0["n"] or ov1["n"] or small or errs:
+                    mondai.append(line + f" {ov0['over']} {ov1['over']} {small[:2]} {errs[:2]}")
+                pg.close()
+        # 論点を探す：検索の例と時間、# の状態
+        pg = b.new_page(viewport={"width": 1280, "height": 900})
+        pg.goto("file://" + os.path.join(d, "sagasu.html"))
+        pg.wait_for_timeout(200)
+        pg.evaluate("hbLoad()")
+        pg.wait_for_function("HB.st===2||HB.st===3", timeout=60000)
+        st = pg.evaluate("HB.st")
+        if st != 2:
+            mondai.append("論点を探す：本文の検索用のデータを読み込めなかった")
+        for q in KENSAKU:
+            r = pg.evaluate("""q=>{const t0=performance.now();const f=find(q);const ms=performance.now()-t0;
+              return {ms:Math.round(ms),n:f.res.length,mode:f.mode,top:f.res.slice(0,3).map(h=>D.R[h.x.id].n)}}""", q)
+            print(f"検索「{q}」：{r['n']}件（{r['mode']}）{r['ms']}ms 上から {r['top']}")
+            if q == "参与" and any("森林環境譲与税" in x for x in r["top"]):
+                mondai.append("検索「参与」で森林環境譲与税が表示された")
+        if a.shot:
+            for q in ("公民館の機能強化", "公民館　機能強化"):
+                pg.goto("file://" + os.path.join(d, "sagasu.html") + "#q=" + q)
+                pg.wait_for_timeout(1500)
+                pg.screenshot(path=os.path.join(a.shot, f"sagasu-{q.replace('　', '_')}.png"), full_page=False)
+        sag = set()
+        for fn in files:
+            with open(os.path.join(d, fn), encoding="utf-8") as f:
+                for m in re.finditer(r'href="sagasu\.html#([^"]+)"', f.read()):
+                    sag.add(html.unescape(m.group(1)))
+        ng = []
+        for frag in sorted(sag):
+            pg.goto("file://" + os.path.join(d, "sagasu.html") + "#" + frag)
+            pg.wait_for_timeout(30)
+            got = pg.evaluate("H(S)")
+            if sorted(unquote(got[1:]).split("&")) != sorted(unquote(frag).split("&")):
+                ng.append((unquote(frag), unquote(got)))
+        print(f"論点を探すの絞り込みの状態へのリンク {len(sag)} 種類、状態が変わったもの {len(ng)} {ng[:3]}")
+        mondai += [f"論点を探すの状態：{x}" for x in ng]
+        b.close()
+    # hino-portal の静的検査
+    chk = os.path.join(os.environ.get("HINO_PORTAL", "/home/claude/kken78/hino-portal"), "shared", "check.py")
+    r = subprocess.run([sys.executable, chk] + [os.path.join(d, f) for f in files], capture_output=True, text=True)
+    print(f"hino-portal shared/check.py：終了コード {r.returncode}")
+    print("\n".join(r.stdout.strip().split("\n")[-8:]))
+    if r.returncode:
+        mondai.append("hino-portal shared/check.py が失敗した")
+    print(f"時間 {time.time() - t0:.0f}秒")
+    if mondai:
+        print(f"止めた：{len(mondai)}件")
+        for x in mondai[:20]:
+            print("  ", x)
+        return 1
+    print("ブラウザでの確認は全部通った")
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())
