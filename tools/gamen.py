@@ -887,7 +887,55 @@ def _portal():
 PORTAL = _portal()
 
 # 論点ノートの中の移動の帯（ページのファイルの名前）。文は Bar の中で docs/design.md から引く
-NAV = ("index.html", "sagasu.html", "index.html#s-tsukoku")
+ABOUT = "about.html"  # 論点ノートについてのページ（docs/design.md 4節。2026-12-01）
+NAV = ("index.html", "sagasu.html", "index.html#s-tsukoku", ABOUT)
+
+
+# ---- 論点ノートの版（作ったときのコミット、作った日、入力の版。docs/design.md 4節の「論点ノートについて」） ----
+
+_HAN = {}
+
+
+def han():
+    """→ dict(commit, henko, hi, lock)。commit は環境変数 HINO_CONTEXT_COMMIT（tools/kokai.py が渡す）か、git の HEAD。
+    henko は、git の作業ツリーにコミットしていない変更（build/ を除く）があるか。hi は日本時間の今日の日付。
+    コミットが分からないときは止める。"""
+    if _HAN:
+        return _HAN
+    import datetime
+    import subprocess
+    import inputs
+    from zoneinfo import ZoneInfo
+    commit, henko = os.environ.get("HINO_CONTEXT_COMMIT", ""), False
+    if not commit:
+        r = subprocess.run(["git", "-C", REPO, "rev-parse", "HEAD"], capture_output=True, text=True)
+        if r.returncode:
+            raise SystemExit("止めた：このリポジトリのコミットが分からない（git の作業ツリーでなければ、環境変数 "
+                             "HINO_CONTEXT_COMMIT に40桁のコミットを入れる）")
+        commit = r.stdout.strip()
+        st = subprocess.run(["git", "-C", REPO, "status", "--porcelain"], capture_output=True, text=True)
+        if st.returncode:
+            raise SystemExit("止めた：git status が失敗した")
+        henko = any(not l[3:].startswith("build/") for l in st.stdout.splitlines() if l.strip())
+    if not re.fullmatch(r"[0-9a-f]{40}", commit):
+        raise SystemExit(f"止めた：このリポジトリのコミットが40桁の16進数でない（{commit!r}）")
+    d = datetime.datetime.now(ZoneInfo("Asia/Tokyo")).date()
+    lock = inputs.load_lock()
+    _HAN.update(commit=commit, henko=henko, hi=f"{d.year}年{d.month}月{d.day}日",
+                lock=[(r, lock[r]["sha"]) for r in inputs.REPOS])
+    return _HAN
+
+
+def github_base(K):
+    """リポジトリの URL（gamen-foot-url）と、その持ち主の URL（入力のリポジトリへのリンクに使う）。"""
+    url = K.bun("gamen-foot-url").rstrip("/")
+    return url, url.rsplit("/", 1)[0]
+
+
+def hikoshiki(K):
+    """題の下の断り：非公式であることと、論点ノートについてのページへのリンク（docs/design.md 4節の「ページの枠」）。"""
+    return (f'<p class="ln-notice">{E(K.bun("gamen-hikoshiki"))}'
+            f' <a href="{ABOUT}">{E(K.bun("gamen-hikoshiki-link"))}</a></p>')
 
 
 def shared_css():
@@ -902,7 +950,7 @@ def shared_footer(K):
     f = PORTAL["footer.html"]
     pairs = (("{{作り方の説明（2文以内）}}", K.bun("gamen-foot-tsukurikata")),
              ("{{資料の名前と、資料へのリンク（形式と大きさを添える）}}", K.bun("gamen-foot-shutten")),
-             ("{{資料の時点と、データを転記した日}}", K.bun("gamen-foot-jiten")),
+             ("{{資料の時点と、データを転記した日}}", K.bun("gamen-foot-jiten", hi=han()["hi"])),
              ("{{元のデータ（CSV・JSON）へのリンク}}", K.bun("gamen-foot-data")),
              ("{{GitHub のリポジトリの URL}}", K.bun("gamen-foot-url")),
              ("{{リポジトリ名}}", K.bun("gamen-foot-repo")),
@@ -914,8 +962,8 @@ def shared_footer(K):
     return "<!-- portal-shared:footer start -->" + f + "<!-- portal-shared:footer end -->"
 
 
-def bar(K, current):
-    names = (K.bun("gamen-nav-mokuji"), K.bun("gamen-nav-sagasu"), K.bun("gamen-nav-tsukoku"))
+def bar(K, current, id_=""):
+    names = (K.bun("gamen-nav-mokuji"), K.bun("gamen-nav-sagasu"), K.bun("gamen-nav-tsukoku"), K.bun("gamen-nav-about"))
     li = []
     for href, name in zip(NAV, names):
         if href == current:
@@ -924,7 +972,8 @@ def bar(K, current):
             li.append(f'<li><a href="{href}">{E(name)}</a></li>')
     aria = K.bun("gamen-nav-aria")
     app = K.bun("gamen-app")
-    return (f'<div class="ln-bar"><div class="portal-wrap"><p class="ln-app">{E(app)}</p>'
+    i = f' id="{id_}"' if id_ else ""
+    return (f'<div class="ln-bar"{i}><div class="portal-wrap"><p class="ln-app">{E(app)}</p>'
             f'<nav aria-label="{E(aria)}"><ul>{"".join(li)}</ul></nav></div></div>')
 
 
@@ -966,13 +1015,13 @@ def page_css(inline=False):
     return f'<link rel="stylesheet" href="{CSS_NAME}">'
 
 
-def page(K, title, area, h1, body, current="", lead="", crumb="", h1extra="", notice="", inline_css=False, zen=None):
-    """ページ全体。title は <title> の初めの部分。notice は題の下に置く断りの文（空なら置かない）。
+def page(K, title, area, h1, body, current="", lead="", crumb="", h1extra="", inline_css=False, zen=None):
+    """ページ全体。title は <title> の初めの部分。題の下に、非公式であることの断り（hikoshiki）を必ず置く。
     inline_css のときは、ページの CSS とスクリプトもページの中に写す（質問項目のページ。1つのファイルで開けるように）。
     そうでないときは、ページの CSS（CSS_NAME）とスクリプト（JS_NAME）を外のファイルから読む。zen は、「掲載している部分を
     すべて表示」の中身を別のファイルに置いた論点の ID（body の data-zen。読めなかったときの文は data-zen-err）。"""
     lead_h = f'<p class="portal-lead">{lead}</p>' if lead else ""
-    notice_h = f'<p class="ln-notice">{E(notice)}</p>' if notice else ""
+    notice_h = hikoshiki(K)
     ato = K.bun("gamen-title-ato")
     totop = K.bun("gamen-totop")
     zen_a = f' data-zen="{E(zen)}" data-zen-err="{E(K.bun("gamen-yo-zenbun-yomenai"))}"' if zen else ""

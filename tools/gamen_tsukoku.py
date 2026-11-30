@@ -454,7 +454,7 @@ class Tsukoku:
                  f'<li><span>{E(dai)}</span></li><li><span class="cur" aria-current="page">{E(giin)}</span></li></ol></nav>')
         lead = K.bun("gamen-t-lead-rei") if T.rei else K.bun("gamen-t-lead", kaigi=kaigi)
         return gamen.page(K, K.bun("gamen-t-title"), K.bun("gamen-area-tsukoku"), E(dai + "　" + giin), body,
-                          current=self.file_name, lead=E(lead), crumb=crumb, notice=K.bun("mcp-atama"), inline_css=True)
+                          current=self.file_name, lead=E(lead), crumb=crumb, inline_css=True)
 
 
 def rei_kaigi(D, T):

@@ -7,7 +7,12 @@ build/gamen/ の全部のページ（論点のページ、質問項目のペー�
   1. 画面の言葉に、docs/design.md 2節の使わない言葉が無い（引用と名前を除く。tools/build_note.py の kotoba_problems）
   2. 論点のページの、引用・会議録の行・リンクの先・額が、MCP の応答の同じ論点の文と同じ集まり
   3. 先に表示する文（p.ln-yq）を「…」で分けた字が、どれも、同じ質問のカードの掲載している部分の字の中にそのままある
-  4. ページの中とページの間のリンクが切れていない（# の先の id と、ページのファイル）
+  4. ページの中とページの間のリンクが切れていない（# の先の id と、ページのファイル）。読むファイル（link の href、script の src、
+     form の action）と、論点を探すが読む本文の検索用のデータも、実在する
+  5. 作業の途中の言葉（試作、仮、TODO、未実装、ダミー、/tmp/、/home/）が、ページの文と属性の文と、画面の定型文（gamen- と
+     sagasu- の行）に無い（引用と名前と、MCP の応答の文にそのままある字のかたまりを除く。資料の名前の「（仮称）」は除く）。
+     /tmp/ と /home/ は、スクリプト・CSS・別のファイルの字（base64 の字の並びを除く）でも探す
+  6. どのページにも、題の下の断り（gamen-hikoshiki）と、論点ノートについてのページ（about.html）へのリンクがある
 論点のページの「掲載している部分をすべて表示」の中身は、論点ごとの別のファイル（zen/ronten-<ID>.js）から読み、ページの中に
 戻した形で 1〜4 を行う（中身のファイルが無い、番号が合わない、使うページの無いファイルがある、も止める）。
 """
@@ -23,8 +28,14 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 import build_note as bn  # noqa: E402
 import gamen  # noqa: E402
+from gamen import E  # noqa: E402
 
 URL = re.compile(r"https?://[^\s　<>\"]+")
+# 作業の途中の言葉（docs/design.md 4節の「論点ノートの画面」。2026-12-01）。資料の名前の「（仮称）」は除く
+SAGYO = re.compile(r"試作|TODO|未実装|ダミー|/tmp/|/home/|仮(?!称)")
+PATH = re.compile(r"/tmp/|/home/")
+B64 = re.compile(r"[A-Za-z0-9+/=]{80,}")
+ATTR = re.compile(r'\s(?:aria-label|title|alt|placeholder)="([^"]*)"')
 
 
 def norm(t, kakko=True):
@@ -77,6 +88,42 @@ def kotoba(h, ng, ok, resp=""):
     h = strip_span(h, "inyo")
     h = strip_span(h, "namae")
     return bn.kotoba_problems(h, ng, ok)
+
+
+def sagyo(h, resp="", ato=""):
+    """作業の途中の言葉 → [(言葉, 前後の字)]。ページの文（題を含む）と属性の文を見る。引用（blockquote、inyo）と名前（namae）と、
+    resp（そのページのもとの MCP の応答の文）にそのままある字のかたまりは除く。resp には、mcp-atama の文を入れずに渡す。
+    <title> は、ページの名前（論点の名前など）を除き、後ろの ato（gamen-title-ato の字）だけを見る。"""
+    h = body(h)
+    if ato:
+        h = re.sub(r"<title>(.*?)</title>", lambda m: "<title>" + (E(ato) if m.group(1).endswith("｜" + E(ato)) else m.group(1))
+                   + "</title>", h, flags=re.S)
+    attrs = [html.unescape(x) for x in ATTR.findall(h)]
+    if resp:
+        h = re.sub(r">([^<>]+)<", lambda m: "><" if html.unescape(m.group(1)).strip() and html.unescape(m.group(1)).strip() in resp
+                   else m.group(0), h)
+    h = re.sub(r"<blockquote>.*?</blockquote>", "", h, flags=re.S)
+    h = strip_span(h, "inyo")
+    h = strip_span(h, "namae")
+    t = text_lines(h) + "\n" + "\n".join(attrs)
+    return [(m.group(0), t[max(0, m.start() - 20):m.end() + 20].replace("\n", " ")) for m in SAGYO.finditer(t)]
+
+
+def path_moji(t):
+    """スクリプト・CSS・別のファイルの字の中の、作業の場所のパス（base64 の字の並びは除く）→ [前後の字]。"""
+    t = B64.sub("", t)
+    return [t[max(0, m.start() - 20):m.end() + 20].replace("\n", " ") for m in PATH.finditer(t)]
+
+
+def hikoshiki(name, h, K):
+    """題の下の断りと、論点ノートについてのページへのリンクがあるか。→ 足りないものの並び。"""
+    b = body(h)
+    out = []
+    if E(K.bun("gamen-hikoshiki")) not in b:
+        out.append("題の下の断りが無い")
+    if name != gamen.ABOUT and not re.search(r'<a [^>]*href="' + re.escape(gamen.ABOUT) + r'(?:#[^"]*)?"', b):
+        out.append(f"{gamen.ABOUT} へのリンクが無い")
+    return out
 
 
 # ---- MCP の応答の文から ----
@@ -183,16 +230,26 @@ def yoten(h):
 
 
 def links(d, names, ids_of):
+    """→ (ページの中のリンクの数, ページの間のリンクの数, 読むファイルの数, 切れているものの並び)。
+    a の href のほか、link の href、script の src、form の action も見る（ファイルが build/gamen/ に実在するか）。"""
     bad = []
-    n_in = n_page = 0
+    n_in = n_page = n_file = 0
     for name in names:
         with open(os.path.join(d, name), encoding="utf-8") as f:
             h = re.sub(r"<script>.*?</script>", "", f.read(), flags=re.S)
+        for m in re.finditer(r'<(?:link [^>]*href|script [^>]*src|form [^>]*action)="([^"]+)"', h):
+            u = html.unescape(m.group(1))
+            if u.startswith(("http://", "https://")):
+                continue
+            n_file += 1
+            if not os.path.isfile(os.path.join(d, u.partition("?")[0].partition("#")[0])):
+                bad.append((name, u))
         for m in re.finditer(r'<a [^>]*href="([^"]+)"', h):
             u = html.unescape(m.group(1))
             if u.startswith(("http://", "https://")):
                 continue
             f_, _, frag = u.partition("#")
+            f_ = f_.partition("?")[0]
             if not f_:
                 n_in += 1
                 if frag and frag != "top" and frag not in ids_of(name):
@@ -201,9 +258,9 @@ def links(d, names, ids_of):
             n_page += 1
             if f_ not in names:
                 bad.append((name, u))
-            elif frag and f_ != "sagasu.html" and frag not in ids_of(f_):
+            elif frag and f_ != gamen.SAGASU and frag not in ids_of(f_):
                 bad.append((name, u))
-    return n_in, n_page, bad
+    return n_in, n_page, n_file, bad
 
 
 def main(argv=None):
@@ -228,7 +285,23 @@ def main(argv=None):
     kagi = gamen.Kesu(G).kagi
     mondai = collections.defaultdict(list)
     cache = {}
-    n_yo = n_zen = 0
+    n_yo = n_zen = n_sagyo = 0
+    atama = T["mcp-atama"]
+    # 画面の定型文（論点を探すのスクリプトが表示する文を含む）
+    for k, v in sorted(T.items()):
+        if k.startswith(("gamen-", "sagasu-")):
+            for w in SAGYO.findall(v):
+                mondai["作業の途中の言葉"].append(f"docs/design.md の {k}：{w}")
+    # スクリプト・CSS・別のファイルの字のパス
+    for p in sorted(glob.glob(os.path.join(d, "*.js")) + glob.glob(os.path.join(d, "*.css"))
+                    + glob.glob(os.path.join(d, gamen.ZEN_DIR, "*.js"))):
+        with open(p, encoding="utf-8") as f:
+            for x in path_moji(f.read()):
+                mondai["作業の途中の言葉"].append(f"{os.path.relpath(p, d)}：{x}")
+    if gamen.SAGASU in names:
+        import gamen_sagasu as gs
+        if not os.path.isfile(os.path.join(d, gs.HONBUN_NAME)):
+            mondai["リンク"].append(f"{gamen.SAGASU} が読む {gs.HONBUN_NAME} が無い")
     # 「掲載している部分をすべて表示」の中身（論点ごとの別のファイル）と、ページのスクリプト
     zdir = os.path.join(d, gamen.ZEN_DIR)
     zfiles = set(os.listdir(zdir)) if os.path.isdir(zdir) else set()
@@ -268,6 +341,13 @@ def main(argv=None):
             resp += "\n".join(G.d["bun"][v] for k, v in G.d["outou"]["field"].items())
         for p in kotoba(h, ng, ok, resp):
             mondai["使わない言葉"].append(f"{name}：{p[1]}")
+        for w, x in sagyo(h, resp.replace(atama, ""), T["gamen-title-ato"]):
+            n_sagyo += 1
+            mondai["作業の途中の言葉"].append(f"{name}：{w}　{x}")
+        for x in path_moji(h):
+            mondai["作業の途中の言葉"].append(f"{name}：{x}")
+        for x in hikoshiki(name, h, G.K):
+            mondai["非公式の表示"].append(f"{name}：{x}")
         if name.startswith("ronten-"):
             iid = name[len("ronten-"):-len(".html")]
             for x in shogo(G, iid, h, kaigi_re, gaku_re):
@@ -279,11 +359,11 @@ def main(argv=None):
                 mondai["先に表示する文"].append(f"{name}：{x}")
     for zn in sorted(zfiles - zused):
         mondai["すべて表示の中身"].append(f"{gamen.ZEN_DIR}/{zn}：使うページが無い")
-    n_in, n_page, bad = links(d, set(names), lambda n: cache[n])
+    n_in, n_page, n_file, bad = links(d, set(names), lambda n: cache[n])
     for x in bad:
         mondai["リンク"].append(f"{x[0]} → {x[1]}")
     print(f"ページ {len(names)}、すべて表示の中身 {len(zused)} ファイル・{n_zen} か所、先に表示する文の部分 {n_yo}、"
-          f"ページの中のリンク {n_in}、ページの間のリンク {n_page}、"
+          f"ページの中のリンク {n_in}、ページの間のリンク {n_page}、読むファイル {n_file}、"
           f"時間 {time.time() - t0:.1f}秒")
     if mondai:
         for k, v in mondai.items():

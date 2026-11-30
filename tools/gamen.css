@@ -289,3 +289,20 @@ details.ln-docfold[open]>summary .namae{text-decoration:none;color:var(--portal-
  .ln-printonly{display:block;font-size:var(--portal-fs-sub);margin:var(--portal-sp1) 0}
  details.ln-yzen{display:none}
 }
+/* 目次（入口）と、論点ノートについて（2026-12-01） */
+.ln-isearch{margin:var(--portal-sp3) 0 0;max-width:46em}
+.ln-isearch label{display:block;font-size:var(--portal-fs-sub);font-weight:700;margin:0 0 4px}
+.ln-isearch .row{display:flex;gap:var(--portal-sp1)}
+.ln-isearch input{flex:1 1 auto;min-width:0;font-size:var(--portal-fs);padding:6px 8px;border:1px solid var(--portal-ink);border-radius:4px;background:var(--portal-card);color:var(--portal-ink);font-family:inherit}
+.ln-ihashira{margin:0 0 var(--portal-sp2)}
+.ln-ihashira>p{margin:0 0 4px;font-size:var(--portal-fs-sub);font-weight:700;border-left:5px solid var(--pc);padding-left:5px}
+.ln-ihashira>p .no{color:var(--pi);margin-right:4px}
+.ln-ibunya{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:4px var(--portal-sp2)}
+.ln-ibunya a{display:flex;flex-wrap:wrap;align-items:baseline;gap:0 6px;border-left:5px solid var(--pc);padding:2px 0 2px 6px;font-size:var(--portal-fs-sub)}
+.ln-ibunya .no{color:var(--pi);font-weight:700}
+.ln-ibunya .ln-cnt{font-size:var(--portal-fs-sub);font-weight:400;color:var(--portal-muted)}
+.ln-abdl{margin:0 0 var(--portal-sp2)}
+.ln-abdl dt{margin:var(--portal-sp1) 0 0}
+.ln-abdl dd{margin:2px 0 0 var(--portal-sp2)}
+.ln-abhan{margin:0;padding-left:1.2em}
+.ln-abhan ul{margin:0;padding-left:1.2em}

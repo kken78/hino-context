@@ -266,7 +266,7 @@ a:focus-visible,button:focus-visible,summary:focus-visible,input:focus-visible,s
 </head>
 <body id="top">
 <!--SHARED-HEADER-->
-<div class="ln-bar" id="bar"><div class="portal-wrap"><p class="ln-app">{{gamen-app}}</p><nav aria-label="{{gamen-nav-aria}}"><ul><li><a href="index.html">{{gamen-nav-mokuji}}</a></li><li><span aria-current="page">{{gamen-nav-sagasu}}</span></li><li><a href="index.html#s-tsukoku">{{gamen-nav-tsukoku}}</a></li></ul></nav></div></div>
+<!--LN-BAR-->
 <div class="portal-page"><div class="portal-wrap ln-wide">
 <div class="ln-head">
 <div class="hl"><p class="portal-area">{{sagasu-area}}</p><h1 class="portal-title">{{sagasu-title}}</h1><p class="portal-lead">{{sagasu-lead}}</p></div>
@@ -275,7 +275,7 @@ a:focus-visible,button:focus-visible,summary:focus-visible,input:focus-visible,s
 <li><div class="ln-tile"><span class="lbl">{{sagasu-tile-group}}</span><span class="val" id="v-group"></span></div></li>
 </ul>
 </div>
-<div class="ln-sub"><p class="ln-notice">{{sagasu-notice}}</p>
+<div class="ln-sub"><!--LN-NOTICE-->
 <details class="ln-about"><summary>{{sagasu-about}}</summary><div class="in">
 <p>{{sagasu-hantei}}</p>
 <p>{{sagasu-ichi-setsumei}}</p>
@@ -857,6 +857,8 @@ function measure(){const r=document.documentElement.style;const bar=$("#bar");
   const cb=$("#crumbbar");r.setProperty("--crh",(getComputedStyle(cb).position==="sticky"?cb.offsetHeight:0)+"px");}
 let rt,wasWide=WIDE();window.addEventListener("resize",()=>{clearTimeout(rt);rt=setTimeout(()=>{measure();if(WIDE()!==wasWide){wasWide=WIDE();placeOv();}},100);});
 const tt=document.querySelector(".ln-totop");window.addEventListener("scroll",()=>{tt.hidden=window.scrollY<window.innerHeight;},{passive:true});
+/* the entrance page (index.html) opens this page with ?q=…; move it into the # of the URL */
+{const u=new URLSearchParams(location.search).get("q");if(u&&u.trim()&&!location.hash){history.replaceState(null,"",location.pathname+"#"+new URLSearchParams({q:u.trim()}).toString());$("#q").value=u.trim();}}
 S={};apply(false);
 window.__kensaku=q=>{const t0=performance.now();location.hash=H({q});apply(false);return performance.now()-t0;};
 window.__state=()=>S;

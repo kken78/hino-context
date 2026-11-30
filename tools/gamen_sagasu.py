@@ -557,8 +557,12 @@ def kaku(C, out, page_dir):
     if nai:
         raise SystemExit(f"gamen_sagasu.html が使う ID が、docs/design.md の定型文に無い：{nai}")
     css, header, footer = gamen.shared_css(), gamen.shared_header(), gamen.shared_footer(G.K)
+    for k in ("<!--SHARED-CSS-->", "<!--SHARED-HEADER-->", "<!--SHARED-FOOTER-->", "<!--LN-BAR-->", "<!--LN-NOTICE-->"):
+        if tpl.count(k) != 1:
+            raise SystemExit(f"止めた：gamen_sagasu.html の {k} が1か所でない")
     page = tpl.replace("<!--SHARED-CSS-->", css).replace("<!--SHARED-HEADER-->", header) \
-              .replace("<!--SHARED-FOOTER-->", footer)
+              .replace("<!--SHARED-FOOTER-->", footer).replace("<!--LN-BAR-->", gamen.bar(G.K, gamen.SAGASU, "bar")) \
+              .replace("<!--LN-NOTICE-->", gamen.hikoshiki(G.K))
     page = re.sub(r"\{\{([a-z0-9-]+)\}\}", lambda m: html.escape(KT[m.group(1)]), page)
     js = json.dumps(data, ensure_ascii=False, separators=(",", ":")).replace("</", "<\\/")
     page = page.replace("/*__DATA__*/null", js)

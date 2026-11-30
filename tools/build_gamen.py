@@ -53,20 +53,29 @@ def tsukoku_files(out):
 
 
 def index_html(G, C, files, out):
-    """目次：論点を探すと質問項目のページへの入口と、総合計画の分野ごとの論点のページの一覧（分野ごとにたたむ）。"""
+    """目次（論点ノートの入口。docs/design.md 4節の「目次」）：言葉の検索の欄、論点を探すと論点ノートについての入口、
+    総合計画の分野の一覧（論点を探すの分野の絞り込みへのリンク）、質問項目のページの一覧、分野ごとの論点のページの一覧。"""
     K = G.K
     bas = C["basho"]
     an = G.taio["事項の表 jotai が「案」"]
-    cards = [("sagasu.html", K.bun("gamen-nav-sagasu"), K.bun("gamen-i-sagasu"))]
+    SAGASU = gamen.SAGASU
+    form = (f'<form class="ln-isearch" role="search" action="{SAGASU}" method="get">'
+            f'<label for="iq">{E(K.bun("sagasu-q-label"))}</label>'
+            f'<div class="row"><input id="iq" name="q" type="search" autocomplete="off">'
+            f'<button class="ln-btn" type="submit">{E(K.bun("sagasu-go"))}</button></div></form>')
+    cards = [(SAGASU, K.bun("gamen-nav-sagasu"), K.bun("gamen-i-sagasu")),
+             (gamen.ABOUT, K.bun("gamen-nav-about"), K.bun("gamen-i-about"))]
+    li = "".join(f'<li><a href="{E(h)}"><span class="t">{E(t)}</span><span class="d">{E(d)}</span></a></li>' for h, t, d in cards)
+    tsu = []
     for fn in tsukoku_files(out):
         with open(os.path.join(out, fn), encoding="utf-8") as f:
             h = f.read()
         t = h[h.index('<h1 class="portal-title">') + 25:h.index("</h1>")]
-        cards.append((fn, t, K.bun("gamen-i-tsukoku-rei") if fn == "tsukoku-rei.html" else K.bun("gamen-i-tsukoku")))
-    li = "".join(f'<li><a href="{E(h)}"><span class="t">{t}</span><span class="d">{E(d)}</span></a></li>'
-                 if h.startswith("tsukoku-") else
-                 f'<li><a href="{E(h)}"><span class="t">{E(t)}</span><span class="d">{E(d)}</span></a></li>' for h, t, d in cards)
-    # 分野ごと（総合計画の体系の順）。論点は、分野の中の置き先の順
+        d = K.bun("gamen-i-tsukoku-rei") if fn == "tsukoku-rei.html" else K.bun("gamen-i-tsukoku")
+        tsu.append(f'<li><a href="{E(fn)}"><span class="t">{t}</span><span class="d">{E(d)}</span></a></li>')
+    tsu_h = (f'<ul class="ln-idx">{"".join(tsu)}</ul>' if tsu
+             else f'<p class="ln-lead">{E(K.bun("gamen-i-tsukoku-nashi"))}</p>')
+    # 分野ごと（総合計画の体系の順）。論点は、分野の中の分類先の順
     per = collections.OrderedDict((no, []) for no in C["bjun"])
     nashi = []
     for r in C["R0"]:
@@ -79,6 +88,15 @@ def index_html(G, C, files, out):
         for p in ps:
             if i not in per[p["b"]]:
                 per[p["b"]].append(i)
+    # 総合計画の分野の一覧（政策の柱ごと）。分野は、論点を探すの、その分野の絞り込みの状態へのリンク
+    hashira = []
+    for hi, h in enumerate(C["kk"]["hashira"], 1):
+        bl = "".join(f'<li><a class="pm p{hi}" href="{E(gamen._q(b=x["no"]))}"><span class="no">{E(x["no"])}</span>'
+                     f'<span class="namae">{E(x["name"])}</span>'
+                     f'<span class="ln-cnt">{E(K.bun("gamen-kazu-ronten", n=len(per.get(x["no"], []))))}</span></a></li>'
+                     for x in h["bunya"])
+        hashira.append(f'<div class="ln-ihashira"><p class="pm p{hi}"><span class="no">{E(str(h["no"]))}</span>'
+                       f'<span class="namae">{E(h["name"])}</span></p><ul class="ln-ibunya">{bl}</ul></div>')
 
     def a(i):
         n = bas[i]["n"] + (an if bas[i]["an"] else "")
@@ -97,12 +115,58 @@ def index_html(G, C, files, out):
         det.append(f'<details class="ln-more"><summary>{E(K.bun("gamen-i-ronten-nashi"))}'
                    f'<span class="ln-cnt">{E(K.bun("gamen-kazu", n=len(nashi)))}</span></summary>'
                    f'<ul class="ln-list ln-idxl">{"".join(a(i) for i in nashi)}</ul></details>')
-    body = (f'<ul class="ln-idx">{li}</ul>'
-            + f'<div id="s-tsukoku"></div>'
+    body = (form + f'<ul class="ln-idx">{li}</ul>'
+            + gamen.sec("s-bunya", K.bun("gamen-i-bunya"), "",
+                        f'<p class="ln-lead">{E(K.bun("gamen-i-bunya-setsumei"))}</p>' + "".join(hashira))
+            + gamen.sec("s-tsukoku", K.bun("gamen-nav-tsukoku"), "", tsu_h)
             + gamen.sec("s-ronten", K.bun("gamen-i-ronten"), K.bun("gamen-kazu", n=len(files)),
                         f'<p class="ln-lead">{E(K.bun("gamen-i-ronten-setsumei"))}</p>' + "".join(det)))
     return gamen.page(K, K.bun("gamen-i-title"), K.bun("gamen-area-index"), E(K.bun("gamen-i-dai")), body, current="index.html",
-                      lead=E(K.bun("gamen-i-bun")), notice=K.bun("mcp-atama"))
+                      lead=E(K.bun("gamen-i-bun")))
+
+
+def about_html(G):
+    """論点ノートについて（docs/design.md 4節）。文は docs/design.md の定型文と、3節の対応の表の目印の言葉から読む。"""
+    K, T = G.K, G.taio
+    F = gamen.Fuda(G)
+    url, owner = gamen.github_base(K)
+    H = gamen.han()
+
+    def ps(*xs):
+        return "".join(f"<p>{E(x)}</p>" for x in xs)
+    an = T["事項の表 jotai が「案」"]
+    mejirushi = [(T["質問と事項の対応の表 yomi が「一致」"], K.bun("gamen-ab-itchi")),
+                 (T["質問と事項の対応の表 yomi が「1回だけ」"], K.bun("gamen-ab-ikkai")),
+                 (K.bun("shitsumon-kakutei"), K.bun("gamen-ab-hito")),
+                 (an, K.bun("sagasu-an-setsumei", an=an))]
+    dl = "".join(f'<dt>{F.mark(w) if w in F.words else E(w)}</dt><dd>{E(t)}</dd>' for w, t in mejirushi)
+    han = [K.bun("gamen-ab-han-commit", commit="\0").split("\0")]
+    c_a = gamen.a_ext(f"{url}/commit/{H['commit']}", E(H["commit"][:12]))
+    lic_url = f"{url}/blob/{H['commit']}/LICENSE-DATA.md"
+    han_h = (f'<li>{E(han[0][0])}{c_a}{E(han[0][1])}{E(K.bun("gamen-ab-han-henko")) if H["henko"] else ""}</li>'
+             f'<li>{E(K.bun("gamen-ab-han-hi", hi=H["hi"]))}</li>'
+             f'<li>{E(K.bun("gamen-ab-han-nyuryoku"))}<ul>'
+             + "".join("<li>" + K.bun("gamen-ab-han-repo", repo=E(r), sha=gamen.a_ext(f"{owner}/{r}/tree/{sha}", E(sha[:12]))) + "</li>"
+                       for r, sha in H["lock"]) + "</ul></li>")
+    body = "".join([
+        gamen.sec("s-sakusei", K.bun("gamen-ab-h-sakusei"), "", ps(K.bun("gamen-ab-sakusei"))),
+        gamen.sec("s-mokuteki", K.bun("gamen-ab-h-mokuteki"), "",
+                  ps(K.bun("gamen-ab-mokuteki-1"), K.bun("gamen-ab-mokuteki-2"), K.bun("gamen-ab-mokuteki-3"))),
+        gamen.sec("s-shiryo", K.bun("gamen-ab-h-shiryo"), "",
+                  ps(K.bun("gamen-foot-shutten"), K.bun("gamen-ab-shiryo"), K.bun("gamen-ab-link"), K.bun("gamen-foot-tsukurikata"))),
+        gamen.sec("s-mikata", K.bun("gamen-ab-h-mikata"), "",
+                  f'<dl class="ln-abdl">{dl}</dl>'
+                  + ps(K.bun("sagasu-hantei"), K.bun("sagasu-group-setsumei"), K.bun("gamen-kazu-setsumei"))),
+        gamen.sec("s-chui", K.bun("gamen-ab-h-chui"), "", ps(K.bun("gamen-ab-chui-1"), K.bun("gamen-ab-chui-2"))),
+        gamen.sec("s-license", K.bun("gamen-ab-h-license"), "",
+                  ps(K.bun("gamen-foot-license"))
+                  + f'<p>{gamen.a_ext(lic_url, E(K.bun("gamen-ab-license-link")))}</p>'),
+        gamen.sec("s-renraku", K.bun("gamen-ab-h-renraku"), "",
+                  ps(K.bun("gamen-ab-renraku")) + f'<p>{gamen.a_ext(f"{url}/issues", E(K.bun("gamen-ab-renraku-link")))}</p>'),
+        gamen.sec("s-han", K.bun("gamen-ab-h-han"), "", f'<ul class="ln-abhan">{han_h}</ul>'),
+    ])
+    return gamen.page(K, K.bun("gamen-nav-about"), K.bun("gamen-area-index"), E(K.bun("gamen-nav-about")), body,
+                      current=gamen.ABOUT, lead=E(K.bun("gamen-ab-lead")))
 
 
 def kaku_index(G, C, out):
@@ -184,6 +248,8 @@ def main(argv=None):
     gs.kaku(C, os.path.join(out, "sagasu.html"), out)
     t3 = time.time()
     kaku_index(G, C, out)
+    with open(os.path.join(out, gamen.ABOUT), "w", encoding="utf-8") as f:
+        f.write(about_html(G))
     kiroku["yoten_rei"] = {k: v[:20] for k, v in yrei.items()}
     sizes = {fn: os.path.getsize(os.path.join(out, fn)) for fn in os.listdir(out) if os.path.isfile(os.path.join(out, fn))}
     zdir = os.path.join(out, gamen.ZEN_DIR)

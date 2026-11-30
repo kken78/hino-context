@@ -131,5 +131,97 @@ class TestKeikaku(unittest.TestCase):
         self.assertEqual(G.kei_soe(nashi), "")
 
 
+class TestKokai(unittest.TestCase):
+    """公開できる状態の点検（docs/design.md 4節。2026-12-01）：作業の途中の言葉、非公式の表示、読むファイル、公開の手順。"""
+
+    def test_sagyo(self):
+        h = ("<html><head><title>布引の森（仮称）｜論点ノート｜日野町データポータル（非公式）</title></head><body>"
+             "<p>この試作では</p><blockquote>試作の段階に</blockquote><span class=\"namae\">ひの若者会議（仮）</span>"
+             "<p>布引の森（仮称）</p><p>TODO</p><p>仮の値</p><button aria-label=\"ダミー\">x</button></body></html>")
+        w = [x for x, _ in gk.sagyo(h, ato="論点ノート｜日野町データポータル（非公式）")]
+        self.assertEqual(sorted(w), sorted(["試作", "TODO", "仮", "ダミー"]))
+        # 応答の文にそのままある字のかたまりは除く（引数で渡す応答の文に mcp-atama を入れないのは呼ぶ側）
+        self.assertEqual([x for x, _ in gk.sagyo("<p>仮の値</p>", "前の文\n仮の値")], [])
+        # 題の論点の名前は除き、後ろの字は見る
+        self.assertEqual([x for x, _ in gk.sagyo("<title>仮設｜論点ノート（試作）</title>", ato="論点ノート（試作）")], ["試作"])
+
+    def test_path(self):
+        self.assertEqual(len(gk.path_moji("var a='/home/claude/x';")), 1)
+        self.assertEqual(gk.path_moji("x=\"" + "A" * 40 + "/tmp/" + "B" * 40 + "\";"), [])
+
+    def test_hikoshiki(self):
+        G = gamen.Data()
+        h = gamen.page(G.K, "t", "a", "h", "<p>b</p>")
+        self.assertEqual(gk.hikoshiki("index.html", h, G.K), [])
+        self.assertIn(f'href="{gamen.ABOUT}"', gamen.bar(G.K, "index.html"))
+        self.assertNotIn(f'href="{gamen.ABOUT}"', gamen.bar(G.K, gamen.ABOUT))
+        self.assertEqual(len(gk.hikoshiki("x.html", "<body><p>b</p></body>", G.K)), 2)
+        self.assertEqual(len(gk.hikoshiki(gamen.ABOUT, "<body><p>b</p></body>", G.K)), 1)
+
+    def test_teikei(self):
+        # 画面の定型文（論点を探すのスクリプトが表示する文を含む）に、作業の途中の言葉が無い
+        G = gamen.Data()
+        bad = {k: v for k, v in G.teikei.items() if k.startswith(("gamen-", "sagasu-")) and gk.SAGYO.search(v)}
+        self.assertEqual(bad, {})
+
+    def test_links_file(self):
+        with tempfile.TemporaryDirectory() as d:
+            for n, t in (("a.html", '<link rel="stylesheet" href="gamen.css"><script src="gamen.js"></script>'
+                                    '<form action="b.html?x=1"></form><a href="b.html#s1">b</a>'),
+                         ("b.html", '<p id="s1">x</p>'), ("gamen.js", "")):
+                with open(os.path.join(d, n), "w", encoding="utf-8") as f:
+                    f.write(t)
+            names = {"a.html", "b.html"}
+            ids = {"a.html": set(), "b.html": {"s1"}}
+            n_in, n_page, n_file, bad = gk.links(d, names, lambda n: ids[n])
+            self.assertEqual((n_page, n_file), (1, 3))
+            self.assertEqual(bad, [("a.html", "gamen.css")])
+
+    def test_han(self):
+        old = dict(gamen._HAN)
+        try:
+            gamen._HAN.clear()
+            os.environ["HINO_CONTEXT_COMMIT"] = "0" * 40
+            H = gamen.han()
+            self.assertEqual((H["commit"], H["henko"]), ("0" * 40, False))
+            self.assertRegex(H["hi"], r"^\d{4}年\d{1,2}月\d{1,2}日$")
+            self.assertEqual([r for r, _ in H["lock"]][0], "council-dashboard")
+            gamen._HAN.clear()
+            os.environ["HINO_CONTEXT_COMMIT"] = "abc"
+            with self.assertRaises(SystemExit):
+                gamen.han()
+        finally:
+            os.environ.pop("HINO_CONTEXT_COMMIT", None)
+            gamen._HAN.clear()
+            gamen._HAN.update(old)
+
+    def test_about(self):
+        G = gamen.Data()
+        h = bg.about_html(G)
+        for i in ("s-sakusei", "s-mokuteki", "s-shiryo", "s-mikata", "s-chui", "s-license", "s-renraku", "s-han"):
+            self.assertIn(f'id="{i}"', h)
+        for w in (G.taio["質問と事項の対応の表 yomi が「一致」"], G.taio["質問と事項の対応の表 yomi が「1回だけ」"],
+                  G.K.bun("shitsumon-kakutei"), G.K.bun("gamen-ab-itchi"), G.K.bun("gamen-ab-ikkai")):
+            self.assertIn(gamen.E(w), h)
+        self.assertIn(gamen.han()["commit"], h)
+        self.assertEqual(gk.hikoshiki(gamen.ABOUT, h, G.K), [])
+        self.assertEqual(gk.sagyo(h, ato=G.teikei["gamen-title-ato"]), [])
+
+    def test_utsusu(self):
+        import kokai
+        with tempfile.TemporaryDirectory() as d:
+            g = os.path.join(d, "gamen")
+            os.makedirs(os.path.join(g, "zen"))
+            for n in ("index.html", kokai.KIROKU, "zen/ronten-a.js"):
+                with open(os.path.join(g, n), "w", encoding="utf-8") as f:
+                    f.write(n)
+            site = os.path.join(d, "site")
+            kokai.utsusu(g, site)
+            L = kokai.ichiran(site)
+            self.assertEqual([p for p, _, _ in L], [".nojekyll", "index.html", "zen/ronten-a.js"])
+            import hashlib
+            self.assertEqual(L[1][1:], (len(b"index.html"), hashlib.sha256(b"index.html").hexdigest()))
+
+
 if __name__ == "__main__":
     unittest.main()

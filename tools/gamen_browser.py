@@ -1,9 +1,10 @@
 """論点ノートの画面を、ブラウザ（Chrome。Playwright）で開いて確認する（docs/design.md 4節の「論点ノートの画面」の「検査」）。
 時間がかかるので tools/kensa.py には入れない。先に tools/build_gamen.py と tools/build_tsukoku.py --rei を動かす。
 
-  python3 -B tools/gamen_browser.py [--dir build/gamen] [--shot DIR]
+  python3 -B tools/gamen_browser.py [--dir build/gamen] [--shot DIR] [--pages a.html,b.html] [--haba 360,1280]
 
-1. 抜き取りの論点のページ25（下の選び方）と、質問項目のページと、目次と、論点を探すを、幅 360px と 1280px で開き、
+1. 抜き取りの論点のページ25（下の選び方）と、質問項目のページと、目次と、論点を探すと、論点ノートについてを、幅 360px と
+   1280px（--haba で指定できる）で開き、
    横のはみ出し、14px 未満の文字、エラー、「すべて開く」「すべて閉じる」、印刷のときに開く details の数を確認する。
 2. 論点を探すで、検索の例を入力し、検索結果の数と、入力から表示までの時間を測る。論点のページから論点を探すへのリンクの
    # の状態（b・k・g・h）が、そのまま残るかを確認する。
@@ -20,7 +21,7 @@ import re
 import subprocess
 import sys
 import time
-from urllib.parse import unquote
+from urllib.parse import quote, unquote
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
@@ -98,18 +99,28 @@ def main(argv=None):
     ap = argparse.ArgumentParser()
     ap.add_argument("--dir", default=os.path.join(gamen.REPO, "build", "gamen"))
     ap.add_argument("--shot", default="")
+    ap.add_argument("--pages", default="", help="開くページ（build/gamen/ の中のファイルの名前を「,」で区切る）。既定は抜き取り")
+    ap.add_argument("--haba", default="360,1280", help="開く幅（px を「,」で区切る）")
     a = ap.parse_args(argv)
     d = os.path.abspath(a.dir)
-    sample = erabu(d)
-    files = [f"ronten-{i}.html" for i, _ in sample] + sorted(os.path.basename(p) for p in glob.glob(os.path.join(d, "tsukoku-*.html"))) \
-        + ["index.html", "sagasu.html"]
-    print("抜き取り：", ", ".join(f"{i}（{w}）" for i, w in sample))
+    habas = [int(x) for x in a.haba.split(",") if x]
+    if a.pages:
+        files = [x for x in a.pages.split(",") if x]
+        nai = [x for x in files if not os.path.isfile(os.path.join(d, x))]
+        if nai:
+            print(f"止めた：無いページ {nai}")
+            return 1
+    else:
+        sample = erabu(d)
+        files = [f"ronten-{i}.html" for i, _ in sample] + sorted(os.path.basename(p) for p in glob.glob(os.path.join(d, "tsukoku-*.html"))) \
+            + ["index.html", "sagasu.html", gamen.ABOUT]
+        print("抜き取り：", ", ".join(f"{i}（{w}）" for i, w in sample))
     mondai = []
     t0 = time.time()
     with sync_playwright() as p:
         b = p.chromium.launch(executable_path=CHROME, args=["--no-sandbox"])
         for fn in files:
-            for w in (360, 1280):
+            for w in habas:
                 pg = b.new_page(viewport={"width": w, "height": 900})
                 errs = []
                 pg.on("pageerror", lambda e: errs.append(str(e)))
@@ -117,7 +128,7 @@ def main(argv=None):
                 pg.goto("file://" + os.path.join(d, fn))
                 pg.wait_for_timeout(100)
                 ov0 = pg.evaluate(JS_OVER)
-                if a.shot and w == 1280 and fn in ("sagasu.html", "index.html", "ronten-b06-k2.html", "tsukoku-rei.html"):
+                if a.shot and w == max(habas) and fn in ("sagasu.html", "index.html", "ronten-b06-k2.html", "tsukoku-rei.html", gamen.ABOUT):
                     os.makedirs(a.shot, exist_ok=True)
                     pg.screenshot(path=os.path.join(a.shot, fn.replace(".html", f"-{w}.png")))
                 has_btn = pg.locator("button[data-akeru='1']").count() > 0
@@ -170,6 +181,13 @@ def main(argv=None):
             print(f"検索「{q}」：{r['n']}件（{r['mode']}）{r['ms']}ms 上から {r['top']}")
             if q == "参与" and any("森林環境譲与税" in x for x in r["top"]):
                 mondai.append("検索「参与」で森林環境譲与税が表示された")
+        # 目次の検索の欄は sagasu.html?q=… で開く。論点を探すが # の q に移し、検索結果を表示するか
+        pg.goto("file://" + os.path.join(d, "sagasu.html") + "?q=" + quote("学童保育"))
+        pg.wait_for_timeout(300)
+        got = pg.evaluate("[location.hash, document.querySelector('#q').value, document.querySelectorAll('#res .ln-row').length]")
+        print(f"目次の検索の欄から（?q=学童保育）：# {unquote(got[0])}、入力欄 {got[1]}、検索結果の行 {got[2]}")
+        if unquote(got[0]) != "#q=学童保育" or got[1] != "学童保育" or not got[2]:
+            mondai.append(f"目次の検索の欄から論点を探すへ移ったときの状態が違う {got}")
         if a.shot:
             for q in ("公民館の機能強化", "公民館　機能強化"):
                 pg.goto("file://" + os.path.join(d, "sagasu.html") + "#q=" + q)

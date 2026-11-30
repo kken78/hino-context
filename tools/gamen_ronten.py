@@ -440,7 +440,6 @@ class Ronten:
         body = [self.tiles_html()]
         if lead:
             body.append(f'<p class="ln-leadp">{E(lead[0])}</p>')
-        body.append(f'<p class="ln-notice">{E(K.bun("mcp-atama"))}</p>')
         body.append(self.about_html(shirushi, all_text, lead[1:], P))
         body.append(gamen.tools(K))
         body.append(self.ichiran_html())
@@ -489,7 +488,8 @@ def fb_html(D, iid=None):
     K = D.K
     idp = f"<p>{E(K.bun("gamen-id", id=iid))}</p>" if iid else ""
     return (f'<div class="ln-calm ln-fb"><h2>{E(K.bun("gamen-fb"))}</h2><p>{E(K.bun("gamen-fb-bun"))}</p><ul>'
-            f'<li>{E(K.bun("gamen-fb-1"))}</li><li>{E(K.bun("gamen-fb-2"))}</li><li>{E(K.bun("gamen-fb-3"))}</li></ul>{idp}</div>')
+            f'<li>{E(K.bun("gamen-fb-1"))}</li><li>{E(K.bun("gamen-fb-2"))}</li><li>{E(K.bun("gamen-fb-3"))}</li></ul>{idp}'
+            f'<p><a href="{gamen.ABOUT}#s-renraku">{E(K.bun("gamen-fb-saki"))}</a></p></div>')
 
 
 def file_name(iid):
