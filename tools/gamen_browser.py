@@ -316,7 +316,7 @@ def main(argv=None):
                     if z["ari"] != z["n"]:
                         errs.append(f"すべて表示の中身が入っていない {z['n'] - z['ari']}")
                 # 「このページについて」も開いた状態で、はみ出しと文字の段を見る
-                pg.evaluate("document.querySelectorAll('details.ln-about').forEach(d=>d.open=true)")
+                pg.evaluate("document.querySelectorAll('details.ln-about,details.ln-narabi').forEach(d=>d.open=true)")
                 ov1 = pg.evaluate(JS_OVER)
                 small = pg.evaluate(JS_SIZE)
                 dan = pg.evaluate(JS_DAN)

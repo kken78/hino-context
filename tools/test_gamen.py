@@ -516,6 +516,35 @@ class TestSetsumei(unittest.TestCase):
         self.assertEqual(len(gk.setsumei_katachi(gamen.ABOUT, "<body>" + y.replace("s-toha", "s-chui") + "</body>")), 1)
 
 
+class TestJijitsu(unittest.TestCase):
+    """ページごとの事実（町の資料の並びの根拠、質問の読んだ範囲）を、短い行にして残す（docs/design.md 4節）。"""
+
+    def test_kata(self):
+        G = gamen.Data()
+        T = G.teikei
+        l = T["narabi-ue-joui"].format(keikaku="計画A", aite="「総合計画」", basho="10ページ")
+        k, v = gamen.katachi_yomu(T, ["narabi-ue-inyo", "narabi-ue-joui"], l)
+        self.assertEqual((k, v["keikaku"], v["aite"], v["basho"]), ("narabi-ue-joui", "計画A", "「総合計画」", "10ページ"))
+        a, b, raw = gamen.gyo_kata(G.K.ji("gamen-nb-joui"), v)
+        self.assertTrue(raw)
+        self.assertIn('<span class="namae">計画A</span>', a)
+        self.assertIn("10ページ", b)
+        self.assertIsNone(gamen.katachi_yomu(T, ["narabi-ue-joui"], "ちがう文"))
+
+    def test_hoiku11(self):
+        import gamen_ronten as mr
+        G = gamen.Data()
+        R = mr.Ronten(G, "hoiku11", {}, {}, yoten_mode=False)
+        R.take_shirushi()
+        rows = R.hani_rows()
+        t = "".join(a + b for a, b, _ in rows)
+        for w in ("16", "2025年3月〜2025年12月", "76", "2017年3月〜2026年6月", "520"):
+            self.assertIn(w, t)
+        h = R.ichiran_html()
+        self.assertIn(gamen.E(G.K.bun("gamen-nb-sum")), h)
+        self.assertIn("8ページ", h)
+
+
 if __name__ == "__main__":
     unittest.main()
 

@@ -205,8 +205,54 @@ class Ronten:
             qs = t[2].replace("{q}", q).replace("{s}", s or "")
             li.append(f'<li><a href="#{ids[name]}"><span class="namae">{E(nm)}</span></a>'
                       f'<span class="ln-hosoku">{"　".join(E(x) for x in (dt, nt, qs) if x)}</span></li>')
-        self.about_add("shiryo", narabi + g.post + [setsumei])
-        return f'<ul class="ln-docl">{"".join(li)}</ul>'
+        nb = self.narabi_html(narabi + g.post)
+        return nb + f'<ul class="ln-docl">{"".join(li)}</ul>'
+
+    def narabi_html(self, lines):
+        """町の資料の並びの根拠（応答の narabi- の文）→ たたんだ欄「資料の並びの根拠」の中の「項目｜内容」の行（docs/design.md 4節の
+        「ページごとの事実は落とさない」）。引用はもとの字のまま。知らない形の文があれば止まる。"""
+        T, K = self.D.teikei, self.D.K
+        kata = {"narabi-sakutei": K.ji("gamen-nb-sakutei"), "narabi-sakutei-shiryo": K.ji("gamen-nb-sakutei-shiryo"),
+                "narabi-shotate": K.ji("gamen-nb-shotate"), "narabi-ue-joui": K.ji("gamen-nb-joui"),
+                "narabi-ue-midashi": K.ji("gamen-nb-midashi"), "narabi-ue-inyo": K.ji("gamen-nb-inyo"),
+                "narabi-ue-inyo-shiryo": K.ji("gamen-nb-inyo-shiryo"), "narabi-kanren": K.ji("gamen-nb-kanren"),
+                "narabi-kanren-betsumei": K.ji("gamen-nb-betsumei"), "narabi-saki": K.ji("gamen-nb-saki"),
+                "narabi-kimaranai": K.ji("gamen-nb-kimaranai"), "hiduke-nashi-setsumei": K.ji("gamen-nb-hiduke")}
+        rows = []
+        for l in lines:
+            x = gamen.katachi_yomu(T, list(kata), l)
+            if x is None:
+                raise SystemExit(f"止めた：narabi- の文の形が分からない（{self.iid}）：{l}")
+            rows.append(gamen.gyo_kata(kata[x[0]], x[1]))
+        if not rows:
+            return ""
+        return (f'<details class="ln-more ln-narabi"><summary>{E(K.bun("gamen-nb-sum"))}</summary>{gamen.dl(rows)}</details>')
+
+    def hani_rows(self):
+        """質問の読んだ範囲（議会での質問と答弁の終わりの応答の mcp-issue-hani- の文）→ 「項目｜内容」の行。どのページでも同じ
+        一般の説明の文（keisai-yomi、keisai-yomi-theme、mcp-issue-keisai、mcp-issue-owari）は置かない。知らない形の文があれば止まる。"""
+        s = self.sec("gikai")
+        if s is None:
+            return []
+        T, K = self.D.teikei, self.D.K
+        kata = {"mcp-issue-hani": [K.ji("gamen-hn-theme"), K.ji("gamen-hn-hito")],
+                "mcp-issue-hani-toi-dake": [K.ji("gamen-hn-theme"), K.ji("gamen-hn-hito-toi")],
+                "mcp-issue-hani-shitsugi-dake": [K.ji("gamen-hn-theme"), K.ji("gamen-hn-hito-shitsugi")],
+                "mcp-issue-hani-toi": [K.ji("gamen-hn-mada-toi")], "mcp-issue-hani-shitsugi": [K.ji("gamen-hn-mada-shitsugi")],
+                "mcp-issue-hani-yomi": [K.ji("gamen-hn-yomi")], "mcp-issue-hani-yomi-nashi": [K.ji("gamen-hn-yomi-nashi")],
+                "mcp-issue-hani-bunya": [K.ji("gamen-hn-bunya")], "mcp-issue-hani-bunya-nashi": [K.ji("gamen-hn-bunya-nashi")],
+                "mcp-issue-hani-bunya-hoka": [K.ji("gamen-hn-bunya-hoka")],
+                "mcp-issue-hani-shitsugi-yomi": [K.ji("gamen-hn-shitsugi")]}
+        ippan = ("keisai-yomi", "keisai-yomi-theme", "mcp-issue-keisai", "mcp-issue-owari")
+        rows = []
+        for l in s.groups[""].post:
+            if gamen.katachi_yomu(T, list(ippan), l):
+                continue
+            x = gamen.katachi_yomu(T, list(kata), l)
+            if x is None:
+                raise SystemExit(f"止めた：mcp-issue-hani- の文の形が分からない（{self.iid}）：{l}")
+            rows += [gamen.gyo_kata(t, x[1]) for t in kata[x[0]]]
+        return rows
 
     def about_add(self, k, h):
         """領域の頭と終わりの応答の文。画面には出さない（docs/design.md 4節の論点のページの7。2026-12-01 に、要る事実だけを
@@ -465,7 +511,7 @@ class Ronten:
         kakutei = D.teikei["shitsumon-kakutei"]
         s_g = self.sec("gikai")
         n_hito = sum(1 for q in (s_g.groups[""].items if s_g else []) if any(c.text == kakutei for c in q.kids))
-        tsukuri = [gamen.gyo(K, "gamen-sx-wakugumi"), gamen.gyo(K, "gamen-sx-bunrui"), gamen.gyo(K, "gamen-sx-kakunin")]
+        tsukuri = [gamen.gyo(K, "gamen-sx-wakugumi"), gamen.gyo(K, "gamen-sx-bunrui")] + self.hani_rows() + [gamen.gyo(K, "gamen-sx-kakunin")]
         if n_hito:
             tsukuri.append(gamen.gyo(K, "gamen-sx-hito", n=n_hito))
         tsukuri.append(gamen.gyo(K, "gamen-sx-shogo"))

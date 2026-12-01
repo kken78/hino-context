@@ -1281,8 +1281,34 @@ def gyo(K, key, naiyo=None, **kw):
 
 
 def dl(rows):
-    """「項目｜内容」の行の並び → dl（幅が狭いときは、項目を上、内容を下）。"""
-    return '<dl class="ln-dl">' + "".join(f"<dt>{E(a)}</dt><dd>{b}</dd>" for a, b in rows) + "</dl>"
+    """「項目｜内容」の行の並び → dl（幅が狭いときは、項目を上、内容を下）。行は (項目の字, 内容の HTML) か、
+    項目も HTML のときは (項目の HTML, 内容の HTML, True)。"""
+    return '<dl class="ln-dl">' + "".join(f"<dt>{r[0] if len(r) > 2 else E(r[0])}</dt><dd>{r[1]}</dd>" for r in rows) + "</dl>"
+
+
+KAZU_NA = ("n", "toi", "shitsugi", "toi_zumi", "shitsugi_zumi", "soto", "kikan", "basho")
+
+
+def katachi_yomu(T, keys, line):
+    """応答の文 line が、定型文 keys（3節の ID）のどの形か → (ID, {名前: 値}) か None。"""
+    for k in keys:
+        m = re.fullmatch(tmpl_re(T[k]), line)
+        if m:
+            return k, dict(zip(re.findall(r"\{([a-z_]+)\}", T[k]), m.groups()))
+    return None
+
+
+def gyo_kata(t, vals):
+    """「項目｜内容」の定型文の字 t に、応答の文から読んだ値を入れた行 → (項目の HTML, 内容の HTML, True)。名前と引用の値は namae
+    （検査で、使わない言葉と字の数の対象から外す）、数と期間とページは、そのままの字。"""
+    def fill(x):
+        return "".join(E(p) if not re.fullmatch(r"\{[a-z_]+\}", p) else
+                       (E(vals[p[1:-1]]) if p[1:-1] in KAZU_NA else f'<span class="namae">{E(vals[p[1:-1]])}</span>')
+                       for p in re.split(r"(\{[a-z_]+\})", x) if p)
+    a, sep, z = t.partition("｜")
+    if not sep:
+        raise SystemExit(f"止めた：「項目｜内容」の形でない定型文：{t}")
+    return fill(a), fill(z), True
 
 
 def setsumei(K, kono=(), tsukuri=(), mikata=(), sonota=(), tag="h3"):
