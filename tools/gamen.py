@@ -88,6 +88,22 @@ class Data:
             out.append(b)
         return out
 
+    def themes_bun(self):
+        """テーマの数と名前（theme の応答の一覧の行の字。並びは応答のまま）→ dict(n, themes)。定型文の {n} と {themes} に入れる
+        （docs/design.md 3節の gamen-bunrui-ikkai-setsumei、sagasu-ichi-setsumei）。読めなければ止める。"""
+        t = self.d["bun"][self.d["outou"]["theme"][""]]
+        names = [m.group(1) for m in re.finditer(r"^- (.+?)（theme：[^（）]+）$", t, re.M)]
+        if not names:
+            raise SystemExit("止めた：theme の応答の一覧から、テーマの名前が読めない")
+        return dict(n=len(names), themes="、".join(names))
+
+    def gamen_ji(self, t):
+        """応答の言葉 → 画面の言葉（docs/design.md 4節の「画面だけの言葉」のうち、文の中で替えるもの）：ronten-mada を gamen-mada に、
+        ronten-nashi（「{keikaku}の章立てに該当しない論点」）を gamen-sonota-shou に。"""
+        t = t.replace(self.K.ji("ronten-mada"), self.K.ji("gamen-mada"))
+        a = self.K.ji("ronten-nashi").replace("{keikaku}", "")
+        return re.sub("[^　、。「」『』（）\\s]+" + re.escape(a), self.K.ji("gamen-sonota-shou"), t)
+
     def jiko_row(self, iid):
         if iid not in self.jiko:
             raise SystemExit(f"止めた：事項の表に無い論点：{iid}")
@@ -498,7 +514,7 @@ class Page:
             a, z = K.bun("gamen-theme-mei", theme="\0").split("\0")
             crumbs = [E(a) + f'<span class="namae">{E(p["dai"])}</span>' + E(z)]
             if p["h3"]:
-                crumbs.append(f'<span class="namae">{E(p["h3"])}</span>')
+                crumbs.append(f'<span class="namae">{E(self.D.gamen_ji(p["h3"]))}</span>')
             if p["gid"]:
                 crumbs.append(self.group_name(p["gid"]))
             li = '<ol class="ln-mcrumb">' + "".join(f"<li><span>{c}</span></li>" for c in crumbs) + "</ol>"
@@ -524,8 +540,10 @@ class Page:
         if not m:
             # ID の無い論点（議会での質問と町の資料の記述を、まだ載せていない論点）は、名前だけを出す
             name, _, rest = text.partition("　")
+            rest = self.D.gamen_ji(rest)
             return f'<span class="namae">{E(name)}</span>' + (f'<span class="ln-hosoku">{E(rest)}</span>' if rest else "")
         name, iid, rest = m.groups()
+        rest = self.D.gamen_ji(rest)
         out = self.ronten(name, iid)
         gpre = self.D.K.bun("mcp-matome-mei", matome="\0").split("\0")[0]
         kazu, groups, theme = [], [], []
@@ -863,7 +881,7 @@ def _q(**o):
 
 def crumb_items(pl, K):
     """置き先1つを、論点を探す（sagasu.html）の絞り込みの状態へのリンクの並びにする。[(href, HTML, 柱の番号か None)]"""
-    it = [(SAGASU, E(K.bun("gamen-nav-sagasu")), None),
+    it = [(None, "", None),
           (_q(h=str(pl["hi"])), f'<span class="no">{E(pl["h"])}</span><span class="namae">{E(pl["hn"])}</span>', pl["hi"]),
           (None, f'<span class="namae">{E(pl["s"])}</span>', None),  # 政策（論点を探すに、政策で絞り込む状態は無いので、リンクにしない）
           (_q(b=pl["b"]), f'<span class="no">{E(pl["b"])}</span><span class="namae">{E(pl["bn"])}</span>', pl["hi"]),
@@ -929,7 +947,7 @@ def bunya_ichiran(K, kk, per):
     hashira = []
     for hi, h in enumerate(kk["hashira"], 1):
         bl = "".join(f'<li><a class="pm p{hi}" href="{E(_q(b=x["no"]))}"><span class="namae">{E(x["no"])} {E(x["name"])}</span>'
-                     f'<span class="ln-hosoku">{E(K.bun("gamen-kazu-ronten", n=per.get(x["no"], 0)))}</span></a></li>'
+                     f'<span class="ln-hosoku">{E(K.bun("gamen-kazu", n=per.get(x["no"], 0)))}</span></a></li>'
                      for x in h["bunya"])
         hashira.append(f'<div class="ln-ihashira p{hi}"><h3><span class="no">{E(str(h["no"]))}</span>'
                        f'<span class="namae">{E(h["name"])}</span></h3><ul class="ln-ibunya">{bl}</ul></div>')
@@ -990,9 +1008,7 @@ def kihon_css():
     return f"<style>\n{root}\n{kihon}</style>"
 
 
-# 論点ノートの中の移動の帯（ページのファイルの名前）。文は Bar の中で docs/design.md から引く
 ABOUT = "about.html"  # 論点ノートについてのページ（docs/design.md 4節。2026-12-01）
-NAV = ("index.html", "sagasu.html", ABOUT)
 
 
 # ---- 論点ノートの版（作ったときのコミット、作った日、入力の版。docs/design.md 4節の「論点ノートについて」） ----
@@ -1043,6 +1059,11 @@ def hikoshiki(K, link=True):
     return f'<p class="ln-notice">{E(K.bun("gamen-hikoshiki"))}{a}</p>'
 
 
+def hikoshiki_ronten(K, hito=False):
+    """論点のページの断りの1行（gamen-hikoshiki-ronten。人が内容を確認した質問があるページは gamen-ai-bun-hito を足す）。"""
+    return f'<p class="ln-notice">{E(K.bun("gamen-hikoshiki-ronten"))}{E(K.bun("gamen-ai-bun-hito")) if hito else ""}</p>'
+
+
 
 def footer(K):
     """フッター（docs/design.md 4節の「フッター」）：非公式であることと作成者、「論点ノートについて」と日野町データポータルへのリンク、
@@ -1058,19 +1079,39 @@ def footer(K):
             f'<ul>{li}</ul><p>{E(h[0])}{c}{E(h[1])}{henko}</p></div></footer>')
 
 
-def bar(K, current, id_=""):
-    names = (K.bun("gamen-nav-mokuji"), K.bun("gamen-nav-sagasu"), K.bun("gamen-nav-about"))
-    li = []
-    for href, name in zip(NAV, names):
-        if href == current:
-            li.append(f'<li><span aria-current="page">{E(name)}</span></li>')
-        else:
-            li.append(f'<li><a href="{href}">{E(name)}</a></li>')
-    aria = K.bun("gamen-nav-aria")
-    app = K.bun("gamen-app")
-    i = f' id="{id_}"' if id_ else ""
-    return (f'<div class="ln-bar"{i}><div class="ln-wrap"><p class="ln-app">{E(app)}</p>'
-            f'<nav aria-label="{E(aria)}"><ul>{"".join(li)}</ul></nav></div></div>')
+# 虫めがね（上の帯の検索のボタン。SVG の中に文字を置かない。docs/design.md 4節の「共通の枠」）
+MUSHI = ('<svg viewBox="0 0 20 20" width="18" height="18" aria-hidden="true" focusable="false">'
+         '<circle cx="8.5" cy="8.5" r="5.5" fill="none" stroke="currentColor" stroke-width="2"/>'
+         '<path d="M12.6 12.6 17.5 17.5" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg>')
+
+
+def bar(K, current="", q=""):
+    """上の帯（docs/design.md 4節の「共通の枠」）：「論点ノート」（トップページへ）、検索の欄（sagasu.html?q=… へ。label は
+    見えない形）、右端に「論点ノートについて」。幅の狭いときは、虫めがね（ln-bopen）で欄を開く。"""
+    app = E(K.bun("gamen-app"))
+    lbl = E(K.bun("sagasu-q-label"))
+    about = E(K.bun("gamen-nav-about"))
+    about_h = (f'<span class="ln-babout" aria-current="page">{about}</span>' if current == ABOUT
+               else f'<a class="ln-babout" href="{ABOUT}">{about}</a>')
+    form = (f'<form class="ln-bform" id="ln-bform" role="search" action="{SAGASU}" method="get">'
+            f'<label class="ln-sr" for="q">{lbl}</label>'
+            f'<input id="q" name="q" type="search" autocomplete="off" placeholder="{lbl}" value="{E(q)}">'
+            f'<button class="ln-bgo" type="submit" aria-label="{E(K.bun("sagasu-go"))}">{MUSHI}</button></form>')
+    hiraku = (f'<button class="ln-bopen" type="button" aria-expanded="false" aria-controls="ln-bform" '
+              f'aria-label="{E(K.bun("gamen-bq-hiraku"))}">{MUSHI}</button>')
+    return (f'<header class="ln-bar" id="bar"><div class="ln-barin"><a class="ln-app" href="index.html">{app}</a>'
+            f'{hiraku}{form}{about_h}</div></header>')
+
+
+def side(K, blocks, midashi, ima, about=True):
+    """左のメニュー（docs/design.md 4節の「共通の枠」）。blocks は [(見出しの字, 中身の HTML)]。幅の狭いときは、
+    題の下のたたんだ欄（details）になり、見出しは gamen-side-sum の形（midashi：ima）。ima はスクリプトが、いまの項目に替える。"""
+    a, z = K.bun("gamen-side-sum", midashi=midashi, ima="\0").split("\0")
+    inner = "".join(f'<div class="ln-sideb"><p class="ln-sideh">{E(h)}</p>{c}</div>' for h, c in blocks)
+    if about:
+        inner += f'<p class="ln-side-about"><a href="{ABOUT}">{E(K.bun("gamen-nav-about"))}</a></p>'
+    return (f'<details class="ln-side" open data-keep="1"><summary>{E(a)}<span class="ln-side-ima">{E(ima)}</span>{E(z)}</summary>'
+            f'<nav aria-label="{E(K.bun("gamen-mokuji-aria"))}">{inner}</nav></details>')
 
 
 ZEN_DIR = "zen"     # 「掲載している部分をすべて表示」の中身のファイルを置くフォルダ（build/gamen/ の下）
@@ -1078,10 +1119,29 @@ JS_NAME = "gamen.js"  # 論点のページと目次が読むスクリプト（�
 
 # SCRIPT の終わりの部分は、details[data-zen] を初めて開いたときに、中身を ZEN_DIR/ronten-<ID>.js から読む（zen_js の形）
 
-SCRIPT = """
+# 上の帯と左のメニューの動き（docs/design.md 4節の「共通の枠」）。論点を探す（tools/gamen_sagasu.html）にも同じものを入れる。
+# 幅の狭いときの虫めがねで検索の欄を開く。左のメニューは、幅 900px 以上で開き、狭いときはたたむ。左のメニューの
+# data-spy のリンクのうち、画面の位置に当たるものに aria-current を付け、たたんだ欄の見出しの字（ln-side-ima）に写す
+WAKU_SCRIPT = """
+(function(){
+ var bar=document.querySelector('.ln-bar'),bo=bar&&bar.querySelector('.ln-bopen');
+ if(bo)bo.addEventListener('click',function(){var o=!bar.classList.contains('kensaku');bar.classList.toggle('kensaku',o);bo.setAttribute('aria-expanded',o?'true':'false');if(o){var i=bar.querySelector('input');if(i)i.focus();}});
+ var sd=document.querySelector('details.ln-side');if(!sd)return;
+ var mq=window.matchMedia('(min-width:900px)');var set=function(){sd.open=mq.matches;};set();
+ if(mq.addEventListener)mq.addEventListener('change',set);
+ sd.addEventListener('click',function(e){var a=e.target.closest&&e.target.closest('a');if(a&&!mq.matches&&(a.getAttribute('href')||'').charAt(0)==='#')sd.open=false;});
+ var ls=[].slice.call(sd.querySelectorAll('a[data-spy]'));if(!ls.length)return;
+ var ima=sd.querySelector('.ln-side-ima'),tick=false;
+ function upd(){tick=false;var a=ls[0];ls.forEach(function(l){var t=document.getElementById(l.getAttribute('href').slice(1));if(t&&t.getBoundingClientRect().top<=140)a=l;});
+  ls.forEach(function(l){if(l===a)l.setAttribute('aria-current','location');else l.removeAttribute('aria-current');});if(ima)ima.textContent=a.textContent;}
+ window.addEventListener('scroll',function(){if(!tick){tick=true;requestAnimationFrame(upd);}},{passive:true});upd();
+})();
+"""
+
+SCRIPT = WAKU_SCRIPT + """
 (function(){
  var ds=function(){return document.querySelectorAll('details')};
- document.querySelectorAll('[data-akeru]').forEach(function(b){b.addEventListener('click',function(){var o=b.getAttribute('data-akeru')==='1';ds().forEach(function(d){if(!d.hasAttribute('data-keep'))d.open=o})})});
+ document.querySelectorAll('[data-akeru]').forEach(function(b){b.addEventListener('click',function(){var o=b.getAttribute('data-akeru')==='1',sc=b.getAttribute('data-scope'),r=sc?document.getElementById(sc):document;if(!r)return;r.querySelectorAll('details').forEach(function(d){if(!d.hasAttribute('data-keep'))d.open=o})})});
  function hiraku(id){var t=id&&document.getElementById(id),d=t&&t.hasAttribute('data-hiraku')&&t.querySelector('details');if(d)d.open=true;while(t){if(t.tagName==='DETAILS')t.open=true;t=t.parentElement;}}
  document.querySelectorAll('a[href^="#"]').forEach(function(a){a.addEventListener('click',function(){hiraku(decodeURIComponent(a.getAttribute('href').slice(1)));});});
  if(location.hash)hiraku(decodeURIComponent(location.hash.slice(1)));
@@ -1111,26 +1171,29 @@ def page_css(inline=False):
     return f'<link rel="stylesheet" href="{CSS_NAME}">'
 
 
-def page(K, title, area, h1, body, current="", lead="", crumb="", h1extra="", inline_css=False, zen=None):
-    """ページ全体。title は <title> の初めの部分。題の下に、非公式であることの断り（hikoshiki）を必ず置く。
+def page(K, title, area, h1, body, current="", lead="", crumb="", h1extra="", inline_css=False, zen=None, side="",
+         notice=None, q=""):
+    """ページ全体（docs/design.md 4節の「共通の枠」）：上の帯、左のメニュー（side。無いページは1列）、右の本文（パンくず、題、
+    h1extra、lead、断り、本文）。title は <title> の初めの部分。notice は題の下の断り（None のときは hikoshiki）。
     inline_css のときは、ページの CSS とスクリプトもページの中に写す（質問項目のページ。1つのファイルで開けるように）。
     そうでないときは、ページの CSS（CSS_NAME）とスクリプト（JS_NAME）を外のファイルから読む。zen は、「掲載している部分を
     すべて表示」の中身を別のファイルに置いた論点の ID（body の data-zen。読めなかったときの文は data-zen-err）。"""
     lead_h = f'<p class="ln-plead">{lead}</p>' if lead else ""
     area_h = f'<p class="ln-area">{E(area)}</p>' if area else ""
-    notice_h = hikoshiki(K, link=current != ABOUT)
+    notice_h = hikoshiki(K, link=current != ABOUT) if notice is None else notice
     ato = K.bun("gamen-title-ato")
     totop = K.bun("gamen-totop")
     zen_a = f' data-zen="{E(zen)}" data-zen-err="{E(K.bun("gamen-yo-zenbun-yomenai"))}"' if zen else ""
     script = f"<script>{SCRIPT}</script>" if inline_css else f'<script src="{JS_NAME}"></script>'
+    shell = "ln-shell ln-has-side" if side else "ln-shell"
     return ("<!DOCTYPE html>\n<html lang=\"ja\">\n<head>\n<meta charset=\"utf-8\">\n"
             "<meta name=\"viewport\" content=\"width=device-width,initial-scale=1\">\n"
             f"{ROBOTS}\n<title>{E(title)}｜{E(ato)}</title>\n"
             f"{kihon_css()}\n{page_css(inline_css)}\n</head>\n<body id=\"top\"{zen_a}>\n"
-            f"{bar(K, current)}\n"
-            f'<div class="ln-page"><div class="ln-wrap">\n{crumb}{area_h}\n'
-            f'<h1 class="ln-title">{h1}</h1>\n{h1extra}{lead_h}{notice_h}\n</div></div>\n'
-            f'<main class="ln-wrapmain"><div class="ln-wrap">\n{body}\n</div></main>\n'
+            f"{bar(K, current, q)}\n"
+            f'<div class="{shell}">\n<div class="ln-page">\n{crumb}{area_h}\n'
+            f'<h1 class="ln-title">{h1}</h1>\n{h1extra}{lead_h}{notice_h}\n</div>\n{side}'
+            f'<main class="ln-wrapmain">\n{body}\n</main>\n</div>\n'
             f'<a class="ln-totop" href="#top" hidden>{E(totop)}</a>\n'
             f"{footer(K)}\n{script}\n</body>\n</html>\n")
 
@@ -1194,13 +1257,19 @@ def tiles(items, aria):
     return f'<ul class="ln-tiles" aria-label="{E(aria)}">{"".join(out)}</ul>'
 
 
-def sec(id_, title, cnt, inner, cls=""):
+def sec(id_, title, cnt, inner, cls="", migi=""):
+    """領域。migi は見出しの行の右に置くもの（すべて開く・閉じる）。"""
     c = f'<span class="ln-hosoku">{E(cnt)}</span>' if cnt else ""
     return (f'<section class="ln-sec{(" " + cls) if cls else ""}" id="{id_}" aria-labelledby="{id_}-h">'
-            f'<div class="ln-sech"><h2 id="{id_}-h">{E(title)}</h2>{c}</div><div class="ln-secb">{inner}</div></section>')
+            f'<div class="ln-sech"><h2 id="{id_}-h">{E(title)}</h2>{c}{migi}</div><div class="ln-secb">{inner}</div></section>')
 
 
-def tools(K):
+def tools(K, scope=""):
+    """すべて開く・すべて閉じる。scope（領域の id）があれば、その領域の中だけに効く補足の大きさのリンクの形
+    （docs/design.md 4節の論点のページの6）。無ければ、ページ全体に効くボタン（質問項目のページ）。"""
     a, t = K.bun("gamen-akeru"), K.bun("gamen-tojiru")
+    if scope:
+        return (f'<span class="ln-tools ln-tools-s"><button class="ln-lbtn" type="button" data-akeru="1" data-scope="{scope}">{E(a)}</button>'
+                f'<button class="ln-lbtn" type="button" data-akeru="0" data-scope="{scope}">{E(t)}</button></span>')
     return (f'<div class="ln-tools"><button class="ln-btn" type="button" data-akeru="1">{E(a)}</button>'
             f'<button class="ln-btn" type="button" data-akeru="0">{E(t)}</button></div>')

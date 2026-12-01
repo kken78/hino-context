@@ -8,23 +8,10 @@ h3{font-size:var(--ln-fs-ko)}
 a{color:var(--ln-ai)}
 a:visited{color:#6B2A8C}
 a:focus-visible,button:focus-visible,summary:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid #000;box-shadow:0 0 0 4px #FFD43D;outline-offset:1px}
-.ln-sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
 .ln-nt{display:inline-block;width:.8em;height:.8em;margin-left:3px;border:1.5px solid currentColor;border-radius:1px;vertical-align:-1px;position:relative}
 .ln-nt::after{content:"";position:absolute;right:-3px;top:-3px;width:5px;height:5px;border-top:1.5px solid currentColor;border-right:1.5px solid currentColor;background:var(--ln-card)}
-/* 論点ノートの中の移動（ページの間） */
-.ln-bar{background:var(--ln-ai-ink);color:#fff}
-.ln-bar .ln-wrap{display:flex;flex-wrap:wrap;align-items:center;gap:4px var(--ln-sp3);padding-top:var(--ln-sp1);padding-bottom:var(--ln-sp1)}
-.ln-app{font-weight:700;margin:0}
-.ln-bar nav ul{display:flex;flex-wrap:wrap;gap:4px var(--ln-sp2);list-style:none;margin:0;padding:0}
-.ln-bar nav a,.ln-bar nav span{color:#fff;font-size:var(--ln-fs-sub);padding:2px 0;border-bottom:2px solid transparent}
-.ln-bar nav span[aria-current]{font-weight:700;border-bottom-color:#fff}
-.ln-bar a:focus-visible{outline-offset:2px}
-@media (min-width:768px){.ln-bar{position:sticky;top:0;z-index:20}}
-@media (max-width:767px){.ln-app{display:none}}
 .ln-totop[hidden]{display:none}
 .ln-totop{display:block;width:max-content;margin:var(--ln-sp2) var(--ln-sp2) 0 auto;font-size:var(--ln-fs-sub)}
-/* ページの見出しの下の断り */
-.ln-notice{font-size:var(--ln-fs-sub);color:var(--ln-ink);background:var(--ln-card);border:1px solid var(--ln-line);border-radius:4px;padding:4px 12px;margin:var(--ln-sp1) 0 0;max-width:46em}
 .ln-kind{display:inline-block;font-size:var(--ln-fs-sub);font-weight:400;border:1px solid var(--ln-ink);border-radius:3px;padding:0 8px;line-height:1.7;margin-right:var(--ln-sp1);vertical-align:2px;background:var(--ln-card)}
 .ln-alias{font-size:var(--ln-fs-sub);color:var(--ln-muted);margin:4px 0 0}
 /* いまの場所（パンくず）。柱と分野の段に柱の色の印 */
@@ -70,7 +57,7 @@ a.ln-tile:hover{border-color:var(--ln-ai)}
 .ln-legend{display:flex;flex-wrap:wrap;gap:var(--ln-sp1);margin:var(--ln-sp1) 0 0}
 /* 生成AIの判断などの印（色を使わず、線の種類で分ける） */
 .ln-j{display:inline-block;font-size:var(--ln-fs-sub);font-weight:400;color:var(--ln-muted);background:transparent;border:1px solid var(--ln-line);border-radius:3px;padding:0 6px;line-height:1.6;white-space:nowrap}.ln-j.ikkai,.ln-j.hito,.ln-j.mikakunin{color:var(--ln-ink);border-color:var(--ln-ink);background:var(--ln-card)}
-.ln-j.ikkai{border-style:dashed}
+.ln-j.ikkai{border:0;background:transparent;color:var(--ln-muted);padding:0}
 .ln-j.hito{border:3px double var(--ln-ink)}
 .ln-j.mikakunin{border-style:dotted;border-width:2px}
 /* 節（見出しの帯と件数） */
@@ -163,12 +150,15 @@ details.ln-ysai,details.ln-yzen{border-top:1px solid var(--ln-line);padding-top:
 .ln-tools{display:flex;flex-wrap:wrap;gap:var(--ln-sp1);margin:var(--ln-sp2) 0 0}
 .ln-btn{font-family:inherit;font-size:var(--ln-fs);background:var(--ln-card);color:var(--ln-ai);border:1px solid var(--ln-ai);border-radius:4px;padding:4px 12px;cursor:pointer}
 .ln-btn:hover{background:#E4ECF7}
+/* すべて開く・閉じる（領域の見出しの行の右。補足の大きさのリンクの形） */
+.ln-tools-s{display:inline-flex;gap:var(--ln-sp2);margin-left:auto}
+.ln-lbtn{font-family:inherit;font-size:var(--ln-fs-sub);background:none;border:0;padding:0;color:var(--ln-ai);text-decoration:underline;cursor:pointer}
 .ln-wrapmain{padding-bottom:var(--ln-sp4)}
 /* 印刷 */
 @media print{
  *{-webkit-print-color-adjust:exact;print-color-adjust:exact}
  body{background:#fff}
- .ln-bar,.ln-totop,.ln-tools{display:none!important}
+ .ln-totop,.ln-tools{display:none!important}
  .ln-sec{margin-top:var(--ln-sp3)}
  .ln-q,.ln-turn,.ln-y,.ln-tile,.ln-docs li,.ln-calm li{break-inside:avoid}
  h2,h3,h4,.ln-sech,.ln-qa>header{break-after:avoid}
@@ -328,3 +318,8 @@ details.ln-docfold[open]>summary .namae{text-decoration:none;color:var(--ln-ink)
 .ln-iview{margin-top:var(--ln-sp3)}
 .ln-iview h2{margin:0 0 var(--ln-sp1);line-height:1.4}
 .ln-iview .ln-lead{max-width:40em;margin:0 0 var(--ln-sp2);font-size:var(--ln-fs-sub);color:var(--ln-muted)}
+/* 共通の枠（2026-12-01。docs/design.md 4節の「共通の枠」）：トップページの検索の例、2回のうち1回の印 */
+.ln-irei{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px var(--ln-sp2);margin:var(--ln-sp2) 0 0;font-size:var(--ln-fs-sub)}
+.ln-irei>span{color:var(--ln-muted)}
+.ln-sech .ln-tools-s{align-self:center}
+.ln-wrapmain>.ln-sec:first-child{margin-top:var(--ln-sp1)}
