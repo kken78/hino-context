@@ -107,6 +107,46 @@ class TestKensa(unittest.TestCase):
         self.assertEqual(gk.yoten(h2)[1], ["あい"])
 
 
+class TestHyo(unittest.TestCase):
+    """町の資料の記述の中の、表とグラフの字の並びを替えた印（docs/design.md 4節。SCHEMA.md 7.13。2026-12-01）。"""
+
+    @classmethod
+    def setUpClass(cls):
+        cls.G = gamen.Data()
+        T = cls.G.teikei
+        cls.T = T
+        link = T["kisai-hyo-link-mcp"].format(link=T["kisai-hyo-link"].format(page=81), url="https://a.example/x.pdf#page=81")
+        cls.resp = ("- 「前の文。\n  " + T["kisai-hyo-kumi-shirushi"].format(dai="(16)事業〔新規〕") + "\n  あと"
+                    + T["kisai-hyo-kumi-shirushi-mae"].format(dai="(16)事業〔新規〕") + "\n  " + link + "」\n"
+                    "  - " + T["kisai-hyo-kumi"].format(dai="(16)事業〔新規〕") + "\n"
+                    "    | 項目 | R7 |\n    | --- | ---: |\n    | a\\|b | 121 |\n"
+                    "    - " + T["kisai-hyo-setsumei"] + "\n"
+                    "  - もとの資料：x　81ページ　https://a.example/x.pdf#page=81\n")
+
+    def test_html(self):
+        it = gamen.parse_blocks(self.resp.split("\n"))[0][1][0]
+        h = gamen.Kiji(self.G, gamen.Fuda(self.G)).html(it)
+        # 表の印の所で引用を区切り、表を1つだけ置く。2回目の印は表示しない。ページへの文はリンクにする（URL は表示しない）
+        self.assertEqual(h.count("<figure"), 1)
+        self.assertEqual(h.count("<blockquote>"), 2)
+        self.assertNotIn("一部", h)
+        self.assertIn('<td class="r">121</td>', h)
+        self.assertIn("a|b", h)
+        self.assertIn('href="https://a.example/x.pdf#page=81"', h)
+        self.assertNotIn("https://a.example/x.pdf#page=81　", h)
+
+    def test_kensa(self):
+        # 検査は、表で区切った引用を1つに戻し、応答の印を除いて比較する
+        it = gamen.parse_blocks(self.resp.split("\n"))[0][1][0]
+        h = gamen.Kiji(self.G, gamen.Fuda(self.G)).html(it)
+        self.assertEqual(set(gk.page_quotes(h)), set(gk.resp_quotes(self.resp, "内訳", gamen.HyoShirushi(self.G))))
+
+    def test_md_hyo(self):
+        self.assertEqual(gamen.md_hyo(["| a | b\\|c |", "| --- | ---: |", "| 1 | 2 |"]), (["a", "b|c"], [False, True], [["1", "2"]]))
+        with self.assertRaises(SystemExit):
+            gamen.md_hyo(["| a | b |", "| --- | --- |", "| 1 |"])
+
+
 class TestZen(unittest.TestCase):
     """「掲載している部分をすべて表示」の中身を、論点ごとの別のファイルに置く形（docs/design.md 4節の「ページの大きさ」）。"""
 

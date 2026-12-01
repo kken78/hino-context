@@ -78,6 +78,16 @@ h2 .ln-hosoku,h3 .ln-hosoku{margin-left:var(--ln-sp1)}
 /* 引用（左の線、十分な行間）と、もとの資料の行 */
 .ln-q{margin:0 0 var(--ln-sp3)}
 .ln-q blockquote{margin:0;padding:2px 0 2px var(--ln-sp2);border-left:4px solid var(--ln-muted);line-height:1.9;max-width:40em}
+/* 町の資料の記述の中の、照合の済んだ表（docs/design.md 4節。2026-12-01）。題は本文の太字、見出しは補足、数の列は右寄せ、
+   幅が狭いときは表だけを横に動かす */
+.ln-hyo{margin:var(--ln-sp1) 0 var(--ln-sp1) 20px;max-width:100%}
+.ln-hyo figcaption{font-weight:700;margin:0 0 4px}
+.ln-hyo-w{overflow-x:auto;max-width:100%}
+.ln-hyo table{border-collapse:collapse;line-height:1.5}
+.ln-hyo th,.ln-hyo td{border:1px solid var(--ln-line);padding:4px var(--ln-sp1);text-align:left;vertical-align:top}
+.ln-hyo th{font-weight:400;font-size:var(--ln-fs-sub);color:var(--ln-muted);background:var(--ln-card)}
+.ln-hyo .r{text-align:right;white-space:nowrap}
+.ln-hyo-chu{margin:4px 0 0;font-size:var(--ln-fs-sub);color:var(--ln-muted);max-width:40em}
 .ln-src{display:flex;flex-wrap:wrap;align-items:center;gap:2px 12px;margin:6px 0 0 20px;font-size:var(--ln-fs-sub);color:var(--ln-muted);line-height:1.6}
 .ln-src a{color:var(--ln-ai)}
 /* 議会での質問と答弁（質問ごとのカード） */

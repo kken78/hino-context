@@ -669,6 +669,50 @@ def is_quote(t):
 LABEL_Q = re.compile(r"^([^「」：]{1,20})：「(.*)」$", re.S)
 
 
+class HyoShirushi:
+    """資料の段落の記述の中の、表とグラフの字の並びを替えた印（docs/design.md 3節の kisai-hyo-。SCHEMA.md 7.13。2026-12-01）。
+    応答の印を見分け、画面では、表の印の所で引用を区切って表を置き、もとの資料のページへの文をリンクにする。"""
+
+    def __init__(self, D):
+        T = D.teikei
+        # 題（{dai}）は、印の終わりの字（{dai} のあとの字）をまたがない（題に〔〕を含む表があるため、字の種類では区切らない）
+        owari = [T[k].split("{dai}")[1] for k in ("kisai-hyo-kumi-shirushi", "kisai-hyo-kumi-shirushi-mae")]
+        dai = "((?:(?!" + "|".join(map(re.escape, owari)) + ").)+?)"
+
+        def kumi(a, nashi):
+            return tmpl_re(a).replace("(.*?)", dai) + "|" + re.escape(nashi)
+        hajime = kumi(T["kisai-hyo-kumi-shirushi"], T["kisai-hyo-kumi-shirushi-nashi"])
+        mae = kumi(T["kisai-hyo-kumi-shirushi-mae"], T["kisai-hyo-kumi-shirushi-mae-nashi"])
+        self.kumi = re.compile(hajime + "|" + mae)
+        lk = tmpl_re(T["kisai-hyo-link-mcp"]).replace("(.*?)", "([^〔〕]+?)", 1).replace("(.*?)", r"(https?://[^\s　]+)", 1)
+        self.link = re.compile(lk)
+        # グループ：1 表の印（2 題）、3 2回目からの表の印（4 題）、5 ページへの文（6 文、7 URL）
+        self.zen = re.compile("(" + hajime + ")|(" + mae + ")|(" + lk + ")")
+        self.dai = re.compile("^" + tmpl_re(T["kisai-hyo-kumi"]).replace("(.*?)", "(.+)") + "$")
+        self.dai_nashi = T["kisai-hyo-kumi-nashi"]
+        self.gamen = T["kisai-hyo-link-gamen"]
+
+    def is_hyo(self, k):
+        """記述の子の行が、表組の行（表の題の行と Markdown の表）か。"""
+        head, _, rest = k.text.partition("\n")
+        return bool(rest.startswith("|") and (self.dai.match(head) or head == self.dai_nashi))
+
+    def nozoku(self, t):
+        """引用の字から、表の印を除き、もとの資料のページへの文を、画面の形（URL を除いた形）にする（検査と検索の本文）。"""
+        t = self.kumi.sub("", t)
+        return self.link.sub(lambda m: self.gamen.format(link=m.group(1)), t)
+
+
+def md_hyo(lines):
+    """Markdown の表の行 → (見出しの並び, 右寄せの並び, 行の並び)。セルの「\\|」は「|」に戻す。"""
+    def sp(l):
+        return [c.strip().replace("\\|", "|") for c in re.split(r"(?<!\\)\|", l.strip()[1:-1])]
+    head, al, rows = sp(lines[0]), sp(lines[1]), [sp(l) for l in lines[2:]]
+    if any(len(r) != len(head) for r in rows) or len(al) != len(head) or any(not re.fullmatch(r"-+:?", a) for a in al):
+        raise SystemExit(f"止めた：表組の Markdown の形が違う：{lines[:2]}")
+    return head, [a.endswith(":") for a in al], rows
+
+
 class Kiji:
     """記述・発言の項目（応答の箇条書き）を HTML にする。会議録の行（docs/design.md の kaigiroku-toben・kaigiroku-giin の文）が
     ある項目は、質問と答弁の形（ln-turn）、ほかは引用の形（ln-q）にする。"""
@@ -678,6 +722,7 @@ class Kiji:
         self.D, self.F, self.K = D, F, D.K
         self.toben = re.compile("^" + tmpl_re(T["kaigiroku-toben"]) + "(　|$)")
         self.giin = re.compile("^" + tmpl_re(T["kaigiroku-giin"]) + "(　|$)")
+        self.H = HyoShirushi(D)
 
     def kind(self, it):
         for k in it.kids:
@@ -717,6 +762,61 @@ class Kiji:
         h = f'<p class="ln-src">{"".join(line)}</p>' if line else ""
         return h + "".join(f'<div class="ln-srcx">{r}</div>' for r in rest)
 
+    def inyo(self, q, kids):
+        """記述の引用の字 → HTML。表とグラフの字の並びを替えた印（SCHEMA.md 7.13。2026-12-01）は、表の印の所で引用を区切って
+        表を置き（同じ表の2回目からの印は除く）、もとの資料のページへの文を、そのページへのリンクにする。"""
+        H = self.H
+        hyo = [k for k in kids if H.is_hyo(k)]
+        out, cur, deta, p = [], "", set(), 0
+
+        def tojiru():
+            nonlocal cur
+            cur = re.sub(r"^(?:<br>)+|(?:<br>)+$", "", cur)
+            if cur:
+                out.append(f"<blockquote>{cur}</blockquote>")
+            cur = ""
+        for m in H.zen.finditer(q):
+            cur += E(q[p:m.start()]).replace("\n", "<br>")
+            p = m.end()
+            if m.group(1) is not None:
+                dai = m.group(2) or ""
+                if not hyo:
+                    raise SystemExit(f"止めた：表の印に当たる表の行が無い：{m.group(0)}")
+                k = hyo.pop(0)
+                head = k.text.split("\n")[0]
+                if (H.dai.match(head).group(1) if H.dai.match(head) else "") != dai:
+                    raise SystemExit(f"止めた：表の印と表の題が合わない：{m.group(0)} / {head}")
+                deta.add(dai)
+                tojiru()
+                out.append(self.hyo_html(k))
+            elif m.group(3) is not None:
+                # 同じ記述で前に出した表の、2回目からの並びの印は、表示しない
+                if (m.group(4) or "") not in deta:
+                    raise SystemExit(f"止めた：前に出した表が無い表の印：{m.group(0)}")
+            else:
+                cur += E(H.gamen.split("{link}")[0]) + a_ext(m.group(7), E(m.group(6))) + E(H.gamen.split("{link}")[1])
+        cur += E(q[p:]).replace("\n", "<br>")
+        tojiru()
+        if hyo:
+            raise SystemExit(f"止めた：表の印の無い表の行がある：{hyo[0].text[:40]}")
+        return "".join(out)
+
+    def hyo_html(self, k):
+        """表組の行（表の題の行、Markdown の表、kisai-hyo-setsumei の子の行）→ figure（docs/design.md 4節。2026-12-01）。"""
+        L = k.text.split("\n")
+        head, migi, rows = md_hyo(L[1:])
+        if [x.text for x in k.kids] != [self.D.teikei["kisai-hyo-setsumei"]]:
+            raise SystemExit(f"止めた：表の下の行の形が違う：{L[0]}")
+
+        def td(v, j):
+            c = ' class="r"' if migi[j] else ""
+            return f"<th scope=\"row\">{E(v)}</th>" if j == 0 else f"<td{c}>{E(v)}</td>"
+        th = "".join(f'<th scope="col"{" class=\"r\"" if migi[j] else ""}>{E(h)}</th>' for j, h in enumerate(head))
+        tb = "".join("<tr>" + "".join(td(v, j) for j, v in enumerate(r)) + "</tr>" for r in rows)
+        return (f'<figure class="ln-hyo"><figcaption>{E(L[0])}</figcaption><div class="ln-hyo-w" tabindex="0">'
+                f'<table><thead><tr>{th}</tr></thead><tbody>{tb}</tbody></table></div>'
+                f'<p class="ln-hyo-chu">{E(k.kids[0].text)}</p></figure>')
+
     def html(self, it):
         t = it.text
         kd = self.kind(it)
@@ -728,8 +828,8 @@ class Kiji:
             return (f'<div class="ln-turn {kd}"><p class="spk"><span class="role">{E(role)}</span>'
                     f'<span class="namae">{E(spk.text)}</span></p><blockquote>{q}</blockquote>{self.src(others)}</div>')
         if is_quote(t):
-            return (f'<div class="ln-q"><blockquote>{E(t[1:-1]).replace(chr(10), "<br>")}</blockquote>'
-                    f'{self.src(it.kids)}</div>')
+            return f'<div class="ln-q">{self.inyo(t[1:-1], it.kids)}{self.src([k for k in it.kids if not self.H.is_hyo(k)])}</div>'
+
         shihyo = t.startswith(self.F.shihyo_atama)
         if t == self.F.shihyo_setsumei:
             # 計画の指標の表の説明の文は、1文目だけを見せ、残りをたたむ（docs/design.md 4節。表ごとにくり返し出るため）

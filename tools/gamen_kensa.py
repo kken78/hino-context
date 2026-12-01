@@ -390,8 +390,9 @@ def waku_kyotsu(name, h, K):
 
 # ---- MCP の応答の文から ----
 
-def resp_quotes(text, uchiwake):
-    """応答の文の引用（「- 「…」」の行と、「- ラベル：「…」」の行と、予算の事業の内訳の行）。"""
+def resp_quotes(text, uchiwake, H=None):
+    """応答の文の引用（「- 「…」」の行と、「- ラベル：「…」」の行と、予算の事業の内訳の行）。H（gamen.HyoShirushi）があれば、
+    町の資料の記述の表の印を除き、もとの資料のページへの文を画面の形にする（docs/design.md 4節。2026-12-01）。"""
     out = collections.Counter()
     L = text.split("\n")
     j = 0
@@ -413,7 +414,10 @@ def resp_quotes(text, uchiwake):
                 t += L[k].strip()
                 k += 1
             if t.endswith("」"):
-                out[norm(t)] += 1
+                if H is not None:
+                    t = H.nozoku(t)
+                if norm(t):
+                    out[norm(t)] += 1
             j = k
             continue
         j += 1
@@ -441,9 +445,13 @@ def resp_soto(text):
 
 def page_quotes(h):
     h = re.sub(r'<p class="ln-yq">.*?</p>', "", h, flags=re.S)
+    # 町の資料の記述の表（figure）で区切った引用は、1つの引用に戻す（docs/design.md 4節。2026-12-01）
+    fig = r'<figure class="ln-hyo">(?:(?!</figure>).)*</figure>'
+    h = re.sub(r"</blockquote>(?:" + fig + ")+<blockquote>", "", h, flags=re.S)
+    h = re.sub(fig, "", h, flags=re.S)
     out = collections.Counter()
     for m in re.finditer(r"<blockquote>(.*?)</blockquote>", h, re.S):
-        out[norm(m.group(1))] += 1
+        out[norm(strip_span(m.group(1), "ln-sr"))] += 1
     for m in re.finditer(r'<span class="inyo">(.*?)</span>', h, re.S):
         out[norm(m.group(1))] += 1
     return out
@@ -460,7 +468,7 @@ def shogo(G, iid, h, kaigi_re, gaku_re):
     # ページの枠のフッター（作った版と日野町データポータルへのリンク）は、応答の中身ではないので比較しない（ほかの検査は行う）
     b = re.sub(r'<footer class="ln-foot">.*?</footer>', "", body(h), flags=re.S)
     out = []
-    pq, rq = set(page_quotes(b)), set(resp_quotes(resp, G.teikei["yosan-uchiwake"]))
+    pq, rq = set(page_quotes(b)), set(resp_quotes(resp, G.teikei["yosan-uchiwake"], gamen.HyoShirushi(G)))
     if pq != rq:
         out.append(f"引用：ページだけ {sorted(pq - rq)[:2]}、応答だけ {sorted(rq - pq)[:2]}")
     pu = {html.unescape(u) for u in re.findall(r'<a [^>]*href="(https?://[^"]+)"', b)}
