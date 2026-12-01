@@ -99,6 +99,12 @@ def _tojite(s):
 
 def danraku(page):
     """町の資料のページの文字（data/text_raw の1ページ）→ 段落の字の並び（SCHEMA.md 7.13 の段落の決まり）。"""
+    return ["".join(d) for d in danraku_gyo(page)]
+
+
+def danraku_gyo(page):
+    """danraku の段落ごとの、もとの資料の文字の行の並び（行をつなぐ前の形。表とグラフの字の並びの判定に使う。SCHEMA.md 7.13
+    の「表とグラフの字の並び」。2026-12-01）。"""
     lines = [l.rstrip() for l in page.split("\n") if l.strip()]
     if lines and re.fullmatch(r"[0-9]+", unicodedata.normalize("NFKC", lines[0]).strip()):
         lines = lines[1:]
@@ -116,7 +122,7 @@ def danraku(page):
             out.append([l])
         else:
             cur.append(l)
-    return ["".join(d) for d in out]
+    return out
 
 
 def sogo6_danraku(plan, file, page):
