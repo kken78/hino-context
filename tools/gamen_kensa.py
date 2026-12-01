@@ -12,13 +12,16 @@ build/gamen/ の全部のページ（論点のページ、質問項目のペー�
   5. 作業の途中の言葉（試作、仮、TODO、未実装、ダミー、/tmp/、/home/）が、ページの文と属性の文と、画面の定型文（gamen- と
      sagasu- の行）に無い（引用と名前と、MCP の応答の文にそのままある字のかたまりを除く。資料の名前の「（仮称）」は除く）。
      /tmp/ と /home/ は、スクリプト・CSS・別のファイルの字（base64 の字の並びを除く）でも探す
-  6. どのページにも、題の下の断り（gamen-hikoshiki）と、論点ノートについてのページ（about.html）へのリンクがある
+  6. どのページにも、非公式の表示がある（論点のページは断りの1行 gamen-hikoshiki-ronten、ほかのページは補足の1行 gamen-hikoshiki と
+     論点ノートについてのページ about.html へのリンク、どのページもフッターの gamen-foot-sakusei）
   7. どのページにも、head に検索エンジンに表示させない設定（gamen.ROBOTS）がある。hino-portal の共通の部品（portal-shared の印、
      hino-portal の URL のうちフッターの gamen-foot-portal-url 以外のもの、portal- の名前）が、どのページにも無い
   8. 公開する画面に、質問項目のページ（tsukoku-*.html）と、それへのリンクが無い
   9. 全部のファイル（html、js、css、json と、zen/ の中身を展開したもの）に、私用領域の文字（U+E000〜U+F8FF）、置き換えの文字
      U+FFFD、制御文字（改行・タブ・復帰を除く）が無い
- 10. どの論点のページにも、入口から検索か分野の絞り込みでたどり着ける（目次から論点を探すへのリンクと検索の欄があり、論点を探すの
+ 11. 共通の枠（docs/design.md 4節）：どのページにも上の帯の検索の欄（sagasu.html への form、label、欄の中の薄い字）がある。論点の
+     ページと論点を探すには左のメニュー（ln-side）があり、トップページと論点ノートについてには無い。ページの中の目次の行（ln-toc）が無い
+ 10. どの論点のページにも、トップページから検索か分野の表示でたどり着ける（トップページに検索の欄があり、論点を探すの
      データに全部の論点のページがあり、分野に分類されている論点は、その分野と基本施策の表示のデータに入っている）
 フッターも、ほかの部分と同じに検査する（docs/design.md 4節。2026-12-01）。
 --tsukoku DIR を指定すると、DIR の質問項目のページ（build/tsukoku/。公開する画面とは別の場所）にも、1・3・5・6・7・9 を行い、
@@ -184,9 +187,9 @@ def todoku(names, index_h, D):
     """どの論点のページにも、入口から検索か分野の絞り込みでたどり着けるか。→ (問題の並び, 分野に分類されていない論点のページの数)"""
     out = []
     if not re.search(r'<(?:a [^>]*href|form [^>]*action)="' + re.escape(gamen.SAGASU) + r'[?#"]', index_h):
-        out.append(f"目次から {gamen.SAGASU} へのリンクが無い")
+        out.append(f"トップページから {gamen.SAGASU} へのリンクが無い")
     if 'role="search"' not in index_h:
-        out.append("目次に検索の欄が無い")
+        out.append("トップページに検索の欄が無い")
     bunya = {}
     for hs in D["taikei"]:
         for b in hs["b"]:
@@ -218,9 +221,10 @@ def kazu_kensa(names, index_h, D, K):
     pg = {i for i, r in D["R"].items() if r.get("pg")}
     if pg != pages:
         out.append(f"論点を探すのページのある論点 {len(pg)} と、論点のページ {len(pages)} が違う")
-    t = K.bun("gamen-kazu-ronten", n="\0").split("\0")
+    t = K.bun("gamen-kazu", n="\0").split("\0")
     iriguchi = {}
-    for m in re.finditer(r'href="' + re.escape(gamen.SAGASU) + r'#b=([^"]+)"[^>]*>.*?' + re.escape(E(t[0])) + r"(\d+)" + re.escape(E(t[1])), index_h):
+    for m in re.finditer(r'href="' + re.escape(gamen.SAGASU) + r'#b=([^"]+)"[^>]*>.*?<span class="ln-hosoku">' + re.escape(E(t[0])) + r"(\d+)"
+                         + re.escape(E(t[1])) + "</span>", index_h):
         iriguchi[unquote(html.unescape(m.group(1)))] = int(m.group(2))
     for hs in D["taikei"]:
         for b in hs["b"]:
@@ -245,13 +249,54 @@ def kazu_kensa(names, index_h, D, K):
 
 
 def hikoshiki(name, h, K):
-    """題の下の断りと、論点ノートについてのページへのリンクがあるか。→ 足りないものの並び。"""
+    """非公式の表示（docs/design.md 4節の「共通の枠」の右の本文と、フッター）があるか。論点のページは断りの1行（gamen-hikoshiki-ronten）、
+    ほかのページは補足の1行（gamen-hikoshiki）と、論点ノートについてのページへのリンク（論点ノートについて自身は1行だけ）。
+    どのページもフッターの gamen-foot-sakusei。→ 足りないものの並び。"""
     b = body(h)
     out = []
-    if E(K.bun("gamen-hikoshiki")) not in b:
-        out.append("題の下の断りが無い")
+    notice = re.findall(r'<p class="ln-notice">(.*?)</p>', b, re.S)
+    if name.startswith("ronten-"):
+        if not any(x.startswith(E(K.bun("gamen-hikoshiki-ronten"))) for x in notice):
+            out.append("題の下の断りの1行（gamen-hikoshiki-ronten）が無い")
+    else:
+        if not any(x.startswith(E(K.bun("gamen-hikoshiki"))) for x in notice):
+            out.append("題の下の断りの1行（gamen-hikoshiki）が無い")
+        elif name != gamen.ABOUT and not any(re.search(r'<a [^>]*href="(?:[^"#]*/)?' + re.escape(gamen.ABOUT) + r'"', x) for x in notice):
+            out.append(f"題の下の断りの1行に {gamen.ABOUT} へのリンクが無い")
+    foot = re.search(r'<footer class="ln-foot">.*?</footer>', b, re.S)
+    if not foot or E(K.bun("gamen-foot-sakusei")) not in foot.group(0):
+        out.append("フッターの非公式の表示（gamen-foot-sakusei）が無い")
     if name != gamen.ABOUT and not re.search(r'<a [^>]*href="(?:[^"#]*/)?' + re.escape(gamen.ABOUT) + r'(?:#[^"]*)?"', b):
         out.append(f"{gamen.ABOUT} へのリンクが無い")
+    return out
+
+
+def waku_kyotsu(name, h, K):
+    """共通の枠（docs/design.md 4節の「共通の枠」）：上の帯の検索の欄、左のメニュー（論点のページと論点を探すにあり、トップページと
+    論点ノートについてに無い）、ページの中の目次の行が無いこと。→ 問題の並び"""
+    b = body(h)
+    out = []
+    bar = re.search(r'<header class="ln-bar"[^>]*>(.*?)</header>', b, re.S)
+    lbl = E(K.bun("sagasu-q-label"))
+    if not bar:
+        out.append("上の帯が無い")
+    else:
+        f = re.search(r'<form [^>]*role="search"[^>]*action="(?:[^"]*/)?' + re.escape(gamen.SAGASU) + r'"[^>]*>(.*?)</form>', bar.group(1), re.S)
+        if not f:
+            out.append(f"上の帯に {gamen.SAGASU} への検索の欄が無い")
+        else:
+            if not re.search(r'<label [^>]*for="q"[^>]*>' + re.escape(lbl) + "</label>", f.group(1)):
+                out.append("上の帯の検索の欄に label が無い")
+            if f'placeholder="{lbl}"' not in f.group(1):
+                out.append("上の帯の検索の欄に、欄の中の薄い字が無い")
+    side = 'class="ln-side"' in b
+    if name.startswith("ronten-") or name in (gamen.SAGASU, "sagasu-hitotsu.html"):
+        if not side:
+            out.append("左のメニューが無い")
+    elif name in ("index.html", gamen.ABOUT) and side:
+        out.append("左のメニューがある（トップページと論点ノートについてには置かない）")
+    if 'class="ln-toc"' in b and not name.startswith("tsukoku-"):
+        out.append("ページの中の目次の行（ln-toc）がある")
     return out
 
 
@@ -416,7 +461,7 @@ def main(argv=None):
     kagi = gamen.Kesu(G).kagi
     mondai = collections.defaultdict(list)
     cache = {}
-    n_yo = n_zen = n_sagyo = n_robots = 0
+    n_yo = n_zen = n_sagyo = n_robots = n_waku = 0
     atama = T["mcp-atama"]
     # 画面の定型文（論点を探すのスクリプトが表示する文を含む）
     for k, v in sorted(T.items()):
@@ -517,6 +562,9 @@ def main(argv=None):
             mondai["作業の途中の言葉"].append(f"{name}：{x}")
         for x in hikoshiki(name, h, G.K):
             mondai["非公式の表示"].append(f"{name}：{x}")
+        for x in waku_kyotsu(name, h, G.K):
+            mondai["共通の枠"].append(f"{name}：{x}")
+        n_waku += 1
         wk = waku(h, G.K)
         n_robots += not any(x.startswith("head に") for x in wk)
         for x in wk:
@@ -581,7 +629,7 @@ def main(argv=None):
     n_in, n_page, n_file, bad = links(d, set(names), lambda n: cache[n])
     for x in bad:
         mondai["リンク"].append(f"{x[0]} → {x[1]}")
-    print(f"ページ {len(names)}（検索エンジンに表示させない設定のあるページ {n_robots}）、すべて表示の中身 {len(zused)} ファイル・{n_zen} か所、先に表示する文の部分 {n_yo}、"
+    print(f"ページ {len(names)}（検索エンジンに表示させない設定のあるページ {n_robots}、共通の枠を調べたページ {n_waku}）、すべて表示の中身 {len(zused)} ファイル・{n_zen} か所、先に表示する文の部分 {n_yo}、"
           f"ページの中のリンク {n_in}、ページの間のリンク {n_page}、読むファイル {n_file}、"
           f"文字を調べたファイル {n_moji}（MCP の応答から来た制御文字 {sum(n for _, n in kita)}：{kita}）、"
           f"分野に分類されていない論点のページ {n_nashi}、別の場所の質問項目のページ {n_ts}、"

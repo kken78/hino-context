@@ -23,8 +23,8 @@ import gamen_sagasu as gs  # noqa: E402
 import gamen_tsukoku as gt  # noqa: E402
 
 OUT = os.path.join(gamen.REPO, "build", "tsukoku")
-# --base を付けるリンク：同じフォルダの相対のリンク（# だけのページ内リンクと、http(s) の外のリンクは除く）
-SOTO = re.compile(r'(<a [^>]*href=")(?!#|https?://)([^"]+)"')
+# --base を付けるリンク：同じフォルダの相対のリンクと、上の帯の検索の欄の行き先（# だけのページ内リンクと、http(s) の外のリンクは除く）
+SOTO = re.compile(r'(<a [^>]*href="|<form [^>]*action=")(?!#|https?://)([^"]+)"')
 
 
 def base_tsukeru(h, base):
