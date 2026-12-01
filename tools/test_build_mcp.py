@@ -20,6 +20,7 @@ import build_theme as bt  # noqa: E402
 import inputs  # noqa: E402
 import keys  # noqa: E402
 import ronten  # noqa: E402
+import shogo  # noqa: E402
 
 D = bs.read_design()
 
@@ -1436,6 +1437,20 @@ class TestReal(unittest.TestCase):
                       + D.bun("kensho-houkou-honpen", houkou="生涯にわたる学びと活躍の推進"), r)
         r = "\n".join(self.review_pages("node:senryaku2/e008"))
         self.assertNotIn(D.bun("kensho-tantou-honpen", tantou="図書館"), r)
+
+    def test_kuzure(self):
+        """読めない字（SCHEMA.md 7.13 の「読めない字」。2026-12-01）：応答のどの文にも無く、b17-k1 の概要版の8ページの記述は、
+        続く所を印にし、補足の文を1回添える。段落1の頭の制御文字だけの並びは除く。"""
+        self.assertEqual([i for i, x in enumerate(self.data["bun"]) if shogo.yomenai(x)], [])
+        shirushi = D.bun("moji-kuzure")
+        t = "\n".join(self.data["bun"][i] for k, i in self.data["outou"]["issue"].items()
+                      if re.match(r"issue=b17-k1(&|$)", k))
+        self.assertEqual(t.count(shirushi), 2)       # 印1つと、補足の文の中の1つ
+        self.assertEqual(t.count(D.bun("moji-kuzure-chu", shirushi=shirushi)), 1)
+        self.assertIn("- 「住民のみなさんに各世代での健康づくり", t)
+        self.assertIn("乳 16.6％" + shirushi + "令和３（2021）年３月発行", t)
+        allt = "\n".join(self.data["bun"])
+        self.assertEqual(allt.count(D.bun("moji-kuzure-chu", shirushi=shirushi)), 1)
 
     def test_repo_json(self):
         # リポジトリの JSON は、いまの表から作ったものと同じ（違えば、作り直していない）

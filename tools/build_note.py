@@ -63,6 +63,13 @@ def S(s):
     return A + html.escape(s) + B
 
 
+def kuzure_html(D, quote):
+    """もとの資料の字 → (読めない字の続く所を moji-kuzure の印にした HTML, 印の数)。読める字は資料からの文（S）として出す
+    （SCHEMA.md 7.13 の「読めない字」。2026-12-01）。"""
+    parts, n = shogo.kuzure(quote)
+    return "".join(E(D.bun("moji-kuzure")) if p is None else S(p) for p in parts), n
+
+
 def S_kagi(s):
     """「」の中だけを資料からの文とする（問いの題など）。題名の中に「」があるとき（例：「「こども誰でも通園制度」日野町の
     対応は」）は、外側の「」の全体を1つの資料からの文とする（「と」の数を数えて、外側の」までを取る）。"""
@@ -462,6 +469,19 @@ def collect(inp, teigi, theme):
     res.total += kres.total
     res.matched += kres.matched
     res.mismatched += kres.mismatched
+    # 読めない字を替えたあとの字が、段落にその順にあること（SCHEMA.md 7.13 の「読めない字」。2026-12-01）
+    for x in kisai:
+        if x.get("hyo"):
+            continue
+        res.total += 1
+        a_, _, z_ = x["hani"].partition("-")
+        ps = ks.page_danraku(inp, x["source"]) or []
+        if shogo.junban_ni_aru(shogo.kuzure(x["quote"])[0], ps[int(a_) - 1:int(z_ or a_)]):
+            res.matched += 1
+        else:
+            res.mismatched.append(dict(where=f"資料の段落と事項の対応の表 {x['source']} {x['hani']} / {x['jiko']}",
+                                       source=x["source"], quote=x["quote"],
+                                       reason="読めない字を替えたあとの字が、段落にその順に無い"))
     pres = shogo.check_paras(inp, [dict(where=f"問いと事項の対応 {r['question']} / {r['point']}", hani=r["hani"])
                                    for r in ta])
     pres2 = shogo.check_paras(inp, [dict(where=f"質問と事項の対応の表 {r['question']} / {r['jiko']}", hani=r["hani"])
@@ -870,7 +890,7 @@ class Page:
         if x.get("hyo"):
             return (f"<span class='m'>{E(self.D.bun('kisai-shihyo-setsumei'))}</span><br>"
                     + "<br>".join(shihyo_gyo(self.D, x["hyo"])))
-        return f"「{S(x['quote'])}」"
+        return f"「{kuzure_html(self.D, x['quote'])[0]}」"
 
     def srcname(self, key):
         return keys.source_name(self.inp, key.split("「")[0])
@@ -1056,7 +1076,9 @@ class Page:
         D = self.D
 
         def kijutsu(x):
-            return (f"<div class='now'><div>{self.inyo_html(x)}</div>{self.iken(x)}<div class='m'>{self.hiduke_ji(x)}　"
+            ku = "" if x.get("hyo") or not kuzure_html(D, x["quote"])[1] else \
+                f"<div class='m'>{E(D.bun('moji-kuzure-chu', shirushi=D.bun('moji-kuzure')))}</div>"
+            return (f"<div class='now'><div>{self.inyo_html(x)}</div>{ku}{self.iken(x)}<div class='m'>{self.hiduke_ji(x)}　"
                     f"{self.link(x)}{'　' + self.atai(x) if self.atai(x) else ''}"
                     f"{'　' + E(self.kisai_go(x['yomi'])) if x.get('yomi') else ''}</div></div>")
         # 町の資料の記述は、資料ごとに、資料の名前の見出しの下に並べる。論点の頭に、この論点の町の資料の一覧を出し、

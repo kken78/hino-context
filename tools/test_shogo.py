@@ -127,5 +127,54 @@ class TestQuotes(unittest.TestCase):
         self.assertIsNone(shogo.para_of_quote("あい\nあい", "あい"))       # 2か所
 
 
+
+class TestKuzure(unittest.TestCase):
+    """読めない字（SCHEMA.md 7.13 の「読めない字」。2026-12-01）。"""
+
+    def test_shirushi(self):
+        # 読めない字が続く所（間の空白を含む）は、1つの印にする。読める字は変えない
+        t = "乳 16.6％\x03\x03\u09a9\u202bق\u202c\x14 ْ\u0eea\x03令和３年"
+        parts, n = shogo.kuzure(t)
+        self.assertEqual(parts, ["乳 16.6％", None, "令和３年"])
+        self.assertEqual(n, 1)
+        self.assertEqual(shogo.kuzure_ji(parts, "〔印〕"), "乳 16.6％〔印〕令和３年")
+
+    def test_seigyo_dake(self):
+        # 段落の頭か終わりの、制御文字だけの並びは、印にせずに除く。段落の途中の制御文字は印にする
+        self.assertEqual(shogo.kuzure("\x03\x02\x02住民のみなさん"), (["住民のみなさん"], 0))
+        self.assertEqual(shogo.kuzure("住民\x03 "), (["住民 "], 0))
+        self.assertEqual(shogo.kuzure("住民\x03の"), (["住民", None, "の"], 1))
+        # 頭にあっても、制御文字のほかの読めない字を伴えば印にする
+        self.assertEqual(shogo.kuzure("\x03\u0627住民"), ([None, "住民"], 1))
+
+    def test_danraku(self):
+        # 段落（改行）をまたいで1つにしない。改行は字に残る
+        parts, n = shogo.kuzure("あ\u0627\nい\x03\x03\nう")
+        self.assertEqual(shogo.kuzure_ji(parts, "＊"), "あ＊\nい\nう")
+        self.assertEqual(n, 1)
+
+    def test_kawaranai(self):
+        t = "ふつうの字です。\n（令和２年度）50.8％ 55.0％以上"
+        self.assertEqual(shogo.kuzure(t), ([t], 0))
+        self.assertEqual(shogo.yomenai(t), [])
+
+    def test_junban(self):
+        paras = ["\x03\x02\x02住民のみなさん", "乳 16.6％\x03\u0627 \x03令和３年"]
+        parts, _ = shogo.kuzure("\n".join(paras))
+        self.assertTrue(shogo.junban_ni_aru(parts, paras))
+        # 順が違う、字が違う、段落の数が違うときは、合わない
+        self.assertFalse(shogo.junban_ni_aru(["住民のみなさん\n令和３年", None, "乳 16.6％"], paras))
+        self.assertFalse(shogo.junban_ni_aru(["住民の皆さん\n乳 16.6％", None, "令和３年"], paras))
+        self.assertFalse(shogo.junban_ni_aru(parts, paras[:1]))
+
+    def test_hani(self):
+        # 範囲の字（制御文字、U+0590〜1CFF、書字方向の制御、私用領域、U+FFFD）。改行、復帰、タブは除く
+        for c in ("\x00", "\x1f", "\x7f", "\x9f", "\u0590", "\u1cff", "\u202a", "\u202e", "\u2066", "\u2069",
+                  "\ue000", "\uf8ff", "\U000f0000", "\ufffd"):
+            self.assertTrue(shogo.YOMENAI.fullmatch(c), repr(c))
+        for c in ("\n", "\r", "\t", "\u00a0", "\u3000", "あ", "Ａ", "①", "\u2028", "\u1d00"):
+            self.assertFalse(shogo.YOMENAI.fullmatch(c), repr(c))
+
+
 if __name__ == "__main__":
     unittest.main()

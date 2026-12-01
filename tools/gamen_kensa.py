@@ -17,8 +17,9 @@ build/gamen/ の全部のページ（論点のページ、質問項目のペー�
   7. どのページにも、head に検索エンジンに表示させない設定（gamen.ROBOTS）がある。hino-portal の共通の部品（portal-shared の印、
      hino-portal の URL のうちフッターの gamen-foot-portal-url 以外のもの、portal- の名前）が、どのページにも無い
   8. 公開する画面に、質問項目のページ（tsukoku-*.html）と、それへのリンクが無い
-  9. 全部のファイル（html、js、css、json と、zen/ の中身を展開したもの）に、私用領域の文字（U+E000〜U+F8FF）、置き換えの文字
-     U+FFFD、制御文字（改行・タブ・復帰を除く）が無い
+  9. 全部のファイル（html、js、css、json と、zen/ の中身を展開したもの）に、読めない字（SCHEMA.md 7.13。私用領域の文字、
+     置き換えの文字 U+FFFD、制御文字（改行・タブ・復帰を除く）など。範囲は tools/shogo.py の YOMENAI_HANI）が無い。
+     MCP の応答から来た字も例外にしない（2026-12-01）
  11. 共通の枠（docs/design.md 4節）：どのページにも上の帯の検索の欄（sagasu.html への form、label、欄の中の薄い字）がある。論点の
      ページと論点を探すには左のメニュー（ln-side）があり、トップページと論点ノートについてには無い。ページの中の目次の行（ln-toc）が無い
  12. 初めから見えている説明の段落（閉じた開け閉めの中、引用、名前、もとの資料の行を除く）が、どれも 200字を超えない
@@ -44,6 +45,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 import build_note as bn  # noqa: E402
 import gamen  # noqa: E402
+from shogo import yomenai as yomenai_moji  # noqa: E402
 from gamen import E  # noqa: E402
 
 URL = re.compile(r"https?://[^\s　<>\"]+")
@@ -145,26 +147,9 @@ def path_moji(t):
     return [t[max(0, m.start() - 20):m.end() + 20].replace("\n", " ") for m in PATH.finditer(t)]
 
 
-# 私用領域の文字、置き換えの文字、制御文字（改行・タブ・復帰を除く）（docs/design.md 4節の「検査」。2026-12-01）
-HEN = re.compile("[\ue000-\uf8ff\ufffd\x00-\x08\x0b\x0c\x0e-\x1f\x7f]")
-
-
 def hen_moji(t):
-    """→ [(文字の番号 U+XXXX, 前後の字)]"""
-    return [(f"U+{ord(m.group(0)):04X}", t[max(0, m.start() - 15):m.end() + 15].replace("\n", " ")) for m in HEN.finditer(t)]
-
-
-SEIGYO = re.compile("[\x00-\x08\x0b\x0c\x0e-\x1f\x7f]")
-
-
-def outou_seigyo(G):
-    """MCP の応答の issue の文にある制御文字の数（論点の ID ごと）。応答は変えないので、論点のページと、その「すべて表示」の中身に
-    同じ数までの制御文字があるのは、入力の資料の文字から来たものとして、検査を止めずに数を表示する（私用領域の文字と U+FFFD は止める）。"""
-    out = collections.Counter()
-    for k, v in G.d["outou"]["issue"].items():
-        m = re.match(r"issue=([^&]+)", k)
-        out[m.group(1)] += len(SEIGYO.findall(G.d["bun"][v]))
-    return out
+    """読めない字（SCHEMA.md 7.13。docs/design.md 4節の「検査」。2026-12-01）→ [(文字の番号 U+XXXX, 前後の字)]"""
+    return yomenai_moji(t)
 
 
 def honbun_text(s):
@@ -575,20 +560,12 @@ def main(argv=None):
     for n in names:
         if n.startswith("tsukoku-"):
             mondai["質問項目のページ"].append(f"公開する画面に {n} がある")
-    # 全部のファイルの、私用領域の文字・置き換えの文字・制御文字。論点のページとその「すべて表示」の中身の制御文字は、
-    # MCP の応答の同じ論点の文にある数までは、入力の資料の文字から来たものとして数える（応答は変えない）
+    # 全部のファイルの、読めない字（MCP の応答から来た字も例外にしない。2026-12-01）
     n_moji = 0
-    yurusu = outou_seigyo(G)
-    kita = []
 
-    def moji_kensa(label, s, iid=None):
-        found = hen_moji(s)
-        if iid is not None and found and all(SEIGYO.fullmatch(chr(int(c[2:], 16))) for c, _ in found) \
-                and len(found) <= yurusu.get(iid, 0):
-            kita.append((label, len(found)))
-            return
-        for c, x in found:
-            mondai["私用領域の文字・置き換えの文字・制御文字"].append(f"{label}：{c}　{x}")
+    def moji_kensa(label, s):
+        for c, x in hen_moji(s):
+            mondai["読めない字"].append(f"{label}：{c}　{x}")
     for root, _, fs in os.walk(d):
         for fn in sorted(fs):
             if fn.rsplit(".", 1)[-1] not in ("html", "js", "css", "json"):
@@ -597,14 +574,13 @@ def main(argv=None):
             with open(pth, encoding="utf-8") as f:
                 s = f.read()
             n_moji += 1
-            m = re.fullmatch(r"ronten-(.+)\.(?:html|js)", fn)
-            moji_kensa(os.path.relpath(pth, d), s, m.group(1) if m else None)
+            moji_kensa(os.path.relpath(pth, d), s)
             if root == os.path.join(d, gamen.ZEN_DIR) and fn.endswith(".js"):
                 try:
                     _, parts = gamen.zen_yomu(s)
                 except ValueError:
                     continue
-                moji_kensa(f"{gamen.ZEN_DIR}/{fn} の中身", "".join(parts), m.group(1) if m else None)
+                moji_kensa(f"{gamen.ZEN_DIR}/{fn} の中身", "".join(parts))
             if fn == "sagasu-honbun.js":
                 moji_kensa(f"{fn} の中身", honbun_text(s))
     # スクリプト・CSS・別のファイルの字のパス
@@ -711,7 +687,7 @@ def main(argv=None):
             with open(pth, encoding="utf-8") as f:
                 h = f.read()
             for c, x in hen_moji(h):
-                mondai["私用領域の文字・置き換えの文字・制御文字"].append(f"tsukoku/{name}：{c}　{x}")
+                mondai["読めない字"].append(f"tsukoku/{name}：{c}　{x}")
             iids = set(re.findall(r'href="(?:[^"]*/)?ronten-([^"/]+)\.html"', h)) | set(re.findall(r'data-ronten="([^"]+)"', h))
             for i in sorted(iids):
                 if f"ronten-{i}.html" not in names:
@@ -738,7 +714,7 @@ def main(argv=None):
         mondai["リンク"].append(f"{x[0]} → {x[1]}")
     print(f"ページ {len(names)}（検索エンジンに表示させない設定のあるページ {n_robots}、共通の枠を調べたページ {n_waku}）、すべて表示の中身 {len(zused)} ファイル・{n_zen} か所、先に表示する文の部分 {n_yo}、"
           f"ページの中のリンク {n_in}、ページの間のリンク {n_page}、読むファイル {n_file}、"
-          f"文字を調べたファイル {n_moji}（MCP の応答から来た制御文字 {sum(n for _, n in kita)}：{kita}）、"
+          f"文字を調べたファイル {n_moji}、"
           f"分野に分類されていない論点のページ {n_nashi}、別の場所の質問項目のページ {n_ts}、"
           f"時間 {time.time() - t0:.1f}秒")
     if mondai:
