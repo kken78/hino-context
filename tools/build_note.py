@@ -25,6 +25,7 @@ import inputs  # noqa: E402
 import jiko  # noqa: E402
 import keys  # noqa: E402
 import kisai as ks  # noqa: E402
+import kisai_hyo as kh  # noqa: E402
 import ronten  # noqa: E402
 import ronten_kisai as rk  # noqa: E402
 import keikaku_kankei as kk  # noqa: E402
@@ -68,6 +69,91 @@ def kuzure_html(D, quote):
     （SCHEMA.md 7.13 の「読めない字」。2026-12-01）。"""
     parts, n = shogo.kuzure(quote)
     return "".join(E(D.bun("moji-kuzure")) if p is None else S(p) for p in parts), n
+
+
+def kisai_bun(D, inp, x, link):
+    """町の資料の記述（tools/kisai.py の kijutsu の要素）→ (資料の文の HTML（「」の中。段落ごとに改行で区切る）, 表組で出す表の並び
+    （tools/kisai_hyo.py の kouho の要素）, 読めない字の印の数)。表とグラフの字の並びは、照合の済んだ表なら表の印
+    （kisai-hyo-kumi-shirushi。同じ表の2回目からは -mae）、ほかは link(ページの番号) の HTML に替え、残りの字に読めない字の決まりをかける
+    （SCHEMA.md 7.13 の「表とグラフの字の並び」。2026-12-01）。"""
+    b = kh.bunkatsu(inp, x)
+    if b is None or not b.kawatta:
+        q, n = kuzure_html(D, x["quote"])
+        return q, [], n
+    out, n = [], 0
+    for para in b.paras:
+        if not para:
+            continue
+        h = ""
+        for sg in para:
+            if isinstance(sg, str):
+                q, k = kuzure_html(D, sg)
+                h += q
+                n += k
+            elif sg[0] == "hyo":
+                # 同じ記述で前に出した表の、2回目からの並びは、-mae の印（docs/design.md 4節）
+                dai = b.hyo[sg[1]]["dai"]
+                if sg[2]:
+                    h += D.bun("kisai-hyo-kumi-shirushi", dai=S(dai)) if dai else E(D.bun("kisai-hyo-kumi-shirushi-nashi"))
+                else:
+                    h += D.bun("kisai-hyo-kumi-shirushi-mae", dai=S(dai)) if dai else E(D.bun("kisai-hyo-kumi-shirushi-mae-nashi"))
+            else:
+                h += link(ks.page_of(x["source"]))
+        out.append(h)
+    return "\n".join(out), b.hyo, n
+
+
+def kisai_shogo_bubun(inp, x):
+    """記述 → 照合に使う部分の並び（tools/shogo.py の junban_ni_aru の形。表の印、文、読めない字の印は None）。"""
+    b = kh.bunkatsu(inp, x)
+    if b is None or not b.kawatta:
+        return shogo.kuzure(x["quote"])[0]
+    out = []
+    for i, para in enumerate(b.paras):
+        if i:
+            out.append("\n")
+        for sg in para:
+            out += shogo.kuzure(sg)[0] if isinstance(sg, str) else [None]
+    return out
+
+
+def hyo_migi(t):
+    """表 → 列ごとに、数だけの列（右寄せにする列）か。"""
+    n = max([len(t["head"])] + [len(r) for r in t["rows"]])
+    out = []
+    for j in range(n):
+        col = [r[j] for r in t["rows"] if j < len(r) and r[j] != ""]
+        out.append(bool(col) and all(kh.kazu(c) is not None for c in col))
+    return out
+
+
+def hyo_md(D, t, sita):
+    """表組で出す表 → MCP の応答の行の並び（kisai-hyo-kumi の行、Markdown の表、kisai-hyo-setsumei の項目）。sita は字下げ。"""
+    def c(v):
+        return S(v.replace("|", "\\|").replace("\n", " ")) if v else ""
+    migi = hyo_migi(t)
+    n = len(migi)
+    head = t["head"] + [""] * (n - len(t["head"]))
+    out = [f"{sita}- " + (D.bun("kisai-hyo-kumi", dai=S(t["dai"])) if t["dai"] else E(D.bun("kisai-hyo-kumi-nashi")))]
+    out.append(f"{sita}  | " + " | ".join(c(h) for h in head) + " |")
+    out.append(f"{sita}  | " + " | ".join("---:" if m else "---" for m in migi) + " |")
+    for r in t["rows"]:
+        out.append(f"{sita}  | " + " | ".join(c(v) for v in r + [""] * (n - len(r))) + " |")
+    out.append(f"{sita}  - {E(D.bun('kisai-hyo-setsumei'))}")
+    return out
+
+
+def hyo_html(D, t):
+    """表組で出す表 → HTML（試作のページ。論点ノートの画面は tools/gamen.py が応答の Markdown から作る）。"""
+    migi = hyo_migi(t)
+    n = len(migi)
+    head = t["head"] + [""] * (n - len(t["head"]))
+    th = "".join(f"<th>{S(h)}</th>" for h in head)
+    tr = "".join("<tr>" + "".join(f"<td{' class=r' if m else ''}>{S(v)}</td>" for v, m in zip(r + [""] * (n - len(r)), migi))
+                 + "</tr>" for r in t["rows"])
+    dai = (D.bun("kisai-hyo-kumi", dai=S(t["dai"])) if t["dai"] else E(D.bun("kisai-hyo-kumi-nashi")))
+    return (f"<div><b>{dai}</b><table><tr>{th}</tr>{tr}</table>"
+            f"<span class='m'>{E(D.bun('kisai-hyo-setsumei'))}</span></div>")
 
 
 def S_kagi(s):
@@ -469,19 +555,20 @@ def collect(inp, teigi, theme):
     res.total += kres.total
     res.matched += kres.matched
     res.mismatched += kres.mismatched
-    # 読めない字を替えたあとの字が、段落にその順にあること（SCHEMA.md 7.13 の「読めない字」。2026-12-01）
+    # 表とグラフの字の並びと読めない字を替えたあとの字が、段落にその順にあること（SCHEMA.md 7.13 の「読めない字」と
+    # 「表とグラフの字の並び」。2026-12-01）
     for x in kisai:
         if x.get("hyo"):
             continue
         res.total += 1
         a_, _, z_ = x["hani"].partition("-")
         ps = ks.page_danraku(inp, x["source"]) or []
-        if shogo.junban_ni_aru(shogo.kuzure(x["quote"])[0], ps[int(a_) - 1:int(z_ or a_)]):
+        if shogo.junban_ni_aru(kisai_shogo_bubun(inp, x), ps[int(a_) - 1:int(z_ or a_)]):
             res.matched += 1
         else:
             res.mismatched.append(dict(where=f"資料の段落と事項の対応の表 {x['source']} {x['hani']} / {x['jiko']}",
                                        source=x["source"], quote=x["quote"],
-                                       reason="読めない字を替えたあとの字が、段落にその順に無い"))
+                                       reason="表とグラフの字の並びと読めない字を替えたあとの字が、段落にその順に無い"))
     pres = shogo.check_paras(inp, [dict(where=f"問いと事項の対応 {r['question']} / {r['point']}", hani=r["hani"])
                                    for r in ta])
     pres2 = shogo.check_paras(inp, [dict(where=f"質問と事項の対応の表 {r['question']} / {r['jiko']}", hani=r["hani"])
@@ -890,7 +977,20 @@ class Page:
         if x.get("hyo"):
             return (f"<span class='m'>{E(self.D.bun('kisai-shihyo-setsumei'))}</span><br>"
                     + "<br>".join(shihyo_gyo(self.D, x["hyo"])))
+        if x.get("hani"):
+            # 表とグラフの字の並び（SCHEMA.md 7.13。2026-12-01）
+            q, hyo, _ = self.kisai_bun(x)
+            return f"「{q}」" + "".join(hyo_html(self.D, t) for t in hyo)
         return f"「{kuzure_html(self.D, x['quote'])[0]}」"
+
+    def kisai_bun(self, x):
+        """町の資料の記述 → kisai_bun の結果（ページへのリンクの文は kisai-hyo-link-gamen の形）。"""
+        D, url = self.D, self.url(x)
+
+        def link(pg):
+            return D.bun("kisai-hyo-link-gamen",
+                         link=f"<a href='{E(url)}' target='_blank'>{E(D.bun('kisai-hyo-link', page=pg))}</a>")
+        return kisai_bun(D, self.inp, x, link)
 
     def srcname(self, key):
         return keys.source_name(self.inp, key.split("「")[0])
@@ -1076,7 +1176,7 @@ class Page:
         D = self.D
 
         def kijutsu(x):
-            ku = "" if x.get("hyo") or not kuzure_html(D, x["quote"])[1] else \
+            ku = "" if x.get("hyo") or not (self.kisai_bun(x)[2] if x.get("hani") else kuzure_html(D, x["quote"])[1]) else \
                 f"<div class='m'>{E(D.bun('moji-kuzure-chu', shirushi=D.bun('moji-kuzure')))}</div>"
             return (f"<div class='now'><div>{self.inyo_html(x)}</div>{ku}{self.iken(x)}<div class='m'>{self.hiduke_ji(x)}　"
                     f"{self.link(x)}{'　' + self.atai(x) if self.atai(x) else ''}"

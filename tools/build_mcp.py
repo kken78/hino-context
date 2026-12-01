@@ -928,11 +928,20 @@ class Tsukuru:
             # 指標の表の段落で、計画ライブラリの指標の表とページで結べるもの（SCHEMA.md 7.13。2026-11-28）
             lines = [f"- {E(D.bun('kisai-shihyo-setsumei'))}"] + [f"  - {t}" for t in bn.shihyo_gyo(D, x["hyo"])]
         else:
-            # 読めない字の続く所は印にし、印のある記述には補足を1回添える（SCHEMA.md 7.13 の「読めない字」。2026-12-01）
-            q, n = bn.kuzure_html(D, x["quote"])
+            # 読めない字の続く所は印にし、印のある記述には補足を1回添える（SCHEMA.md 7.13 の「読めない字」。2026-12-01）。
+            # 表とグラフの字の並びは、照合の済んだ表なら表の印と表組、ほかは kisai-hyo-link-mcp の文に替える
+            # （SCHEMA.md 7.13 の「表とグラフの字の並び」。2026-12-01）
+            def link(pg):
+                return E(D.bun("kisai-hyo-link-mcp", link=D.bun("kisai-hyo-link", page=pg), url=url))
+            if x.get("hani"):
+                q, hyo, n = bn.kisai_bun(D, self.inp, x, link)
+            else:
+                (q, n), hyo = bn.kuzure_html(D, x["quote"]), []
             lines = [f"- 「{q.replace(chr(10), chr(10) + '  ')}」"]
             if n:
                 lines.append("  - " + E(D.bun("moji-kuzure-chu", shirushi=D.bun("moji-kuzure"))))
+            for t in hyo:
+                lines += bn.hyo_md(D, t, "  ")
         if x.get("iken"):
             # 意見募集の結果の、提出された意見の行（SCHEMA.md 7.14）
             lines.append("  - " + D.bun("kiroku-iken", midashi=S(x["iken"])))

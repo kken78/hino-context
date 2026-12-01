@@ -537,6 +537,8 @@ class Ronten:
             mikata.append(gamen.gyo(K, "gamen-sx-gaku"))
         if self.F.shihyo_setsumei in all_text:
             mikata.append(gamen.gyo(K, "gamen-sx-shihyo"))
+        if K.ji("kisai-hyo-setsumei") in all_text or K.ji("kisai-hyo-link").split("{page}")[0] in all_text:
+            mikata.append(gamen.gyo(K, "gamen-sx-hyo"))   # 表とグラフの字の並び（docs/design.md 4節。2026-12-01）
         if re.search(r"R\d", body_text):
             mikata.append(gamen.gyo(K, "gamen-sx-r"))
         if "△" in body_text:

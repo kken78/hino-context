@@ -18,6 +18,8 @@
        あることを確認する。読み手に渡した段落と、入力から作り直した段落が同じであることを含む）
   3.485 もとの資料の文字に読めない字のあるページの数（tools/kisai.py --kuzure。SCHEMA.md 7.13 の「読めない字」。資料ごとの
        ページの数の上位10と合計を出す。止めない）
+  3.486 表とグラフの字の並びの検査（tools/kisai_hyo.py --kensa。SCHEMA.md 7.13 の「表とグラフの字の並び」。出す記述の全部で、
+       替えたあとに残る字の行に、並びに当たる行が無いこと。表組にした記述と表の数、文に替えた並びと記述の数を出す）
   3.49 予算の事業と事項の対応の表の検査（tools/yosan.py --kensa。読み取りの結果から作り直して、taio/yosan.tsv と同じで
        あることを確認する。読み手に渡した事業の字と、入力から作り直した事業の字が同じであることを含む）
   3.495 テーマの論点と分野の対応の表の検査（tools/ichi.py --kensa。読み手に渡した材料を lock の版で作り直して照合し、
@@ -64,6 +66,7 @@ STEPS = [
     ("施策検証結果報告書の記述の表の検査", PY + [os.path.join(TOOLS, "kensho.py"), "--kensa"]),
     ("資料の段落と事項の対応の表の検査", PY + [os.path.join(TOOLS, "kisai.py"), "--kensa"]),
     ("読めない字のあるページの数（止めない）", PY + [os.path.join(TOOLS, "kisai.py"), "--kuzure"]),
+    ("表とグラフの字の並びの検査", PY + [os.path.join(TOOLS, "kisai_hyo.py"), "--kensa"]),
     ("予算の事業と事項の対応の表の検査", PY + [os.path.join(TOOLS, "yosan.py"), "--kensa"]),
     ("テーマの論点と分野の対応の表の検査", PY + [os.path.join(TOOLS, "ichi.py"), "--kensa"]),
     ("設計の物と関係に当たる表の検査", PY + [os.path.join(TOOLS, "sekkei.py")]),

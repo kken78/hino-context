@@ -59,6 +59,7 @@ class Moji:
         self.setsumei = b(T["mcp-midashi-issue-setsumei"])
         self.kongo = b(T["mcp-midashi-issue-kongo"])
         self.mokuteki = A["つながりの記録 link が「目的と手段」"]
+        self.hyo = gamen.HyoShirushi(G)    # 町の資料の記述の、表とグラフの字の並びを替えた印（docs/design.md 4節。2026-12-01）
         self.main = (self.gikai, self.shiryo, self.yosan, self.setsumei, self.kongo, self.mokuteki)
         self.re_gikai_kazu = re.compile("^## " + re.escape(self.gikai) + r"（(\d+)件）")
         self.ippan = "　" + T["mcp-issue-ippan"] + "　"
@@ -775,6 +776,11 @@ def honbun_tsukuru(MJ, ids, pages):
                 t, k = quote_lines(L, j)
                 sb = subs(L, k)
                 j = k + len(sb)
+                if sec == MJ.shiryo:
+                    # 表の印と、もとの資料のページへの文は、本文に入れない（表とグラフの字の並び。SCHEMA.md 7.13。2026-12-01）
+                    t = MJ.hyo.link.sub("", MJ.hyo.kumi.sub("", t))
+                    if not t.strip():
+                        continue
                 if sec == MJ.gikai:
                     kl = next((x[4:] for x in sb if x.startswith("  - " + MJ.kaigi)), None)
                     url = next((x[len(moto):] for x in sb if x.startswith(moto)), "")

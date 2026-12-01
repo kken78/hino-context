@@ -42,8 +42,10 @@ JS_SIZE = """() => {let small=[];document.querySelectorAll('body *').forEach(e=>
  const r=e.getBoundingClientRect(); if(r.width===0&&r.height===0) return;
  const fs=parseFloat(getComputedStyle(e).fontSize); if(fs<14) small.push(e.tagName+' '+fs+' '+e.textContent.slice(0,30));});
  return small;}"""
+# 町の資料の記述の表を横に動かす枠（ln-hyo-w）の中の要素は数えない（枠そのものは数える。docs/design.md 4節。2026-12-01）
 JS_OVER = """() => {const w=document.documentElement.clientWidth; let o=[];
- document.querySelectorAll('body *').forEach(e=>{const r=e.getBoundingClientRect(); if(r.width>0 && r.right>w+1) o.push(e.tagName+'.'+e.className);});
+ document.querySelectorAll('body *').forEach(e=>{if(e.parentElement&&e.parentElement.closest('.ln-hyo-w'))return;
+ const r=e.getBoundingClientRect(); if(r.width>0 && r.right>w+1) o.push(e.tagName+'.'+e.className);});
  return {sw:document.documentElement.scrollWidth, cw:w, n:o.length, over:o.slice(0,3)};}"""
 
 
