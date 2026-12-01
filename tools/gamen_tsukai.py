@@ -178,12 +178,13 @@ def kakucho(pts, w, h, aida):
 # 要素の位置（ページの上の px）。セレクタごとに、見えている要素のうち最初のもの（無ければ空）
 JS_RECT = """(sels) => sels.map(s => [...document.querySelectorAll(s)].filter(e => {const r=e.getBoundingClientRect();return r.width>0&&r.height>0&&e.checkVisibility({visibilityProperty:true})})
   .map(e => {const r=e.getBoundingClientRect();return [r.left+scrollX, r.top+scrollY, r.right+scrollX, r.bottom+scrollY]}).slice(0, 1))"""
-# 印を付ける要素の、字の範囲（ページの上の px）。最初の見えている要素の、中身の字の範囲（読み上げだけの字 ln-sr を除く。
+# 印を付ける要素の、字の範囲（ページの上の px）。最初の見えている要素の、中身の字の範囲（読み上げだけの字 ln-sr を除き、外部リンクの印 ln-nt を含む。
 # 字の無い要素は、要素の範囲）
 JS_JI = """(s) => {const e=[...document.querySelectorAll(s)].find(e=>{const r=e.getBoundingClientRect();return r.width>0&&r.height>0&&e.checkVisibility({visibilityProperty:true})});
  if(!e)return null;const rs=[];const w=document.createTreeWalker(e,NodeFilter.SHOW_TEXT);let n;
  while((n=w.nextNode())){if(!n.textContent.trim()||n.parentElement.closest('.ln-sr'))continue;
   const rg=document.createRange();rg.selectNodeContents(n);rs.push(...[...rg.getClientRects()].filter(r=>r.width>0&&r.height>0));}
+ e.querySelectorAll('.ln-nt').forEach(x=>{const r=x.getBoundingClientRect();if(r.width>0&&r.height>0)rs.push(r);});
  if(!rs.length)rs.push(e.getBoundingClientRect());
  return [Math.min(...rs.map(r=>r.left))+scrollX, Math.min(...rs.map(r=>r.top))+scrollY, Math.max(...rs.map(r=>r.right))+scrollX, Math.max(...rs.map(r=>r.bottom))+scrollY];}"""
 # 領域の中の、字（読み上げだけの字を除く。行ごとの範囲）と、字の無い部品（画像、入力欄、ボタン、外部リンクの印、開け閉めの三角）の範囲
