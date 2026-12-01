@@ -771,7 +771,7 @@ class SouGamen:
                         n = max([len(t["head"])] + [len(r) for r in t["rows"]])
                         head, rows = t["head"] + [""] * (n - len(t["head"])), [r + [""] * (n - len(r)) for r in t["rows"]]
                     hyo_sig.append(hyo_kagi(head, rows))
-                k = (keys.source_url(inp, x["source"]), kh.sou_ji("".join(ji)), tuple(hyo_sig))
+                k = (keys.source_url(inp, x["source"]), kh.sou_ji("".join(ji)), tuple(hyo_sig), tuple(a[0] for a in segs))
                 if k in idx and [(a[0], a[1]["key"] if a[0] == "hyo" and a[1] else a[1:]) for a in idx[k]] != \
                         [(a[0], a[1]["key"] if a[0] == "hyo" and a[1] else a[1:]) for a in segs]:
                     raise SystemExit(f"止めた：資料の表の層の、同じ字の記述に、違う替え方がある：{x['source']} {x['hani']}")
@@ -787,7 +787,9 @@ class SouGamen:
         for k in hyo:
             head, _, rows = md_hyo(k.text.split("\n")[1:])
             sig.append(hyo_kagi(head, rows))
-        return self.idx().get((url, kh.sou_ji(t), tuple(sig)))
+        shu = tuple("hyo" if m.group(1) is not None or m.group(8) is not None else "mae" if m.group(3) is not None else "link"
+                    for m in H.zen.finditer(q))
+        return self.idx().get((url, kh.sou_ji(t), tuple(sig), shu))
 
 
 def hyo_kagi(head, rows):

@@ -446,9 +446,9 @@ def resp_soto(text):
 def page_quotes(h):
     h = re.sub(r'<p class="ln-yq">.*?</p>', "", h, flags=re.S)
     # 町の資料の記述の表（figure）と、表の画像（ln-gazo）で区切った引用は、1つの引用に戻す（docs/design.md 4節。2026-12-01）
-    h = re.sub(r'<figure class="ln-gazo">(?:(?!</figure>).)*</figure>', "", h, flags=re.S)
+    h = re.sub(r'<figure class="ln-gazo">(?:(?!</figure>).)*</figure>', "\x00", h, flags=re.S)
     fig = r'<figure class="ln-hyo">(?:(?!</figure>).)*</figure>'
-    h = re.sub(r"</blockquote>(?:" + fig + ")+<blockquote>", "", h, flags=re.S)
+    h = re.sub(r"</blockquote>(?:" + fig + "|\x00)+<blockquote>", "", h, flags=re.S).replace("\x00", "")
     h = re.sub(fig, "", h, flags=re.S)
     out = collections.Counter()
     for m in re.finditer(r"<blockquote>(.*?)</blockquote>", h, re.S):
@@ -569,6 +569,12 @@ def links(d, names, ids_of):
             if not f_:
                 n_in += 1
                 if frag and frag != "top" and frag not in ids_of(name):
+                    bad.append((name, u))
+                continue
+            if not f_.endswith(".html"):
+                # 表の画像（hyo/…png。docs/design.md 4節。2026-12-01）などのファイルへのリンク
+                n_file += 1
+                if not os.path.isfile(os.path.join(d, f_)):
                     bad.append((name, u))
                 continue
             n_page += 1
