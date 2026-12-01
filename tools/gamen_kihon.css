@@ -64,6 +64,13 @@ span.ln-babout{font-weight:700;border-bottom:2px solid #fff}
 .ln-foot a{color:#fff}
 .ln-foot p{margin:0 0 4px}
 .ln-foot ul{display:flex;flex-wrap:wrap;gap:4px var(--ln-sp2);list-style:none;margin:0 0 4px;padding:0}
+/* 説明の行（docs/design.md 4節の「説明の書き方」。項目｜内容。幅が狭いときは、項目を上、内容を下） */
+.ln-dl{display:grid;grid-template-columns:minmax(7em,max-content) minmax(0,1fr);gap:4px var(--ln-sp2);margin:var(--ln-sp1) 0 0;max-width:52em}
+.ln-dl dt{font-size:var(--ln-fs-sub);color:var(--ln-muted);font-weight:400;padding-top:1px}
+.ln-dl dd{margin:0;font-size:var(--ln-fs-sub);color:var(--ln-ink)}
+.ln-dl dd .ln-crumb ol{margin:0}
+.ln-about h3,.ln-sx h3{font-size:var(--ln-fs-ko);line-height:1.5;margin:var(--ln-sp2) 0 0}
+@media (max-width:599px){.ln-dl{grid-template-columns:1fr;gap:0}.ln-dl dd{margin:0 0 6px}}
 @media print{.ln-bar,.ln-side{display:none!important}.ln-shell.ln-has-side{display:block}}
 .ln-side li>a .ln-hosoku{display:inline-block}
 .ln-sidein{margin-left:12px}

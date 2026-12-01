@@ -502,9 +502,8 @@ class Page:
         self.group_shown.add(gid)
         return f'<p class="ln-pathnote">{E(g[1])}</p>'
 
-    def theme_html(self, iid):
-        """テーマの中の位置（theme の応答の論点の一覧）と、グループの説明の文。「このページについて」に入れる。
-        総合計画の分野の中の位置は、パンくず（crumb_html）で示す。"""
+    def theme_html(self, iid, setsumei=True):
+        """テーマでの位置（theme の応答の論点の一覧）と、グループの説明の文（setsumei が偽なら置かない）。"""
         D = self.D
         K = D.K
         I = ichi(D)
@@ -519,7 +518,7 @@ class Page:
             if p["gid"]:
                 crumbs.append(self.group_name(p["gid"]))
             li = '<ol class="ln-mcrumb">' + "".join(f"<li><span>{c}</span></li>" for c in crumbs) + "</ol>"
-            if p["gid"]:
+            if p["gid"] and setsumei:
                 li += self.group_setsumei(p["gid"])
             out.append(li)
         return "".join(out)
@@ -1066,9 +1065,9 @@ def hikoshiki(K):
     return f'<p class="ln-notice">{E(K.bun("gamen-hikoshiki"))}</p>'
 
 
-def hikoshiki_ronten(K, hito=False):
-    """論点のページの断りの1行（gamen-hikoshiki-ronten。人が内容を確認した質問があるページは gamen-ai-bun-hito を足す）。"""
-    return f'<p class="ln-notice">{E(K.bun("gamen-hikoshiki-ronten"))}{E(K.bun("gamen-ai-bun-hito")) if hito else ""}</p>'
+def hikoshiki_ronten(K):
+    """論点のページの題の下の1行（gamen-hikoshiki-ronten。docs/design.md 4節の論点のページの4）。非公式の表示は、title とフッター。"""
+    return f'<p class="ln-notice">{E(K.bun("gamen-hikoshiki-ronten"))}</p>'
 
 
 
@@ -1262,6 +1261,38 @@ def tiles(items, aria):
             z = " zero" if val in (0, "0") else ""
             out.append(f'<li><div class="ln-tile{z}">{inner}</div></li>')
     return f'<ul class="ln-tiles" aria-label="{E(aria)}">{"".join(out)}</ul>'
+
+
+# ---- 説明の行（docs/design.md 4節の「説明の書き方」。小見出しと「項目｜内容」の行） ----
+
+def gyo(K, key, naiyo=None, **kw):
+    """「項目｜内容」の定型文 → (項目の字, 内容の HTML)。naiyo を渡すと、内容の所をその HTML にする（{…} に HTML を入れるときは、
+    その名前に「\\0」を渡し、naiyo に入れたい HTML を渡す）。"""
+    if key not in K.h2:
+        raise SystemExit(f"止めた：docs/design.md の定型文に無い ID：{key}")
+    t = K.h2[key].format(**kw)
+    a, sep, z = t.partition("｜")
+    if not sep:
+        raise SystemExit(f"止めた：docs/design.md の {key} が「項目｜内容」の形でない")
+    if naiyo is not None and "\0" in z:
+        x, _, y = z.partition("\0")
+        return a, E(x) + naiyo + E(y)
+    return a, (naiyo if naiyo is not None else E(z))
+
+
+def dl(rows):
+    """「項目｜内容」の行の並び → dl（幅が狭いときは、項目を上、内容を下）。"""
+    return '<dl class="ln-dl">' + "".join(f"<dt>{E(a)}</dt><dd>{b}</dd>" for a, b in rows) + "</dl>"
+
+
+def setsumei(K, kono=(), tsukuri=(), mikata=(), sonota=(), tag="h3"):
+    """説明の4つの小見出し（このページ、作り方、表示の見方、そのほか）と行。行の無い小見出しは出さない。"""
+    out = []
+    for midashi, rows in ((K.bun("gamen-sx-h-kono"), kono), (K.bun("gamen-sx-h-tsukuri"), tsukuri),
+                          (K.bun("gamen-sx-h-mikata"), mikata), (K.bun("gamen-sx-h-sonota"), sonota)):
+        if rows:
+            out.append(f'<{tag} class="ln-h3">{E(midashi)}</{tag}>' + dl(rows))
+    return "".join(out)
 
 
 def sec(id_, title, cnt, inner, cls="", migi=""):

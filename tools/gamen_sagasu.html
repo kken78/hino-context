@@ -38,8 +38,7 @@ h2 .ln-hosoku,h3 .ln-hosoku{margin-left:var(--ln-sp1)}
 .ln-howto{font-size:var(--ln-fs-sub);margin:0 0 var(--ln-sp2);max-width:52em}
 .ln-howto>summary{cursor:pointer;color:var(--ln-ai)}
 .ln-howto p{margin:4px 0 0}
-.ln-howto ul{margin:4px 0 0;padding-left:1.4em}
-.ln-howto li{margin:2px 0}
+.ln-howto .ln-dl{margin-top:4px}
 .ln-ex{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px var(--ln-sp2)}
 .ln-lbtn{font-family:inherit;font-size:var(--ln-fs-sub);background:none;border:0;padding:0;color:var(--ln-ai);text-decoration:underline;cursor:pointer}
 /* the view */
@@ -112,24 +111,11 @@ details.ln-grp>summary h3{display:inline}
 </div>
 <details class="ln-side" id="side" open data-keep="1" hidden><summary id="sidesum"></summary><nav aria-label="{{gamen-mokuji-aria}}" id="sidenav"></nav></details>
 <main class="ln-wrapmain">
-<details class="ln-howto" id="howto" hidden><summary>{{sagasu-q-setsumei-sum}}</summary><ul>
-<li>{{sagasu-howto-1}}</li><li>{{sagasu-howto-2}}</li><li>{{sagasu-howto-3}}</li>
-<li class="ln-ex"><span>{{sagasu-rei}}</span><button type="button" class="ln-lbtn">{{sagasu-rei-1}}</button><button type="button" class="ln-lbtn">{{sagasu-rei-2}}</button><button type="button" class="ln-lbtn">{{sagasu-rei-3}}</button></li>
-</ul><p>{{sagasu-howto-narabi}} <a href="about.html#s-kensaku">{{sagasu-howto-link}}</a></p></details>
+<details class="ln-howto" id="howto" hidden><summary>{{sagasu-q-setsumei-sum}}</summary><!--LN-HOWTO--></details>
 <div id="ichiran" class="ln-view ln-box" hidden><p>{{sagasu-annai}}</p>
 <p class="ln-ex"><span>{{sagasu-rei}}</span><button type="button" class="ln-lbtn">{{sagasu-rei-1}}</button><button type="button" class="ln-lbtn">{{sagasu-rei-2}}</button><button type="button" class="ln-lbtn">{{sagasu-rei-3}}</button></p></div>
 <div id="view" class="ln-view"></div>
-<details class="ln-about" id="about"><summary><h2>{{gamen-about}}</h2></summary><div class="in">
-<p>{{sagasu-hantei}}</p>
-<p>{{sagasu-ichi-setsumei}}</p>
-<p>{{sagasu-ichi-meyasu}}</p>
-<p>{{sagasu-group-setsumei}}</p>
-<p id="ansetsu"></p>
-<p>{{sagasu-narabi-setsumei}}</p>
-<p>{{gamen-kazu-setsumei}}</p>
-<p>{{gamen-ab-bango}}</p>
-<p id="pagesetsu"></p>
-</div></details>
+<details class="ln-about" id="about"><summary><h2>{{gamen-about}}</h2></summary><div class="in"><!--LN-ABOUT--></div></details>
 </main>
 </div>
 <a class="ln-totop" href="#top" hidden>{{gamen-totop}}</a>
@@ -172,8 +158,6 @@ const secOf=(no,code)=>bobj(no).secs.find(s=>s.code===kc(code));
 const groupName=mk=>mk==="-"?K["sagasu-sonota"]:D.M[mk].n;
 const ORD={};Object.keys(D.R).forEach((id,k)=>{const p=D.R[id].p;ORD[id]=(p.length?BI[p[0][0]]:99)*1e5+k;});
 const NPAGE=Object.keys(D.R).filter(PG).length;
-$("#ansetsu").textContent=fmt(K["sagasu-an-setsumei"],{an:K["an"]});
-$("#pagesetsu").textContent=D.stats.ronten>NPAGE?fmt(K["sagasu-page-setsumei"],{n:D.stats.ronten-NPAGE}):"";
 /* ---- state in the # of the URL: q (words), b (field), k (basic measure), g (an open group: section.group). The h (pillar) and
    r (chosen issue) of the former form are read and dropped. ---- */
 let S={},FOUND=null,HIT=null,LASTQ=null;

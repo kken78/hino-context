@@ -205,12 +205,13 @@ class Ronten:
             qs = t[2].replace("{q}", q).replace("{s}", s or "")
             li.append(f'<li><a href="#{ids[name]}"><span class="namae">{E(nm)}</span></a>'
                       f'<span class="ln-hosoku">{"　".join(E(x) for x in (dt, nt, qs) if x)}</span></li>')
-        self.about_add("shiryo", gamen.p_html(narabi + g.post, self.F, "") + f'<p class="ln-abouth">{E(K.bun("gamen-ichiran-about"))}</p>' + gamen.p_html([setsumei], self.F, ""))
+        self.about_add("shiryo", narabi + g.post + [setsumei])
         return f'<ul class="ln-docl">{"".join(li)}</ul>'
 
     def about_add(self, k, h):
-        if h:
-            self.about_r.setdefault(k, []).append(self.D.gamen_ji(h))
+        """領域の頭と終わりの応答の文。画面には出さない（docs/design.md 4節の論点のページの7。2026-12-01 に、要る事実だけを
+        「このページについて」の行にし、決まりは論点ノートについてに置いた）。"""
+        return
 
     def generic(self, k, s, P):
         show = SHOW.get(k, 3)
@@ -314,10 +315,7 @@ class Ronten:
         g0 = s.groups[""]
         # 領域の頭と終わりの文（質問の選び方など）と、先に表示する文の説明は、「このページについて」に移す
         self.about_add("gikai", gamen.p_html(g0.pre, self.F, ""))
-        if self.yoten is not None:
-            self.about_add("gikai", f'<p>{E(K.bun("gamen-yo-setsumei-a"))}</p>')
-        if g0.post:
-            self.about_add("gikai", f'<p class="ln-abouth">{E(K.bun("gamen-gikai-hani"))}</p>' + gamen.p_html(g0.post, self.F, ""))
+        self.about_add("gikai", g0.post)
         out = []
         if self.yoten is not None:
             out.append(f'<p class="ln-printonly">{E(K.bun("gamen-yo-insatsu"))}</p>')
@@ -447,42 +445,91 @@ class Ronten:
 
     # ---- このページについて ----
 
-    def about_html(self, shirushi, all_text, extra, P, regions, body_text, shurui=""):
-        """このページについて（h2 を見出しにした開け閉め。初めはたたむ）：頭に、論点の説明の文、種類、生成AIの判断の文、詳しい断り。
-        続けて、表示の見方、領域ごとの説明の文、掲載していない情報、お知らせの欄、論点の ID（docs/design.md 4節の論点のページの7）。"""
+    def about_html(self, all_text, P, body_text):
+        """このページについて（h2 を見出しにした開け閉め。初めはたたむ）：4つの小見出し（このページ、作り方、表示の見方、そのほか）と
+        「項目｜内容」の行（docs/design.md 4節の論点のページの7。2026-12-01）。そのページに無い物の行は出さない。"""
         D, K, F = self.D, self.D.K, self.F
-        ps = "".join(f"<p>{E(x)}</p>" for x in extra[:1])
-        if shurui:
-            ps += f"<p>{E(K.bun('gamen-kind-label', s=shurui))}</p>"
-        ps += (f"<p>{E(K.bun('gamen-ai-bun'))}</p><p>{E(K.bun('gamen-hikoshiki-nagai'))} "
-               f'<a href="{gamen.ABOUT}">{E(K.bun("gamen-hikoshiki-link"))}</a></p>')
-        ps += f"<p>{E(K.bun('gamen-ab-itchi'))}</p>"
-        marks = [w for w in F.words if w in all_text and w not in F.kakusu and "主な分野" not in w and "関係する分野" not in w]
-        ikkai = any(p["y"] == 2 for p in (self.bas.get(self.iid) or {}).get("p", []))
-        if ikkai and F.ichi_ikkai not in marks:
-            marks.append(F.ichi_ikkai)
-        setsu = {F.ichi_ikkai: K.bun("gamen-ab-ikkai"), D.teikei["shitsumon-kakutei"]: K.bun("gamen-ab-hito")}
-        if marks:
-            ps += '<dl class="ln-abdl">' + "".join(f"<dt>{F.mark(w)}</dt><dd>{E(setsu.get(w, ''))}</dd>" for w in marks) + "</dl>"
-        ps += "".join(f"<p>{E(b)}</p>" for b in shirushi)
+        row = D.jiko_row(self.iid)
+        ps = (self.bas.get(self.iid) or {}).get("p", [])
+        # このページ
+        kono = [gamen.gyo(K, "gamen-sx-naiyo", name="\0", naiyo=f'<span class="namae">{E(self.name())}</span>'), gamen.gyo(K, "gamen-sx-moto"), gamen.gyo(K, "gamen-sx-iken")]
+        if ps:
+            kono.append((K.bun("gamen-taikei"), "".join(f'<div class="ln-crumb ln-hokab"><ol>{gamen.bunya_lis(p, K, F)}</ol></div>' for p in ps)))
+        th = P.theme_html(self.iid, setsumei=False)
+        if th:
+            kono.append((K.bun("gamen-theme"), th))
+        betsu = [x for x in row["betsumei"].split(";") if x]
+        if betsu:
+            kono.append(gamen.gyo(K, "gamen-sx-betsumei", b="、".join(betsu)))
+        # 作り方
+        kakutei = D.teikei["shitsumon-kakutei"]
+        s_g = self.sec("gikai")
+        n_hito = sum(1 for q in (s_g.groups[""].items if s_g else []) if any(c.text == kakutei for c in q.kids))
+        tsukuri = [gamen.gyo(K, "gamen-sx-wakugumi"), gamen.gyo(K, "gamen-sx-bunrui"), gamen.gyo(K, "gamen-sx-kakunin")]
+        if n_hito:
+            tsukuri.append(gamen.gyo(K, "gamen-sx-hito", n=n_hito))
+        tsukuri.append(gamen.gyo(K, "gamen-sx-shogo"))
+        if row["jotai"] == "案":
+            tsukuri.append(gamen.gyo(K, "gamen-sx-an"))
+        # 表示の見方（そのページに出ている物の行だけ）
+        marks = [w for w in F.words if w in all_text and w not in F.kakusu]
+        ikkai = any(p["y"] == 2 for p in ps) or any("ikkai" in F.mark(w) for w in marks)
+        mikata = []
         if ikkai:
-            tb = D.themes_bun()
-            ps += f"<p>{E(K.bun('gamen-bunrui-ikkai-setsumei', n=tb['n'], themes=tb['themes']))}</p>"
-        ps += "".join(f"<p>{E(x)}</p>" for x in extra[1:])
-        ps += f"<p>{E(K.bun('gamen-kazu-setsumei'))}</p><p>{E(K.bun('gamen-ab-kensu'))}</p>"
+            mikata.append(gamen.gyo(K, "gamen-sx-ikkai"))
+        if kakutei in all_text:
+            mikata.append(gamen.gyo(K, "gamen-sx-hito-m"))
+        if s_g is not None and self.yoten is not None:
+            mikata += [gamen.gyo(K, "gamen-sx-bubun"), gamen.gyo(K, "gamen-sx-futoji"), gamen.gyo(K, "gamen-sx-yoten")]
+        mikata.append(gamen.gyo(K, "gamen-sx-kensu"))
+        if K.ji("mcp-issue-chu").split("{chu}")[0] in body_text:
+            mikata.append(gamen.gyo(K, "gamen-sx-chu"))
+        if self.ichiran is not None:
+            mikata.append(gamen.gyo(K, "gamen-sx-narabi-s"))
+        if self.sec("yosan") is not None:
+            mikata.append(gamen.gyo(K, "gamen-sx-gaku"))
+        if self.F.shihyo_setsumei in all_text:
+            mikata.append(gamen.gyo(K, "gamen-sx-shihyo"))
         if re.search(r"R\d", body_text):
-            ps += f"<p>{E(K.bun('gamen-yosan-r'))}</p>"   # 年度の略記の注（ポータルの決まり 6.4）
-        # 総合計画の分野での分類のグループの説明の文
-        for pl in gamen.ichi(D).of(self.iid):
-            if pl["tool"] == "field" and pl["gid"]:
-                ps += P.group_setsumei(pl["gid"])
-        for k, name in regions:
-            if self.about_r.get(k):
-                ps += f'<h3 class="ln-h3">{E(K.bun("gamen-about-r", r=name))}</h3>' + "".join(self.about_r[k])
-        ps += self.nai_html(self.nai_items(P, suji=False), tag="h3")
-        ps += fb_html(D, self.iid, tag="h3")
+            mikata.append(gamen.gyo(K, "gamen-sx-r"))
+        if "△" in body_text:
+            mikata.append(gamen.gyo(K, "gamen-sx-sankaku"))
+        # そのほか
+        sonota = self.nai_rows(P)
+        sonota.append(gamen.gyo(K, "gamen-sx-id", id=self.iid))
+        sonota.append(gamen.gyo(K, "gamen-sx-fb", naiyo=f'<a href="{gamen.ABOUT}#s-renraku">{E(K.bun("gamen-sx-fb").partition("｜")[2])}</a>'))
+        sonota.append(gamen.gyo(K, "gamen-sx-sakusei", naiyo=f'<a href="{gamen.ABOUT}">{E(K.bun("gamen-sx-sakusei").partition("｜")[2])}</a>'))
+        ps_h = gamen.setsumei(K, kono, tsukuri, mikata, sonota)
         return (f'<section class="ln-sec" id="s-about" aria-labelledby="s-about-h"><details class="ln-about">'
-                f'<summary><h2 id="s-about-h">{E(K.bun("gamen-about"))}</h2></summary><div class="in">{ps}</div></details></section>')
+                f'<summary><h2 id="s-about-h">{E(K.bun("gamen-about"))}</h2></summary><div class="in">{ps_h}</div></details></section>')
+
+    def nai_rows(self, P):
+        """このページに掲載していない情報 → 「項目｜内容」の行（docs/design.md 4節の論点のページの7のそのほか）。"""
+        K = self.D.K
+        out = []
+        if self.sec("shiryo") is None:
+            out.append(gamen.gyo(K, "gamen-sx-nai-shiryo"))
+        if self.sec("setsumei") is None:
+            s = self.sec("gikai")
+            kakutei = self.D.teikei["shitsumon-kakutei"]
+            if s is not None and s.groups[""].items and not any(c.text == kakutei for q in s.groups[""].items for c in q.kids):
+                out.append(gamen.gyo(K, "gamen-sx-nai-setsumei"))
+        elif self.sec("kongo") is None:
+            out.append(gamen.gyo(K, "gamen-sx-nai-kongo"))
+        if self.sec("yosan") is None:
+            out.append(gamen.gyo(K, "gamen-sx-nai-yosan"))
+            ari = [(n, i) for n, i in self.issho_ids() if i in gamen.yosan_ari(self.D)][:KANREN_MAX]
+            if ari:
+                names = []
+                for n, i in ari:
+                    s = self.D.kei_soe_ji(i)
+                    if s and n.endswith(s):
+                        n = n[:-len(s)]
+                    names.append(P.ronten(n, i))
+                out.append(gamen.gyo(K, "gamen-sx-nai-kanren", names="\0", naiyo="、".join(names)))
+        if out:
+            out.append(gamen.gyo(K, "gamen-sx-nai-imi"))
+        return out
 
     # ---- ページ ----
 
@@ -559,13 +606,10 @@ class Ronten:
         self.about_r = {}
         all_text = "\n".join(it.all_text() for s in self.secs.values() for g in s.groups.values()
                              for it in g.items)
-        shirushi = self.take_shirushi()
+        self.take_shirushi()  # 表示の見方を述べた応答の文は、領域から外す（画面には出さない）
         name = self.name()
         row = D.jiko_row(self.iid)
-        shurui = D.taio.get(f"事項の表 shurui が「{row['shurui']}」")
         betsu = [x for x in row["betsumei"].split(";") if x]
-        lead = [self.K.line(l) for l in self.lead]
-        lead = [l for l in lead if l]
         # 題の下：件数の行、別名（補足）。種類と論点の説明の文は「このページについて」に移す（docs/design.md 4節の論点のページの2〜4）
         h1extra = ""
         kz = self.kazu_gyo()
@@ -573,7 +617,7 @@ class Ronten:
             h1extra += f'<p class="ln-hosoku ln-kazu">{E(kz)}</p>'
         if betsu:
             h1extra += f'<p class="ln-hosoku">{E(K.bun("gamen-betsumei", b="、".join(betsu)))}</p>'
-        notice = gamen.hikoshiki_ronten(K, D.teikei["shitsumon-kakutei"] in all_text)
+        notice = gamen.hikoshiki_ronten(K)
         regions, body, menu = [], [], []
         for k in REGION:
             s = self.sec(k)
@@ -609,7 +653,7 @@ class Ronten:
             body.append(gamen.sec("s-kanren", K.bun("gamen-r-kanren"), "", kh))
         menu.append(("s-about", K.bun("gamen-about")))
         body_text = re.sub(r"<[^>]+>", " ", "".join(body))
-        about = self.about_html(shirushi, all_text, lead, P, regions, body_text, shurui or "")
+        about = self.about_html(all_text, P, body_text)
         crumb = gamen.crumb_html(self.bas, self.iid, K, self.F)
         zen = self.iid if self.yoten is not None and self.yoten.soto else None
         return gamen.page(K, name, "", f'<span class="namae">{E(name)}</span>', "".join(body) + about,

@@ -264,10 +264,47 @@ def hikoshiki(name, h, K):
     foot = re.search(r'<footer class="ln-foot">.*?</footer>', b, re.S)
     if not foot or E(K.bun("gamen-foot-sakusei")) not in foot.group(0):
         out.append("フッターの非公式の表示（gamen-foot-sakusei）が無い")
+    t = re.search(r"<title>(.*?)</title>", h, re.S)
+    if not t or not t.group(1).endswith("｜" + E(K.bun("gamen-title-ato"))):
+        out.append("title の非公式の表示（gamen-title-ato）が無い")
     # 論点ノートについてへのリンクは、上の帯（ln-babout）か左のメニュー（ln-side-about）にある（論点ノートについて自身を除く）
     a = r'(?:[^"#]*/)?' + re.escape(gamen.ABOUT) + r'"'
     if name != gamen.ABOUT and not re.search(r'<a class="ln-babout" href="' + a + r'|<p class="ln-side-about"><a href="' + a, b):
         out.append(f"上の帯か左のメニューに {gamen.ABOUT} へのリンクが無い")
+    return out
+
+
+SETSUMEI_DD = 80   # 説明の「項目｜内容」の内容の字の数の上限（docs/design.md 4節の「説明の書き方」。2026-12-01）
+SETSUMEI_BUN = 2   # 説明の欄の段落の文の数の上限（論点ノートについての「論点ノートとは」は 3）
+
+
+def setsumei_katachi(name, h):
+    """説明の欄（論点のページと検索のページの「このページについて」、検索のしかた、論点ノートについての本文）の形 → 問題の並び：
+    SETSUMEI_BUN 文を超える段落、SETSUMEI_DD 字を超える「項目｜内容」の内容（名前とリンクの字を数えない。箇条書きを含む内容は除く）。"""
+    b = body(h)
+    areas = []
+    if name.startswith("ronten-"):
+        areas += re.findall(r'<section class="ln-sec" id="s-about".*?</section>', b, re.S)
+    elif name in (gamen.SAGASU, "sagasu-hitotsu.html"):
+        areas += re.findall(r'<details class="ln-(?:about|howto)" id="(?:about|howto)".*?</details>', b, re.S)
+    elif name == gamen.ABOUT:
+        areas += [(m.group(1), m.group(0)) for m in re.finditer(r'<section class="ln-sec" id="(s-[a-z]+)".*?</section>', b, re.S)]
+    out = []
+    for a in areas:
+        sid, a = a if isinstance(a, tuple) else ("", a)
+        mx = 3 if sid == "s-toha" else SETSUMEI_BUN
+        for p in re.findall(r"<p\b[^>]*>(.*?)</p>", a, re.S):
+            t = norm(strip_span(p, "namae"), kakko=False)
+            n = len([x for x in t.split("。") if x])
+            if n > mx:
+                out.append(f"{n}文の段落：{t[:30]}")
+        for d in re.findall(r"<dd>(.*?)</dd>", a, re.S):
+            if "<ul" in d:
+                continue
+            # リンクの字（行き先の名前）と名前は数えない
+            t = norm(re.sub(r"<a\b[^>]*>.*?</a>", "", strip_span(d, "namae"), flags=re.S), kakko=False)
+            if len(t) > SETSUMEI_DD:
+                out.append(f"{len(t)}字の内容：{t[:30]}")
     return out
 
 
@@ -336,11 +373,11 @@ def waku_kyotsu(name, h, K):
             if f'placeholder="{lbl}"' not in f.group(1):
                 out.append("上の帯の検索の欄に、欄の中の薄い字が無い")
     side = 'class="ln-side"' in b
-    if name.startswith("ronten-") or name in (gamen.SAGASU, "sagasu-hitotsu.html"):
+    if name.startswith("ronten-") or name in (gamen.SAGASU, "sagasu-hitotsu.html", gamen.ABOUT):
         if not side:
             out.append("左のメニューが無い")
-    elif name in ("index.html", gamen.ABOUT) and side:
-        out.append("左のメニューがある（トップページと論点ノートについてには置かない）")
+    elif name == "index.html" and side:
+        out.append("左のメニューがある（トップページには置かない）")
     if 'class="ln-toc"' in b and not name.startswith("tsukoku-"):
         out.append("ページの中の目次の行（ln-toc）がある")
     return out
@@ -610,6 +647,8 @@ def main(argv=None):
             mondai["非公式の表示"].append(f"{name}：{x}")
         for x in waku_kyotsu(name, h, G.K):
             mondai["共通の枠"].append(f"{name}：{x}")
+        for x in setsumei_katachi(name, h):
+            mondai["説明の欄の形"].append(f"{name}：{x}")
         for n, x in nagai_setsumei(h):
             mondai["初めから見えている長い説明"].append(f"{name}：{n}字　{x}")
         n_waku += 1

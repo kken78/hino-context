@@ -181,13 +181,14 @@ class TestKokai(unittest.TestCase):
         self.assertIn(f'href="{gamen.ABOUT}"', gamen.bar(G.K, "index.html"))
         self.assertNotIn(f'href="{gamen.ABOUT}"', gamen.bar(G.K, gamen.ABOUT))
         # 断りの1行、フッター、論点ノートについてへのリンクの3つが無い
-        self.assertEqual(len(gk.hikoshiki("x.html", "<body><p>b</p></body>", G.K)), 3)
-        self.assertEqual(len(gk.hikoshiki(gamen.ABOUT, "<body><p>b</p></body>", G.K)), 2)
+        # 断りの1行、フッター、title、論点ノートについてへのリンクの4つが無い
+        self.assertEqual(len(gk.hikoshiki("x.html", "<body><p>b</p></body>", G.K)), 4)
+        self.assertEqual(len(gk.hikoshiki(gamen.ABOUT, "<body><p>b</p></body>", G.K)), 3)
         # 論点のページは断りの1行（gamen-hikoshiki-ronten）。ほかのページの1行では足りない
         hr = gamen.page(G.K, "t", "", "h", "<p>b</p>", notice=gamen.hikoshiki_ronten(G.K))
         self.assertEqual(gk.hikoshiki("ronten-x.html", hr, G.K), [])
         self.assertEqual(len(gk.hikoshiki("ronten-x.html", h, G.K)), 1)
-        self.assertIn(gamen.E(G.K.bun("gamen-ai-bun-hito")), gamen.hikoshiki_ronten(G.K, hito=True))
+        self.assertNotIn("非公式", gamen.hikoshiki_ronten(G.K))
         # 断りは枠の無い補足の1行で、題の下に置く
         self.assertRegex(h, r'<h1 class="ln-title">h</h1>\n<p class="ln-notice">')
 
@@ -210,6 +211,7 @@ class TestKokai(unittest.TestCase):
         self.assertIn("ln-has-side", h2)
         self.assertEqual(len(gk.waku_kyotsu("ronten-x.html", h1, G.K)), 1)        # 左のメニューが無い
         self.assertEqual(len(gk.waku_kyotsu("index.html", h2, G.K)), 1)           # 左のメニューがある
+        self.assertEqual(len(gk.waku_kyotsu(gamen.ABOUT, h1, G.K)), 1)            # 論点ノートについては、左のメニューに節の一覧
         self.assertEqual(len(gk.waku_kyotsu("x.html", "<body><nav class=\"ln-toc\"></nav></body>", G.K)), 2)
         # すべて開く・閉じるは、領域の id を指定すると、その領域の中だけに効く
         self.assertIn('data-scope="s-gikai"', gamen.tools(G.K, scope="s-gikai"))
@@ -256,11 +258,12 @@ class TestKokai(unittest.TestCase):
     def test_about(self):
         G = gamen.Data()
         h = bg.about_html(G)
-        for i in ("s-sakusei", "s-mokuteki", "s-shiryo", "s-mikata", "s-chui", "s-license", "s-renraku", "s-han"):
+        for i in ("s-toha", "s-tsukuri", "s-tsukaikata", "s-mikata", "s-kensaku", "s-shiryo", "s-chui", "s-renraku", "s-han"):
             self.assertIn(f'id="{i}"', h)
-        for w in (G.taio["質問と事項の対応の表 yomi が「1回だけ」"], G.K.bun("shitsumon-kakutei"), G.K.bun("gamen-ab-itchi"),
-                  G.K.bun("gamen-ab-ikkai"), G.K.bun("gamen-ab-kensu"), G.K.bun("gamen-ab-bango")):
-            self.assertIn(gamen.E(w), h)
+        for k in ("gamen-ab-mk-itchi", "gamen-sx-ikkai", "gamen-sx-hito-m", "gamen-ab-tk-3", "gamen-ab-sk-1"):
+            self.assertIn(gamen.E(G.K.bun(k).partition("｜")[2]), h)
+        # 説明の欄の形（2文を超える段落と、80字を超える内容が無い）
+        self.assertEqual(gk.setsumei_katachi(gamen.ABOUT, h), [])
         # 「生成AIの判断：2回とも」の印は表示しない（docs/design.md 4節の「生成AIの判断の目印」。2026-12-01）
         self.assertNotIn(gamen.E(G.taio["質問と事項の対応の表 yomi が「一致」"]), h)
         self.assertIn(gamen.han()["commit"], h)
@@ -322,11 +325,11 @@ class TestWaku(unittest.TestCase):
     def test_renraku(self):
         G = gamen.Data()
         h = bg.about_html(G)
-        self.assertIn(gamen.E(G.K.bun("gamen-ab-kensaku")), h)
+        self.assertIn(gamen.E(G.K.bun("gamen-ab-sk-3").partition("｜")[2]), h)
         r = h[h.index('id="s-renraku"'):h.index('id="s-han"')]
-        self.assertIn(gamen.E(G.K.bun("gamen-ab-renraku")), r)
-        self.assertIn("町の公式の問い合わせ先ではありません", G.K.bun("gamen-ab-renraku"))
-        self.assertEqual(set(__import__("re").findall(r'href="(https?://[^"]+)"', r)), {G.K.bun("gamen-foot-url") + "/issues"})
+        self.assertIn(gamen.E(G.K.bun("gamen-ab-sk-5").partition("｜")[2]), r)
+        self.assertIn("町の公式の問い合わせ先ではありません", G.K.bun("gamen-ab-sk-5"))
+        self.assertIn(G.K.bun("gamen-foot-url") + "/issues", set(__import__("re").findall(r'href="(https?://[^"]+)"', r)))
 
 
 class TestHoka(unittest.TestCase):
@@ -459,7 +462,7 @@ class TestGamenJi(unittest.TestCase):
         self.assertEqual(G.gamen_ji("（" + G.K.ji("ronten-mada") + "）"), "（" + G.K.ji("gamen-mada") + "）")
         tb = G.themes_bun()
         self.assertEqual(tb["n"], len(tb["themes"].split("、")))
-        self.assertNotIn("{", G.K.bun("gamen-bunrui-ikkai-setsumei", n=tb["n"], themes=tb["themes"]))
+        self.assertNotIn("{", G.K.bun("gamen-sx-s-bunya", n=tb["n"]))
 
 
 class TestNagai(unittest.TestCase):
@@ -487,6 +490,30 @@ class TestNagai(unittest.TestCase):
         h = KJ.html(gamen.Item(G.teikei["kisai-shihyo-setsumei"]))
         self.assertIn(gamen.E(G.K.bun("gamen-shihyo-chui")), h)
         self.assertEqual(gk.nagai_setsumei("<body>" + h + "</body>"), [])
+
+
+class TestSetsumei(unittest.TestCase):
+    """説明の書き方（docs/design.md 4節）：4つの小見出しと「項目｜内容」の行、その形の検査。"""
+
+    def test_gyo(self):
+        G = gamen.Data()
+        a, b = gamen.gyo(G.K, "gamen-sx-iken")
+        self.assertEqual((a, b), ("意見や評価", "加えていません"))
+        a, b = gamen.gyo(G.K, "gamen-sx-nai-kanren", names="\0", naiyo='<a href="x">y</a>')
+        self.assertIn('<a href="x">y</a>', b)
+        with self.assertRaises(SystemExit):
+            gamen.gyo(G.K, "gamen-about")
+        h = gamen.setsumei(G.K, [("a", "b")], [], [("c", "d")], [])
+        self.assertEqual(h.count("<h3"), 2)
+        self.assertIn(gamen.E(G.K.bun("gamen-sx-h-mikata")), h)
+        self.assertNotIn(gamen.E(G.K.bun("gamen-sx-h-tsukuri")), h)
+
+    def test_katachi(self):
+        x = '<section class="ln-sec" id="s-about"><p>あ。い。う。</p><dl><dt>a</dt><dd>' + "え" * 81 + '</dd></dl></section>'
+        self.assertEqual(len(gk.setsumei_katachi("ronten-x.html", "<body>" + x + "</body>")), 2)
+        y = '<section class="ln-sec" id="s-toha"><p>あ。い。う。</p></section>'
+        self.assertEqual(gk.setsumei_katachi(gamen.ABOUT, "<body>" + y + "</body>"), [])
+        self.assertEqual(len(gk.setsumei_katachi(gamen.ABOUT, "<body>" + y.replace("s-toha", "s-chui") + "</body>")), 1)
 
 
 if __name__ == "__main__":

@@ -65,7 +65,7 @@ RE_SETSUMEI = re.compile(r"列の説明「([^」]*)」")
 RE_DASANAI = re.compile(r"（[^（）]*出さない）")           # 画面に出さないと決めた行の、画面の言葉の形
 RE_KAGIKAKKO = re.compile(r"「([^」]*)」")
 CALLS1 = ("kotoba", "retsu_setsumei", "dasanai")             # 1つ目の表を引く呼び出し
-CALLS2 = ("bun", "ji")                                      # 2つ目の表を引く呼び出し（ji は文の字のまま。渡す名前を見ない）
+CALLS2 = ("bun", "ji", "gyo")                               # 2つ目の表を引く呼び出し（ji は文の字のまま。渡す名前を見ない）
 NAGASA = 4                                                   # このツールの中に書かれていないことを確認する、字の長さの下限
 
 # 1つ目の表の左の列の形（SCHEMA.md の表の名前 → 列の並び）。テーマの定義・施設の参照表・施設の記録・過程の記録は、
@@ -210,10 +210,16 @@ def scan_calls(src):
             continue
         if isinstance(node.func.value, ast.Name) and node.func.value.id == "self":
             continue
-        if not (node.args and isinstance(node.args[0], ast.Constant) and isinstance(node.args[0].value, str)):
+        # 画面の「項目｜内容」の行（tools/gamen.py の gyo(K, ID, naiyo=…, …)）は、2つめの引数が ID。naiyo は文の中の名前ではない
+        gyo = node.func.attr == "gyo"
+        args = node.args[1:] if gyo else node.args
+        if not (args and isinstance(args[0], ast.Constant) and isinstance(args[0].value, str)):
             bad.append(node.lineno)
             continue
-        k = node.args[0].value
+        k = args[0].value
+        if gyo:
+            k2.setdefault(k, []).append({x.arg for x in node.keywords if x.arg != "naiyo"})
+            continue
         if node.func.attr in CALLS1:
             k1.add(k)
         elif node.func.attr == "ji":

@@ -65,9 +65,8 @@ def index_html(G, C, files, out):
     ichiran = gamen.bunya_ichiran(K, C["kk"], {k: len(v) for k, v in per.items()})
     about = (f'<ul class="ln-idx"><li><a href="{E(gamen.ABOUT)}"><span class="t">{E(K.bun("gamen-nav-about"))}</span>'
              f'<span class="d">{E(K.bun("gamen-i-about"))}</span></a></li></ul>')
-    body = form + f'<div class="ln-iview">{ichiran}</div>' + about
-    return gamen.page(K, K.bun("gamen-i-title"), "", E(K.bun("gamen-i-dai")), body, current="index.html",
-                      lead=E(K.bun("gamen-i-bun")))
+    body = f'<p class="ln-ibun">{E(K.bun("gamen-i-bun"))}</p>' + form + f'<div class="ln-iview">{ichiran}</div>' + about
+    return gamen.page(K, K.bun("gamen-i-title"), "", E(K.bun("gamen-i-dai")), body, current="index.html")
 
 
 def about_html(G):
@@ -77,23 +76,14 @@ def about_html(G):
     url, owner = gamen.github_base(K)
     H = gamen.han()
 
-    def ps(*xs):
-        return "".join(f"<p>{E(x)}</p>" for x in xs)
+    dl = gamen.dl
     an = T["事項の表 jotai が「案」"]
-    # 「生成AIの判断：2回とも」の印は表示しないので、印の無いものの意味を文で書く（docs/design.md 4節の「生成AIの判断の目印」）
-    mejirushi = [(T["質問と事項の対応の表 yomi が「1回だけ」"], K.bun("gamen-ab-ikkai")),
-                 (K.bun("shitsumon-kakutei"), K.bun("gamen-ab-hito")),
-                 (an, K.bun("sagasu-an-setsumei", an=an))]
-    dl = "".join(f'<dt>{F.mark(w) if w in F.words else E(w)}</dt><dd>{E(t)}</dd>' for w, t in mejirushi)
-    han = [K.bun("gamen-ab-han-commit", commit="\0").split("\0")]
-    c_a = gamen.a_ext(f"{url}/commit/{H['commit']}", E(H["commit"][:12]))
+    c_a = gamen.a_ext(f"{url}/commit/{H['commit']}", E(H["commit"][:12])) + (E(K.bun("gamen-ab-han-henko")) if H["henko"] else "")
     lic_url = f"{url}/blob/{H['commit']}/LICENSE-DATA.md"
-    han_h = (f'<li>{E(han[0][0])}{c_a}{E(han[0][1])}{E(K.bun("gamen-ab-han-henko")) if H["henko"] else ""}</li>'
-             f'<li>{E(K.bun("gamen-ab-han-hi", hi=H["hi"]))}</li>'
-             f'<li>{E(K.bun("gamen-ab-han-nyuryoku"))}<ul>'
-             + "".join("<li>" + K.bun("gamen-ab-han-repo", repo=E(r), sha=gamen.a_ext(f"{owner}/{r}/tree/{sha}", E(sha[:12]))) + "</li>"
-                       for r, sha in H["lock"]) + "</ul></li>")
-    # 検索のしかたと並び（docs/design.md 4節の「論点ノートについて」。小見出しと箇条書き。2026-12-01）
+    repos = "<ul>" + "".join("<li>" + K.bun("gamen-ab-han-repo", repo=E(r), sha=gamen.a_ext(f"{owner}/{r}/tree/{sha}", E(sha[:12]))) + "</li>"
+                             for r, sha in H["lock"]) + "</ul>"
+
+    # 検索のしかたと並び（小見出しと箇条書き）
     def ul(*xs):
         return "<ul>" + "".join(f"<li>{x}</li>" for x in xs) + "</ul>"
     hani = ul(E(K.bun("gamen-ab-hani-1")) + ul(E(K.bun("gamen-ab-hani-2")), E(K.bun("gamen-ab-hani-3")), E(K.bun("gamen-ab-hani-4")),
@@ -105,30 +95,43 @@ def about_html(G):
                + f'<h3 class="ln-h3">{E(K.bun("gamen-ab-h-narabi"))}</h3>'
                + ul(E(K.bun("gamen-ab-narabi-1")), E(K.bun("gamen-ab-narabi-2")), E(K.bun("gamen-ab-narabi-3")), E(K.bun("gamen-ab-narabi-4")),
                     E(K.bun("gamen-ab-narabi-5")), E(K.bun("gamen-ab-narabi-6")), E(K.bun("gamen-ab-narabi-7")), E(K.bun("gamen-ab-narabi-8"))))
-    body = "".join([
-        gamen.sec("s-sakusei", K.bun("gamen-ab-h-sakusei"), "",
-                  ps(K.bun("gamen-hikoshiki-nagai"), K.bun("gamen-ab-sakusei"), K.bun("gamen-ab-kensaku"), K.bun("gamen-i-bun-mcp"))),
-        gamen.sec("s-kensaku", K.bun("gamen-ab-h-kensaku"), "", kensaku),
-        gamen.sec("s-mokuteki", K.bun("gamen-ab-h-mokuteki"), "",
-                  ps(K.bun("gamen-ab-mokuteki-1"), K.bun("gamen-ab-mokuteki-2"), K.bun("gamen-ab-mokuteki-3"))),
-        gamen.sec("s-shiryo", K.bun("gamen-ab-h-shiryo"), "",
-                  ps(K.bun("gamen-foot-shutten"), K.bun("gamen-ab-shiryo"), K.bun("gamen-ab-link"), K.bun("gamen-foot-tsukurikata"))),
-        gamen.sec("s-mikata", K.bun("gamen-ab-h-mikata"), "",
-                  ps(K.bun("gamen-ab-itchi")) + f'<dl class="ln-abdl">{dl}</dl>'
-                  + ps(K.bun("gamen-ab-obi"), K.bun("sagasu-annai-2"), K.bun("gamen-ab-kensu"), K.bun("gamen-ab-bango"), K.bun("sagasu-hantei"), K.bun("sagasu-group-setsumei"),
-                       K.bun("gamen-kazu-setsumei"))),
-        gamen.sec("s-chui", K.bun("gamen-ab-h-chui"), "", ps(K.bun("gamen-ab-chui-1"), K.bun("gamen-ab-chui-2"))),
-        gamen.sec("s-license", K.bun("gamen-ab-h-license"), "",
-                  ps(K.bun("gamen-foot-license"))
-                  + f'<p>{gamen.a_ext(lic_url, E(K.bun("gamen-ab-license-link")))}</p>'),
-        gamen.sec("s-renraku", K.bun("gamen-ab-h-renraku"), "",
-                  ps(K.bun("gamen-ab-renraku")) + f'<p>{gamen.a_ext(f"{url}/issues", E(K.bun("gamen-ab-renraku-link")))}</p>'),
-        gamen.sec("s-han", K.bun("gamen-ab-h-han"), "", f'<ul class="ln-abhan">{han_h}</ul>'),
-    ])
+    lic = K.bun("gamen-ab-sk-4")
+    ren = K.bun("gamen-ab-sk-5")
+    # 節（docs/design.md 4節の「論点ノートについて」。2026-12-01 に組み直した）。どの節も「項目｜内容」の行か、短い箇条書き
+    secs = [
+        ("s-toha", K.bun("gamen-ab-h-toha"), f'<p>{E(K.bun("gamen-ab-toha"))}</p>' + dl([gamen.gyo(K, "gamen-ab-toha-mcp")])),
+        ("s-tsukuri", K.bun("gamen-ab-h-tsukuri"), dl([gamen.gyo(K, "gamen-ab-tk-1"), gamen.gyo(K, "gamen-ab-tk-2"), gamen.gyo(K, "gamen-ab-tk-3"), gamen.gyo(K, "gamen-ab-tk-4"),
+                                                       gamen.gyo(K, "gamen-ab-tk-5"), gamen.gyo(K, "gamen-ab-tk-6")])),
+        ("s-tsukaikata", K.bun("gamen-ab-h-tsukaikata"), dl([gamen.gyo(K, "gamen-ab-tg-1"), gamen.gyo(K, "gamen-ab-tg-2"), gamen.gyo(K, "gamen-ab-tg-3"),
+                                                             gamen.gyo(K, "gamen-ab-tg-4")])),
+        ("s-mikata", K.bun("gamen-ab-h-mikata"), dl([
+            gamen.gyo(K, "gamen-ab-mk-itchi"), gamen.gyo(K, "gamen-sx-ikkai"), gamen.gyo(K, "gamen-sx-hito-m"), gamen.gyo(K, "gamen-sx-an-m", an=an),
+            gamen.gyo(K, "gamen-sx-bubun"), gamen.gyo(K, "gamen-ab-mk-yoten"), gamen.gyo(K, "gamen-ab-mk-futoji"), gamen.gyo(K, "gamen-ab-mk-sentaku"),
+            gamen.gyo(K, "gamen-ab-mk-kensu"), gamen.gyo(K, "gamen-ab-mk-shitsumon"), gamen.gyo(K, "gamen-ab-mk-kasho"), gamen.gyo(K, "gamen-sx-kensu"),
+            gamen.gyo(K, "gamen-ab-mk-obi"), gamen.gyo(K, "gamen-ab-mk-bunya"), gamen.gyo(K, "gamen-sx-group"), gamen.gyo(K, "gamen-sx-bango"),
+            gamen.gyo(K, "gamen-ab-mk-shiryo"), gamen.gyo(K, "gamen-ab-mk-kankei"), gamen.gyo(K, "gamen-ab-mk-gikai"),
+            gamen.gyo(K, "gamen-sx-gaku"), gamen.gyo(K, "gamen-sx-shihyo"), gamen.gyo(K, "gamen-sx-r"), gamen.gyo(K, "gamen-sx-sankaku")])),
+        ("s-kensaku", K.bun("gamen-ab-h-kensaku"), kensaku),
+        ("s-shiryo", K.bun("gamen-ab-h-shiryo"), dl([gamen.gyo(K, "gamen-ab-sr-1"), gamen.gyo(K, "gamen-ab-sr-2"), gamen.gyo(K, "gamen-ab-sr-3"),
+                                                     gamen.gyo(K, "gamen-ab-sr-4"), gamen.gyo(K, "gamen-ab-sr-5")])),
+        ("s-chui", K.bun("gamen-ab-h-chui"), dl([gamen.gyo(K, "gamen-ab-ch-1"), gamen.gyo(K, "gamen-ab-ch-2"), gamen.gyo(K, "gamen-ab-ch-3"),
+                                                 gamen.gyo(K, "gamen-ab-ch-4", naiyo=f'<a href="#s-renraku">{E(K.bun("gamen-ab-ch-4").partition("｜")[2])}</a>')])),
+        ("s-renraku", K.bun("gamen-ab-h-sakusei"), dl([
+            gamen.gyo(K, "gamen-ab-sk-1"), gamen.gyo(K, "gamen-ab-sk-2"), gamen.gyo(K, "gamen-ab-sk-3"),
+            gamen.gyo(K, "gamen-ab-sk-4", naiyo=E(lic.partition("｜")[2]) + "（" + gamen.a_ext(lic_url, E(K.bun("gamen-ab-license-link"))) + "）"),
+            gamen.gyo(K, "gamen-ab-sk-5", naiyo=E(ren.partition("｜")[2]) + "（" + gamen.a_ext(f"{url}/issues", E(K.bun("gamen-ab-renraku-link"))) + "）"),
+            gamen.gyo(K, "gamen-ab-sk-6")])),
+        ("s-han", K.bun("gamen-ab-h-han"), dl([gamen.gyo(K, "gamen-ab-hn-hi", hi=H["hi"]), gamen.gyo(K, "gamen-ab-hn-commit", commit="\0", naiyo=c_a),
+                                               gamen.gyo(K, "gamen-ab-hn-nyuryoku", repos="\0", naiyo=repos)])),
+    ]
+    body = "".join(gamen.sec(i, t, "", c) for i, t, c in secs)
+    side = gamen.side(K, [(K.bun("gamen-side-page"), "<ul>" + "".join(f'<li><a href="#{i}" data-spy="1" data-ima="{E(t)}">{E(t)}</a></li>'
+                                                                       for i, t, _ in secs) + "</ul>")],
+                      K.bun("gamen-side-page"), secs[0][1], about=False)
     crumb = (f'<nav class="ln-crumb" aria-label="{E(K.bun("gamen-crumb-aria"))}"><ol><li><a href="index.html">'
              f'{E(K.bun("gamen-app"))}</a></li></ol></nav>')
     return gamen.page(K, K.bun("gamen-nav-about"), "", E(K.bun("gamen-nav-about")), body,
-                      current=gamen.ABOUT, lead=E(K.bun("gamen-ab-lead")), crumb=crumb)
+                      current=gamen.ABOUT, crumb=crumb, side=side)
 
 
 def kaku_index(G, C, out):

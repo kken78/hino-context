@@ -494,11 +494,32 @@ def kotoba_of(C, tpl):
     KT["an"] = G.design.kotoba("事項の表 jotai が「案」")
     KT["yomi-2"] = G.design.kotoba("テーマの論点と分野の対応の表 yomi が「1回だけ」")
     KT["keikaku"] = G.K.ji("ronten-keikaku")
-    # テーマの数と名前を入れる文（docs/design.md 3節）
-    if "sagasu-ichi-setsumei" in KT:
-        tb = G.themes_bun()
-        KT["sagasu-ichi-setsumei"] = G.K.bun("sagasu-ichi-setsumei", n=tb["n"], themes=tb["themes"])
     return KT
+
+
+def howto_html(G):
+    """検索のしかた（docs/design.md 4節の検索結果の表示）：「項目｜内容」の行と、例。"""
+    K = G.K
+    E = html.escape
+    rei = "".join(f'<button type="button" class="ln-lbtn">{E(w)}</button>' for w in (K.bun("sagasu-rei-1"), K.bun("sagasu-rei-2"), K.bun("sagasu-rei-3")))
+    nb = K.bun("sagasu-howto-narabi2").partition("｜")[2]
+    return gamen.dl([gamen.gyo(K, "sagasu-howto-nyuryoku"), gamen.gyo(K, "sagasu-howto-hani"), gamen.gyo(K, "sagasu-howto-hyoki"),
+                     (K.bun("sagasu-rei"), f'<span class="ln-ex">{rei}</span>'),
+                     gamen.gyo(K, "sagasu-howto-narabi2", naiyo=f'<a href="{gamen.ABOUT}#s-kensaku">{E(nb)}</a>')])
+
+
+def about_html(G, n_nashi):
+    """検索のページの「このページについて」（docs/design.md 4節）：4つの小見出しと「項目｜内容」の行。"""
+    K = G.K
+    E = html.escape
+    tb = G.themes_bun()
+    kb = K.bun("gamen-sx-kensaku").partition("｜")[2]
+    sonota = ([gamen.gyo(K, "gamen-sx-nashi", n=n_nashi)] if n_nashi else []) + [
+        gamen.gyo(K, "gamen-sx-kensaku", naiyo=f'<a href="{gamen.ABOUT}#s-kensaku">{E(kb)}</a>')]
+    return gamen.setsumei(K, [gamen.gyo(K, "gamen-sx-s-naiyo")],
+                          [gamen.gyo(K, "gamen-sx-s-bunya", n=tb["n"]), gamen.gyo(K, "gamen-sx-s-taio"), gamen.gyo(K, "gamen-sx-group"), gamen.gyo(K, "gamen-sx-kakunin")],
+                          [gamen.gyo(K, "gamen-sx-ikkai"), gamen.gyo(K, "gamen-sx-an-m", an=G.design.kotoba("事項の表 jotai が「案」")),
+                           gamen.gyo(K, "gamen-sx-bango"), gamen.gyo(K, "gamen-sx-kensu-s"), gamen.gyo(K, "gamen-sx-narabi")], sonota)
 
 
 def kaku(C, out, page_dir):
@@ -562,7 +583,7 @@ def kaku(C, out, page_dir):
     # ページの枠は、論点のページと同じ部品（gamen.py。docs/design.md 4節の「ページの枠」。hino-portal の共通の部品は使わない）
     waku = {"<!--LN-ROBOTS-->": gamen.ROBOTS, "<!--LN-KIHON-CSS-->": gamen.kihon_css(), "<!--LN-FOOT-->": gamen.footer(G.K),
             "<!--LN-BAR-->": gamen.bar(G.K, gamen.SAGASU), "<!--LN-NOTICE-->": gamen.hikoshiki(G.K),
-            "/*LN-WAKU-SCRIPT*/": gamen.WAKU_SCRIPT}
+            "/*LN-WAKU-SCRIPT*/": gamen.WAKU_SCRIPT, "<!--LN-HOWTO-->": howto_html(G), "<!--LN-ABOUT-->": about_html(G, len(R) - len(page_ari))}
     for k in waku:
         if tpl.count(k) != 1:
             raise SystemExit(f"止めた：gamen_sagasu.html の {k} が1か所でない")
