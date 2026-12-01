@@ -766,6 +766,31 @@
 | gamen-sx-id | 論点の ID｜{id}（MCP で指定するときに使います） |
 | gamen-sx-fb | 気づいたこと｜論点ノートについての連絡先へ |
 | gamen-sx-sakusei | 作成者・ライセンス・連絡先｜論点ノートについて |
+| gamen-hn-theme | テーマとして選んだ質問｜「{theme}」の一般質問{toi}、議案への質疑{shitsugi} |
+| gamen-hn-hito | 人が確認した範囲｜一般質問{toi_zumi}（{kikan}）、質疑{shitsugi_zumi} |
+| gamen-hn-hito-toi | 人が確認した範囲｜一般質問{toi_zumi}（{kikan}） |
+| gamen-hn-hito-shitsugi | 人が確認した範囲｜質疑{shitsugi_zumi} |
+| gamen-hn-mada-toi | まだ読んでいない一般質問｜{n}（{kikan}） |
+| gamen-hn-mada-shitsugi | まだ読んでいない質疑｜{n} |
+| gamen-hn-yomi | 生成AIが選んだ一般質問｜{n}（{kikan}）。人は未確認。うち{soto}は、テーマの一般質問{toi}以外 |
+| gamen-hn-yomi-nashi | 掲載していない一般質問｜{n}（テーマのどの論点に関する部分も無いと判断） |
+| gamen-hn-bunya | 一般質問を読んだ範囲｜{keikaku}で、2回とも「{bunya}」を主な分野とした質問項目{n}（{kikan}） |
+| gamen-hn-bunya-nashi | 掲載していない質問項目｜{n}（この分野のどの論点に関する部分も無いと判断） |
+| gamen-hn-bunya-hoka | ほかの分野の一般質問｜{keikaku}のほかの分野で選んだ質問も掲載（人は未確認） |
+| gamen-hn-shitsugi | 議案への質疑を読んだ範囲｜{kikan}の議員ごとの質疑{n}の全部（人は未確認） |
+| gamen-nb-sum | 資料の並びの根拠 |
+| gamen-nb-shotate | {keikaku}｜章立ての「{midashi}」に該当（{basho}） |
+| gamen-nb-joui | {keikaku}｜上位計画に{aite}（{basho}） |
+| gamen-nb-inyo | {keikaku}｜計画の記述「{inyo}」（{basho}） |
+| gamen-nb-inyo-shiryo | {keikaku}｜資料の記述「{inyo}」（{basho}） |
+| gamen-nb-midashi | {keikaku}｜見出し「{midashi}」の下の記述「{inyo}」（{basho}） |
+| gamen-nb-kanren | {sogo}｜{bunya}の分野の関連する個別計画に「{namae}」（{basho}） |
+| gamen-nb-betsumei | 別名｜「{namae}」は、作成者の別名の表で{keikaku}を指す |
+| gamen-nb-sakutei | {keikaku}｜計画の記述「{inyo}」（{basho}）。このため、{shiryo}を次に並べる |
+| gamen-nb-sakutei-shiryo | {keikaku}｜資料の記述「{inyo}」（{basho}）。このため、{shiryo}を次に並べる |
+| gamen-nb-saki | 先に並べた資料｜{keikaku} |
+| gamen-nb-kimaranai | 並び｜日付の新しい順 |
+| gamen-nb-hiduke | 日付の無い資料｜最後に並べています |
 | gamen-sx-s-naiyo | 内容｜総合計画の分野ごとの論点と、言葉で検索した論点の一覧 |
 | gamen-sx-s-bunya | 分野への分類｜{n}つのテーマの論点は、生成AIが2回、別々に読んで分類 |
 | gamen-sx-s-taio | 質問・資料・予算の事業｜どの論点に関するかは、多くを生成AIが2回、別々に読んで判断 |
@@ -1167,6 +1192,7 @@ MCP サーバーの形（ツール、引数、続き、JSON の形）は docs/mc
 
 依頼者が試作の画面（リポジトリの外の試作。2026-11-29〜30）で決めたことを、ツールの決まりにしたもの。画面は3種類で、年度のページは後に回す。`python3 -B tools/build_gamen.py` が、全部の論点のページ、論点を探す（本文の検索用のデータを含む）、目次、論点ノートについてを build/gamen/ に作る。build/gamen/ が公開する画面である。質問項目のページは、通告の質問項目の一覧を入力にして `python3 -B tools/build_tsukoku.py <通告の表>` で、公開する画面とは別の場所（build/tsukoku/）に作り、公開する画面には入れない（2026-12-01 の依頼者の指摘。例のページ1件だけが入口に並んでいたため）。グループ（関連する論点のグループ）のページは作らない。試作に無く、この文書にも決まりが無いためで、グループは論点を探すの中で表示する。
 
+- ページごとの事実は落とさない（2026-12-01 の取りまとめ役の指示）：説明を行の形にするとき、ページ1つずつに固有の事実（出典のある引用、読んだ範囲、数、期間）は短い行にして残す。(1) 町の資料の並びの根拠（応答の narabi- と hiduke-nashi-setsumei の文）は、「町の資料に書かれていること」の見出しの下のたたんだ欄 gamen-nb-sum に、資料ごとの「項目（資料の名前）｜内容（根拠の種類＋計画の文の引用＋ページ）」の行（gamen-nb-）で置く。引用はもとの字のまま（短くしない）で、名前と引用は 80字の検査の対象から外す。根拠の無い並び（narabi-kimaranai）は「並び｜日付の新しい順」。(2) 質問の読んだ範囲（応答の mcp-issue-hani- の文）は、「このページについて」の作り方に gamen-hn- の行で置く。数と期間は、応答の文の字のまま。どのページでも同じ一般の説明（keisai-yomi、mcp-issue-owari、領域の頭の定型文）は、論点ノートについてにあるので置かない。知らない形の文があれば、ツールが止まる。
 - 計画の指標の表の説明の文（応答の kisai-shihyo-setsumei。152字で、指標の表ごとにくり返し出ていた）は、画面では1文目だけを見せ、残りを gamen-shihyo-chui の開け閉めの中に置く（2026-12-01）。
 - 中身：論点のページと質問項目のページの字は、MCP の応答（mcp/data/outou.json.gz の issue と field と theme）の文を読み、HTML に読み替えたものである。応答の文は、もとの資料との照合と、使わない言葉の検査を通ったものなので、同じ検査を2か所に書かないためである。ツールの呼び方を述べた文（続きの番号、引数の ID、「…を issue に指定すると」の文）は、画面では使えないので表示しない。表示しない文の形は、この節の表（3節の mcp-tsuzuki、mcp-tsuzuki-dai、mcp-issue-shiryo-tsuzuki、mcp-issue-yosan-tsuzuki、mcp-issue-gikai-tsuzuki と、引数の名前の括弧）で決める。応答を作るもとのデータ（tools/build_note.py の collect など）から直接作る形には、まだしていない（残り）。
 - 画面だけの言葉（2026-12-01。依頼者が見直しの方向（文字の大きさの段階、構成、言葉の対照）を承認し、細かい決めは取りまとめ役の指示による）：次の言葉は、画面でだけ使い、MCP の応答の言葉は変えない（応答の言葉は 2026年12月9日以後にそろえる）。画面のツールは、応答の文を読み替えるとき、右の列の応答の言葉の所に、左の列の画面の言葉を表示する。
