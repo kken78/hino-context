@@ -135,6 +135,7 @@ class Tsukoku:
         self.K = gamen.Kesu(D)
         self.F = gamen.Fuda(D)
         self.KJ = gamen.Kiji(D, self.F)
+        self.KJ.gazo = False   # 1つのファイルで読むページなので、資料の表の層の画像は添えない（表組は出す）
         self.cache = {}
         self.hyoji = []   # 先に表示する文の記録（検査に使う）
         Tt = D.teikei

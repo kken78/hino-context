@@ -1,4 +1,4 @@
-"""tools/kisai_hyo.py のテスト（SCHEMA.md 7.13 の「表とグラフの字の並び」。2026-12-01）。"""
+"""tools/kisai_hyo.py のテスト（SCHEMA.md 7.13 の「表とグラフの字の並び」と「資料の表の層」。2026-12-01）。"""
 import os
 import sys
 import unittest
@@ -108,6 +108,79 @@ class TestMusubu(unittest.TestCase):
         self.assertEqual(kh.musubu(["1", "2", "3"], self.c, [0]), ([0], True))
 
 
+class TestSou(unittest.TestCase):
+    """資料の表の層の結び付け（SCHEMA.md 7.13 の「資料の表の層」）。"""
+
+    def gyo(self, lines):
+        return [kh.sou_gyo(l) for l in lines]
+
+    def test_jun_towanai(self):
+        # 欄の字の順は問わない（グラフの値が項目の名前より先に並ぶ）。8割以上が入る、いちばん短い範囲
+        lines = ["前の文です。", "8.71", "8.48", "7.82", "豊郷町", "甲良町", "高島市", "（㎡/人）", "後の文です。"]
+        ran = ["豊郷町", "甲良町", "高島市", "8.71", "8.48", "7.82"]
+        a, z, _, _ = kh.sou_musubu(self.gyo(lines), [False] * len(lines), ran)
+        self.assertEqual((a, z), (1, 6))
+
+    def test_suji_sakai(self):
+        # 数字と数字の間の区切りはまたがない（「1 1」は「11」に当たらない）。数字で始まる欄は、前が数字でない所
+        g = self.gyo(["1 1 2019"])
+        self.assertIsNone(kh.ran_re("11").search(g[0]))
+        self.assertIsNone(kh.ran_re("19").search(g[0]))
+        self.assertIsNotNone(kh.ran_re("2019").search(g[0]))
+
+    def test_gyo_matagu(self):
+        # 欄の字が2行にまたがる（「2020年度」と「（R2）」）。区切り1つをまたいでよい。またがる行はまとめて範囲に入る
+        lines = ["2020年度", "（R2）", "2021年度", "（R3）", "量の 見込 62 63", "実績値 0 0", "次の表の文です。"]
+        ran = ["2020年度（R2）", "2021年度（R3）", "量の見込", "62", "63", "実績値", "0", "0"]
+        a, z, _, _ = kh.sou_musubu(self.gyo(lines), [False] * len(lines), ran)
+        self.assertEqual((a, z), (0, 5))
+
+    def test_tarinai(self):
+        # 8割に届かなければ結び付かない
+        lines = ["豊郷町", "甲良町", "ほかの字"]
+        self.assertIsNone(kh.sou_musubu(self.gyo(lines), [False] * 3, ["豊郷町", "甲良町", "高島市", "8.71", "8.48"]))
+
+    def test_tsukatta(self):
+        # 前の表が使った行は、後の表に使わない
+        lines = ["A B", "1 2", "A B", "3 4"]
+        a, z, _, _ = kh.sou_musubu(self.gyo(lines), [True, True, False, False], ["A", "B", "3", "4"])
+        self.assertEqual((a, z), (2, 3))
+
+    def test_midashi_hitotsu(self):
+        # 見出しの行が2行：列ごとに、上の行から「／」でつなぐ。結合に覆われた欄は、左上の欄の字。すぐ前と同じ字は1つ
+        t = dict(masu=[["", "人口", "", "率"], ["", "男", "女", ""], ["町", "1", "2", "3%"]],
+                 ketsugo=[[0, 1, 1, 2], [0, 3, 2, 1]], mg=2, mitei={(2, 2)})
+        head, rows, migi = kh.midashi_hitotsu(t, "〔未確定〕")
+        self.assertEqual(head, ["", "人口／男", "人口／女", "率"])
+        self.assertEqual(rows, [["町", "1", "〔未確定〕", "3%"]])
+        self.assertEqual(migi, [False, True, False, True])
+
+    def test_suji(self):
+        self.assertEqual(kh.suji("１,234人 2.50％"), ["1234", "2.5"])
+
+    def test_memori(self):
+        # グラフの軸の目盛りの行：数と単位だけが3つ以上、小さい順。数を含む文や、表の行は当たらない
+        self.assertTrue(kh.memori("0人5,000人10,000人15,000人20,000人25,000人"))
+        self.assertTrue(kh.memori("0 20 40 60 80 100"))
+        self.assertFalse(kh.memori("121 119 116 114 112"))
+        self.assertFalse(kh.memori("令和５年度には 3,531 人となっています。"))
+        self.assertFalse(kh.memori("0 20"))
+
+    def test_memori_hani(self):
+        # 範囲のすぐ前の目盛りの行は、範囲に入れて除く（bunkatsu_sou。ここでは決まりの関数だけを確認する）
+        lines = ["文です。", "0人5,000人10,000人", "A", "B", "1", "2"]
+        self.assertEqual([kh.memori(l) for l in lines], [False, True, False, False, False, False])
+
+    def test_mitei_ooi(self):
+        # 見出しより下の欄の半分以上が未確定なら、表組にしない
+        t = dict(masu=[["", "R1", "R2"], ["A", "", ""], ["B", "3", ""]], mg=1, mitei={(1, 1), (1, 2), (2, 2)})
+        self.assertTrue(kh.mitei_ooi(t))
+        t["mitei"] = {(1, 1)}
+        t["masu"][1][2] = "4"
+        t["masu"][2][2] = "5"
+        self.assertFalse(kh.mitei_ooi(t))
+
+
 class TestNyuryoku(unittest.TestCase):
     """lock の版の入力で確認する。"""
 
@@ -118,25 +191,71 @@ class TestNyuryoku(unittest.TestCase):
         cls.by = {(x["source"], x["hani"], x["jiko"]): x for x in out}
 
     def test_hoiku113(self):
-        # 照合の済んだ表（kodomo.json の tab ryo のブロック34）に結び付き、表組になる。前の文は残る
+        # 資料の表の層のファイルのあるページ（SCHEMA.md 7.13 の「資料の表の層」）：層の表1に結び付き、表組になる。
+        # 照合の済んだ計画の表（kodomo.json の tab ryo のブロック34）と数が合うので、icchi。前の文は残る
         x = self.by[("pt:kodomo/honpen/81", "1-20", "hoiku113")]
         b = kh.bunkatsu(self.inp, x)
-        self.assertEqual([t["key"] for t in b.hyo], [("kodomo", "ryo", 34)])
-        self.assertEqual(b.hyo[0]["dai"], "(16)妊婦等包括相談支援事業【新規】")
-        self.assertEqual(b.hyo[0]["head"], ["項目", "単位", "R7", "R8", "R9", "R10", "R11"])
-        self.assertEqual(b.hyo[0]["rows"][0], ["0歳人口推計", "人", "121", "119", "116", "114", "112"])
-        self.assertEqual((b.n_hyo_narabi, b.n_link), (1, 0))
+        self.assertTrue(b.sou)
+        self.assertEqual([t["key"] for t in b.hyo], [("kodomo", "honpen", 81, 1)])
+        t = b.hyo[0]
+        self.assertEqual((t["kind"], t["kihyo"], t["shurui"], t["icchi"]), ("sou", "ai2", "hyo", True))
+        self.assertEqual(t["dai"], "（16）妊婦等包括相談支援事業")
+        self.assertEqual(t["gazo"], "data/hyo_gazo/kodomo/honpen-p81-1.png")
+        head, rows, migi = kh.midashi_hitotsu(t, "〔未確定〕")
+        self.assertEqual(head, ["", "", "単位", "2025 年（R7）", "2026 年（R8）", "2027 年（R9）", "2028 年（R10）", "2029 年（R11）"])
+        self.assertEqual(rows[0], ["０歳人口推計", "", "人", "121", "119", "116", "114", "112"])
+        self.assertEqual(migi, [False, False, False, True, True, True, True, True])
+        self.assertEqual((b.n_hyo_narabi, b.n_link, b.awanai), (1, 0, []))
         self.assertEqual(b.paras[5], [("hyo", 0, True)])
         self.assertEqual(b.paras[0], ["（16）妊婦等包括相談支援事業"])
         self.assertTrue(all(p == [] for p in b.paras[6:]))
         self.assertEqual(kh.nokori_narabi(b), [])
+        self.assertEqual(kh.nokori_sou(b), [])
 
-    def test_link_dake(self):
-        # 第２期の実績の表（照合の済んだ表が無い）。記述の全部が並びのときも、文に替えて記述は残す
+    def test_hoiku25_jun(self):
+        # 層の表の順（n）と、取り出した文字の中の表の順が違うページ。5つの表が、どれも結び付き、出す表の並びは文字の順（応答の表組の順）
         x = self.by[("pt:kodomo/honpen/25", "9", "hoiku25")]
         b = kh.bunkatsu(self.inp, x)
-        self.assertEqual((b.hyo, b.n_link), ([], 1))
-        self.assertEqual(b.paras, [[("link",)]])
+        self.assertEqual(b.n_link, 0)
+        self.assertEqual([g[1] for p in b.paras for g in p], [0, 1, 2, 3, 4])
+        self.assertEqual([t["key"][3] for t in b.hyo], [1, 2, 5, 3, 4])
+
+    def test_awanai(self):
+        # 層の表と、照合の済んだ計画の表の数が合わない（計画の表の「1」が層の表に無い）。表組にせず、文にして画像を添える
+        x = self.by[("pt:chiiki-fukushi4/honpen/12", "1-6", "kaigo49")]
+        b = kh.bunkatsu(self.inp, x)
+        self.assertEqual([t["key"][3] for t, _ in b.awanai], [2])
+        self.assertNotIn(("chiiki-fukushi4", "honpen", 12, 2), [t["key"] for t in b.hyo])
+        links = [g for p in b.paras for g in p if isinstance(g, tuple) and g[0] == "link"]
+        self.assertIn("data/hyo_gazo/chiiki-fukushi4/honpen-p12-2.png", [z["path"] for g in links for z in g[1]])
+
+    def test_mitei_ooi_bun(self):
+        # 本体の欄の半分以上が未確定のグラフ（kodomo 10ページ）は表組にせず、文にして画像を添える
+        x = self.by[("pt:kodomo/honpen/10", "3-6", "hoiku13")]
+        b = kh.bunkatsu(self.inp, x)
+        self.assertEqual([t["key"] for t in b.mitei_ooi], [("kodomo", "honpen", 10, 1)])
+        self.assertNotIn(("kodomo", "honpen", 10, 1), [t["key"] for t in b.hyo])
+        links = [g for p in b.paras for g in p if isinstance(g, tuple) and g[0] == "link"]
+        self.assertIn("data/hyo_gazo/kodomo/honpen-p10-1.png", [z["path"] for g in links for z in g[1]])
+
+    def test_keikaku_modosu(self):
+        # 層のあるページで、層の表に結び付かない並びが照合の済んだ計画の表に結び付けば、その表組（優先の順の2つめ）
+        x = self.by[("pt:kodomo/honpen/75", "18-19", "b03-01")]
+        b = kh.bunkatsu(self.inp, x)
+        self.assertTrue(b.sou)
+        self.assertEqual([t["key"] for t in b.hyo], [("kodomo", "ryo", 22)])
+        self.assertIsNone(b.hyo[0].get("kind"))
+
+    def test_link_dake(self):
+        # 層のファイルの無いページ（第6次日野町総合計画を除く計画のページ）は、前の決まりのまま。並びが照合の済んだ表に結び付かなければ文
+        found = None
+        for x in self.by.values():
+            b = kh.bunkatsu(self.inp, x)
+            if b is not None and not b.sou and b.kawatta and not b.hyo:
+                found = b
+                break
+        self.assertIsNotNone(found)
+        self.assertTrue(all(g == ("link", ()) for p in found.paras for g in p if isinstance(g, tuple)))
 
     def test_shihyo_kawaranai(self):
         # 指標の表の記述（hyo が 1）は替えない

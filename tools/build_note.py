@@ -93,7 +93,10 @@ def kisai_bun(D, inp, x, link):
             elif sg[0] == "hyo":
                 # 同じ記述で前に出した表の、2回目からの並びは、-mae の印（docs/design.md 4節）
                 dai = b.hyo[sg[1]]["dai"]
-                if sg[2]:
+                if b.hyo[sg[1]].get("kind") == "sou" and b.hyo[sg[1]]["shurui"] == "graph":
+                    # 資料の表の層のグラフ（SCHEMA.md 7.13 の「資料の表の層」。2026-12-01）
+                    h += D.bun("kisai-sou-shirushi-graph", dai=S(dai)) if dai else E(D.bun("kisai-sou-shirushi-graph-nashi"))
+                elif sg[2]:
                     h += D.bun("kisai-hyo-kumi-shirushi", dai=S(dai)) if dai else E(D.bun("kisai-hyo-kumi-shirushi-nashi"))
                 else:
                     h += D.bun("kisai-hyo-kumi-shirushi-mae", dai=S(dai)) if dai else E(D.bun("kisai-hyo-kumi-shirushi-mae-nashi"))
@@ -127,8 +130,50 @@ def hyo_migi(t):
     return out
 
 
+def sou_dai_gyo(D, t):
+    """資料の表の層の表 → 表組の題の行の字（kisai-hyo-kumi。グラフは kisai-sou-graph）。"""
+    if t["shurui"] == "graph":
+        return D.bun("kisai-sou-graph", dai=S(t["dai"])) if t["dai"] else E(D.bun("kisai-sou-graph-nashi"))
+    return D.bun("kisai-hyo-kumi", dai=S(t["dai"])) if t["dai"] else E(D.bun("kisai-hyo-kumi-nashi"))
+
+
+def sou_shita(D, t):
+    """資料の表の層の表 → 表組の下の項目の字の並び（単位、注、未確定の欄の文、続きの文、生成AIの読みか人の確認の文。docs/design.md 4節）。"""
+    out = []
+    if t["tani"]:
+        out.append(S(t["tani"]))
+    out += [S(c) for c in t["chu"]]
+    if t["mitei"]:
+        out.append(E(D.bun("kisai-sou-mitei-chu", shirushi=D.bun("kisai-sou-mitei"))))
+    if t["tsuzuki"]:
+        out.append(E(D.bun("kisai-sou-tsuzuki")))
+    if t["tsuzuku"]:
+        out.append(E(D.bun("kisai-sou-tsuzuku")))
+    yomi = D.bun("kisai-sou-hito") if t["kihyo"] == "hito" else D.bun("kisai-sou-ai2")
+    out.append(E(yomi + (D.bun("kisai-sou-icchi") if t["icchi"] else "")))
+    return out
+
+
+def sou_md(D, t, sita):
+    """資料の表の層の表 → MCP の応答の行の並び（題の行、Markdown の表、下の項目）。見出しの行は kh.midashi_hitotsu で1行にする。"""
+    def c(v):
+        return S(v.replace("|", "\\|").replace("\n", " ")) if v else ""
+    head, rows, migi = kh.midashi_hitotsu(t, D.bun("kisai-sou-mitei"))
+    out = [f"{sita}- " + sou_dai_gyo(D, t)]
+    out.append(f"{sita}  | " + " | ".join(c(h) for h in head) + " |")
+    out.append(f"{sita}  | " + " | ".join("---:" if m else "---" for m in migi) + " |")
+    for r in rows:
+        out.append(f"{sita}  | " + " | ".join(c(v) for v in r) + " |")
+    out += [f"{sita}  - {x}" for x in sou_shita(D, t)]
+    return out
+
+
 def hyo_md(D, t, sita):
-    """表組で出す表 → MCP の応答の行の並び（kisai-hyo-kumi の行、Markdown の表、kisai-hyo-setsumei の項目）。sita は字下げ。"""
+    """表組で出す表 → MCP の応答の行の並び（kisai-hyo-kumi の行、Markdown の表、kisai-hyo-setsumei の項目）。sita は字下げ。
+    資料の表の層の表は sou_md。"""
+    if t.get("kind") == "sou":
+        return sou_md(D, t, sita)
+
     def c(v):
         return S(v.replace("|", "\\|").replace("\n", " ")) if v else ""
     migi = hyo_migi(t)
@@ -145,6 +190,12 @@ def hyo_md(D, t, sita):
 
 def hyo_html(D, t):
     """表組で出す表 → HTML（試作のページ。論点ノートの画面は tools/gamen.py が応答の Markdown から作る）。"""
+    if t.get("kind") == "sou":
+        head, rows, _ = kh.midashi_hitotsu(t, D.bun("kisai-sou-mitei"))
+        th = "".join(f"<th>{S(h)}</th>" for h in head)
+        tr = "".join("<tr>" + "".join(f"<td>{S(v)}</td>" for v in r) + "</tr>" for r in rows)
+        return (f"<div><b>{sou_dai_gyo(D, t)}</b><table><tr>{th}</tr>{tr}</table>"
+                + "".join(f"<span class='m'>{x}</span><br>" for x in sou_shita(D, t)) + "</div>")
     migi = hyo_migi(t)
     n = len(migi)
     head = t["head"] + [""] * (n - len(t["head"]))

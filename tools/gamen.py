@@ -662,6 +662,16 @@ def inline(text, F, shihyo=False):
     return link_html(text)
 
 
+def gazo_src(path):
+    """入力の画像のパス（data/hyo_gazo/<計画>/<名前>.png）→ 画面の中の場所（hyo/<計画>/<名前>.png。tools/build_gamen.py が写す）。"""
+    return "hyo/" + path.split("data/hyo_gazo/", 1)[1]
+
+
+def gazo_of(t):
+    import kisai_hyo as kh
+    return kh.gazo_jouhou(t)
+
+
 def is_quote(t):
     return t.startswith("「") and t.endswith("」")
 
@@ -676,31 +686,125 @@ class HyoShirushi:
     def __init__(self, D):
         T = D.teikei
         # 題（{dai}）は、印の終わりの字（{dai} のあとの字）をまたがない（題に〔〕を含む表があるため、字の種類では区切らない）
-        owari = [T[k].split("{dai}")[1] for k in ("kisai-hyo-kumi-shirushi", "kisai-hyo-kumi-shirushi-mae")]
+        owari = [T[k].split("{dai}")[1] for k in ("kisai-hyo-kumi-shirushi", "kisai-hyo-kumi-shirushi-mae",
+                                                    "kisai-sou-shirushi-graph")]
         dai = "((?:(?!" + "|".join(map(re.escape, owari)) + ").)+?)"
 
         def kumi(a, nashi):
             return tmpl_re(a).replace("(.*?)", dai) + "|" + re.escape(nashi)
         hajime = kumi(T["kisai-hyo-kumi-shirushi"], T["kisai-hyo-kumi-shirushi-nashi"])
         mae = kumi(T["kisai-hyo-kumi-shirushi-mae"], T["kisai-hyo-kumi-shirushi-mae-nashi"])
-        self.kumi = re.compile(hajime + "|" + mae)
+        # 資料の表の層のグラフの印（kisai-sou-shirushi-graph。SCHEMA.md 7.13 の「資料の表の層」。2026-12-01）
+        graph = kumi(T["kisai-sou-shirushi-graph"], T["kisai-sou-shirushi-graph-nashi"])
+        self.kumi = re.compile(hajime + "|" + mae + "|" + graph)
         lk = tmpl_re(T["kisai-hyo-link-mcp"]).replace("(.*?)", "([^〔〕]+?)", 1).replace("(.*?)", r"(https?://[^\s　]+)", 1)
         self.link = re.compile(lk)
-        # グループ：1 表の印（2 題）、3 2回目からの表の印（4 題）、5 ページへの文（6 文、7 URL）
-        self.zen = re.compile("(" + hajime + ")|(" + mae + ")|(" + lk + ")")
+        # グループ：1 表の印（2 題）、3 2回目からの表の印（4 題）、5 ページへの文（6 文、7 URL）、8 グラフの印（9 題）
+        self.zen = re.compile("(" + hajime + ")|(" + mae + ")|(" + lk + ")|(" + graph + ")")
         self.dai = re.compile("^" + tmpl_re(T["kisai-hyo-kumi"]).replace("(.*?)", "(.+)") + "$")
         self.dai_nashi = T["kisai-hyo-kumi-nashi"]
+        self.dai_graph = re.compile("^" + tmpl_re(T["kisai-sou-graph"]).replace("(.*?)", "(.+)") + "$")
+        self.dai_graph_nashi = T["kisai-sou-graph-nashi"]
         self.gamen = T["kisai-hyo-link-gamen"]
 
     def is_hyo(self, k):
         """記述の子の行が、表組の行（表の題の行と Markdown の表）か。"""
         head, _, rest = k.text.partition("\n")
-        return bool(rest.startswith("|") and (self.dai.match(head) or head == self.dai_nashi))
+        return bool(rest.startswith("|") and self.dai_of(head) is not None)
+
+    def dai_of(self, head):
+        """表組の題の行 → 題の字（題の無い表は空）。表組の題の行でなければ None。"""
+        for r, nashi in ((self.dai, self.dai_nashi), (self.dai_graph, self.dai_graph_nashi)):
+            m = r.match(head)
+            if m:
+                return m.group(1)
+            if head == nashi:
+                return ""
+        return None
 
     def nozoku(self, t):
         """引用の字から、表の印を除き、もとの資料のページへの文を、画面の形（URL を除いた形）にする（検査と検索の本文）。"""
         t = self.kumi.sub("", t)
         return self.link.sub(lambda m: self.gamen.format(link=m.group(1)), t)
+
+
+class SouGamen:
+    """資料の表の層の表と画像の、画面だけで使う情報（SCHEMA.md 7.13 の「資料の表の層」、docs/design.md 4節。2026-12-01）。
+    応答の記述は、表の結合と画像を持たないので、記述（もとの資料の URL と、印を除いた字）から、tools/kisai_hyo.py の替え方の
+    印の順の情報（("hyo", 層の表か None)、("mae",)、("link", 画像の並び)）を引く。層のファイルの無いページの記述は、引かない。"""
+
+    def __init__(self, D):
+        self.D = D
+        self._idx = None
+        self.tsukatta = set()     # 画面で使った画像のパス（入力の data/hyo_gazo/…）
+
+    def idx(self):
+        if self._idx is None:
+            import inputs
+            import keys
+            import kisai as ks
+            import kisai_hyo as kh
+            import shogo
+            inp = inputs.Inputs()
+            out, _ = ks.kijutsu(inp, ks.read(), ks.bunsho_hiduke(), ks.wariate_set())
+            mitei = self.D.K.bun("kisai-sou-mitei")
+            idx = {}
+            for x in out:
+                b = kh.bunkatsu(inp, x)
+                if b is None or not b.sou or not b.kawatta:
+                    continue
+                segs, ji = [], []
+                for p in b.paras:
+                    for g in p:
+                        if isinstance(g, str):
+                            ji += [q for q in shogo.kuzure(g)[0] if q is not None]
+                        elif g[0] == "hyo":
+                            t = b.hyo[g[1]]
+                            segs.append(("hyo", t if t.get("kind") == "sou" else None) if g[2] else ("mae",))
+                        else:
+                            segs.append(("link", g[1]))
+                hyo_sig = []
+                for t in b.hyo:
+                    if t.get("kind") == "sou":
+                        head, rows, _ = kh.midashi_hitotsu(t, mitei)
+                    else:
+                        n = max([len(t["head"])] + [len(r) for r in t["rows"]])
+                        head, rows = t["head"] + [""] * (n - len(t["head"])), [r + [""] * (n - len(r)) for r in t["rows"]]
+                    hyo_sig.append(hyo_kagi(head, rows))
+                k = (keys.source_url(inp, x["source"]), kh.sou_ji("".join(ji)), tuple(hyo_sig), tuple(a[0] for a in segs))
+                if k in idx and [(a[0], a[1]["key"] if a[0] == "hyo" and a[1] else a[1:]) for a in idx[k]] != \
+                        [(a[0], a[1]["key"] if a[0] == "hyo" and a[1] else a[1:]) for a in segs]:
+                    raise SystemExit(f"止めた：資料の表の層の、同じ字の記述に、違う替え方がある：{x['source']} {x['hani']}")
+                idx[k] = segs
+            self._idx = idx
+        return self._idx
+
+    def get(self, url, q, H, kuzure, hyo):
+        """記述の URL と引用の字（応答の字）と表組の子の行 → 印の順の情報の並び（層のファイルの無いページは None）。"""
+        import kisai_hyo as kh
+        t = H.zen.sub("", q).replace(kuzure, "")
+        sig = []
+        for k in hyo:
+            head, _, rows = md_hyo(k.text.split("\n")[1:])
+            sig.append(hyo_kagi(head, rows))
+        shu = tuple("hyo" if m.group(1) is not None or m.group(8) is not None else "mae" if m.group(3) is not None else "link"
+                    for m in H.zen.finditer(q))
+        return self.idx().get((url, kh.sou_ji(t), tuple(sig), shu))
+
+
+def hyo_kagi(head, rows):
+    """表組の見出しと行 → 照合のかぎ（欄の字を NFKC にし、空白を除いたもの）。"""
+    import kisai_hyo as kh
+    return (tuple(kh.sou_ji(c) for c in head),) + tuple(tuple(kh.sou_ji(c) for c in r) for r in rows)
+
+
+def sou_gamen(D):
+    if not hasattr(D, "_sou_gamen"):
+        D._sou_gamen = SouGamen(D)
+    return D._sou_gamen
+
+
+RE_MOTO_URL = re.compile(r"(https?://\S+#page=[0-9]+)")
 
 
 def md_hyo(lines):
@@ -723,6 +827,9 @@ class Kiji:
         self.toben = re.compile("^" + tmpl_re(T["kaigiroku-toben"]) + "(　|$)")
         self.giin = re.compile("^" + tmpl_re(T["kaigiroku-giin"]) + "(　|$)")
         self.H = HyoShirushi(D)
+        self.S = sou_gamen(D)
+        self.gazo = True     # 資料の表の層の画像を添えるか（質問項目のページ〔1つのファイルで読む〕では添えない）
+        self.kuzure = T["moji-kuzure"]
 
     def kind(self, it):
         for k in it.kids:
@@ -764,10 +871,21 @@ class Kiji:
 
     def inyo(self, q, kids):
         """記述の引用の字 → HTML。表とグラフの字の並びを替えた印（SCHEMA.md 7.13。2026-12-01）は、表の印の所で引用を区切って
-        表を置き（同じ表の2回目からの印は除く）、もとの資料のページへの文を、そのページへのリンクにする。"""
+        表を置き（同じ表の2回目からの印は除く）、もとの資料のページへの文を、そのページへのリンクにする。
+        資料の表の層のページの記述は、SouGamen の情報で、層の表を結合した欄のある表にし、表とグラフの画像を添える。"""
         H = self.H
         hyo = [k for k in kids if H.is_hyo(k)]
+        url = next((m.group(1) for k in kids for m in [RE_MOTO_URL.search(k.text)] if m), "")
+        segs = self.S.get(url, q, H, self.kuzure, hyo) if url else None
+        segs = list(segs) if segs is not None else None
         out, cur, deta, p = [], "", set(), 0
+
+        def seg(shu):
+            if segs is None:
+                return None
+            if not segs or segs[0][0] != shu:
+                raise SystemExit(f"止めた：資料の表の層の情報と、応答の印の並びが合わない：{url} {shu} {segs[:1]}")
+            return segs.pop(0)
 
         def tojiru():
             nonlocal cur
@@ -778,33 +896,92 @@ class Kiji:
         for m in H.zen.finditer(q):
             cur += E(q[p:m.start()]).replace("\n", "<br>")
             p = m.end()
-            if m.group(1) is not None:
-                dai = m.group(2) or ""
+            if m.group(1) is not None or m.group(8) is not None:
+                dai = (m.group(2) if m.group(1) is not None else m.group(9)) or ""
                 if not hyo:
                     raise SystemExit(f"止めた：表の印に当たる表の行が無い：{m.group(0)}")
                 k = hyo.pop(0)
                 head = k.text.split("\n")[0]
-                if (H.dai.match(head).group(1) if H.dai.match(head) else "") != dai:
+                if H.dai_of(head) != dai:
                     raise SystemExit(f"止めた：表の印と表の題が合わない：{m.group(0)} / {head}")
                 deta.add(dai)
                 tojiru()
-                out.append(self.hyo_html(k))
+                sg = seg("hyo")
+                out.append(self.hyo_html(k, sg[1] if sg else None))
             elif m.group(3) is not None:
                 # 同じ記述で前に出した表の、2回目からの並びの印は、表示しない
                 if (m.group(4) or "") not in deta:
                     raise SystemExit(f"止めた：前に出した表が無い表の印：{m.group(0)}")
+                seg("mae")
             else:
                 cur += E(H.gamen.split("{link}")[0]) + a_ext(m.group(7), E(m.group(6))) + E(H.gamen.split("{link}")[1])
+                sg = seg("link")
+                if sg and sg[1] and self.gazo:
+                    # 表組にしなかった表とグラフの画像は、もとの資料のページへの文の下（docs/design.md 4節）
+                    tojiru()
+                    out += [self.gazo_html(g) for g in sg[1]]
         cur += E(q[p:]).replace("\n", "<br>")
         tojiru()
         if hyo:
             raise SystemExit(f"止めた：表の印の無い表の行がある：{hyo[0].text[:40]}")
+        if segs:
+            raise SystemExit(f"止めた：資料の表の層の情報が、応答の印より多い：{url} {segs[:1]}")
         return "".join(out)
 
-    def hyo_html(self, k):
-        """表組の行（表の題の行、Markdown の表、kisai-hyo-setsumei の子の行）→ figure（docs/design.md 4節。2026-12-01）。"""
+    def gazo_html(self, g):
+        """資料の表の層の画像（gazo_jouhou の dict）→ figure（docs/design.md 4節。2026-12-01）。"""
+        K = self.D.K
+        self.S.tsukatta.add(g["path"])
+        src = gazo_src(g["path"])
+        alt = K.bun("gamen-hyo-gazo-alt", dai=g["dai"], page=g["page"]) if g["dai"] else \
+            K.bun("gamen-hyo-gazo-alt-nashi", page=g["page"])
+        cap = K.bun("gamen-hyo-gazo-graph") if g["shurui"] == "graph" else K.bun("gamen-hyo-gazo")
+        return (f'<figure class="ln-gazo"><figcaption>{E(cap)}</figcaption><a href="{E(src)}" target="_blank" rel="noopener">'
+                f'<img src="{E(src)}" loading="lazy" alt="{E(alt)}"><span class="ln-sr">{E(NEWTAB)}</span></a></figure>')
+
+    def sou_table(self, t, head, migi):
+        """資料の表の層の表 → table 要素（結合した欄は rowspan・colspan、見出しの行は thead、見出しの列は行の見出し）。"""
+        import kisai_hyo as kh
+        mitei = self.D.K.bun("kisai-sou-mitei")
+        masu = t["masu"]
+        n = len(masu[0])
+        mg = max(0, min(t["mg"], len(masu)))
+        span, ooi = {}, set()
+        for r0, c0, nr, nc in t["ketsugo"]:
+            span[(r0, c0)] = (nr, nc)
+            ooi.update((r, c) for r in range(r0, r0 + nr) for c in range(c0, c0 + nc) if (r, c) != (r0, c0))
+
+        def cell(r, c):
+            if (r, c) in ooi:
+                return ""
+            v = mitei if (r, c) in t["mitei"] else masu[r][c]
+            nr, nc = span.get((r, c), (1, 1))
+            a = (f' rowspan="{nr}"' if nr > 1 else "") + (f' colspan="{nc}"' if nc > 1 else "")
+            if r < mg:
+                return f'<th scope="col"{a}>{E(v)}</th>'
+            if c < t["mr"]:
+                return f'<th scope="row"{a}>{E(v)}</th>'
+            return f'<td{a}{" class=\"r\"" if migi[c] else ""}>{E(v)}</td>'
+        th = "".join("<tr>" + "".join(cell(r, c) for c in range(n)) + "</tr>" for r in range(mg))
+        tb = "".join("<tr>" + "".join(cell(r, c) for c in range(n)) + "</tr>" for r in range(mg, len(masu)))
+        _ = kh
+        return f'<table>{"<thead>" + th + "</thead>" if th else ""}<tbody>{tb}</tbody></table>'
+
+    def hyo_html(self, k, t=None):
+        """表組の行（表の題の行、Markdown の表、kisai-hyo-setsumei の子の行）→ figure（docs/design.md 4節。2026-12-01）。
+        t は資料の表の層の表（SouGamen の情報）。層の表は、応答の Markdown の字が層の欄の字と同じことを確認してから、結合した欄の
+        ある表にし、表の下の行（単位、注、未確定の欄の文、続きの文、読みの文）を補足で出し、画像を添える。"""
         L = k.text.split("\n")
         head, migi, rows = md_hyo(L[1:])
+        if t is not None:
+            import kisai_hyo as kh
+            h2, r2, m2 = kh.midashi_hitotsu(t, self.D.K.bun("kisai-sou-mitei"))
+            if (h2, r2, m2) != (head, rows, migi):
+                raise SystemExit(f"止めた：応答の表と、資料の表の層の欄の字が合わない：{L[0]}")
+            chu = "".join(f'<p class="ln-hyo-chu">{E(x.text)}</p>' for x in k.kids)
+            g = self.gazo_html(gazo_of(t)) if t["gazo"] and self.gazo else ""
+            return (f'<figure class="ln-hyo"><figcaption>{E(L[0])}</figcaption><div class="ln-hyo-w" tabindex="0">'
+                    f'{self.sou_table(t, head, migi)}</div>{chu}{g}</figure>')
         if [x.text for x in k.kids] != [self.D.teikei["kisai-hyo-setsumei"]]:
             raise SystemExit(f"止めた：表の下の行の形が違う：{L[0]}")
 

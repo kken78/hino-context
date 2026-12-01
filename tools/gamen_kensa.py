@@ -445,9 +445,10 @@ def resp_soto(text):
 
 def page_quotes(h):
     h = re.sub(r'<p class="ln-yq">.*?</p>', "", h, flags=re.S)
-    # 町の資料の記述の表（figure）で区切った引用は、1つの引用に戻す（docs/design.md 4節。2026-12-01）
+    # 町の資料の記述の表（figure）と、表の画像（ln-gazo）で区切った引用は、1つの引用に戻す（docs/design.md 4節。2026-12-01）
+    h = re.sub(r'<figure class="ln-gazo">(?:(?!</figure>).)*</figure>', "\x00", h, flags=re.S)
     fig = r'<figure class="ln-hyo">(?:(?!</figure>).)*</figure>'
-    h = re.sub(r"</blockquote>(?:" + fig + ")+<blockquote>", "", h, flags=re.S)
+    h = re.sub(r"</blockquote>(?:" + fig + "|\x00)+<blockquote>", "", h, flags=re.S).replace("\x00", "")
     h = re.sub(fig, "", h, flags=re.S)
     out = collections.Counter()
     for m in re.finditer(r"<blockquote>(.*?)</blockquote>", h, re.S):
@@ -500,6 +501,50 @@ def yoten(h):
     return n, out
 
 
+def hyo_ran(h):
+    """論点のページの表組（figure.ln-hyo の table）→ 欄の字の集まり（空を除く）。"""
+    out = set()
+    for f in re.findall(r'<figure class="ln-hyo">.*?</table>', h, flags=re.S):
+        for m in re.finditer(r"<t[hd][^>]*>(.*?)</t[hd]>", f, flags=re.S):
+            v = html.unescape(re.sub(r"<[^>]+>", "", m.group(1))).strip()
+            if v:
+                out.add(v)
+    return out
+
+
+def resp_hyo_ran(resp):
+    """応答の表組の Markdown の行 → (見出しの行の欄の字の集まり, ほかの行の欄の字の集まり)（空と区切りの行を除く）。"""
+    head, rows = set(), set()
+    L = resp.split("\n")
+    for j, l in enumerate(L):
+        s = l.strip()
+        if not (s.startswith("|") and s.endswith("|")):
+            continue
+        cs = [c.strip().replace("\\|", "|") for c in re.split(r"(?<!\\)\|", s[1:-1])]
+        if all(re.fullmatch(r"-+:?", c) for c in cs):
+            continue
+        nxt = L[j + 1].strip() if j + 1 < len(L) else ""
+        is_head = nxt.startswith("|") and all(re.fullmatch(r"-+:?", c.strip()) for c in nxt.strip("|").split("|"))
+        (head if is_head else rows).update(c for c in cs if c)
+    return head, rows
+
+
+def hyo_shogo(h, resp):
+    """論点のページの表組の欄の字と、応答の表組の欄の字を比較する（docs/design.md 4節。2026-12-01）。応答の見出しの行は、
+    資料の表の層の表で2行以上の見出しを「／」でつないだ字なので、ページの見出しの欄の字は、つないだ字か、その一部であればよい。→ 違いの並び"""
+    p = hyo_ran(h)
+    rh, rr = resp_hyo_ran(resp)
+    hsplit = {x for v in rh for x in v.split("／")} | rh
+    out = []
+    dake = sorted(v for v in p if v not in rr and v not in hsplit)
+    if dake:
+        out.append(f"表の欄：ページだけ {dake[:3]}")
+    nai = sorted(rr - p)
+    if nai:
+        out.append(f"表の欄：応答だけ {nai[:3]}")
+    return out
+
+
 def links(d, names, ids_of):
     """→ (ページの中のリンクの数, ページの間のリンクの数, 読むファイルの数, 切れているものの並び)。
     a の href のほか、link の href、script の src、form の action も見る（ファイルが build/gamen/ に実在するか）。"""
@@ -508,7 +553,7 @@ def links(d, names, ids_of):
     for name in names:
         with open(os.path.join(d, name), encoding="utf-8") as f:
             h = re.sub(r"<script>.*?</script>", "", f.read(), flags=re.S)
-        for m in re.finditer(r'<(?:link [^>]*href|script [^>]*src|form [^>]*action)="([^"]+)"', h):
+        for m in re.finditer(r'<(?:link [^>]*href|script [^>]*src|form [^>]*action|img [^>]*src)="([^"]+)"', h):
             u = html.unescape(m.group(1))
             if u.startswith(("http://", "https://")):
                 continue
@@ -524,6 +569,12 @@ def links(d, names, ids_of):
             if not f_:
                 n_in += 1
                 if frag and frag != "top" and frag not in ids_of(name):
+                    bad.append((name, u))
+                continue
+            if not f_.endswith(".html"):
+                # 表の画像（hyo/…png。docs/design.md 4節。2026-12-01）などのファイルへのリンク
+                n_file += 1
+                if not os.path.isfile(os.path.join(d, f_)):
                     bad.append((name, u))
                 continue
             n_page += 1
@@ -557,7 +608,8 @@ def main(argv=None):
     kagi = gamen.Kesu(G).kagi
     mondai = collections.defaultdict(list)
     cache = {}
-    n_yo = n_zen = n_sagyo = n_robots = n_waku = 0
+    n_yo = n_zen = n_sagyo = n_robots = n_waku = n_hyo = 0
+    gazo_used = set()
     atama = T["mcp-atama"]
     # 画面の定型文（論点を探すのスクリプトが表示する文を含む）
     for k, v in sorted(T.items()):
@@ -664,11 +716,25 @@ def main(argv=None):
             iid = name[len("ronten-"):-len(".html")]
             for x in shogo(G, iid, h, kaigi_re, gaku_re):
                 mondai["応答との比較"].append(f"{name}：{x}")
+            for x in hyo_shogo(h, resp):
+                mondai["表組の欄"].append(f"{name}：{x}")
+            n_hyo += len(re.findall(r'<figure class="ln-hyo">', h))
+            gazo_used.update(html.unescape(u) for u in re.findall(r'<img [^>]*src="(hyo/[^"]+)"', h))
         if name.startswith(("ronten-", "tsukoku-")):
             n, bad = yoten(h)
             n_yo += n
             for x in bad:
                 mondai["先に表示する文"].append(f"{name}：{x}")
+    # 資料の表の層の画像（docs/design.md 4節。2026-12-01）：build/gamen/hyo/ に、どのページからも使われていない画像が無い。
+    # MCP の応答の文に、画像のファイルの名前が無い
+    hd = os.path.join(d, "hyo")
+    ari = {os.path.relpath(os.path.join(r, f), d).replace(os.sep, "/") for r, _, fs in os.walk(hd) for f in fs} if os.path.isdir(hd) else set()
+    for x in sorted(ari - gazo_used):
+        mondai["表の画像"].append(f"どのページからも使われていない画像：{x}")
+    for i, v in enumerate(G.d["bun"]):
+        if isinstance(v, str) and ("data/hyo_gazo" in v or re.search(r"\.png\b", v)):
+            mondai["表の画像"].append(f"MCP の応答の文（{i}）に画像のファイルの名前がある")
+    print(f"表組 {n_hyo}（論点のページ）、表の画像 {len(gazo_used)}（build/gamen/hyo/ に {len(ari)}）")
     # 入口から、どの論点のページにもたどり着けるか
     n_nashi = 0
     try:

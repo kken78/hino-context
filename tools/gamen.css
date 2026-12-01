@@ -89,6 +89,13 @@ h2 .ln-hosoku,h3 .ln-hosoku{margin-left:var(--ln-sp1)}
 .ln-hyo th[scope=row]{min-width:7em}
 .ln-hyo .r{text-align:right;white-space:nowrap}
 .ln-hyo-chu{margin:4px 0 0;font-size:var(--ln-fs-sub);color:var(--ln-muted);max-width:40em}
+/* 資料の表の層の画像（docs/design.md 4節。2026-12-01）：初めは本文の幅まで、高さ 240px まで。押すと新しいタブで画像を開く */
+.ln-gazo{margin:var(--ln-sp1) 0 var(--ln-sp1) 20px}
+.ln-hyo .ln-gazo{margin-left:0}
+.ln-gazo figcaption{font-size:var(--ln-fs-sub);color:var(--ln-muted);margin:0 0 4px}
+.ln-gazo a{display:inline-block;max-width:100%}
+.ln-gazo img{display:block;max-width:100%;max-height:240px;width:auto;height:auto;border:1px solid var(--ln-line)}
+@media print{.ln-hyo .ln-gazo{display:none}}
 .ln-src{display:flex;flex-wrap:wrap;align-items:center;gap:2px 12px;margin:6px 0 0 20px;font-size:var(--ln-fs-sub);color:var(--ln-muted);line-height:1.6}
 .ln-src a{color:var(--ln-ai)}
 /* 議会での質問と答弁（質問ごとのカード） */
