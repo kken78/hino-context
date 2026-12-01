@@ -174,6 +174,24 @@ class TestReal(unittest.TestCase):
         # 2026-11-28 の数
         self.assertEqual((len(rows), sum(r["hyo"] == "1" for r in rows)), (5176, 146))
 
+    def test_kuzure(self):
+        # 日野町健康づくり・食育計画（第4期）概要版の8ページ（SCHEMA.md 7.13 の「読めない字」。2026-12-01）。段落1の頭の
+        # 制御文字3つは除き、段落10の中の読めない字の続く所は1つの印にする。読める字と段落の数は変わらない
+        import shogo
+        inp = inputs.Inputs()
+        ps = ks.page_danraku(inp, "pt:kenko-shokuiku4/gaiyo/8")
+        self.assertEqual(len(ps), 10)
+        q = "\n".join(ps)
+        self.assertEqual(len(shogo.YOMENAI.findall(q)), 68)
+        parts, n = shogo.kuzure(q)
+        self.assertEqual(n, 1)
+        ji = shogo.kuzure_ji(parts, "＊")
+        self.assertEqual(shogo.yomenai(ji), [])
+        self.assertTrue(ji.startswith("住民のみなさんに各世代での"))
+        self.assertIn("乳 16.6％＊令和３（2021）年３月発行", ji)
+        self.assertEqual(len(ji.split("\n")), 10)
+        self.assertTrue(shogo.junban_ni_aru(parts, ps))
+
     def test_shihyo(self):
         # 地域公共交通計画の46ページ（印刷の42ページ）の指標の表。数値は JSON の数の字のまま
         inp = inputs.Inputs()

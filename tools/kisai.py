@@ -4,6 +4,8 @@
   python3 -B tools/kisai.py            taio/kisai.tsv を作る
   python3 -B tools/kisai.py --kensa    作り直した行が taio/kisai.tsv と同じかを確認する（違えば終了コード 1。書き換えない）
   python3 -B tools/kisai.py --kouho    候補（kouho）の名前ごとに、テーマ、資料のページと段落と読み手を出す（表には行を作らない）
+  python3 -B tools/kisai.py --kuzure   入力のもとの資料の文字（data/text_raw）で、読めない字（SCHEMA.md 7.13）のあるページの数を、
+                                       資料ごとに出す（報告だけで、止めない。2026-12-01）
 
 読むもの（taio/yomi-kisai/）。読み取りは2つある（SCHEMA.md 7.13）：
   行政運営の読み取り（2026-11-28 の最初の読み取り。テーマ b33）
@@ -726,12 +728,49 @@ def of_jiko(inp, jiko_rows, rows=None):
     return [dict(x, point=names[x["jiko"]]) for x in out]
 
 
+def kuzure_pages(inp):
+    """入力のもとの資料の文字（data/text_raw）で、読めない字（SCHEMA.md 7.13）のあるページ → {資料: [(ページ, 字の数)]}。
+    資料は、町の資料が doc:<id>、計画の資料が pt:<計画>/<名前>（SCHEMA.md §2 の形。ページを除いた部分）。"""
+    import shogo
+    out = {}
+    paths = [(f"doc:{os.path.basename(x)[:-4]}", inputs.TD, x) for x in sorted(inp.files(inputs.TD, "data/text_raw/*.txt"))]
+    paths += [(f"pt:{x.split('/')[2]}/{os.path.basename(x)[:-4]}", inputs.SP, x)
+              for x in sorted(inp.files(inputs.SP, "data/text_raw/*/*.txt"))]
+    for key, repo, path in paths:
+        for i, pg in enumerate(inp.read_text(repo, path).split("\f"), 1):
+            n = len(shogo.YOMENAI.findall(pg))
+            if n:
+                out.setdefault(key, []).append((i, n))
+    return out, len(paths)
+
+
+def kuzure_hokoku(inp, top=10):
+    """kuzure_pages の報告の行の並び（止めない）。"""
+    pages, nf = kuzure_pages(inp)
+    rows = sorted(pages.items(), key=lambda kv: (-len(kv[1]), kv[0]))
+    out = [f"読めない字のあるページの多い資料の上位{top}："]
+    for k, v in rows[:top]:
+        out.append(f"  {k}：{len(v)} ページ（字 {sum(n for _, n in v)}。ページ {','.join(str(p) for p, _ in v[:8])}"
+                   f"{' ほか' if len(v) > 8 else ''}）")
+    out.append(f"もとの資料の文字（data/text_raw）に読めない字のあるページ {sum(len(v) for v in pages.values())}"
+               f"（資料 {len(pages)}。調べたファイル {nf}。字 {sum(n for v in pages.values() for _, n in v)}）")
+    return out
+
+
 def main(argv=None):
     p = argparse.ArgumentParser(description="生成AIの2回の読み取りの結果から、資料の段落と事項の対応の表を作る")
     g = p.add_mutually_exclusive_group()
     g.add_argument("--kensa", action="store_true")
     g.add_argument("--kouho", action="store_true")
+    g.add_argument("--kuzure", action="store_true", help="読めない字のあるページの数を資料ごとに出す（止めない）")
     a = p.parse_args(sys.argv[1:] if argv is None else argv)
+    if a.kuzure:
+        try:
+            print("\n".join(kuzure_hokoku(inputs.Inputs())))
+        except (inputs.InputError, OSError, UnicodeDecodeError) as e:
+            print(f"止めた：lock と入力を読めない\n{e}", file=sys.stderr)
+            return 1
+        return 0
     try:
         inp = inputs.Inputs()
         jiko_rows = jiko.read()

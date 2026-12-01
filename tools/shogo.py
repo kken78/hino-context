@@ -110,3 +110,84 @@ def para_of_quote(text, quote):
     q = norm(quote)
     hits = [i for i, p in enumerate(paragraphs(text), 1) if q and q in norm(p)]
     return hits[0] if len(hits) == 1 and norm(text).count(q) == 1 else None
+
+
+# ---- 読めない字（SCHEMA.md 7.13 の「読めない字」。2026-12-01） ----
+# もとの資料から取り出した文字のうち、PDF のフォントの対応が取れずに別の文字として取り出された字。範囲はこの1か所に持つ。
+YOMENAI_HANI = (
+    "\x00-\x08\x0b\x0c\x0e-\x1f\x7f-\x9f",   # 制御文字（改行、復帰、タブを除く）
+    "֐-᳿",                           # ヘブライ文字、アラビア文字、インドの文字などの範囲
+    "‪-‮⁦-⁩",              # 書字方向の制御の文字
+    "-\U000f0000-\U0010ffff",      # 私用領域の文字
+    "�",                                  # 置き換えの文字
+)
+YOMENAI = re.compile("[" + "".join(YOMENAI_HANI) + "]")
+SEIGYO = re.compile("[" + YOMENAI_HANI[0] + "]")
+_KUUHAKU = " \t　"
+_TSUZUKU = re.compile("[" + "".join(YOMENAI_HANI) + "](?:[" + _KUUHAKU + "]*[" + "".join(YOMENAI_HANI) + "])*")
+
+
+def yomenai(text):
+    """字の中の読めない字 → [(文字の番号 U+XXXX, 前後の字)]。"""
+    return [(f"U+{ord(m.group(0)):04X}", text[max(0, m.start() - 15):m.end() + 15].replace("\n", " "))
+            for m in YOMENAI.finditer(text or "")]
+
+
+def kuzure(text):
+    """もとの資料から取り出した字 → (部分の並び, 印の数)。部分は、読める字の str と、印の位置の None。
+    段落（改行で区切る）ごとに、読めない字が続く所（読めない字と、その間の空白）を1つの印にする。段落の頭か終わりにある、
+    制御文字と空白だけの並びは、印にせずに除く。読める字は変えない（改行も、そのまま str の部分に残す）。"""
+    out, n = [], 0
+    for i, para in enumerate(text.split("\n")):
+        if i:
+            out.append("\n")
+        p = 0
+        for m in _TSUZUKU.finditer(para):
+            s = m.group(0)
+            hashi = not para[:m.start()].strip(_KUUHAKU) or not para[m.end():].strip(_KUUHAKU)
+            out.append(para[p:m.start()])
+            if not (hashi and all(SEIGYO.match(c) or c in _KUUHAKU for c in s)):
+                out.append(None)
+                n += 1
+            p = m.end()
+        out.append(para[p:])
+    # 隣どうしの str をつなぎ、空の str を除く
+    parts = []
+    for x in out:
+        if x is not None and parts and parts[-1] is not None:
+            parts[-1] += x
+        else:
+            parts.append(x)
+    return [x for x in parts if x != ""], n
+
+
+def kuzure_ji(parts, shirushi):
+    """kuzure の部分の並び → 印を shirushi にした字。"""
+    return "".join(shirushi if x is None else x for x in parts)
+
+
+def junban_ni_aru(parts, paras):
+    """kuzure の部分の並びが、段落の字の並び paras（記述の段落と同じ数）に、段落ごとに、その順にあるか（SCHEMA.md 7.13 の
+    照合）。部分は §3 の正規化（ページ番号の除去はしない）をかけて探す。印の前後で段落が分かれることは無い。"""
+    gyo = [[]]
+    for x in parts:
+        if x is None:
+            gyo[-1].append(None)
+            continue
+        for j, s in enumerate(x.split("\n")):
+            if j:
+                gyo.append([])
+            gyo[-1].append(s)
+    if len(gyo) != len(paras):
+        return False
+    for g, para in zip(gyo, paras):
+        t, p = norm(para, False), 0
+        for s in g:
+            if s is None:
+                continue
+            q = norm(s, False)
+            k = t.find(q, p)
+            if k < 0:
+                return False
+            p = k + len(q)
+    return True

@@ -928,7 +928,11 @@ class Tsukuru:
             # 指標の表の段落で、計画ライブラリの指標の表とページで結べるもの（SCHEMA.md 7.13。2026-11-28）
             lines = [f"- {E(D.bun('kisai-shihyo-setsumei'))}"] + [f"  - {t}" for t in bn.shihyo_gyo(D, x["hyo"])]
         else:
-            lines = [f"- 「{S(x['quote']).replace(chr(10), chr(10) + '  ')}」"]
+            # 読めない字の続く所は印にし、印のある記述には補足を1回添える（SCHEMA.md 7.13 の「読めない字」。2026-12-01）
+            q, n = bn.kuzure_html(D, x["quote"])
+            lines = [f"- 「{q.replace(chr(10), chr(10) + '  ')}」"]
+            if n:
+                lines.append("  - " + E(D.bun("moji-kuzure-chu", shirushi=D.bun("moji-kuzure"))))
         if x.get("iken"):
             # 意見募集の結果の、提出された意見の行（SCHEMA.md 7.14）
             lines.append("  - " + D.bun("kiroku-iken", midashi=S(x["iken"])))
@@ -2432,6 +2436,13 @@ def build(inp, tables, kotoba, read_problems=(), design=None, skill=None, notes=
         raise Stop([("(b) 使わない言葉", m) for _, m in dict.fromkeys(problems)])
     data = dict(name=NAME, version=VERSION, description=setsumei, instructions=skill, top=top, tools=tools,
                 nai=nai, outou=outou, bun=[owari(x) for x in bun])
+    # 読めない字が、応答のどの文にも無い（SCHEMA.md 7.13 の「読めない字」。2026-12-01）
+    yomenai = [(f"応答の文 {i}", c, m) for i, x in enumerate(data["bun"]) for c, m in shogo.yomenai(x)]
+    yomenai += [("ツールと引数の説明、定型文", c, m) for x in list(nai.values()) + [top, setsumei, skill]
+                + [x["description"] for x in tools] + [a.get("description", "") for x in tools for a in x["args"]]
+                for c, m in shogo.yomenai(x)]
+    if yomenai:
+        raise Stop([("(b) 読めない字", f"{len(yomenai)} 字")] + [("(b) 読めない字", f"{w}：{c}　{m!r}") for w, c, m in yomenai[:20]])
     # 続きの応答は、節の見出しから始まる（docs/design.md 4節の MCP の応答。2026-11-30）
     nashi = setsu_nashi(data["bun"], outou)
     if nashi:
