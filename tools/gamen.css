@@ -323,3 +323,4 @@ details.ln-docfold[open]>summary .namae{text-decoration:none;color:var(--ln-ink)
 .ln-irei>span{color:var(--ln-muted)}
 .ln-sech .ln-tools-s{align-self:center}
 .ln-wrapmain>.ln-sec:first-child{margin-top:var(--ln-sp1)}
+.ln-shell:not(.ln-has-side) .ln-secb>p{max-width:52em}

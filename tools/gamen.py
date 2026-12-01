@@ -102,7 +102,8 @@ class Data:
         ronten-nashi（「{keikaku}の章立てに該当しない論点」）を gamen-sonota-shou に。"""
         t = t.replace(self.K.ji("ronten-mada"), self.K.ji("gamen-mada"))
         a = self.K.ji("ronten-nashi").replace("{keikaku}", "")
-        return re.sub("[^　、。「」『』（）\\s]+" + re.escape(a), self.K.ji("gamen-sonota-shou"), t)
+        # 計画の名前は、終わりに版の括弧（「（第９期）」）が付くことがある
+        return re.sub("[^　、。「」『』（）\\s]+(?:（[^（）]*）)?" + re.escape(a), self.K.ji("gamen-sonota-shou"), t)
 
     def jiko_row(self, iid):
         if iid not in self.jiko:

@@ -1,9 +1,9 @@
 """論点ノートの画面を、ブラウザ（Chrome。Playwright）で開いて確認する（docs/design.md 4節の「論点ノートの画面」の「検査」）。
 時間がかかるので tools/kensa.py には入れない。先に tools/build_gamen.py を動かす。
 
-  python3 -B tools/gamen_browser.py [--dir build/gamen] [--shot DIR] [--pages a.html,b.html] [--haba 360,1280]
+  python3 -B tools/gamen_browser.py [--dir build/gamen] [--shot DIR] [--pages a.html,b.html] [--haba 360,390,768,1280]
 
-1. 抜き取りの論点のページ25（下の選び方）と、目次と、論点を探すと、論点ノートについてを、幅 360px と
+1. 抜き取りの論点のページ25（下の選び方）と、トップページと、論点を探すと、論点ノートについてを、幅 360・390・768・
    1280px（--haba で指定できる）で開き、
    横のはみ出し、14px 未満の文字、エラー、「すべて開く」「すべて閉じる」、印刷のときに開く details の数を確認する。
 2. 論点を探すで、検索の例を入力し、検索結果の数と、入力から表示までの時間を測る。論点のページから論点を探すへのリンクの
@@ -11,7 +11,11 @@
 3. 文字の大きさの静的な検査：同じページの中の CSS（<style> と style 属性）と、ページが読む CSS のファイルの font-size が、
    docs/design.md 5節の値の表の文字の大きさの変数（--ln-fs…）か inherit で、その変数の値が 14px 以上であること
    （hino-portal の shared/check.py は使わない。docs/design.md 4節の「検査」。2026-12-01）。
-抜き取りの選び方：試作の例の論点（teiin、b33-07、b06-k2、hoiku03、kaigo01、kokyo03、hiyo、b02-k6）と、質問と答弁の無い論点、
+4. 共通の枠（docs/design.md 4節。2026-12-01）：左のメニューが下へ進めても残ること（幅 1280px）、幅の狭いとき（390px）に
+   たたんだ欄が開くことと、虫めがねで検索の欄が開くこと、論点のページの上の帯の検索の欄から検索結果に移れること、
+   検索結果の左のメニューで分野を選ぶと絞り込めること、印刷の形で上の帯と左のメニューが出ないこと。
+抜き取りの選び方：例の論点（teiin、b33-07、b06-k2、hoiku03、kaigo01、kokyo03、hiyo、b02-k6、hoiku28、hoiku11、b34-k1）と、
+グループの論点がいちばん多い論点、質問と答弁の無い論点、
 町の資料の記述だけの論点、資料が12を超える論点、質問項目が100を超える論点、名前に記号がある論点、案の論点、
 章立ての論点、グループに分類されていない論点、いちばん大きいページ、から重ならないように選ぶ。
 """
@@ -29,7 +33,7 @@ sys.path.insert(0, HERE)
 import gamen  # noqa: E402
 
 CHROME = os.environ.get("CHROMIUM_PATH", "/usr/bin/google-chrome")
-REI = ["teiin", "b33-07", "b06-k2", "hoiku03", "kaigo01", "kokyo03", "hiyo", "b02-k6"]
+REI = ["teiin", "b33-07", "b06-k2", "hoiku03", "kaigo01", "kokyo03", "hiyo", "b02-k6", "hoiku28", "hoiku11", "b34-k1"]
 KENSAKU = ["公民館の機能強化", "公民館　機能強化", "学童保育", "新こども園 費用", "新こども園の建設費は適正か", "参与", "文化財 計画",
            "介護予防", "水道料金の値上げ", "わたむきホール虹の改修", "デマンドタクシー", "空き家", "防災無線", "町営住宅",
            "給食費の無償化について伺う"]
@@ -79,7 +83,7 @@ def shurui(fn):
     """ページの種類（大きさ×太さ×色の組を数える単位）。"""
     if fn.startswith("ronten-"):
         return "論点のページ"
-    return {"index.html": "入口", "sagasu.html": "論点を探す", gamen.ABOUT: "論点ノートについて"}.get(fn.split("#")[0], fn)
+    return {"index.html": "トップページ", "sagasu.html": "論点を探す", gamen.ABOUT: "論点ノートについて"}.get(fn.split("#")[0], fn)
 
 
 FS = re.compile(r"font-size\s*:\s*([^;}\"]+)")
@@ -119,6 +123,64 @@ def ok_fs(v, atai):
     return bool(m) and m.group(1) in atai
 
 
+def waku_kakunin(b, d):
+    """共通の枠の動き（docs/design.md 4節の「共通の枠」）→ 問題の並び。"""
+    out = []
+    u = "file://" + os.path.join(d, "ronten-b34-k1.html")
+    # 幅 1280px：左のメニューが下へ進めても残る
+    pg = b.new_page(viewport={"width": 1280, "height": 900})
+    pg.goto(u)
+    pg.wait_for_timeout(200)
+    r0 = pg.evaluate("(()=>{const s=document.querySelector('.ln-side');return [s.open,getComputedStyle(s).position]})()")
+    pg.evaluate("window.scrollTo(0, 3000)")
+    pg.wait_for_timeout(200)
+    r1 = pg.evaluate("""(()=>{const r=document.querySelector('.ln-side nav').getBoundingClientRect();
+      const c=document.querySelector('.ln-side a[aria-current]');return [Math.round(r.top),Math.round(r.bottom),window.scrollY,c?c.getAttribute('href'):'']})()""")
+    print(f"左のメニュー（幅1280）：開いている {r0[0]}、position {r0[1]}、下へ進めたあとの上端 {r1[0]}px（scrollY {r1[2]}）、いまの領域 {r1[3]}")
+    if not (r0[0] and r0[1] == "sticky" and 0 <= r1[0] <= 120 and r1[2] > 1000):
+        out.append(f"左のメニューが下へ進めても残っていない {r0} {r1}")
+    # 印刷の形：上の帯と左のメニューを出さない
+    pg.emulate_media(media="print")
+    pr = pg.evaluate("[getComputedStyle(document.querySelector('.ln-bar')).display,getComputedStyle(document.querySelector('.ln-side')).display]")
+    print(f"印刷の形：上の帯 {pr[0]}、左のメニュー {pr[1]}")
+    if pr != ["none", "none"]:
+        out.append(f"印刷の形で上の帯か左のメニューが出る {pr}")
+    pg.close()
+    # 幅 390px：たたんだ欄が開く、虫めがねで検索の欄が開く
+    pg = b.new_page(viewport={"width": 390, "height": 900})
+    pg.goto(u)
+    pg.wait_for_timeout(200)
+    a = pg.evaluate("[document.querySelector('.ln-side').open, getComputedStyle(document.querySelector('.ln-bform')).display]")
+    pg.click(".ln-side>summary")
+    pg.click(".ln-bopen")
+    pg.wait_for_timeout(100)
+    z = pg.evaluate("""[document.querySelector('.ln-side').open, document.querySelector('.ln-side nav').getBoundingClientRect().height>0,
+      getComputedStyle(document.querySelector('.ln-bform')).display, document.activeElement.id,
+      getComputedStyle(document.querySelector('.ln-side-about')).display]""")
+    print(f"幅390：たたんだ欄 {a[0]} → {z[0]}（中身の高さ {z[1]}）、検索の欄 {a[1]} → {z[2]}（入力 {z[3]}）、左のメニューの論点ノートについて {z[4]}")
+    if a != [False, "none"] or z[:4] != [True, True, "flex", "q"] or z[4] == "none":
+        out.append(f"幅390 の左のメニューか検索の欄の動きが違う {a} {z}")
+    pg.close()
+    # 論点のページの上の帯の検索の欄から検索結果へ。検索結果の左のメニューで分野を選んで絞り込む
+    pg = b.new_page(viewport={"width": 1280, "height": 900})
+    pg.goto(u)
+    pg.fill("#q", "公民館")
+    pg.press("#q", "Enter")
+    pg.wait_for_timeout(1500)
+    s1 = pg.evaluate("""[decodeURIComponent(location.hash), document.querySelector('#q').value, document.querySelector('#dai').textContent,
+      document.querySelectorAll('#view .ln-rows>li').length, document.querySelectorAll('#sidenav li a').length, document.title]""")
+    pg.click("#sidenav li a")
+    pg.wait_for_timeout(500)
+    s2 = pg.evaluate("""[decodeURIComponent(location.hash), document.querySelectorAll('#view .ln-rows>li').length,
+      document.querySelector('#hosoku').textContent, !!document.querySelector('#sidenav a[aria-current]'), !!document.querySelector('#sidenav .ln-sidel')]""")
+    print(f"論点のページの検索の欄から「公民館」：{s1}、分野で絞り込み：{s2}")
+    if s1[0] != "#q=公民館" or s1[1] != "公民館" or not s1[3] or not s1[4] or not s2[0].startswith("#q=公民館&b=") or not (0 < s2[1] <= s1[3]) \
+            or not s2[3] or not s2[4]:
+        out.append(f"上の帯の検索の欄から検索結果へ、分野での絞り込みが違う {s1} {s2}")
+    pg.close()
+    return out
+
+
 def erabu(d):
     """抜き取りの論点（25まで）。"""
     G = gamen.Data()
@@ -128,15 +190,17 @@ def erabu(d):
         if i and i not in [x for x, _ in out] and os.path.exists(os.path.join(d, f"ronten-{i}.html")) and len(out) < 25:
             out.append((i, why))
     for i in REI:
-        add(i, "試作の例")
+        add(i, "例")
     info = {}
     for p in glob.glob(os.path.join(d, "ronten-*.html")):
         i = os.path.basename(p)[len("ronten-"):-len(".html")]
         with open(p, encoding="utf-8") as f:
             h = f.read()
         info[i] = dict(qa=h.count('<article class="ln-qa">'), docs=len(re.findall(r'<ul class="ln-docl">(.*?)</ul>', h, re.S)[0].split("<li>")) - 1
-                       if '<ul class="ln-docl">' in h else 0, shiryo='id="s-shiryo"' in h, size=len(h))
+                       if '<ul class="ln-docl">' in h else 0, shiryo='id="s-shiryo"' in h, size=len(h),
+                       side=h.count("<li>", h.find('class="ln-side"'), h.find("</details>", h.find('class="ln-side"'))))
     ids = sorted(info)
+    add(max(ids, key=lambda i: info[i]["side"]), "左のメニューの論点がいちばん多い")
     add(next((i for i in ids if info[i]["qa"] == 0 and not info[i]["shiryo"]), None), "質問と答弁も町の資料の記述も無い")
     add(next((i for i in ids if info[i]["qa"] == 0 and info[i]["shiryo"]), None), "町の資料の記述だけ")
     add(max(ids, key=lambda i: info[i]["docs"]), "資料がいちばん多い")
@@ -177,7 +241,7 @@ def main(argv=None):
     ap.add_argument("--dir", default=os.path.join(gamen.REPO, "build", "gamen"))
     ap.add_argument("--shot", default="")
     ap.add_argument("--pages", default="", help="開くページ（build/gamen/ の中のファイルの名前を「,」で区切る）。既定は抜き取り")
-    ap.add_argument("--haba", default="360,1280", help="開く幅（px を「,」で区切る）")
+    ap.add_argument("--haba", default="360,390,768,1280", help="開く幅（px を「,」で区切る）")
     a = ap.parse_args(argv)
     d = os.path.abspath(a.dir)
     habas = [int(x) for x in a.haba.split(",") if x]
@@ -247,8 +311,8 @@ def main(argv=None):
                 if ov0["n"] or ov1["n"] or small or errs:
                     mondai.append(line + f" {ov0['over']} {ov1['over']} {small[:2]} {errs[:2]}")
                 pg.close()
-        # 論点を探すの状態（分野②・⑱・㉞の表示でグループを開いた状態、検索「公民館」）の、はみ出しと文字の段
-        for frag in ("#b=②", "#b=⑱", "#b=㉞", "#q=" + quote("公民館")):
+        # 論点を探すの状態（分野①・②・⑱・㉞の表示でグループを開いた状態、検索「公民館」）の、はみ出しと文字の段
+        for frag in ("#b=①", "#b=②", "#b=⑱", "#b=㉞", "#q=" + quote("公民館")):
             for w in habas:
                 pg = b.new_page(viewport={"width": w, "height": 900})
                 errs = []
@@ -264,6 +328,7 @@ def main(argv=None):
                 mondai += [f"sagasu.html{unquote(frag)} 幅{w}：{x}" for x in dm + errs] + (
                     [f"sagasu.html{unquote(frag)} 幅{w}：はみ出し {ov['over']}"] if ov["n"] else [])
                 pg.close()
+        mondai += waku_kakunin(b, d)
         # 論点を探す：検索の例と時間、# の状態
         pg = b.new_page(viewport={"width": 1280, "height": 900})
         pg.goto("file://" + os.path.join(d, "sagasu.html"))
@@ -283,9 +348,9 @@ def main(argv=None):
         pg.goto("file://" + os.path.join(d, "sagasu.html") + "?q=" + quote("学童保育"))
         pg.wait_for_timeout(300)
         got = pg.evaluate("[location.hash, document.querySelector('#q').value, document.querySelectorAll('#view .ln-rows>li').length]")
-        print(f"目次の検索の欄から（?q=学童保育）：# {unquote(got[0])}、入力欄 {got[1]}、検索結果の行 {got[2]}")
+        print(f"上の帯の検索の欄から（?q=学童保育）：# {unquote(got[0])}、入力欄 {got[1]}、検索結果の行 {got[2]}")
         if unquote(got[0]) != "#q=学童保育" or got[1] != "学童保育" or not got[2]:
-            mondai.append(f"目次の検索の欄から論点を探すへ移ったときの状態が違う {got}")
+            mondai.append(f"上の帯の検索の欄から論点を探すへ移ったときの状態が違う {got}")
         if a.shot:
             for q in ("公民館の機能強化", "公民館　機能強化"):
                 pg.goto("file://" + os.path.join(d, "sagasu.html") + "#q=" + q)

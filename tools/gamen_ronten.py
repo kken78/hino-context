@@ -548,9 +548,9 @@ class Ronten:
         if mk == "-":
             namae, midashi = K.bun("sagasu-sonota"), K.bun("gamen-side-kihon")
         else:
-            namae, midashi = self.C["matome_d"][mk]["n"], K.bun("gamen-side-group")
+            namae, midashi = K.bun("mcp-matome-mei", matome=self.C["matome_d"][mk]["n"]), K.bun("gamen-side-group")
         link = f'<a class="ln-sidel" href="{E(gamen._q(b=pl["b"], k=kc, g=kc + "." + mk))}">{E(namae)}</a>'
-        return midashi, link + lst
+        return midashi, link + f'<div class="ln-sidein">{lst}</div>'
 
     def html(self):
         D = self.D
