@@ -48,15 +48,15 @@ def ronten_ids(G):
 
 
 def index_html(G, C, files, out):
-    """入口（docs/design.md 4節の「入口」）：論点ノートが何かの文、言葉の検索の欄、総合計画の分野の一覧
-    （論点を探すの分野の絞り込みへのリンク）、論点ノートについての入口だけ。分野ごとの論点のページの一覧と質問項目のページの節は置かない。"""
+    """トップページ（docs/design.md 4節の「トップページ」）：論点ノートが何かの文、検索の例の1行（検索の欄は上の帯）、
+    総合計画の分野の一覧（分野の表示へのリンク）、論点ノートについての入口だけ。左のメニューは置かない。"""
+    from urllib.parse import quote
     K = G.K
     bas = C["basho"]
     SAGASU = gamen.SAGASU
-    form = (f'<form class="ln-isearch" role="search" action="{SAGASU}" method="get">'
-            f'<label for="iq">{E(K.bun("sagasu-q-label"))}</label>'
-            f'<div class="row"><input id="iq" name="q" type="search" autocomplete="off">'
-            f'<button class="ln-btn" type="submit">{E(K.bun("sagasu-go"))}</button></div></form>')
+    rei = "".join(f'<a href="{E(SAGASU + "?q=" + quote(w, safe=""))}">{E(w)}</a>'
+                  for w in (K.bun("sagasu-rei-1"), K.bun("sagasu-rei-2"), K.bun("sagasu-rei-3")))
+    form = f'<p class="ln-irei"><span>{E(K.bun("sagasu-rei"))}</span>{rei}</p>'
     # 分野ごとの論点の数（ページのある論点を重ねずに数える。docs/design.md 4節の「論点の数の数え方」。件数の順には並べない）
     per = collections.OrderedDict((no, set()) for no in C["bjun"])
     for i in files:
@@ -67,7 +67,7 @@ def index_html(G, C, files, out):
              f'<span class="d">{E(K.bun("gamen-i-about"))}</span></a></li></ul>')
     body = form + f'<div class="ln-iview">{ichiran}</div>' + about
     return gamen.page(K, K.bun("gamen-i-title"), "", E(K.bun("gamen-i-dai")), body, current="index.html",
-                      lead=E(K.bun("gamen-i-bun")) + E(K.bun("gamen-i-bun-mcp")))
+                      lead=E(K.bun("gamen-i-bun")))
 
 
 def about_html(G):
@@ -94,14 +94,15 @@ def about_html(G):
              + "".join("<li>" + K.bun("gamen-ab-han-repo", repo=E(r), sha=gamen.a_ext(f"{owner}/{r}/tree/{sha}", E(sha[:12]))) + "</li>"
                        for r, sha in H["lock"]) + "</ul></li>")
     body = "".join([
-        gamen.sec("s-sakusei", K.bun("gamen-ab-h-sakusei"), "", ps(K.bun("gamen-ab-sakusei"), K.bun("gamen-ab-kensaku"))),
+        gamen.sec("s-sakusei", K.bun("gamen-ab-h-sakusei"), "",
+                  ps(K.bun("gamen-hikoshiki-nagai"), K.bun("gamen-ab-sakusei"), K.bun("gamen-ab-kensaku"), K.bun("gamen-i-bun-mcp"))),
         gamen.sec("s-mokuteki", K.bun("gamen-ab-h-mokuteki"), "",
                   ps(K.bun("gamen-ab-mokuteki-1"), K.bun("gamen-ab-mokuteki-2"), K.bun("gamen-ab-mokuteki-3"))),
         gamen.sec("s-shiryo", K.bun("gamen-ab-h-shiryo"), "",
                   ps(K.bun("gamen-foot-shutten"), K.bun("gamen-ab-shiryo"), K.bun("gamen-ab-link"), K.bun("gamen-foot-tsukurikata"))),
         gamen.sec("s-mikata", K.bun("gamen-ab-h-mikata"), "",
                   ps(K.bun("gamen-ab-itchi")) + f'<dl class="ln-abdl">{dl}</dl>'
-                  + ps(K.bun("gamen-ab-kensu"), K.bun("gamen-ab-bango"), K.bun("sagasu-hantei"), K.bun("sagasu-group-setsumei"),
+                  + ps(K.bun("gamen-ab-obi"), K.bun("gamen-ab-kensu"), K.bun("gamen-ab-bango"), K.bun("sagasu-hantei"), K.bun("sagasu-group-setsumei"),
                        K.bun("gamen-kazu-setsumei"))),
         gamen.sec("s-chui", K.bun("gamen-ab-h-chui"), "", ps(K.bun("gamen-ab-chui-1"), K.bun("gamen-ab-chui-2"))),
         gamen.sec("s-license", K.bun("gamen-ab-h-license"), "",
@@ -187,7 +188,7 @@ def main(argv=None):
     yrei = collections.defaultdict(list)
     for i in ids:
         t = time.time()
-        R = mr.Ronten(G, i, files, bas, zen_soto=True)
+        R = mr.Ronten(G, i, files, bas, zen_soto=True, C=C)
         h = R.html()
         with open(os.path.join(out, files[i]), "w", encoding="utf-8") as f:
             f.write(h)
