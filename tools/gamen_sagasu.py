@@ -60,6 +60,7 @@ class Moji:
         self.kongo = b(T["mcp-midashi-issue-kongo"])
         self.mokuteki = A["つながりの記録 link が「目的と手段」"]
         self.hyo = gamen.HyoShirushi(G)    # 町の資料の記述の、表とグラフの字の並びを替えた印（docs/design.md 4節。2026-12-01）
+        self.mitei = T["kisai-sou-mitei"]   # 資料の表の層の表の、読みを確定できなかった欄の印（本文に入れない）
         self.main = (self.gikai, self.shiryo, self.yosan, self.setsumei, self.kongo, self.mokuteki)
         self.re_gikai_kazu = re.compile("^## " + re.escape(self.gikai) + r"（(\d+)件）")
         self.ippan = "　" + T["mcp-issue-ippan"] + "　"
@@ -676,6 +677,27 @@ def subs(L, k):
     return out
 
 
+def hyo_honbun(MJ, sb):
+    """記述の子の行 → 表組の題と欄の字の行（先頭に改行。表組が無ければ空）。"""
+    out = []
+    for a, x in enumerate(sb):
+        if not x.startswith("  - ") or a + 1 >= len(sb) or not sb[a + 1].startswith("    |"):
+            continue
+        if MJ.hyo.dai_of(x[4:]) is None:
+            continue
+        out.append(x[4:])
+        for y in sb[a + 1:]:
+            if not y.startswith("    |"):
+                break
+            cs = [c.strip().replace("\\|", "|") for c in re.split(r"(?<!\\)\|", y.strip()[1:-1])]
+            if all(re.fullmatch(r"-+:?", c) for c in cs):
+                continue
+            cs = [c for c in cs if c and c != MJ.mitei]
+            if cs:
+                out.append(" ".join(cs))
+    return "".join("\n" + x for x in out)
+
+
 def honbun_tsukuru(MJ, ids, pages):
     """ids：論点の ID の並び、pages(i)：論点の応答の文（ページごと）。→ (行の並び, {論点: [行の番号]}, 数)"""
     rows, key_of, per = [], {}, collections.defaultdict(list)
@@ -777,8 +799,11 @@ def honbun_tsukuru(MJ, ids, pages):
                 sb = subs(L, k)
                 j = k + len(sb)
                 if sec == MJ.shiryo:
-                    # 表の印と、もとの資料のページへの文は、本文に入れない（表とグラフの字の並び。SCHEMA.md 7.13。2026-12-01）
+                    # 表の印と、もとの資料のページへの文は、本文に入れない（表とグラフの字の並び。SCHEMA.md 7.13。2026-12-01）。
+                    # 表組の題と欄の字は、表の中の言葉で検索できるように、表ごとに、題の行と、表の行ごとに欄の字を空白でつないだ行を足す
+                    # （区切りの行、空の欄、未確定の印は除く。docs/design.md 4節の「論点を探す」。2026-12-01）
                     t = MJ.hyo.link.sub("", MJ.hyo.kumi.sub("", t))
+                    t += hyo_honbun(MJ, sb)
                     if not t.strip():
                         continue
                 if sec == MJ.gikai:

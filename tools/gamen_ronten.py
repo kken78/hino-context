@@ -537,8 +537,17 @@ class Ronten:
             mikata.append(gamen.gyo(K, "gamen-sx-gaku"))
         if self.F.shihyo_setsumei in all_text:
             mikata.append(gamen.gyo(K, "gamen-sx-shihyo"))
-        if K.ji("kisai-hyo-setsumei") in all_text or K.ji("kisai-hyo-link").split("{page}")[0] in all_text:
-            mikata.append(gamen.gyo(K, "gamen-sx-hyo"))   # 表とグラフの字の並び（docs/design.md 4節。2026-12-01）
+        # 表とグラフ（docs/design.md 4節。2026-12-01）：そのページにある表の種類ごとに1行
+        if K.ji("kisai-hyo-setsumei") in all_text:
+            mikata.append(gamen.gyo(K, "gamen-sx-hyo"))
+        if K.ji("kisai-sou-ai2") in all_text:
+            mikata.append(gamen.gyo(K, "gamen-sx-hyo-ai2"))
+        if K.ji("kisai-sou-hito") in all_text:
+            mikata.append(gamen.gyo(K, "gamen-sx-hyo-hito"))
+        if K.ji("kisai-hyo-link").split("{page}")[0] in all_text:
+            mikata.append(gamen.gyo(K, "gamen-sx-hyo-link"))
+        if 'class="ln-gazo"' in getattr(self, "_body_html", ""):
+            mikata.append(gamen.gyo(K, "gamen-sx-hyo-gazo"))
         if re.search(r"R\d", body_text):
             mikata.append(gamen.gyo(K, "gamen-sx-r"))
         if "△" in body_text:
@@ -704,6 +713,7 @@ class Ronten:
             body.append(gamen.sec("s-kanren", K.bun("gamen-r-kanren"), "", kh))
         menu.append(("s-about", K.bun("gamen-about")))
         body_text = re.sub(r"<[^>]+>", " ", "".join(body))
+        self._body_html = "".join(body)
         about = self.about_html(all_text, P, body_text)
         crumb = gamen.crumb_html(self.bas, self.iid, K, self.F)
         zen = self.iid if self.yoten is not None and self.yoten.soto else None

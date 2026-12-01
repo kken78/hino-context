@@ -41,6 +41,26 @@ def design_problems(G):
     return out
 
 
+def gazo_utsusu(G, out, bubun):
+    """論点のページで使った資料の表の層の画像を、入力（lock の版）から build/gamen/hyo/<計画>/<名前>.png に写す。→ (枚数, バイト)。
+    bubun（--ids で一部だけ作るとき）でなければ、前に写した画像を消してから写す。"""
+    import inputs
+    d = os.path.join(out, "hyo")
+    if not bubun and os.path.isdir(d):
+        shutil.rmtree(d)
+    inp = inputs.Inputs()
+    n = size = 0
+    for path in sorted(gamen.sou_gamen(G).tsukatta):
+        b = inp.read_bytes(inputs.SP, path)
+        dst = os.path.join(out, gamen.gazo_src(path))
+        os.makedirs(os.path.dirname(dst), exist_ok=True)
+        with open(dst, "wb") as f:
+            f.write(b)
+        n += 1
+        size += len(b)
+    return dict(n=n, bytes=size)
+
+
 def ronten_ids(G):
     """MCP の応答に issue がある論点（事項の表の順）。"""
     O = G.d["outou"]["issue"]
@@ -112,7 +132,9 @@ def about_html(G):
             gamen.gyo(K, "gamen-ab-mk-kensu"), gamen.gyo(K, "gamen-ab-mk-shitsumon"), gamen.gyo(K, "gamen-ab-mk-kasho"), gamen.gyo(K, "gamen-sx-kensu"),
             gamen.gyo(K, "gamen-ab-mk-obi"), gamen.gyo(K, "gamen-ab-mk-bunya"), gamen.gyo(K, "gamen-sx-group"), gamen.gyo(K, "gamen-sx-bango"),
             gamen.gyo(K, "gamen-ab-mk-shiryo"), gamen.gyo(K, "gamen-ab-mk-kankei"), gamen.gyo(K, "gamen-ab-mk-gikai"),
-            gamen.gyo(K, "gamen-sx-gaku"), gamen.gyo(K, "gamen-sx-shihyo"), gamen.gyo(K, "gamen-ab-mk-hyo"), gamen.gyo(K, "gamen-sx-r"),
+            gamen.gyo(K, "gamen-sx-gaku"), gamen.gyo(K, "gamen-sx-shihyo"), gamen.gyo(K, "gamen-ab-mk-hyo"), gamen.gyo(K, "gamen-ab-mk-hyo-ai2"),
+            gamen.gyo(K, "gamen-ab-mk-hyo-hito"), gamen.gyo(K, "gamen-ab-mk-hyo-link"), gamen.gyo(K, "gamen-ab-mk-hyo-mitei"),
+            gamen.gyo(K, "gamen-ab-mk-hyo-gazo"), gamen.gyo(K, "gamen-sx-r"),
             gamen.gyo(K, "gamen-sx-sankaku")])),
         ("s-kensaku", K.bun("gamen-ab-h-kensaku"), kensaku),
         ("s-shiryo", K.bun("gamen-ab-h-shiryo"), dl([gamen.gyo(K, "gamen-ab-sr-1"), gamen.gyo(K, "gamen-ab-sr-2"), gamen.gyo(K, "gamen-ab-sr-3"),
@@ -122,6 +144,7 @@ def about_html(G):
         ("s-renraku", K.bun("gamen-ab-h-sakusei"), dl([
             gamen.gyo(K, "gamen-ab-sk-1"), gamen.gyo(K, "gamen-ab-sk-2"), gamen.gyo(K, "gamen-ab-sk-3"),
             gamen.gyo(K, "gamen-ab-sk-4", naiyo=E(lic.partition("｜")[2]) + "（" + gamen.a_ext(lic_url, E(K.bun("gamen-ab-license-link"))) + "）"),
+            gamen.gyo(K, "gamen-ab-sk-7"),
             gamen.gyo(K, "gamen-ab-sk-5", naiyo=E(ren.partition("｜")[2]) + "（" + gamen.a_ext(f"{url}/issues", E(K.bun("gamen-ab-renraku-link"))) + "）"),
             gamen.gyo(K, "gamen-ab-sk-6")])),
         ("s-han", K.bun("gamen-ab-h-han"), dl([gamen.gyo(K, "gamen-ab-hn-hi", hi=H["hi"]), gamen.gyo(K, "gamen-ab-hn-commit", commit="\0", naiyo=c_a),
@@ -224,6 +247,8 @@ def main(argv=None):
             kiroku["yoten"].update(c)
             for k, v in rei.items():
                 yrei[k] += [f"{i}:{x}" for x in v]
+    # 資料の表の層の画像（docs/design.md 4節。2026-12-01）：論点のページで使った画像だけを、入力から build/gamen/hyo/ に写す
+    kiroku["gazo"] = gazo_utsusu(G, out, a.ids)
     t2 = time.time()
     gs.kaku(C, os.path.join(out, "sagasu.html"), out)
     t3 = time.time()
@@ -238,7 +263,9 @@ def main(argv=None):
     kiroku["jikan"] = dict(junbi=round(t1 - t0, 1), ronten=round(t2 - t1, 1), sagasu=round(t3 - t2, 1),
                            zenbu=round(time.time() - t0, 1))
     zbig = max(((kiroku["ronten"][i]["zen"], i) for i in ids), default=(0, ""))
-    kiroku["ookisa"] = dict(files=len(sizes) + len(zsizes), goukei=sum(sizes.values()) + sum(zsizes.values()),
+    kiroku["ookisa"] = dict(files=len(sizes) + len(zsizes) + kiroku["gazo"]["n"],
+                            goukei=sum(sizes.values()) + sum(zsizes.values()) + kiroku["gazo"]["bytes"],
+                            gazo=kiroku["gazo"],
                             ronten=sum(v for k, v in sizes.items() if k.startswith("ronten-")),
                             zen=dict(files=len(zsizes), goukei=sum(zsizes.values()), ichiban=dict(id=zbig[1], bytes=zbig[0])),
                             ichiban=dict(id=big[1], bytes=big[0]), sagasu=sizes.get("sagasu.html"),
@@ -253,6 +280,7 @@ def main(argv=None):
           f"（いちばん大きいもの {zbig[1]} {zbig[0]:,}）")
     print(f"sagasu.html {sizes.get('sagasu.html', 0):,}、本文のデータ {sizes.get(gs.HONBUN_NAME, 0):,}、"
           f"1つに収めた形 {sizes.get(gs.HITOTSU_NAME, 0):,}")
+    print(f"hyo/ の表の画像 {kiroku['gazo']['n']}、合計 {kiroku['gazo']['bytes']:,} バイト")
     print("時間（秒）", kiroku["jikan"])
     y = kiroku["yoten"]
     print(f"先に表示する文：発言 {y['hatsugen']}、(a) 1つも無い {y['a']}、(b) 選ばない文の形だけ {y['b']}、"
