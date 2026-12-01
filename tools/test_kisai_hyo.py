@@ -191,12 +191,12 @@ class TestNyuryoku(unittest.TestCase):
         self.assertEqual(kh.nokori_sou(b), [])
 
     def test_hoiku25_jun(self):
-        # 層の表の順（n）と、取り出した文字の中の表の順が違うページ。5つの表が、どれも結び付き、文字の順に並ぶ
+        # 層の表の順（n）と、取り出した文字の中の表の順が違うページ。5つの表が、どれも結び付き、出す表の並びは文字の順（応答の表組の順）
         x = self.by[("pt:kodomo/honpen/25", "9", "hoiku25")]
         b = kh.bunkatsu(self.inp, x)
         self.assertEqual(b.n_link, 0)
-        self.assertEqual([g[1] for p in b.paras for g in p], [0, 1, 4, 2, 3])
-        self.assertEqual([t["key"][3] for t in b.hyo], [1, 2, 3, 4, 5])
+        self.assertEqual([g[1] for p in b.paras for g in p], [0, 1, 2, 3, 4])
+        self.assertEqual([t["key"][3] for t in b.hyo], [1, 2, 5, 3, 4])
 
     def test_awanai(self):
         # 層の表と、照合の済んだ計画の表の数が合わない（計画の表の「1」が層の表に無い）。表組にせず、文にして画像を添える

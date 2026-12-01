@@ -669,6 +669,11 @@ def bunkatsu_sou(inp, x, gyo, flat, lines, tables):
             n_link += 1
         i = j + 1
     paras, nokori = _kumitate(gyo, flat, kind, skip, nokosu)
+    # 出す表の並び（hyo）を、記述の中で印の出る順にする（応答では、表組を印の順に並べるため）
+    jun = [g[1] for p in paras for g in p if isinstance(g, tuple) and g[0] == "hyo"]
+    pos = {i: j for j, i in enumerate(jun)}
+    paras = [[("hyo", pos[g[1]], g[2]) if isinstance(g, tuple) and g[0] == "hyo" else g for g in p] for p in paras]
+    hyo = [hyo[i] for i in jun]
     return Bunkatsu(paras, hyo, n_link, n_hyo, nokori, bool(kind), sou=True, awanai=awanai, sou_ran=sou_ran, link_ran=link_ran)
 
 
