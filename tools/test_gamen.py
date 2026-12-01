@@ -227,18 +227,25 @@ class TestKokai(unittest.TestCase):
 
     def test_hikoshiki(self):
         G = gamen.Data()
-        h = gamen.page(G.K, "t", "a", "h", "<p>b</p>")
+        # 題の下の断りの1行（gamen-hikoshiki）は、トップページだけ（docs/design.md 4節。2026-12-02）
+        h = gamen.page(G.K, "t", "a", "h", "<p>b</p>", notice=gamen.hikoshiki(G.K))
+        h0 = gamen.page(G.K, "t", "a", "h", "<p>b</p>")
         self.assertEqual(gk.hikoshiki("index.html", h, G.K), [])
+        self.assertEqual(len(gk.hikoshiki("index.html", h0, G.K)), 1)
+        self.assertEqual(gk.hikoshiki("sagasu.html", h0, G.K), [])
+        self.assertEqual(gk.hikoshiki(gamen.ABOUT, h0.replace('class="ln-babout" href="about.html"', 'class="x"'), G.K), [])
+        self.assertTrue(any("トップページのほか" in x for x in gk.hikoshiki("sagasu.html", h, G.K)))
+        self.assertNotIn(gamen.E(G.K.bun("gamen-hikoshiki")), h0.split('<footer')[0])
         self.assertIn(f'href="{gamen.ABOUT}"', gamen.bar(G.K, "index.html"))
         self.assertNotIn(f'href="{gamen.ABOUT}"', gamen.bar(G.K, gamen.ABOUT))
-        # 断りの1行、フッター、論点ノートについてへのリンクの3つが無い
-        # 断りの1行、フッター、title、論点ノートについてへのリンクの4つが無い
-        self.assertEqual(len(gk.hikoshiki("x.html", "<body><p>b</p></body>", G.K)), 4)
-        self.assertEqual(len(gk.hikoshiki(gamen.ABOUT, "<body><p>b</p></body>", G.K)), 3)
-        # 論点のページは断りの1行（gamen-hikoshiki-ronten）。ほかのページの1行では足りない
+        # フッター、title、使い方へのリンクの3つが無い（トップページは断りの1行も無い）
+        self.assertEqual(len(gk.hikoshiki("x.html", "<body><p>b</p></body>", G.K)), 3)
+        self.assertEqual(len(gk.hikoshiki("index.html", "<body><p>b</p></body>", G.K)), 4)
+        self.assertEqual(len(gk.hikoshiki(gamen.ABOUT, "<body><p>b</p></body>", G.K)), 2)
+        # 論点のページは断りの1行（gamen-hikoshiki-ronten）
         hr = gamen.page(G.K, "t", "", "h", "<p>b</p>", notice=gamen.hikoshiki_ronten(G.K))
         self.assertEqual(gk.hikoshiki("ronten-x.html", hr, G.K), [])
-        self.assertEqual(len(gk.hikoshiki("ronten-x.html", h, G.K)), 1)
+        self.assertEqual(len(gk.hikoshiki("ronten-x.html", h0, G.K)), 1)
         self.assertNotIn("非公式", gamen.hikoshiki_ronten(G.K))
         # 断りは枠の無い補足の1行で、題の下に置く
         self.assertRegex(h, r'<h1 class="ln-title">h</h1>\n<p class="ln-notice">')
@@ -689,6 +696,22 @@ class TestMinaoshi(unittest.TestCase):
         import gamen_browser as gb
         x = gb.dan_mondai({"bad": [[32, 800, "a"], [16, 400, "b"], [15, 700, "c"]], "h": [["H4", 18, "d"], ["H2", 24, "e"], ["H3", 18, "f"]]})
         self.assertEqual(len(x), 5)
+
+
+class TestHoumon(unittest.TestCase):
+    """クリック済みのリンクの色（docs/design.md 5節。2026-12-02）。"""
+
+    def test_houmon(self):
+        import gamen_browser as gb
+        self.assertAlmostEqual(gb.akarusa_hi("#6B2A8C", "#0C2547"), 1.70, places=2)
+        self.assertEqual(round(gb.akarusa_hi("#000000", "#FFFFFF"), 1), 21.0)
+        rows, mondai = gb.houmon_kensa()
+        self.assertEqual(mondai, [])
+        hiku = [x for x, c, hi, t in rows if hi < gb.HOUMON_MIN]
+        self.assertIn(".ln-bar", hiku)
+        self.assertIn(".ln-foot", hiku)
+        self.assertEqual(gb.css_kisoku("a{color:red}@media print{b{color:blue}}@media (max-width:1px){c{x:y}}"),
+                         [("a", "color:red"), ("c", "x:y")])
 
 
 class TestTsukai(unittest.TestCase):

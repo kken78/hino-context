@@ -12,7 +12,7 @@ build/gamen/ の全部のページ（論点のページ、質問項目のペー�
   5. 作業の途中の言葉（試作、仮、TODO、未実装、ダミー、/tmp/、/home/）が、ページの文と属性の文と、画面の定型文（gamen- と
      sagasu- の行）に無い（引用と名前と、MCP の応答の文にそのままある字のかたまりを除く。資料の名前の「（仮称）」は除く）。
      /tmp/ と /home/ は、スクリプト・CSS・別のファイルの字（base64 の字の並びを除く）でも探す
-  6. どのページにも、非公式の表示がある（論点のページは断りの1行 gamen-hikoshiki-ronten、ほかのページは補足の1行 gamen-hikoshiki、
+  6. どのページにも、非公式の表示がある（論点のページは断りの1行 gamen-hikoshiki-ronten、トップページだけ補足の1行 gamen-hikoshiki、
      どのページもフッターの gamen-foot-sakusei。使い方 about.html へのリンクが、上の帯にある）
   7. どのページにも、head に検索エンジンに表示させない設定（gamen.ROBOTS）がある。hino-portal の共通の部品（portal-shared の印、
      hino-portal の URL のうちフッターの gamen-foot-portal-url 以外のもの、portal- の名前）が、どのページにも無い
@@ -238,7 +238,7 @@ def kazu_kensa(names, index_h, D, K):
 
 def hikoshiki(name, h, K):
     """非公式の表示（docs/design.md 4節の「共通の枠」の右の本文と、フッター）があるか。論点のページは断りの1行（gamen-hikoshiki-ronten）、
-    ほかのページは補足の1行（gamen-hikoshiki）と、上の帯の使い方のページへのリンク（使い方のページ自身は1行だけ）。
+    トップページは補足の1行（gamen-hikoshiki）で、ほかのページにはその文が無いこと（2026-12-02）。上の帯の使い方のページへのリンク。
     どのページもフッターの gamen-foot-sakusei。→ 足りないものの並び。"""
     b = body(h)
     out = []
@@ -246,8 +246,14 @@ def hikoshiki(name, h, K):
     if name.startswith("ronten-"):
         if not any(x.startswith(E(K.bun("gamen-hikoshiki-ronten"))) for x in notice):
             out.append("題の下の断りの1行（gamen-hikoshiki-ronten）が無い")
-    elif E(K.bun("gamen-hikoshiki")) not in notice:
-        out.append("題の下の断りの1行（gamen-hikoshiki だけ）が無い")
+    elif name == "index.html":
+        if E(K.bun("gamen-hikoshiki")) not in notice:
+            out.append("題の下の断りの1行（gamen-hikoshiki だけ）が無い")
+    # トップページのほかの表示の題の下に、gamen-hikoshiki の文が無い（docs/design.md 4節。2026-12-02）
+    if name != "index.html":
+        honbun = re.sub(r'<footer class="ln-foot">.*?</footer>', "", b, flags=re.S)
+        if E(K.bun("gamen-hikoshiki")) in honbun:
+            out.append("トップページのほかの表示に、題の下の断りの1行（gamen-hikoshiki）がある")
     foot = re.search(r'<footer class="ln-foot">.*?</footer>', b, re.S)
     if not foot or E(K.bun("gamen-foot-sakusei")) not in foot.group(0):
         out.append("フッターの非公式の表示（gamen-foot-sakusei）が無い")

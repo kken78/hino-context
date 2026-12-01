@@ -90,7 +90,8 @@ def index_html(G, C, files, out):
     # 検索の欄は、本文の頭（題と1行の説明の下）に置き、上の帯には検索のボタンを置かない（docs/design.md 4節の「上の帯と検索の欄」）
     body = (f'<p class="ln-ibun">{E(K.bun("gamen-i-bun"))}</p>' + gamen.kensaku_form(K, "q") + form + tsukai
             + f'<div class="ln-iview">{ichiran}</div>' + about)
-    return gamen.page(K, K.bun("gamen-i-title"), "", E(K.bun("gamen-i-dai")), body, current="index.html", kensaku=False)
+    return gamen.page(K, K.bun("gamen-i-title"), "", E(K.bun("gamen-i-dai")), body, current="index.html", kensaku=False,
+                      notice=gamen.hikoshiki(K))
 
 
 def tsukai_html(G, ichi, hyo, ato):

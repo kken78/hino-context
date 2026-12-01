@@ -1338,8 +1338,8 @@ def github_base(K):
 
 
 def hikoshiki(K):
-    """題の下の断りの1行（gamen-hikoshiki だけ。docs/design.md 4節の「共通の枠」の右の本文）。論点ノートについてへのリンクは、
-    上の帯の右と、幅の狭いときの左のメニューの最後にある。"""
+    """トップページの題の下の断りの1行（gamen-hikoshiki だけ。docs/design.md 4節の「共通の枠」の右の本文）。ほかのページには
+    置かない（非公式であることは、どのページもフッターと title で示す。2026-12-02）。"""
     return f'<p class="ln-notice">{E(K.bun("gamen-hikoshiki"))}</p>'
 
 
@@ -1469,13 +1469,14 @@ def page_css(inline=False):
 def page(K, title, area, h1, body, current="", lead="", crumb="", h1extra="", inline_css=False, zen=None, side="",
          notice=None, kensaku=True):
     """ページ全体（docs/design.md 4節の「共通の枠」）：上の帯、左のメニュー（side。無いページは1列）、右の本文（パンくず、題、
-    h1extra、lead、断り、本文）。title は <title> の初めの部分。notice は題の下の断り（None のときは hikoshiki）。
+    h1extra、lead、断り、本文）。title は <title> の初めの部分。notice は題の下の断り（無ければ置かない。トップページは hikoshiki、
+    論点のページは hikoshiki_ronten を渡す。docs/design.md 4節。2026-12-02）。
     inline_css のときは、ページの CSS とスクリプトもページの中に写す（質問項目のページ。1つのファイルで開けるように）。
     そうでないときは、ページの CSS（CSS_NAME）とスクリプト（JS_NAME）を外のファイルから読む。zen は、「掲載している部分を
     すべて表示」の中身を別のファイルに置いた論点の ID（body の data-zen。読めなかったときの文は data-zen-err）。"""
     lead_h = f'<p class="ln-plead">{lead}</p>' if lead else ""
     area_h = f'<p class="ln-area">{E(area)}</p>' if area else ""
-    notice_h = hikoshiki(K) if notice is None else notice
+    notice_h = notice or ""   # 題の下の断りの1行は、トップページ（gamen-hikoshiki）と論点のページ（gamen-hikoshiki-ronten）だけ（docs/design.md 4節。2026-12-02）
     ato = K.bun("gamen-title-ato")
     totop = K.bun("gamen-totop")
     zen_a = f' data-zen="{E(zen)}" data-zen-err="{E(K.bun("gamen-yo-zenbun-yomenai"))}"' if zen else ""
