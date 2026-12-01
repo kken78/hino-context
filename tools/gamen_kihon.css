@@ -1,0 +1,78 @@
+/* 論点ノートの画面の基本の部品（上の帯、左のメニュー、ページの見出し、題の下の断り、フッター）。docs/design.md 4節の「ページの枠」と「共通の枠」。
+   値（色、文字の大きさ、間隔、書体）は docs/design.md 5節の「論点ノートの画面の値」の表に持ち、tools/gamen.py が :root の変数（--ln-…）
+   としてこの前に入れる。ここには値を書かない。検索のページ（tools/gamen_sagasu.html）にも同じものを写す。 */
+.ln-wrap{max-width:1280px;margin:0 auto;padding:0 var(--ln-sp2);box-sizing:border-box}
+.ln-shell{max-width:1280px;margin:0 auto;padding:0 var(--ln-sp2);box-sizing:border-box}
+.ln-page,.ln-foot,.ln-bar,.ln-side{font-family:var(--ln-font);font-size:var(--ln-fs);line-height:1.7;letter-spacing:.02em}
+.ln-page *,.ln-foot *,.ln-bar *,.ln-side *{box-sizing:border-box}
+.ln-page a:focus-visible,.ln-foot a:focus-visible,.ln-side a:focus-visible,.ln-side summary:focus-visible{outline:2px solid #000;box-shadow:0 0 0 4px #FFD43D;outline-offset:1px}
+.ln-sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+/* 上の帯：論点ノート、（右）検索のボタン、論点ノートについて。どの幅でも字を残し、収まらなければ2行にする */
+.ln-bar{background:var(--ln-ai-ink);color:#fff;line-height:1.5}
+.ln-barin{display:flex;flex-wrap:wrap;align-items:center;gap:var(--ln-sp1) var(--ln-sp3);max-width:1280px;margin:0 auto;padding:var(--ln-sp1) var(--ln-sp2)}
+.ln-bar a{color:#fff}
+.ln-bar a:focus-visible,.ln-bar button:focus-visible,.ln-bar input:focus-visible{outline:2px solid #000;box-shadow:0 0 0 4px #FFD43D;outline-offset:1px}
+.ln-app{font-weight:700;white-space:nowrap}
+.ln-bmigi{display:flex;flex-wrap:wrap;align-items:center;gap:var(--ln-sp1) var(--ln-sp3);margin-left:auto}
+.ln-bbtn{display:inline-flex;align-items:center;gap:6px;border:1px solid #fff;border-radius:4px;padding:4px 12px;text-decoration:none;font-size:var(--ln-fs-sub);white-space:nowrap}
+.ln-bbtn[aria-expanded="true"]{background:var(--ln-card);color:var(--ln-ai-ink)!important}
+.ln-babout{font-size:var(--ln-fs-sub);white-space:nowrap}
+span.ln-babout{font-weight:700;border-bottom:2px solid #fff}
+.ln-bpanel{border-top:1px solid var(--ln-muted)}
+.ln-bpanel[hidden]{display:none}
+.ln-bpanelin{max-width:1280px;margin:0 auto;padding:var(--ln-sp1) var(--ln-sp2) 12px}
+@media (min-width:700px){.ln-bar{position:sticky;top:0;z-index:20}}
+/* 検索の欄（トップページと検索のページの本文の頭、上の帯の下に開く欄。同じ形） */
+.ln-kform{display:flex;width:100%;max-width:720px;margin:0;font-family:var(--ln-font)}
+.ln-kform input{flex:1 1 auto;min-width:0;height:44px;box-sizing:border-box;font-family:inherit;font-size:var(--ln-fs);padding:0 12px;border:1px solid var(--ln-ink);border-right:0;border-radius:4px 0 0 4px;background:var(--ln-card);color:var(--ln-ink)}
+.ln-kform input::placeholder{color:var(--ln-muted);opacity:1}
+.ln-kgo{display:inline-flex;align-items:center;gap:6px;height:44px;box-sizing:border-box;padding:0 16px;font-family:inherit;font-size:var(--ln-fs);background:var(--ln-ai);color:#fff;border:1px solid var(--ln-ai);border-radius:0 4px 4px 0;cursor:pointer;white-space:nowrap}
+.ln-kgo:focus-visible,.ln-kform input:focus-visible{outline:2px solid #000;box-shadow:0 0 0 4px #FFD43D;outline-offset:1px}
+.ln-bpanel .ln-kform input{border-color:#fff}
+.ln-bpanel .ln-kgo{border-color:#fff}
+.ln-page .ln-kform{margin:var(--ln-sp1) 0 var(--ln-sp2)}
+/* ページの見出し（右の本文の頭） */
+.ln-page{padding:var(--ln-sp3) 0 var(--ln-sp2);color:var(--ln-ink)}
+.ln-page .ln-area{font-size:var(--ln-fs-sub);color:var(--ln-muted);margin:0 0 4px}
+.ln-page .ln-title{font-size:var(--ln-fs-dai);margin:0 0 4px;line-height:1.35;font-weight:700}
+.ln-page .ln-plead{margin:0 0 4px}
+/* 題の下の断り（補足の段階、枠なし） */
+.ln-notice{font-size:var(--ln-fs-sub);font-weight:400;color:var(--ln-muted);line-height:1.6;margin:var(--ln-sp1) 0 0;max-width:52em}
+/* 左のメニュー（幅 900px 以上で左の列。画面を下へ進めても残す。狭いときは題の下のたたんだ欄） */
+.ln-side{font-size:var(--ln-fs-sub);line-height:1.6;color:var(--ln-ink);margin:0 0 var(--ln-sp2)}
+.ln-side>summary{cursor:pointer;padding:8px 12px;background:var(--ln-card);border:1px solid var(--ln-line);border-radius:4px;color:var(--ln-ai);font-size:var(--ln-fs-sub)}
+.ln-side[open]>summary{border-radius:4px 4px 0 0}
+.ln-side nav{background:var(--ln-card);border:1px solid var(--ln-line);border-top:0;border-radius:0 0 4px 4px;padding:4px 12px 12px}
+.ln-sideb{margin:var(--ln-sp1) 0 0}
+.ln-sideh{margin:0 0 2px;font-size:var(--ln-fs-sub);font-weight:400;color:var(--ln-muted)}
+.ln-side ul,.ln-side ol{list-style:none;margin:0;padding:0}
+.ln-side li>a,.ln-side li>span,.ln-side .ln-sidel{display:block;padding:3px 8px;border-left:3px solid transparent}
+.ln-side li>a[aria-current],.ln-side li>span[aria-current]{background:#E4ECF7;border-left-color:var(--ln-ai);color:var(--ln-ink)}
+.ln-side .ln-hosoku{font-size:var(--ln-fs-sub);font-weight:400;color:var(--ln-muted);margin-left:6px;white-space:nowrap}
+.ln-side details>summary{cursor:pointer;color:var(--ln-ai);text-decoration:underline;padding:3px 8px}
+.ln-side .ln-sidenav{display:flex;flex-wrap:wrap;gap:4px var(--ln-sp2);padding:3px 8px}
+@media (min-width:900px){
+ .ln-shell.ln-has-side{display:grid;grid-template-columns:250px minmax(0,1fr);column-gap:var(--ln-sp4);align-items:start}
+ .ln-has-side>.ln-page{grid-column:2;grid-row:1}
+ .ln-has-side>.ln-side{grid-column:1;grid-row:1/span 2;position:sticky;top:64px;max-height:calc(100vh - 80px);overflow:auto;margin:var(--ln-sp3) 0 0}
+ .ln-has-side>main{grid-column:2;grid-row:2;min-width:0}
+ .ln-side>summary{display:none}
+ .ln-side nav{border:0;background:transparent;padding:0}
+ .ln-sideb:first-child{margin-top:0}
+}
+/* フッター */
+.ln-foot{margin-top:var(--ln-sp4);background:var(--ln-foot-bg);color:var(--ln-foot-ink);padding:var(--ln-sp3) 0 var(--ln-sp4);font-size:var(--ln-fs-sub)}
+.ln-foot a{color:#fff}
+.ln-foot p{margin:0 0 4px}
+.ln-foot ul{display:flex;flex-wrap:wrap;gap:4px var(--ln-sp2);list-style:none;margin:0 0 4px;padding:0}
+/* 説明の行（docs/design.md 4節の「説明の書き方」。項目｜内容。幅が狭いときは、項目を上、内容を下） */
+.ln-dl{display:grid;grid-template-columns:minmax(7em,max-content) minmax(0,1fr);gap:4px var(--ln-sp2);margin:var(--ln-sp1) 0 0;max-width:52em}
+.ln-dl dt{font-size:var(--ln-fs-sub);color:var(--ln-muted);font-weight:400;padding-top:1px}
+.ln-dl dd{margin:0;font-size:var(--ln-fs-sub);color:var(--ln-ink)}
+.ln-dl dd .ln-crumb ol{margin:0}
+.ln-about h3,.ln-sx h3{font-size:var(--ln-fs-ko);line-height:1.5;margin:var(--ln-sp2) 0 0}
+@media (max-width:599px){.ln-dl{grid-template-columns:1fr;gap:0}.ln-dl dd{margin:0 0 6px}}
+@media print{.ln-bar,.ln-side,.ln-kform{display:none!important}.ln-shell.ln-has-side{display:block}}
+.ln-side li>a .ln-hosoku{display:inline-block}
+.ln-sidein{margin-left:12px}
+.ln-kform[hidden],.ln-bbtn[hidden]{display:none}

@@ -1,14 +1,21 @@
 """論点ノートの画面を、ブラウザ（Chrome。Playwright）で開いて確認する（docs/design.md 4節の「論点ノートの画面」の「検査」）。
-時間がかかるので tools/kensa.py には入れない。先に tools/build_gamen.py と tools/build_tsukoku.py --rei を動かす。
+時間がかかるので tools/kensa.py には入れない。先に tools/build_gamen.py を動かす。
 
-  python3 -B tools/gamen_browser.py [--dir build/gamen] [--shot DIR]
+  python3 -B tools/gamen_browser.py [--dir build/gamen] [--shot DIR] [--pages a.html,b.html] [--haba 360,390,768,1280]
 
-1. 抜き取りの論点のページ25（下の選び方）と、質問項目のページと、目次と、論点を探すを、幅 360px と 1280px で開き、
+1. 抜き取りの論点のページ25（下の選び方）と、トップページと、論点を探すと、論点ノートについてを、幅 360・390・768・
+   1280px（--haba で指定できる）で開き、
    横のはみ出し、14px 未満の文字、エラー、「すべて開く」「すべて閉じる」、印刷のときに開く details の数を確認する。
 2. 論点を探すで、検索の例を入力し、検索結果の数と、入力から表示までの時間を測る。論点のページから論点を探すへのリンクの
    # の状態（b・k・g・h）が、そのまま残るかを確認する。
-3. hino-portal の shared/check.py（文字の大きさ、共通の部品の写し）を、同じページに通す。
-抜き取りの選び方：試作の例の論点（teiin、b33-07、b06-k2、hoiku03、kaigo01、kokyo03、hiyo）と、質問と答弁の無い論点、
+3. 文字の大きさの静的な検査：同じページの中の CSS（<style> と style 属性）と、ページが読む CSS のファイルの font-size が、
+   docs/design.md 5節の値の表の文字の大きさの変数（--ln-fs…）か inherit で、その変数の値が 14px 以上であること
+   （hino-portal の shared/check.py は使わない。docs/design.md 4節の「検査」。2026-12-01）。
+4. 共通の枠（docs/design.md 4節。2026-12-01）：左のメニューが下へ進めても残ること（幅 1280px）、幅の狭いとき（390px）に
+   たたんだ欄が開くことと、虫めがねで検索の欄が開くこと、論点のページの上の帯の検索の欄から検索結果に移れること、
+   検索結果の左のメニューで分野を選ぶと絞り込めること、印刷の形で上の帯と左のメニューが出ないこと。
+抜き取りの選び方：例の論点（teiin、b33-07、b06-k2、hoiku03、kaigo01、kokyo03、hiyo、b02-k6、hoiku28、hoiku11、b34-k1）と、
+グループの論点がいちばん多い論点、質問と答弁の無い論点、
 町の資料の記述だけの論点、資料が12を超える論点、質問項目が100を超える論点、名前に記号がある論点、案の論点、
 章立ての論点、グループに分類されていない論点、いちばん大きいページ、から重ならないように選ぶ。
 """
@@ -17,17 +24,16 @@ import html
 import json
 import os
 import re
-import subprocess
 import sys
 import time
-from urllib.parse import unquote
+from urllib.parse import quote, unquote
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 import gamen  # noqa: E402
 
 CHROME = os.environ.get("CHROMIUM_PATH", "/usr/bin/google-chrome")
-REI = ["teiin", "b33-07", "b06-k2", "hoiku03", "kaigo01", "kokyo03", "hiyo"]
+REI = ["teiin", "b33-07", "b06-k2", "hoiku03", "kaigo01", "kokyo03", "hiyo", "b02-k6", "hoiku28", "hoiku11", "b34-k1"]
 KENSAKU = ["公民館の機能強化", "公民館　機能強化", "学童保育", "新こども園 費用", "新こども園の建設費は適正か", "参与", "文化財 計画",
            "介護予防", "水道料金の値上げ", "わたむきホール虹の改修", "デマンドタクシー", "空き家", "防災無線", "町営住宅",
            "給食費の無償化について伺う"]
@@ -41,6 +47,200 @@ JS_OVER = """() => {const w=document.documentElement.clientWidth; let o=[];
  return {sw:document.documentElement.scrollWidth, cw:w, n:o.length, over:o.slice(0,3)};}"""
 
 
+# 初めから見えている説明の段落（引用、名前、本文の該当箇所の抜粋を除く）が 200字を超えないか（docs/design.md 4節の「検査」）
+JS_NAGAI = """() => {const out=[];document.querySelectorAll('p,li,dd').forEach(e=>{
+ if(!e.offsetParent||e.closest('blockquote,.inyo,.ln-hbt,.ln-yq,.ln-src,details:not([open])'))return;
+ const c=e.cloneNode(true);c.querySelectorAll('.namae,.inyo,.ln-sr,blockquote,p,li,ul,ol,dd').forEach(x=>x.remove());
+ const t=c.textContent.replace(/\\s+/g,'');if(t.length>200)out.push(t.length+' '+t.slice(0,30));});return out;}"""
+
+
+# 文字の段（docs/design.md 5節。2026-12-01）：計算された大きさが5つの段階のどれかで、太さが 400 か 700。見出しの要素の大きさの順。
+# 見えている字の、大きさ×太さ×色の組を数える（ページの種類ごと。目安は 12 以下）
+DAN = (14, 16, 18, 20, 24)
+MIDASHI = {"H1": 24, "H2": 20, "H3": 18}
+KUMI_MEYASU = 12
+JS_DAN = """() => {const out={kumi:{},bad:[],h:[]};
+ document.querySelectorAll('body *').forEach(e=>{
+  const r=e.getBoundingClientRect(); if(r.width===0&&r.height===0) return;
+  const cs=getComputedStyle(e); if(cs.visibility==='hidden') return;
+  if(/^H[1-6]$/.test(e.tagName)) out.h.push([e.tagName,parseFloat(cs.fontSize),(e.textContent||'').trim().slice(0,20)]);
+  const has=[...e.childNodes].some(n=>n.nodeType===3&&n.textContent.trim()); if(!has) return;
+  const k=parseFloat(cs.fontSize)+'px '+cs.fontWeight+' '+cs.color; out.kumi[k]=(out.kumi[k]||0)+1;
+  out.bad.push([parseFloat(cs.fontSize),+cs.fontWeight,e.tagName+' '+(e.textContent||'').trim().slice(0,20)]);});
+ return out;}"""
+
+
+def dan_mondai(x):
+    """JS_DAN の結果 → 問題の並び（5つの段階の外の大きさ、400・700 の外の太さ、見出しの要素と大きさの不一致、h4〜h6）。"""
+    out = []
+    for fs, fw, t in x["bad"]:
+        if fs not in DAN:
+            out.append(f"5つの文字の大きさ（14・16・18・20・24px）の外の大きさ {fs}px：{t}")
+        if fw not in (400, 700):
+            out.append(f"400・700 の外の太さ {fw}：{t}")
+    for tag, fs, t in x["h"]:
+        if tag not in MIDASHI:
+            out.append(f"{tag} がある：{t}")
+        elif fs != MIDASHI[tag]:
+            out.append(f"{tag} の大きさが {fs}px：{t}")
+    return out
+
+
+def shurui(fn):
+    """ページの種類（大きさ×太さ×色の組を数える単位）。"""
+    if fn.startswith("ronten-"):
+        return "論点のページ"
+    return {"index.html": "トップページ", "sagasu.html": "論点を探す", gamen.ABOUT: "論点ノートについて"}.get(fn.split("#")[0], fn)
+
+
+FS = re.compile(r"font-size\s*:\s*([^;}\"]+)")
+
+
+def moji_ookisa(d, files):
+    """文字の大きさの静的な検査 → 問題の並び。ページの中の <style> と style 属性と、ページが読む CSS のファイルの font-size が、
+    5節の値の表の文字の大きさの変数（--ln-fs…）か inherit で、その変数の値が 14px 以上であること。"""
+    atai = dict(gamen.atai())
+    out = []
+    for k, v in atai.items():
+        if k.startswith("--ln-fs"):
+            m = re.fullmatch(r"(\d+)px", v)
+            if not m or int(m.group(1)) < 14:
+                out.append(f"docs/design.md 5節の {k} の値が 14px 以上の px でない：{v}")
+    css = {}
+    for fn in files:
+        with open(os.path.join(d, fn), encoding="utf-8") as f:
+            h = f.read()
+        texts = re.findall(r"<style>(.*?)</style>", h, re.S) + re.findall(r'\sstyle="([^"]*)"', h)
+        for u in re.findall(r'<link [^>]*href="([^"]+\.css)"', h):
+            if u not in css:
+                with open(os.path.join(d, u), encoding="utf-8") as f:
+                    css[u] = f.read()
+        for x in texts:
+            out += [f"{fn}：font-size:{v}" for v in FS.findall(x) if not ok_fs(v, atai)]
+    for u, x in css.items():
+        out += [f"{u}：font-size:{v}" for v in FS.findall(x) if not ok_fs(v, atai)]
+    return out
+
+
+def ok_fs(v, atai):
+    v = re.sub(r"\s*!important$", "", v.strip())
+    if v == "inherit":
+        return True
+    m = re.fullmatch(r"var\((--ln-fs[a-z0-9-]*)\)", v)
+    return bool(m) and m.group(1) in atai
+
+
+def waku_kakunin(b, d):
+    """共通の枠の動き（docs/design.md 4節の「共通の枠」「上の帯と検索の欄」）→ 問題の並び。"""
+    out = []
+    F = lambda x: "file://" + os.path.join(d, x)  # noqa: E731
+    u = F("ronten-b34-k1.html")
+    # 幅 1280px：左のメニューが下へ進めても残る
+    pg = b.new_page(viewport={"width": 1280, "height": 900})
+    pg.goto(u)
+    pg.wait_for_timeout(200)
+    r0 = pg.evaluate("(()=>{const s=document.querySelector('.ln-side');return [s.open,getComputedStyle(s).position]})()")
+    pg.evaluate("window.scrollTo(0, 1500)")
+    pg.wait_for_timeout(200)
+    r1 = pg.evaluate("""(()=>{const r=document.querySelector('.ln-side nav').getBoundingClientRect();
+      const c=document.querySelector('.ln-side a[aria-current]');return [Math.round(r.top),Math.round(r.bottom),window.scrollY,c?c.getAttribute('href'):'']})()""")
+    print(f"左のメニュー（幅1280）：開いている {r0[0]}、position {r0[1]}、下へ進めたあとの上端 {r1[0]}px（scrollY {r1[2]}）、いまの領域 {r1[3]}")
+    if not (r0[0] and r0[1] == "sticky" and 0 <= r1[0] <= 120 and r1[2] > 1000):
+        out.append(f"左のメニューが下へ進めても残っていない {r0} {r1}")
+    # 論点のページ：上の帯の「検索」のボタンで欄が開き、Esc で閉じ、もう一度開いて検索できる
+    k0 = pg.evaluate("[document.getElementById('ln-bpanel').hidden, document.querySelector('.ln-bbtn').getAttribute('aria-expanded')]")
+    pg.click(".ln-bbtn")
+    k1 = pg.evaluate("[document.getElementById('ln-bpanel').hidden, document.activeElement.id]")
+    pg.keyboard.press("Escape")
+    k2 = pg.evaluate("[document.getElementById('ln-bpanel').hidden, document.activeElement.className]")
+    pg.click(".ln-bbtn")
+    pg.fill("#bq", "公民館")
+    pg.press("#bq", "Enter")
+    pg.wait_for_timeout(1500)
+    k3 = pg.evaluate("[decodeURIComponent(location.hash), document.querySelector('#q').value, document.querySelectorAll('#view .ln-rows>li').length, document.querySelector('#dai').textContent]")
+    print(f"論点のページの「検索」のボタン：初め {k0}、押す {k1}、Esc {k2}、検索 {k3}")
+    if k0 != [True, "false"] or k1 != [False, "bq"] or k2 != [True, "ln-bbtn"] or k3[0] != "#q=公民館" or k3[1] != "公民館" or not k3[2]:
+        out.append(f"論点のページの検索のボタンの動きが違う {k0} {k1} {k2} {k3}")
+    # 検索結果で、言葉を直して検索し直す。左のメニューで分野を選んで絞り込む
+    pg.fill("#q", "学童保育")
+    pg.press("#q", "Enter")
+    pg.wait_for_timeout(800)
+    s1 = pg.evaluate("""[decodeURIComponent(location.hash), document.querySelector('#dai').textContent, document.querySelectorAll('#view .ln-rows>li').length,
+      document.querySelectorAll('#sidenav li a').length, !document.querySelector('#narabi').hidden, document.querySelector('.ln-bbtn').hidden]""")
+    pg.click("#sidenav li a")
+    pg.wait_for_timeout(500)
+    s2 = pg.evaluate("""[decodeURIComponent(location.hash), document.querySelectorAll('#view .ln-rows>li').length,
+      document.querySelector('#hosoku').textContent, !!document.querySelector('#sidenav a[aria-current]')]""")
+    print(f"検索し直す「学童保育」：{s1}、分野で絞り込み：{s2}")
+    if s1[0] != "#q=学童保育" or not s1[1].startswith("「学童保育」の検索結果") or not s1[2] or not s1[3] or not s1[4] or not s1[5] \
+            or not s2[0].startswith("#q=学童保育&b=") or not s2[1] or not s2[3]:
+        out.append(f"検索結果で検索し直す、分野での絞り込みが違う {s1} {s2}")
+    # 印刷の形：上の帯と左のメニューと検索の欄を出さない
+    pg.emulate_media(media="print")
+    pr = pg.evaluate("['.ln-bar','.ln-side','#f'].map(x=>getComputedStyle(document.querySelector(x)).display)")
+    print(f"印刷の形（検索のページ）：上の帯・左のメニュー・検索の欄 {pr}")
+    if pr != ["none", "none", "none"]:
+        out.append(f"印刷の形で上の帯か左のメニューか検索の欄が出る {pr}")
+    pg.close()
+    # 分野の表示：本文の欄は無く、上の帯の「検索」のボタンから検索できる
+    pg = b.new_page(viewport={"width": 1280, "height": 900})
+    pg.goto(F("sagasu.html") + "#b=" + quote("②"))
+    pg.wait_for_timeout(300)
+    b0 = pg.evaluate("[document.querySelector('#f').hidden, document.querySelector('.ln-bbtn').hidden]")
+    pg.click(".ln-bbtn")
+    pg.fill("#bq", "給食")
+    pg.press("#bq", "Enter")
+    pg.wait_for_timeout(800)
+    b1 = pg.evaluate("[decodeURIComponent(location.hash), document.querySelectorAll('#view .ln-rows>li').length, document.querySelector('#f').hidden]")
+    print(f"分野の表示の「検索」のボタン：初め（本文の欄が隠れている、ボタンが隠れている）{b0}、検索 {b1}")
+    if b0 != [True, False] or b1[0] != "#q=給食" or not b1[1] or b1[2]:
+        out.append(f"分野の表示の検索のボタンの動きが違う {b0} {b1}")
+    pg.close()
+    # トップページ：本文の欄から検索できる。上の帯に検索のボタンが無い
+    pg = b.new_page(viewport={"width": 1280, "height": 900})
+    pg.goto(F("index.html"))
+    t0 = pg.evaluate("[document.querySelectorAll('.ln-bar .ln-bbtn').length, Math.round(document.querySelector('#q').getBoundingClientRect().height)]")
+    pg.fill("#q", "学童保育")
+    pg.press("#q", "Enter")
+    pg.wait_for_timeout(1000)
+    t1 = pg.evaluate("[decodeURIComponent(location.hash), document.querySelectorAll('#view .ln-rows>li').length]")
+    print(f"トップページの検索の欄：上の帯のボタン {t0[0]}、欄の高さ {t0[1]}px、検索 {t1}")
+    if t0[0] or t1[0] != "#q=学童保育" or not t1[1]:
+        out.append(f"トップページの検索が違う {t0} {t1}")
+    pg.close()
+    # 狭い幅：たたんだ欄が開く。上の帯に「検索」の字と「論点ノートについて」が見える
+    for w in (360, 390):
+        pg = b.new_page(viewport={"width": w, "height": 900})
+        pg.goto(u)
+        pg.wait_for_timeout(200)
+        a = pg.evaluate("document.querySelector('.ln-side').open")
+        pg.click(".ln-side>summary")
+        z = pg.evaluate("""[document.querySelector('.ln-side').open, document.querySelector('.ln-side nav').getBoundingClientRect().height>0,
+          (()=>{const r=document.querySelector('.ln-bbtn span').getBoundingClientRect();return r.width>0})(),
+          (()=>{const r=document.querySelector('.ln-babout').getBoundingClientRect();return r.width>0&&r.right<=document.documentElement.clientWidth})()]""")
+        print(f"幅{w}：たたんだ欄 {a} → {z[:2]}、上の帯の「検索」の字 {z[2]}、論点ノートについて {z[3]}")
+        if a or z != [True, True, True, True]:
+            out.append(f"幅{w} の左のメニューか上の帯が違う {a} {z}")
+        pg.close()
+    # 検索のしかた（初めはたたみ、開いた中身は「項目｜内容」の行と例）。何も選んでいない検索のページの題
+    pg = b.new_page(viewport={"width": 1280, "height": 900})
+    pg.goto("file://" + os.path.join(d, "sagasu.html") + "#q=" + quote("学童保育"))
+    pg.wait_for_timeout(500)
+    h0 = pg.evaluate("[document.querySelector('#howto').open, document.querySelector('#howto').hidden]")
+    pg.evaluate("document.querySelector('#howto').open=true")
+    h1 = pg.evaluate("[document.querySelectorAll('#howto dt').length, document.querySelector('#howto').textContent.replace(/\\s+/g,'').length]")
+    pg.goto("file://" + os.path.join(d, "sagasu.html"))
+    pg.wait_for_timeout(300)
+    pg.reload()
+    pg.wait_for_timeout(300)
+    t0 = pg.evaluate("[document.querySelector('#dai').textContent, document.title, document.querySelector('#ichiran').hidden, document.querySelector('#howto').hidden, document.querySelector('#f').hidden, document.querySelector('.ln-bbtn').hidden]")
+    print(f"検索のしかた：初め 開いている {h0[0]}、開いた中身 {h1[0]}項目・{h1[1]}字。何も選んでいない検索のページ：{t0}")
+    if h0 != [False, False] or h1[0] != 5 or h1[1] > 300 or t0[2] or not t0[3] or t0[4] or not t0[5] or "論点を探す" in t0[0] + t0[1]:
+        out.append(f"検索のしかたか、何も選んでいない検索のページが違う {h0} {h1} {t0}")
+    pg.close()
+    return out
+
+
 def erabu(d):
     """抜き取りの論点（25まで）。"""
     G = gamen.Data()
@@ -50,15 +250,17 @@ def erabu(d):
         if i and i not in [x for x, _ in out] and os.path.exists(os.path.join(d, f"ronten-{i}.html")) and len(out) < 25:
             out.append((i, why))
     for i in REI:
-        add(i, "試作の例")
+        add(i, "例")
     info = {}
     for p in glob.glob(os.path.join(d, "ronten-*.html")):
         i = os.path.basename(p)[len("ronten-"):-len(".html")]
         with open(p, encoding="utf-8") as f:
             h = f.read()
-        info[i] = dict(qa=h.count('<article class="ln-qa">'), docs=len(re.findall(r'<ul class="ln-docs">(.*?)</ul>', h, re.S)[0].split("<li>")) - 1
-                       if '<ul class="ln-docs">' in h else 0, shiryo='id="s-shiryo"' in h, size=len(h))
+        info[i] = dict(qa=h.count('<article class="ln-qa">'), docs=len(re.findall(r'<ul class="ln-docl">(.*?)</ul>', h, re.S)[0].split("<li>")) - 1
+                       if '<ul class="ln-docl">' in h else 0, shiryo='id="s-shiryo"' in h, size=len(h),
+                       side=h.count("<li>", h.find('class="ln-side"'), h.find("</details>", h.find('class="ln-side"'))))
     ids = sorted(info)
+    add(max(ids, key=lambda i: info[i]["side"]), "左のメニューの論点がいちばん多い")
     add(next((i for i in ids if info[i]["qa"] == 0 and not info[i]["shiryo"]), None), "質問と答弁も町の資料の記述も無い")
     add(next((i for i in ids if info[i]["qa"] == 0 and info[i]["shiryo"]), None), "町の資料の記述だけ")
     add(max(ids, key=lambda i: info[i]["docs"]), "資料がいちばん多い")
@@ -98,18 +300,28 @@ def main(argv=None):
     ap = argparse.ArgumentParser()
     ap.add_argument("--dir", default=os.path.join(gamen.REPO, "build", "gamen"))
     ap.add_argument("--shot", default="")
+    ap.add_argument("--pages", default="", help="開くページ（build/gamen/ の中のファイルの名前を「,」で区切る）。既定は抜き取り")
+    ap.add_argument("--haba", default="360,390,768,1280", help="開く幅（px を「,」で区切る）")
     a = ap.parse_args(argv)
     d = os.path.abspath(a.dir)
-    sample = erabu(d)
-    files = [f"ronten-{i}.html" for i, _ in sample] + sorted(os.path.basename(p) for p in glob.glob(os.path.join(d, "tsukoku-*.html"))) \
-        + ["index.html", "sagasu.html"]
-    print("抜き取り：", ", ".join(f"{i}（{w}）" for i, w in sample))
+    habas = [int(x) for x in a.haba.split(",") if x]
+    if a.pages:
+        files = [x for x in a.pages.split(",") if x]
+        nai = [x for x in files if not os.path.isfile(os.path.join(d, x))]
+        if nai:
+            print(f"止めた：無いページ {nai}")
+            return 1
+    else:
+        sample = erabu(d)
+        files = [f"ronten-{i}.html" for i, _ in sample] + ["index.html", "sagasu.html", gamen.ABOUT]
+        print("抜き取り：", ", ".join(f"{i}（{w}）" for i, w in sample))
     mondai = []
+    kumi = {}
     t0 = time.time()
     with sync_playwright() as p:
         b = p.chromium.launch(executable_path=CHROME, args=["--no-sandbox"])
         for fn in files:
-            for w in (360, 1280):
+            for w in habas:
                 pg = b.new_page(viewport={"width": w, "height": 900})
                 errs = []
                 pg.on("pageerror", lambda e: errs.append(str(e)))
@@ -117,7 +329,8 @@ def main(argv=None):
                 pg.goto("file://" + os.path.join(d, fn))
                 pg.wait_for_timeout(100)
                 ov0 = pg.evaluate(JS_OVER)
-                if a.shot and w == 1280 and fn in ("sagasu.html", "index.html", "ronten-b06-k2.html", "tsukoku-rei.html"):
+                errs += [f"200字を超える説明 {x}" for x in pg.evaluate(JS_NAGAI)]
+                if a.shot and w == max(habas) and fn in ("sagasu.html", "index.html", "ronten-b06-k2.html", gamen.ABOUT):
                     os.makedirs(a.shot, exist_ok=True)
                     pg.screenshot(path=os.path.join(a.shot, fn.replace(".html", f"-{w}.png")))
                 has_btn = pg.locator("button[data-akeru='1']").count() > 0
@@ -139,8 +352,14 @@ def main(argv=None):
                     zen = f"、すべて表示の中身 {z['ari']}／{z['n']}（色の文 {z['iro']}、色 {z['ysiro']}）"
                     if z["ari"] != z["n"]:
                         errs.append(f"すべて表示の中身が入っていない {z['n'] - z['ari']}")
+                # 「このページについて」も開いた状態で、はみ出しと文字の段を見る
+                pg.evaluate("document.querySelectorAll('details.ln-about,details.ln-narabi').forEach(d=>d.open=true)")
                 ov1 = pg.evaluate(JS_OVER)
                 small = pg.evaluate(JS_SIZE)
+                dan = pg.evaluate(JS_DAN)
+                for x in dan_mondai(dan):
+                    mondai.append(f"{fn} 幅{w}（すべて開く）：{x}")
+                kumi.setdefault(shurui(fn), set()).update(dan["kumi"])
                 n_open = pg.evaluate("document.querySelectorAll('details[open]').length")
                 if has_btn:
                     pg.click("button[data-akeru='0']")
@@ -155,6 +374,24 @@ def main(argv=None):
                 if ov0["n"] or ov1["n"] or small or errs:
                     mondai.append(line + f" {ov0['over']} {ov1['over']} {small[:2]} {errs[:2]}")
                 pg.close()
+        # 論点を探すの状態（分野①・②・⑱・㉞の表示でグループを開いた状態、検索「公民館」）の、はみ出しと文字の段
+        for frag in ("", "#b=①", "#b=②", "#b=⑱", "#b=㉞", "#q=" + quote("公民館"), "#q=" + quote("学童保育")):
+            for w in habas:
+                pg = b.new_page(viewport={"width": w, "height": 900})
+                errs = []
+                pg.on("pageerror", lambda e: errs.append(str(e)))
+                pg.goto("file://" + os.path.join(d, "sagasu.html") + frag)
+                pg.wait_for_timeout(300)
+                pg.evaluate("document.querySelectorAll('details.ln-grp').forEach(x=>x.open=true)")
+                ov = pg.evaluate(JS_OVER)
+                dan = pg.evaluate(JS_DAN)
+                kumi.setdefault("論点を探す", set()).update(dan["kumi"])
+                dm = dan_mondai(dan) + [f"200字を超える説明 {x}" for x in pg.evaluate(JS_NAGAI)]
+                print(f"sagasu.html{unquote(frag)} 幅{w}：はみ出し {ov['n']}、文字の大きさと太さの決まりに合わないもの {len(dm)}、エラー {len(errs)}")
+                mondai += [f"sagasu.html{unquote(frag)} 幅{w}：{x}" for x in dm + errs] + (
+                    [f"sagasu.html{unquote(frag)} 幅{w}：はみ出し {ov['over']}"] if ov["n"] else [])
+                pg.close()
+        mondai += waku_kakunin(b, d)
         # 論点を探す：検索の例と時間、# の状態
         pg = b.new_page(viewport={"width": 1280, "height": 900})
         pg.goto("file://" + os.path.join(d, "sagasu.html"))
@@ -170,6 +407,13 @@ def main(argv=None):
             print(f"検索「{q}」：{r['n']}件（{r['mode']}）{r['ms']}ms 上から {r['top']}")
             if q == "参与" and any("森林環境譲与税" in x for x in r["top"]):
                 mondai.append("検索「参与」で森林環境譲与税が表示された")
+        # 目次の検索の欄は sagasu.html?q=… で開く。論点を探すが # の q に移し、検索結果を表示するか
+        pg.goto("file://" + os.path.join(d, "sagasu.html") + "?q=" + quote("学童保育"))
+        pg.wait_for_timeout(300)
+        got = pg.evaluate("[location.hash, document.querySelector('#q').value, document.querySelectorAll('#view .ln-rows>li').length]")
+        print(f"検索の欄から（?q=学童保育）：# {unquote(got[0])}、入力欄 {got[1]}、検索結果の行 {got[2]}")
+        if unquote(got[0]) != "#q=学童保育" or got[1] != "学童保育" or not got[2]:
+            mondai.append(f"検索の欄から検索のページへ移ったときの状態が違う {got}")
         if a.shot:
             for q in ("公民館の機能強化", "公民館　機能強化"):
                 pg.goto("file://" + os.path.join(d, "sagasu.html") + "#q=" + q)
@@ -190,13 +434,14 @@ def main(argv=None):
         print(f"論点を探すの絞り込みの状態へのリンク {len(sag)} 種類、状態が変わったもの {len(ng)} {ng[:3]}")
         mondai += [f"論点を探すの状態：{x}" for x in ng]
         b.close()
-    # hino-portal の静的検査
-    chk = os.path.join(os.environ.get("HINO_PORTAL", "/home/claude/kken78/hino-portal"), "shared", "check.py")
-    r = subprocess.run([sys.executable, chk] + [os.path.join(d, f) for f in files], capture_output=True, text=True)
-    print(f"hino-portal shared/check.py：終了コード {r.returncode}")
-    print("\n".join(r.stdout.strip().split("\n")[-8:]))
-    if r.returncode:
-        mondai.append("hino-portal shared/check.py が失敗した")
+    for k, v in sorted(kumi.items()):
+        print(f"文字の大きさ×太さ×色の組（{k}）：{len(v)}" + ("（目安の 12 を超える）" if len(v) > KUMI_MEYASU else ""))
+        for x in sorted(v):
+            print("   ", x)
+    # 文字の大きさの静的な検査（hino-portal の shared/check.py は使わない）
+    fs = moji_ookisa(d, files)
+    print(f"文字の大きさの静的な検査：ページ {len(files)}、問題 {len(fs)}")
+    mondai += [f"文字の大きさ：{x}" for x in fs]
     print(f"時間 {time.time() - t0:.0f}秒")
     if mondai:
         print(f"止めた：{len(mondai)}件")

@@ -20,7 +20,8 @@ class TestKatachi(unittest.TestCase):
 
     def test_kijun(self):
         k = gy.kt().kijun
-        for x in ("max-bun", "max-ji", "min-ji", "muki-ato-min", "iinaoshi-nagasa", "tadaima-nagasa", "jaku-df", "sub-max"):
+        for x in ("max-bun", "max-ji", "min-ji", "muki-ato-min", "iinaoshi-nagasa", "tadaima-nagasa", "iinaoshi-nagai", "jaku-df",
+                  "sub-max"):
             self.assertIn(x, k)
 
     def test_katachi(self):
@@ -31,6 +32,30 @@ class TestKatachi(unittest.TestCase):
         self.assertFalse(R["muki"].search("令和3年3月に22名のメンバーで活動を開始いたしました。"))
         self.assertTrue(R["kazu-bun"].search("令和３年３月に22名のメンバーで活動を開始いたしました。"))
         self.assertFalse(R["kazu-bun"].search("１点目の質問です。"))
+
+    def test_nozoku(self):
+        # 受けの文は除く。問いを言い直す形の長い文と、「ただいま」で始まる数字の文は除かない（docs/design.md 4節。2026-12-01）
+        class H:
+            kind = "kotae"
+
+            def __init__(self, bun):
+                self.bun = [(0, i, x) for i, x in enumerate(bun)]
+        uke = "ただいま齋藤議員より、議第13号、令和２年度一般会計補正予算の関係でご質問いただきました。"
+        kazu = "ただいまご質問いただきました歩道のないところでの事故の件数ですけれども、10件中、歩道がないところは３件でした。"
+        nagai = ("そういった中で、唯一歩道がない必佐小学校の前というのは、果たしてこのご時世ほんでいいのかという思いがやはりあったので、"
+                 "この交付金が使えるときに、迅速に判断をしていきたいという思いがあったということでございます。")
+        mijikai = "行政懇談会での災害等に関連する要望はあったかということでございます。"
+        self.assertEqual([f["nozoku"] for f in gy.bun_kata(H([uke, kazu, nagai, mijikai]))], [True, False, False, True])
+        # 受けの文だけの発言は、同じ側に選べる文のある発言があれば先に表示しない
+        a, b = H([uke]), H([kazu])
+        self.assertTrue(gy.uke_dake(a))
+        self.assertEqual(gy.mieru([a, b]), ([b], [a]))
+        self.assertEqual(gy.mieru([a]), ([a], []))
+
+    def test_sid(self):
+        # 発言の ID の英字の部分まで読む
+        m = gy.SID.search("https://x.example/#sid=0000004568_gijiroku_0062&p=3")
+        self.assertEqual(m.groups(), ("0000004568_gijiroku_0062", "3"))
 
     def test_bad_columns(self):
         with tempfile.TemporaryDirectory() as tmp:
@@ -131,5 +156,473 @@ class TestKeikaku(unittest.TestCase):
         self.assertEqual(G.kei_soe(nashi), "")
 
 
+class TestKokai(unittest.TestCase):
+    """公開できる状態の点検（docs/design.md 4節。2026-12-01）：作業の途中の言葉、非公式の表示、読むファイル、公開の手順。"""
+
+    def test_sagyo(self):
+        h = ("<html><head><title>布引の森（仮称）｜論点ノート（非公式）</title></head><body>"
+             "<p>この試作では</p><blockquote>試作の段階に</blockquote><span class=\"namae\">ひの若者会議（仮）</span>"
+             "<p>布引の森（仮称）</p><p>TODO</p><p>仮の値</p><button aria-label=\"ダミー\">x</button></body></html>")
+        w = [x for x, _ in gk.sagyo(h, ato="論点ノート（非公式）")]
+        self.assertEqual(sorted(w), sorted(["試作", "TODO", "仮", "ダミー"]))
+        # 応答の文にそのままある字のかたまりは除く（引数で渡す応答の文に mcp-atama を入れないのは呼ぶ側）
+        self.assertEqual([x for x, _ in gk.sagyo("<p>仮の値</p>", "前の文\n仮の値")], [])
+        # 題の論点の名前は除き、後ろの字は見る
+        self.assertEqual([x for x, _ in gk.sagyo("<title>仮設｜論点ノート（試作）</title>", ato="論点ノート（試作）")], ["試作"])
+
+    def test_path(self):
+        self.assertEqual(len(gk.path_moji("var a='/home/claude/x';")), 1)
+        self.assertEqual(gk.path_moji("x=\"" + "A" * 40 + "/tmp/" + "B" * 40 + "\";"), [])
+
+    def test_hikoshiki(self):
+        G = gamen.Data()
+        h = gamen.page(G.K, "t", "a", "h", "<p>b</p>")
+        self.assertEqual(gk.hikoshiki("index.html", h, G.K), [])
+        self.assertIn(f'href="{gamen.ABOUT}"', gamen.bar(G.K, "index.html"))
+        self.assertNotIn(f'href="{gamen.ABOUT}"', gamen.bar(G.K, gamen.ABOUT))
+        # 断りの1行、フッター、論点ノートについてへのリンクの3つが無い
+        # 断りの1行、フッター、title、論点ノートについてへのリンクの4つが無い
+        self.assertEqual(len(gk.hikoshiki("x.html", "<body><p>b</p></body>", G.K)), 4)
+        self.assertEqual(len(gk.hikoshiki(gamen.ABOUT, "<body><p>b</p></body>", G.K)), 3)
+        # 論点のページは断りの1行（gamen-hikoshiki-ronten）。ほかのページの1行では足りない
+        hr = gamen.page(G.K, "t", "", "h", "<p>b</p>", notice=gamen.hikoshiki_ronten(G.K))
+        self.assertEqual(gk.hikoshiki("ronten-x.html", hr, G.K), [])
+        self.assertEqual(len(gk.hikoshiki("ronten-x.html", h, G.K)), 1)
+        self.assertNotIn("非公式", gamen.hikoshiki_ronten(G.K))
+        # 断りは枠の無い補足の1行で、題の下に置く
+        self.assertRegex(h, r'<h1 class="ln-title">h</h1>\n<p class="ln-notice">')
+
+    def test_waku(self):
+        # 共通の枠（docs/design.md 4節）：上の帯の検索の欄、左のメニュー、ページの中の目次の行
+        G = gamen.Data()
+        # 上の帯：トップページは検索のボタンを置かない。ほかは「検索」のボタン（検索のページへのリンク）と開く欄
+        b0 = gamen.bar(G.K, "index.html", kensaku=False)
+        self.assertNotIn("ln-bbtn", b0)
+        self.assertNotIn("<form", b0)
+        self.assertIn('class="ln-babout" href="about.html"', b0)
+        b = gamen.bar(G.K, "x.html")
+        self.assertIn(f'<a class="ln-bbtn" href="{gamen.SAGASU}"', b)
+        self.assertIn(gamen.E(G.K.bun("sagasu-go")) + "</span></a>", b)
+        self.assertIn('id="ln-bpanel" hidden', b)
+        f = gamen.kensaku_form(G.K, "q", q="公民館")
+        self.assertIn('role="search"', f)
+        self.assertIn(f'action="{gamen.SAGASU}"', f)
+        self.assertIn('value="公民館"', f)
+        self.assertIn(f'placeholder="{gamen.E(G.K.bun("sagasu-q-label"))}"', f)
+        self.assertIn("Escape", gamen.WAKU_SCRIPT)
+        sd = gamen.side(G.K, [("見出し", '<ul><li><a href="#s-a" data-spy="1">a</a></li></ul>')], "このページ", "a")
+        self.assertIn('<details class="ln-side" open data-keep="1">', sd)
+        self.assertIn('<span class="ln-side-ima">a</span>', sd)
+        h1 = gamen.page(G.K, "t", "", "h", gamen.kensaku_form(G.K, "q"), current="index.html", kensaku=False)
+        h2 = gamen.page(G.K, "t", "", "h", "<p>b</p>", side=sd)
+        self.assertEqual(gk.waku_kyotsu("index.html", h1, G.K), [])
+        self.assertEqual(gk.waku_kyotsu("ronten-x.html", h2, G.K), [])
+        self.assertIn("ln-has-side", h2)
+        def has(name, h, w):
+            return any(w in x for x in gk.waku_kyotsu(name, h, G.K))
+        self.assertTrue(has("ronten-x.html", h1, "左のメニューが無い"))
+        self.assertTrue(has("ronten-x.html", h1, "「検索」のボタンが無い"))
+        self.assertTrue(has("index.html", h2, "左のメニューがある"))
+        self.assertTrue(has("index.html", h2, "トップページの上の帯に検索がある"))
+        self.assertTrue(has(gamen.ABOUT, h1, "左のメニューが無い"))
+        self.assertEqual(len(gk.waku_kyotsu("x.html", "<body><nav class=\"ln-toc\"></nav></body>", G.K)), 2)
+        # すべて開く・閉じるは、領域の id を指定すると、その領域の中だけに効く
+        self.assertIn('data-scope="s-gikai"', gamen.tools(G.K, scope="s-gikai"))
+        self.assertIn("data-scope", gamen.SCRIPT)
+        self.assertTrue(gamen.SCRIPT.startswith(gamen.WAKU_SCRIPT))
+
+    def test_teikei(self):
+        # 画面の定型文（論点を探すのスクリプトが表示する文を含む）に、作業の途中の言葉が無い
+        G = gamen.Data()
+        bad = {k: v for k, v in G.teikei.items() if k.startswith(("gamen-", "sagasu-")) and gk.SAGYO.search(v)}
+        self.assertEqual(bad, {})
+
+    def test_links_file(self):
+        with tempfile.TemporaryDirectory() as d:
+            for n, t in (("a.html", '<link rel="stylesheet" href="gamen.css"><script src="gamen.js"></script>'
+                                    '<form action="b.html?x=1"></form><a href="b.html#s1">b</a>'),
+                         ("b.html", '<p id="s1">x</p>'), ("gamen.js", "")):
+                with open(os.path.join(d, n), "w", encoding="utf-8") as f:
+                    f.write(t)
+            names = {"a.html", "b.html"}
+            ids = {"a.html": set(), "b.html": {"s1"}}
+            n_in, n_page, n_file, bad = gk.links(d, names, lambda n: ids[n])
+            self.assertEqual((n_page, n_file), (1, 3))
+            self.assertEqual(bad, [("a.html", "gamen.css")])
+
+    def test_han(self):
+        old = dict(gamen._HAN)
+        try:
+            gamen._HAN.clear()
+            os.environ["HINO_CONTEXT_COMMIT"] = "0" * 40
+            H = gamen.han()
+            self.assertEqual((H["commit"], H["henko"]), ("0" * 40, False))
+            self.assertRegex(H["hi"], r"^\d{4}年\d{1,2}月\d{1,2}日$")
+            self.assertEqual([r for r, _ in H["lock"]][0], "council-dashboard")
+            gamen._HAN.clear()
+            os.environ["HINO_CONTEXT_COMMIT"] = "abc"
+            with self.assertRaises(SystemExit):
+                gamen.han()
+        finally:
+            os.environ.pop("HINO_CONTEXT_COMMIT", None)
+            gamen._HAN.clear()
+            gamen._HAN.update(old)
+
+    def test_about(self):
+        G = gamen.Data()
+        h = bg.about_html(G)
+        for i in ("s-toha", "s-tsukuri", "s-tsukaikata", "s-mikata", "s-kensaku", "s-shiryo", "s-chui", "s-renraku", "s-han"):
+            self.assertIn(f'id="{i}"', h)
+        for k in ("gamen-ab-mk-itchi", "gamen-sx-ikkai", "gamen-sx-hito-m", "gamen-ab-tk-3", "gamen-ab-sk-1"):
+            self.assertIn(gamen.E(G.K.bun(k).partition("｜")[2]), h)
+        # 説明の欄の形（2文を超える段落と、80字を超える内容が無い）
+        self.assertEqual(gk.setsumei_katachi(gamen.ABOUT, h), [])
+        # 「生成AIの判断：2回とも」の印は表示しない（docs/design.md 4節の「生成AIの判断の目印」。2026-12-01）
+        self.assertNotIn(gamen.E(G.taio["質問と事項の対応の表 yomi が「一致」"]), h)
+        self.assertIn(gamen.han()["commit"], h)
+        self.assertEqual(gk.hikoshiki(gamen.ABOUT, h, G.K), [])
+        self.assertEqual(gk.sagyo(h, ato=G.teikei["gamen-title-ato"]), [])
+
+    def test_utsusu(self):
+        import kokai
+        with tempfile.TemporaryDirectory() as d:
+            g = os.path.join(d, "gamen")
+            os.makedirs(os.path.join(g, "zen"))
+            for n in ("index.html", kokai.KIROKU, "zen/ronten-a.js"):
+                with open(os.path.join(g, n), "w", encoding="utf-8") as f:
+                    f.write(n)
+            site = os.path.join(d, "site")
+            kokai.utsusu(g, site)
+            L = kokai.ichiran(site)
+            self.assertEqual([p for p, _, _ in L], [".nojekyll", "index.html", "zen/ronten-a.js"])
+            import hashlib
+            self.assertEqual(L[1][1:], (len(b"index.html"), hashlib.sha256(b"index.html").hexdigest()))
+
+
+class TestWaku(unittest.TestCase):
+    """ページの枠を論点ノートの自分の部品にしたこと（hino-portal の共通の部品を使わない）、検索エンジンの設定、フッター、連絡先
+    （docs/design.md 4節の「ページの枠」「フッター」「検索エンジン」、5節の値の表。2026-12-01）。"""
+
+    def test_atai(self):
+        A = dict(gamen.atai())
+        self.assertEqual(gamen.hensu_mondai(), [])
+        fs = {k: v for k, v in A.items() if k.startswith("--ln-fs")}
+        self.assertEqual(sorted(int(v[:-2]) for v in fs.values()), [14, 16, 18, 20, 24])  # 文字の5つの段（docs/design.md 5節。2026-12-01）
+        # CSS のファイルと型に、値（色）を直に書いていない変数の定義が無い（値は5節の表だけ）
+        for p in (gamen.KIHON_PATH, gamen.CSS_PATH, gamen.SAGASU_TPL):
+            with open(p, encoding="utf-8") as f:
+                s = f.read()
+            self.assertNotRegex(s, r"--ln-[a-z0-9-]+\s*:")
+            self.assertNotIn("portal", s)
+
+    def test_page(self):
+        G = gamen.Data()
+        h = gamen.page(G.K, "t", "a", "h", "<p>b</p>")
+        head = h[:h.index("</head>")]
+        self.assertEqual(head.count(gamen.ROBOTS), 1)
+        self.assertEqual(gk.waku(h, G.K), [])
+        self.assertNotIn("portal", h.replace(G.K.bun("gamen-foot-portal-url"), ""))
+        foot = h[h.index('<footer class="ln-foot">'):h.index("</footer>")]
+        for k in ("gamen-foot-sakusei", "gamen-nav-about", "gamen-foot-portal"):
+            self.assertIn(gamen.E(G.K.bun(k)), foot)
+        self.assertIn(f'href="{gamen.ABOUT}"', foot)
+        self.assertIn(f'href="{G.K.bun("gamen-foot-portal-url")}"', foot)
+        self.assertIn(gamen.han()["commit"][:12], foot)
+        self.assertEqual(gk.sagyo(foot), [])
+        # 検査：noindex が無い、2つある、ポータルの部品の名前、フッターの外の hino-portal の URL
+        self.assertEqual(len(gk.waku("<html><head></head><body></body></html>", G.K)), 1)
+        self.assertEqual(len(gk.waku(f"<head>{gamen.ROBOTS}{gamen.ROBOTS}</head>", G.K)), 1)
+        self.assertEqual(len(gk.waku(f'<head>{gamen.ROBOTS}</head><div class="portal-wrap"></div>', G.K)), 1)
+        self.assertEqual(len(gk.waku(f'<head>{gamen.ROBOTS}</head><a href="https://kken78.github.io/hino-portal/#g-plan">x</a>', G.K)), 1)
+
+    def test_renraku(self):
+        G = gamen.Data()
+        h = bg.about_html(G)
+        self.assertIn(gamen.E(G.K.bun("gamen-ab-sk-3").partition("｜")[2]), h)
+        r = h[h.index('id="s-renraku"'):h.index('id="s-han"')]
+        self.assertIn(gamen.E(G.K.bun("gamen-ab-sk-5").partition("｜")[2]), r)
+        self.assertIn("町の公式の問い合わせ先ではありません", G.K.bun("gamen-ab-sk-5"))
+        self.assertIn(G.K.bun("gamen-foot-url") + "/issues", set(__import__("re").findall(r'href="(https?://[^"]+)"', r)))
+
+
+class TestHoka(unittest.TestCase):
+    """受けの文だけの発言に添える、ほかの部分を掲載している論点（docs/design.md 4節の「受けの文だけの発言の続きの場所」）。"""
+
+    def mk(self, idx, files, iid="x"):
+        class D:
+            pass
+        d = D()
+        d._keisai_basho = (idx, {"a": "論点A", "b": "論点B", "c": "論点C", "x": "論点X"})
+        H = gy.Hyoji.__new__(gy.Hyoji)
+        H.D, H.iid, H.files = d, iid, files
+        H.K = gamen.Data().K
+        H.hoka_soeta, H.hoka_nashi, H.card_hoka = [], [], {}
+        return H
+
+    class Bu:
+        def __init__(self, p):
+            self.p = p
+
+    class Ha:
+        kind = "kotae"
+
+        def __init__(self, sid, ps, bun):
+            self.sid = sid
+            self.parts = [TestHoka.Bu(p) for p in ps]
+            self.bun = [(0, i, x) for i, x in enumerate(bun)]
+
+    def test_narabi(self):
+        # 部分の番号の小さい順（件数の順にしない）。同じなら論点の ID の順。この論点と、ページの無い論点は並べない
+        idx = {"s1": {"1": {"x"}, "2": {"b"}, "3": {"a", "c"}, "4": {"a"}, "5": {"z"}}}
+        H = self.mk(idx, {"a": "ronten-a.html", "b": "ronten-b.html", "c": "ronten-c.html", "x": "ronten-x.html"})
+        uke = "ただいま齋藤議員より、議第13号、令和２年度一般会計補正予算の関係でご質問いただきました。"
+        h = self.Ha("s1", ["1"], [uke])
+        self.assertEqual(H.hoka(h), ["b", "a", "c"])
+        out = H.hoka_html(h)
+        self.assertIn("この発言のほかの部分は、論点「", out)
+        self.assertLess(out.index("ronten-b.html"), out.index("ronten-a.html"))
+        self.assertIn('<span class="namae">論点B</span>', out)
+        self.assertEqual(H.hoka_soeta, [("s1", ["b", "a", "c"])])
+        # 受けの文だけでない発言には添えない
+        self.assertEqual(H.hoka_html(self.Ha("s1", ["1"], ["10件中、歩道がないところは３件でした。"])), "")
+        # ほかの部分がどの論点のページにも無い発言には添えず、記録に残す
+        H2 = self.mk({"s2": {"1": {"x"}}}, {"x": "ronten-x.html"})
+        self.assertEqual(H2.hoka_html(self.Ha("s2", ["1"], [uke])), "")
+        self.assertEqual(H2.hoka_nashi, [("s2", ["1"], ["1"])])
+
+
+class TestIriguchi(unittest.TestCase):
+    """入口と、公開する画面の中身（docs/design.md 4節の「目次」「検査」。2026-12-01）。"""
+
+    def test_moji(self):
+        self.assertEqual([c for c, _ in gk.hen_moji("あ\ue000い\ue001う\ufffd\x07え\nお\t")], ["U+E000", "U+E001", "U+FFFD", "U+0007"])
+        self.assertEqual(gk.hen_moji("ふつうの字\n"), [])
+
+    def test_kei_soe(self):
+        # 計画の名前を添える所に、資料からの文の目印（私用領域の字）が残らない
+        G = gamen.Data()
+        i = next(i for i, r in G.jiko.items() if r["taikei"] != "nashi")
+        s = G.kei_soe(i)
+        self.assertTrue(s)
+        self.assertEqual(gk.hen_moji(s), [])
+
+    def test_todoku(self):
+        idx = '<form role="search" action="sagasu.html" method="get"></form>'
+        D = {"taikei": [{"b": [{"no": "①", "sec": [["1", "x", [["g", [["a", 1]]]]]]}]}],
+             "R": {"a": {"pg": True, "p": [["①", "1", "g", 1]]}, "b": {"pg": True, "p": []},
+                   "c": {"pg": True, "p": [["①", "2", "", 1]]}}}
+        bad, nashi = gk.todoku({"ronten-a.html", "ronten-b.html", "ronten-c.html", "ronten-d.html"}, idx, D)
+        self.assertEqual(nashi, 1)
+        self.assertEqual(len(bad), 2)   # c は分野の表示のデータに無い、d は論点を探すのデータに無い
+        bad, _ = gk.todoku({"ronten-a.html"}, "<p>x</p>", D)
+        self.assertEqual(len(bad), 2)   # 論点を探すへのリンクと検索の欄が無い
+
+    def test_index(self):
+        G = gamen.Data()
+        h = gamen.bar(G.K, "index.html")
+        self.assertNotIn("tsukoku", h)
+        self.assertNotIn(gamen.E(G.K.bun("gamen-t-title")), h)
+
+    def test_base(self):
+        import build_tsukoku as bt
+        h = ('<a href="ronten-a.html">a</a><a href="#s1">b</a><a href="https://x.example/">c</a><a class="k" href="about.html#s">d</a>'
+             '<form class="ln-bform" role="search" action="sagasu.html" method="get"></form>')
+        out, n = bt.base_tsukeru(h, "https://example.org/ronten/")
+        self.assertEqual(n, 3)
+        self.assertIn('action="https://example.org/ronten/sagasu.html"', out)
+        self.assertIn('href="https://example.org/ronten/ronten-a.html"', out)
+        self.assertIn('href="https://example.org/ronten/about.html#s"', out)
+        self.assertIn('href="#s1"', out)
+
+
+class TestSide(unittest.TestCase):
+    """論点のページの左のメニューの「同じグループの論点」（docs/design.md 4節の論点のページの5）。"""
+
+    def test_group_side(self):
+        import types
+        import gamen_ronten as mr
+        G = gamen.Data()
+        ids = sorted(G.jiko)[:15]
+        files = {i: f"ronten-{i}.html" for i in ids}
+        C = {"tree": {"①": [["1", "", [["g1", [[i, 0] for i in ids]]]]]}, "matome_d": {"g1": {"n": "グループの名前"}}}
+        pl = {"b": "①", "k": "1", "g": "g1"}
+        R = types.SimpleNamespace(C=C, D=G, files=files, iid=ids[7], SIDE_MAX=12, SIDE_MADO=10)
+        midashi, h = mr.Ronten.group_side(R, pl)
+        self.assertEqual(midashi, G.K.bun("gamen-side-group"))
+        self.assertIn("グループの名前", h)
+        self.assertIn("#b=%E2%91%A0&amp;k=1&amp;g=1.g1", h)
+        self.assertEqual(h.count('aria-current="page"'), 1)
+        # 15 は 12 を超えるので、いまの論点の前後あわせて 10、残りの 5 は開け閉めの中
+        mado = h.split("<details>")[0]
+        self.assertEqual(mado.count("<li>"), 10)
+        self.assertIn(gamen.E(G.K.bun("gamen-nokori-ronten", n=5)), h)
+        # グループに入っていない論点は、同じ基本施策の「そのほか」
+        C2 = {"tree": {"①": [["1", "", [[None, [[i, 0] for i in ids[:3]]]]]]}, "matome_d": {}}
+        R2 = types.SimpleNamespace(C=C2, D=G, files=files, iid=ids[0], SIDE_MAX=12, SIDE_MADO=10)
+        midashi, h = mr.Ronten.group_side(R2, {"b": "①", "k": "1", "g": ""})
+        self.assertEqual(midashi, G.K.bun("gamen-side-kihon"))
+        self.assertIn("g=1.-", h)
+        self.assertNotIn("<details>", h)
+
+
+class TestGamenJi(unittest.TestCase):
+    """応答の言葉の、画面だけの言葉への読み替え（docs/design.md 4節の「画面だけの言葉」）と、テーマの名前。"""
+
+    def test_gamen_ji(self):
+        G = gamen.Data()
+        x = G.gamen_ji("高齢者福祉・介護　日野町高齢者福祉計画・介護保険事業計画（第９期）の章立てに該当しない論点の、関連")
+        self.assertEqual(x, "高齢者福祉・介護　" + G.K.ji("gamen-sonota-shou") + "の、関連")
+        self.assertEqual(G.gamen_ji("（" + G.K.ji("ronten-mada") + "）"), "（" + G.K.ji("gamen-mada") + "）")
+        tb = G.themes_bun()
+        self.assertEqual(tb["n"], len(tb["themes"].split("、")))
+        self.assertNotIn("{", G.K.bun("gamen-sx-s-bunya", n=tb["n"]))
+
+
+class TestNagai(unittest.TestCase):
+    """初めから見えている説明の段落が 200字を超えないことの検査（docs/design.md 4節の「検査」）。"""
+
+    def test_nagai(self):
+        x = "あ" * 201
+        self.assertEqual(len(gk.nagai_setsumei(f"<body><p>{x}</p></body>")), 1)
+        self.assertEqual(gk.nagai_setsumei(f"<body><details><summary>s</summary><p>{x}</p></details></body>"), [])
+        self.assertEqual(len(gk.nagai_setsumei(f"<body><details open><summary>s</summary><p>{x}</p></details></body>")), 1)
+        self.assertEqual(gk.nagai_setsumei(f'<body><p><span class="inyo">{x}</span>a</p><blockquote><p>{x}</p></blockquote></body>'), [])
+        # 段落が閉じたあとの字は、その段落に数えない
+        self.assertEqual(gk.nagai_setsumei(f"<body><ul><li>a</li></ul><div>{x}</div></body>"), [])
+
+    def test_hikoshiki_link(self):
+        G = gamen.Data()
+        # 題の下の断りは gamen-hikoshiki だけで、リンクの文は置かない
+        self.assertNotIn("<a", gamen.hikoshiki(G.K))
+        self.assertIn('class="ln-babout" href="about.html"', gamen.bar(G.K, "index.html"))
+
+    def test_shihyo(self):
+        G = gamen.Data()
+        F = gamen.Fuda(G)
+        KJ = gamen.Kiji(G, F)
+        h = KJ.html(gamen.Item(G.teikei["kisai-shihyo-setsumei"]))
+        self.assertIn(gamen.E(G.K.bun("gamen-shihyo-chui")), h)
+        self.assertEqual(gk.nagai_setsumei("<body>" + h + "</body>"), [])
+
+
+class TestSetsumei(unittest.TestCase):
+    """説明の書き方（docs/design.md 4節）：4つの小見出しと「項目｜内容」の行、その形の検査。"""
+
+    def test_gyo(self):
+        G = gamen.Data()
+        a, b = gamen.gyo(G.K, "gamen-sx-iken")
+        self.assertEqual((a, b), ("意見や評価", "加えていません"))
+        a, b = gamen.gyo(G.K, "gamen-sx-nai-kanren", names="\0", naiyo='<a href="x">y</a>')
+        self.assertIn('<a href="x">y</a>', b)
+        with self.assertRaises(SystemExit):
+            gamen.gyo(G.K, "gamen-about")
+        h = gamen.setsumei(G.K, [("a", "b")], [], [("c", "d")], [])
+        self.assertEqual(h.count("<h3"), 2)
+        self.assertIn(gamen.E(G.K.bun("gamen-sx-h-mikata")), h)
+        self.assertNotIn(gamen.E(G.K.bun("gamen-sx-h-tsukuri")), h)
+
+    def test_katachi(self):
+        x = '<section class="ln-sec" id="s-about"><p>あ。い。う。</p><dl><dt>a</dt><dd>' + "え" * 81 + '</dd></dl></section>'
+        self.assertEqual(len(gk.setsumei_katachi("ronten-x.html", "<body>" + x + "</body>")), 2)
+        y = '<section class="ln-sec" id="s-toha"><p>あ。い。う。</p></section>'
+        self.assertEqual(gk.setsumei_katachi(gamen.ABOUT, "<body>" + y + "</body>"), [])
+        self.assertEqual(len(gk.setsumei_katachi(gamen.ABOUT, "<body>" + y.replace("s-toha", "s-chui") + "</body>")), 1)
+
+
+class TestJijitsu(unittest.TestCase):
+    """ページごとの事実（町の資料の並びの根拠、質問の読んだ範囲）を、短い行にして残す（docs/design.md 4節）。"""
+
+    def test_kata(self):
+        G = gamen.Data()
+        T = G.teikei
+        l = T["narabi-ue-joui"].format(keikaku="計画A", aite="「総合計画」", basho="10ページ")
+        k, v = gamen.katachi_yomu(T, ["narabi-ue-inyo", "narabi-ue-joui"], l)
+        self.assertEqual((k, v["keikaku"], v["aite"], v["basho"]), ("narabi-ue-joui", "計画A", "「総合計画」", "10ページ"))
+        a, b, raw = gamen.gyo_kata(G.K.ji("gamen-nb-joui"), v)
+        self.assertTrue(raw)
+        self.assertIn('<span class="namae">計画A</span>', a)
+        self.assertIn("10ページ", b)
+        self.assertIsNone(gamen.katachi_yomu(T, ["narabi-ue-joui"], "ちがう文"))
+
+    def test_hoiku11(self):
+        import gamen_ronten as mr
+        G = gamen.Data()
+        R = mr.Ronten(G, "hoiku11", {}, {}, yoten_mode=False)
+        R.take_shirushi()
+        rows = R.hani_rows()
+        t = "".join(a + b for a, b, _ in rows)
+        for w in ("16", "2025年3月〜2025年12月", "76", "2017年3月〜2026年6月", "520"):
+            self.assertIn(w, t)
+        h = R.ichiran_html()
+        self.assertIn(gamen.E(G.K.bun("gamen-nb-sum")), h)
+        self.assertIn("8ページ", h)
+
+
+class TestSideMei(unittest.TestCase):
+    """左のメニューの論点の名前には、計画の名前を添えない（同じ名前になるときだけ添える）。docs/design.md 4節。"""
+
+    def test_mei(self):
+        import types
+        import gamen_ronten as mr
+        G = gamen.Data()
+        ids = [i for i in sorted(G.jiko) if i in G.kei][:3]
+        files = {i: f"ronten-{i}.html" for i in ids}
+        C = {"tree": {"①": [["1", "", [["g1", [[i, 0] for i in ids]]]]]}, "matome_d": {"g1": {"n": "グループ"}}}
+        R = types.SimpleNamespace(C=C, D=G, files=files, iid=ids[0], SIDE_MAX=12, SIDE_MADO=10)
+        _, h = mr.Ronten.group_side(R, {"b": "①", "k": "1", "g": "g1"})
+        self.assertNotIn(gamen.E(G.kei_soe_ji(ids[1])), h)
+        # 同じ名前の論点が2つあるときは、その行に計画の名前を添える
+        G.jiko[ids[1]] = dict(G.jiko[ids[1]], name=G.jiko[ids[2]]["name"], jotai=G.jiko[ids[2]]["jotai"])
+        _, h = mr.Ronten.group_side(R, {"b": "①", "k": "1", "g": "g1"})
+        self.assertIn(gamen.E(G.kei_soe_ji(ids[2])), h)
+
+
 if __name__ == "__main__":
     unittest.main()
+
+
+class TestMinaoshi(unittest.TestCase):
+    """論点ノートの画面の見直し（docs/design.md 4節・5節。2026-12-01）：印の表示、論点の行の形、論点の数、文字の段（大きさと太さ）。"""
+
+    @classmethod
+    def setUpClass(cls):
+        cls.G = gamen.Data()
+
+    def test_mark(self):
+        G = self.G
+        F = gamen.Fuda(G)
+        self.assertEqual(F.mark(G.taio["質問と事項の対応の表 yomi が「一致」"]), "")
+        self.assertEqual(F.mark(G.taio["質問と事項の対応の表 question"]), "")
+        self.assertIn("ln-j ikkai", F.mark(G.taio["質問と事項の対応の表 yomi が「1回だけ」"]))
+        self.assertIn("ln-j hito", F.mark(G.teikei["shitsumon-kakutei"]))
+
+    def test_ronten_item(self):
+        G = self.G
+        P = gamen.Page(G, "x", {"kokyo11": "ronten-kokyo11.html"})
+        h = P.ronten_item("地区公民館制度（issue：kokyo11）　あわせて取り上げられた質問項目 9件　グループ：公民館（issue：chiiki:公民館）"
+                          "　グループ：公民館の制度と運営（issue：kokyo:公民館の制度と運営）　（テーマ：公共施設の再編）")
+        self.assertTrue(h.startswith('<a class="namae" href="ronten-kokyo11.html">地区公民館制度</a><span class="ln-hosoku">'))
+        # 欄の名前と値を離さず、グループは「、」でつなぎ、テーマはかっこで囲まない
+        self.assertIn('グループ：<span class="namae">公民館</span>、<span class="namae">公民館の制度と運営</span>', h)
+        self.assertIn('テーマ：<span class="namae">公共施設の再編</span>', h)
+        self.assertNotIn("（テーマ", h)
+
+    def test_kazu_kensa(self):
+        K = self.G.K
+        def k(x):
+            return f'<span class="ln-hosoku">{gamen.E(K.bun("gamen-kazu", n=x))}</span>'
+        n = k(2)
+        ih = f'<a href="sagasu.html#b=%E2%91%A0">① 子ども {n}</a><a href="sagasu.html#b=%E2%91%A1">② 学校 {k(1)}</a>'
+        D = {"R": {"a": {"pg": True}, "b": {"pg": True}, "c": {"pg": False}},
+             "taikei": [{"b": [{"no": "①", "sec": [["1", "", [[None, [["a", 0], ["c", 0]]]]], ["t", "", [[None, [["b", 0]]]]]]},
+                               {"no": "②", "sec": [["1", "", [[None, [["a", 0]]]]], ["2", "", [[None, [["a", 0]]]]]]}]}]}
+        out, wa = gk.kazu_kensa(["ronten-a.html", "ronten-b.html"], ih, D, K)
+        self.assertEqual(out, [])
+        self.assertEqual(wa, {"②": (2, 1)})
+        out, _ = gk.kazu_kensa(["ronten-a.html", "ronten-b.html"], ih.replace(n, k(3)), D, K)
+        self.assertEqual(len(out), 1)
+
+    def test_dan(self):
+        import gamen_browser as gb
+        x = gb.dan_mondai({"bad": [[32, 800, "a"], [16, 400, "b"], [15, 700, "c"]], "h": [["H4", 18, "d"], ["H2", 24, "e"], ["H3", 18, "f"]]})
+        self.assertEqual(len(x), 5)

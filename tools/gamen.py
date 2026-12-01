@@ -5,10 +5,10 @@ MCP の応答のデータ（mcp/data/outou.json.gz）を読み、応答の文（
 応答の文のうち、MCP のツールの呼び方を述べた文（続きの番号、引数の ID）は、画面では使えないので外す。
 外す文の形は docs/design.md の定型文の表から読む。
 
-ページの枠（ポータルの共通の見出しとフッター、論点ノートの中の移動の帯、断り、上へ戻る）と、部品の HTML もここで作る。
-共通の部品（shell.css・header.html・footer.html）は、hino-portal の shared/ の正本をそのまま写す（環境変数 HINO_PORTAL。
-既定は /home/claude/kken78/hino-portal）。フッターは {{…}} だけを gamen-foot- の文に替える。
-ページの CSS は tools/gamen.css。クラス名は ln- で始まる。
+ページの枠（検索エンジンの設定、論点ノートの中の移動の帯、断り、上へ戻る、フッター）と、部品の HTML もここで作る。
+hino-portal の共通の部品は使わない（docs/design.md 4節の「ページの枠」。2026-12-01）。基本の部品の CSS は tools/gamen_kihon.css で、
+その前に docs/design.md 5節の「論点ノートの画面の値」の表を :root の変数（--ln-…）として入れる。
+ページの CSS は tools/gamen.css。クラス名と変数の名前は ln- で始まる。
 """
 import gzip
 import html
@@ -27,6 +27,11 @@ import yosan as ys  # noqa: E402
 REPO = os.path.dirname(HERE)
 OUTOU = os.path.join(REPO, "mcp", "data", "outou.json.gz")
 CSS_PATH = os.path.join(HERE, "gamen.css")
+KIHON_PATH = os.path.join(HERE, "gamen_kihon.css")
+SAGASU_TPL = os.path.join(HERE, "gamen_sagasu.html")
+DESIGN_MD = os.path.join(REPO, "docs", "design.md")
+# 検索エンジンに表示させない設定（docs/design.md 4節の「検索エンジン」。全部のページの head に入れる）
+ROBOTS = '<meta name="robots" content="noindex">'
 CSS_NAME = "gamen.css"
 E = html.escape
 
@@ -83,6 +88,23 @@ class Data:
             out.append(b)
         return out
 
+    def themes_bun(self):
+        """テーマの数と名前（theme の応答の一覧の行の字。並びは応答のまま）→ dict(n, themes)。定型文の {n} と {themes} に入れる
+        （docs/design.md 3節の gamen-bunrui-ikkai-setsumei、sagasu-ichi-setsumei）。読めなければ止める。"""
+        t = self.d["bun"][self.d["outou"]["theme"][""]]
+        names = [m.group(1) for m in re.finditer(r"^- (.+?)（theme：[^（）]+）$", t, re.M)]
+        if not names:
+            raise SystemExit("止めた：theme の応答の一覧から、テーマの名前が読めない")
+        return dict(n=len(names), themes="、".join(names))
+
+    def gamen_ji(self, t):
+        """応答の言葉 → 画面の言葉（docs/design.md 4節の「画面だけの言葉」のうち、文の中で替えるもの）：ronten-mada を gamen-mada に、
+        ronten-nashi（「{keikaku}の章立てに該当しない論点」）を gamen-sonota-shou に。"""
+        t = t.replace(self.K.ji("ronten-mada"), self.K.ji("gamen-mada"))
+        a = self.K.ji("ronten-nashi").replace("{keikaku}", "")
+        # 計画の名前は、終わりに版の括弧（「（第９期）」）が付くことがある
+        return re.sub("[^　、。「」『』（）\\s]+(?:（[^（）]*）)?" + re.escape(a), self.K.ji("gamen-sonota-shou"), t)
+
     def jiko_row(self, iid):
         if iid not in self.jiko:
             raise SystemExit(f"止めた：事項の表に無い論点：{iid}")
@@ -99,7 +121,8 @@ class Data:
 
     def kei_soe(self, iid):
         """論点の名前のあとに添える計画の名前（ronten-keikaku の文。HTML。tools/build_note.py の keikaku_soe）。添えない論点は空。"""
-        return bn.keikaku_soe(self.design, self.kei, iid)
+        # build_note の資料からの文の目印（私用領域の字）は、画面では使わないので外す（docs/design.md 4節の「検査」。2026-12-01）
+        return bn.keikaku_soe(self.design, self.kei, iid).replace(bn.A, "").replace(bn.B, "")
 
     def kei_soe_ji(self, iid):
         """kei_soe の字（HTML にしない。応答の字から外すときと、論点を探すのデータに使う）。"""
@@ -143,7 +166,7 @@ class Kesu:
             s = self.kagi.sub("", s)
         # ツールの引数で引くことを述べた文（「…を issue に付けると…」「…を、field の引数に付けて呼ぶと…」）
         bun = re.split(r"(?<=。)", s)
-        keep = [b for b in bun if not re.search(r"(引数|issue に付け|issue で返|issue では返|ID を添えています|この応答)", b)]
+        keep = [b for b in bun if not re.search(r"(引数|issue に付け|issue に指定|issue で返|issue では返|ID を添えています|この応答|指定して呼ぶ)", b)]
         if len(keep) != len(bun):
             s = "".join(keep)
             if not s.strip():
@@ -230,6 +253,7 @@ class Section:
     def __init__(self, name):
         self.name = name
         self.groups = {"": Group("")}
+        self.blocks = []
 
     def group(self, head):
         if head not in self.groups:
@@ -238,15 +262,30 @@ class Section:
 
     def add(self, blocks):
         g = self.groups[""]
+        # 応答の節1つ分（## の見出しの下）の、頭の文と項目（同じグループの論点の節で、グループごとに分けて表示するため）。
+        # 頭の文が前の節と同じもの（続きの応答）は、前の節に足す
+        blk = None
         for kind, v in blocks:
             if kind in ("h3", "h4"):
                 g = self.group(v)
                 g.level = kind
             elif kind == "p":
+                if g is self.groups[""] and blk is None:
+                    blk = next((b for b in self.blocks if v in b[0]), None)
+                    if blk is None:
+                        blk = ([], [])
+                        self.blocks.append(blk)
+                if g is self.groups[""] and v not in blk[0] and not blk[1]:
+                    blk[0].append(v)
                 if v in g.pre:  # 続きの応答で、同じ質問の頭の行がくり返される
                     continue
                 (g.post if g.items else g.pre).append(v)
             else:
+                if g is self.groups[""]:
+                    if blk is None:
+                        blk = ([], [])
+                        self.blocks.append(blk)
+                    blk[1].extend(v)
                 g.items.extend(v)
 
     def count(self):
@@ -432,10 +471,11 @@ def yosan_ari(D):
 class Page:
     """1つのページの中の状態：リンクを付けられる論点のファイル、説明の文を出したグループ。"""
 
-    def __init__(self, D, cur, files):
+    def __init__(self, D, cur, files, bas=None):
         self.D = D
         self.cur = cur
         self.files = files
+        self.bas = bas
         self.group_shown = set()
 
     def ronten(self, name, iid):
@@ -462,9 +502,8 @@ class Page:
         self.group_shown.add(gid)
         return f'<p class="ln-pathnote">{E(g[1])}</p>'
 
-    def theme_html(self, iid):
-        """テーマの中の位置（theme の応答の論点の一覧）と、グループの説明の文。「このページについて」に入れる。
-        総合計画の分野の中の位置は、パンくず（crumb_html）で示す。"""
+    def theme_html(self, iid, setsumei=True):
+        """テーマでの位置（theme の応答の論点の一覧）と、グループの説明の文（setsumei が偽なら置かない）。"""
         D = self.D
         K = D.K
         I = ichi(D)
@@ -475,39 +514,52 @@ class Page:
             a, z = K.bun("gamen-theme-mei", theme="\0").split("\0")
             crumbs = [E(a) + f'<span class="namae">{E(p["dai"])}</span>' + E(z)]
             if p["h3"]:
-                crumbs.append(f'<span class="namae">{E(p["h3"])}</span>')
+                crumbs.append(f'<span class="namae">{E(self.D.gamen_ji(p["h3"]))}</span>')
             if p["gid"]:
                 crumbs.append(self.group_name(p["gid"]))
             li = '<ol class="ln-mcrumb">' + "".join(f"<li><span>{c}</span></li>" for c in crumbs) + "</ol>"
-            if p["gid"]:
+            if p["gid"] and setsumei:
                 li += self.group_setsumei(p["gid"])
             out.append(li)
         return "".join(out)
 
+    def group_link(self, gid, row_iid):
+        """グループの名前。行の論点が、論点を探すの分野の表示のそのグループにあれば、そこへのリンクにする。"""
+        name = ichi(self.D).groups[gid][0] if gid in ichi(self.D).groups else gid.split(":", 1)[-1]
+        for p in ((self.bas or {}).get(row_iid) or {}).get("p", []):
+            if p["g"] == gid:
+                k = kihon_code(p["k"])
+                return f'<a class="namae" href="{E(_q(b=p["b"], k=k, g=k + "." + gid))}">{E(name)}</a>'
+        return f'<span class="namae">{E(name)}</span>'
+
     def ronten_item(self, text):
-        """論点の一覧の行（「名前（issue：ID）　…　グループ：名前（issue：ID）」）→ HTML。"""
+        """論点の一覧の行（「名前（issue：ID）　…　グループ：名前（issue：ID）　（テーマ：名前）」）→ HTML。
+        1つめに論点の名前（その論点のページへのリンク）、続けて補足の文字で、数、グループ、テーマを、左から詰めて並べる
+        （docs/design.md 4節の論点のページの6「関連する論点」。2026-12-01）。"""
         m = KAGI_ISSUE.match(text)
         if not m:
             # ID の無い論点（議会での質問と町の資料の記述を、まだ載せていない論点）は、名前だけを出す
             name, _, rest = text.partition("　")
-            return f'<span class="namae">{E(name)}</span>' + (f"　{E(rest)}" if rest else "")
+            rest = self.D.gamen_ji(rest)
+            return f'<span class="namae">{E(name)}</span>' + (f'<span class="ln-hosoku">{E(rest)}</span>' if rest else "")
         name, iid, rest = m.groups()
+        rest = self.D.gamen_ji(rest)
         out = self.ronten(name, iid)
-        intro = ""
         gpre = self.D.K.bun("mcp-matome-mei", matome="\0").split("\0")[0]
+        kazu, groups, theme = [], [], []
         for seg in rest.split("　"):
             if not seg:
                 continue
             g = KAGI_ISSUE.match(seg)
             if seg.startswith(gpre) and g:
-                out += "　" + self.group_name(g.group(2))
-                intro = self.group_setsumei(g.group(2), only_first=True)
+                groups.append(self.group_link(g.group(2), iid))
             elif seg.startswith("（") and seg.endswith("）") and "：" in seg:
                 a, b = seg[1:-1].split("：", 1)
-                out += "　" + E("（" + a + "：") + f'<span class="namae">{E(b)}</span>' + E("）")
+                theme.append(E(a + "：") + f'<span class="namae">{E(b)}</span>')
             else:
-                out += "　" + E(seg)
-        return out + intro
+                kazu.append(E(seg))
+        hs = kazu + ([E(gpre) + "、".join(groups)] if groups else []) + theme
+        return out + (f'<span class="ln-hosoku">{"　".join(hs)}</span>' if hs else "")
 
 
 # ---- HTML（部品とページの枠は、このファイルの終わり） ----
@@ -529,6 +581,7 @@ class Fuda:
         self.chu = D.teikei["mcp-issue-chu"].split("{")[0]
         self.shihyo = [re.compile(tmpl_re(D.teikei[k])) for k in ("kisai-shihyo-target", "kisai-shihyo-kpi")]
         self.shihyo_atama = D.teikei["kisai-shihyo-setsumei"].split("。")[0]
+        self.shihyo_setsumei = D.teikei["kisai-shihyo-setsumei"]
         T = D.taio
         keys = [k for k in T if re.match(r"^(質問と事項の対応の表|資料の段落と事項の対応の表|予算の事業と事項の対応の表|"
                                          r"質問の題と分野の対応の表) (question|yomi|chushin)", k)]
@@ -536,6 +589,9 @@ class Fuda:
         self.words.append(D.teikei["shitsumon-kakutei"])
         # テーマの論点の分類の、2回のうち1回だけの判断の目印（論点を探すの yomi-2 と同じ言葉）
         self.ichi_ikkai = T["テーマの論点と分野の対応の表 yomi が「1回だけ」"]
+        # 表示しない印（2回とも同じ判断だったもの、生成AIが選んだ質問）
+        self.kakusu = {T[k] for k in T if re.match(r"^(質問と事項の対応の表|資料の段落と事項の対応の表|予算の事業と事項の対応の表) yomi が「一致」$", k)}
+        self.kakusu.add(T["質問と事項の対応の表 question"])
 
     def kind(self, w):
         if "のうち1回" in w:
@@ -547,6 +603,10 @@ class Fuda:
         return ""
 
     def mark(self, w):
+        """印の HTML。「生成AIの判断：2回とも」と「生成AIが選んだ質問（人は未確認）」は表示しない（docs/design.md 4節の
+        「生成AIの判断の目印」。2026-12-01）。"""
+        if w in self.kakusu:
+            return ""
         k = self.kind(w)
         return f'<span class="ln-j{(" " + k) if k else ""}">{E(w)}</span>'
 
@@ -671,6 +731,12 @@ class Kiji:
             return (f'<div class="ln-q"><blockquote>{E(t[1:-1]).replace(chr(10), "<br>")}</blockquote>'
                     f'{self.src(it.kids)}</div>')
         shihyo = t.startswith(self.F.shihyo_atama)
+        if t == self.F.shihyo_setsumei:
+            # 計画の指標の表の説明の文は、1文目だけを見せ、残りをたたむ（docs/design.md 4節。表ごとにくり返し出るため）
+            a, _, z = t.partition("。")
+            return (f'<div class="ln-item"><p class="ln-imei">{E(a + "。")}</p><details class="ln-more ln-shihyo"><summary>'
+                    f'{E(self.K.bun("gamen-shihyo-chui"))}</summary><p class="ln-imei">{E(z)}</p></details>'
+                    f'{self.src(it.kids, shihyo)}</div>')
         return f'<div class="ln-item"><p class="ln-imei">{inline(t, self.F)}</p>{self.src(it.kids, shihyo)}</div>'
 
 
@@ -744,7 +810,8 @@ class Yosan:
                 raise SystemExit(f"止めた：mcp-midashi-issue-yosan の節の、知らない形の行：{it.text} / {t}")
             if c.kids and t != T["yosan-uchiwake"]:
                 raise SystemExit(f"止めた：mcp-midashi-issue-yosan の節の、yosan-uchiwake のほかの行に入れ子がある：{t}")
-        h = [f'<h4><span class="namae">{E(it.text)}</span>' + "".join(f'<span class="ln-tag">{E(k)}</span>' for k in kubun) + "</h4>"]
+        h = [f'<h3><span class="namae">{E(it.text)}</span></h3>'
+             + (f'<p class="ln-hosoku">{"　".join(E(k) for k in kubun)}</p>' if kubun else "")]
         if rows:
             h.append(f'<dl>{"".join(rows)}</dl>')
         h += [f'<p class="ln-ychu">{E(t)}</p>' for t in chu if t == T["yosan-kakunin-nashi"]]
@@ -804,7 +871,8 @@ def yosan_items_html(items, Y, show, rest_word):
 
 
 def p_html(ps, F, cls="ln-lead"):
-    return "".join(f'<p class="{cls}">{inline(p, F)}</p>' for p in ps)
+    c = f' class="{cls}"' if cls else ""
+    return "".join(f'<p{c}>{inline(p, F)}</p>' for p in ps if p)
 
 
 # ---- 総合計画の分野の中の位置（パンくず）。置き先は gamen_sagasu.py の keisan の basho（論点を探すと同じ計算） ----
@@ -820,7 +888,7 @@ def _q(**o):
 
 def crumb_items(pl, K):
     """置き先1つを、論点を探す（sagasu.html）の絞り込みの状態へのリンクの並びにする。[(href, HTML, 柱の番号か None)]"""
-    it = [(SAGASU, E(K.bun("gamen-nav-sagasu")), None),
+    it = [(None, "", None),
           (_q(h=str(pl["hi"])), f'<span class="no">{E(pl["h"])}</span><span class="namae">{E(pl["hn"])}</span>', pl["hi"]),
           (None, f'<span class="namae">{E(pl["s"])}</span>', None),  # 政策（論点を探すに、政策で絞り込む状態は無いので、リンクにしない）
           (_q(b=pl["b"]), f'<span class="no">{E(pl["b"])}</span><span class="namae">{E(pl["bn"])}</span>', pl["hi"]),
@@ -830,32 +898,42 @@ def crumb_items(pl, K):
     return it
 
 
-def crumb(pl, K, F, cur=None, label="", cls="ln-crumb", top=True):
-    it = crumb_items(pl, K)
-    if not top:
-        it = it[1:]
-    lis = []
-    for href, t, hi in it:
-        c = f' class="pm p{hi}"' if hi else ""
-        lis.append(f'<li><a href="{E(href)}"{c}>{t}</a></li>' if href else f"<li><span>{t}</span></li>")
-    if cur:
-        lis.append(f'<li><span class="cur" aria-current="page">{cur}</span></li>')
-    if pl["y"] == 2:
-        lis.append(f"<li>{F.mark(F.ichi_ikkai)}</li>")
-    return f'<nav class="{cls}" aria-label="{E(label)}"><ol>{"".join(lis)}</ol></nav>'
+SONOTA = ("x", "t", "h")  # 基本施策を特定していない論点の節の記号（論点を探すでは「そのほか」にまとめる。docs/design.md 4節）
 
 
-def crumb_html(bas, iid, name_html, K, F):
-    """論点のページの頭：1つめの置き先をパンくずにし、2つめからは「ほかの分野での分類」に同じ形で並べる。"""
+def kihon_code(k):
+    """論点を探すの URL の k の値（基本施策の番号。基本施策を特定していない論点の節は x にまとめる）。"""
+    return "x" if k in SONOTA else k
+
+
+def kihon_mei(pl, K):
+    return K.bun("sagasu-sonota") if pl["k"] in SONOTA else pl["kn"]
+
+
+def bunya_lis(pl, K, F):
+    """分類1つの、分野と基本施策の li（論点を探すの分野の表示のその場所へのリンク）。2回のうち1回の判断には印を添える。"""
+    b = (f'<li><a class="pm p{pl["hi"]}" href="{E(_q(b=pl["b"]))}"><span class="no">{E(pl["b"])}</span>'
+         f'<span class="namae">{E(pl["bn"])}</span></a></li>')
+    k = f'<li><a href="{E(_q(b=pl["b"], k=kihon_code(pl["k"])))}"><span class="namae">{E(kihon_mei(pl, K))}</span></a></li>'
+    m = f"<li>{F.mark(F.ichi_ikkai)}</li>" if pl["y"] == 2 else ""
+    return b + k + m
+
+
+def crumb_html(bas, iid, K, F):
+    """論点のページのパンくず（docs/design.md 4節の論点のページの1）：論点ノート（入口）、主な分野、基本施策。
+    ほかの分野での分類は、関連する論点の領域に置く（hoka_bunrui_html）。"""
     ps = bas[iid]["p"] if iid in bas else []
-    if not ps:
-        return (f'<nav class="ln-crumb" aria-label="{E(K.bun("gamen-crumb-aria"))}"><ol><li><a href="{SAGASU}">{E(K.bun("gamen-nav-sagasu"))}</a></li>'
-                f'<li><span class="cur" aria-current="page">{name_html}</span></li></ol></nav>')
-    h = crumb(ps[0], K, F, name_html, K.bun("gamen-crumb-aria"))
-    if len(ps) > 1:
-        h += (f'<div class="ln-hoka"><p>{E(K.bun("gamen-hoka-bunrui"))}</p>'
-              + "".join(crumb(p, K, F, None, K.bun("gamen-hoka-bunrui"), "ln-crumb sub", top=False) for p in ps[1:]) + "</div>")
-    return h
+    top = f'<li><a href="index.html">{E(K.bun("gamen-app"))}</a></li>'
+    return (f'<nav class="ln-crumb" aria-label="{E(K.bun("gamen-crumb-aria"))}"><ol>{top}'
+            + (bunya_lis(ps[0], K, F) if ps else "") + "</ol></nav>")
+
+
+def hoka_bunrui_html(bas, iid, K, F):
+    """2つめからの分類（分野と基本施策）。無ければ空。"""
+    ps = bas[iid]["p"] if iid in bas else []
+    if len(ps) < 2:
+        return ""
+    return "".join(f'<div class="ln-crumb ln-hokab"><ol>{bunya_lis(p, K, F)}</ol></div>' for p in ps[1:])
 
 
 def mini_crumb(bas, iid, K, F):
@@ -870,62 +948,184 @@ def mini_crumb(bas, iid, K, F):
     return "".join(out)
 
 
-# ---- ページの枠（日野町データポータルの共通の部品と、論点ノートの中の移動の帯） ----
+def bunya_ichiran(K, kk, per):
+    """総合計画の分野の一覧（入口と、論点を探すの初めの表示で同じ形。docs/design.md 4節）：h2「総合計画の分野」の下に、
+    政策の柱ごとの h3 と分野のリンク（論点を探すの、その分野の表示へ）。per は分野ごとの論点の数（ページのある論点）。"""
+    hashira = []
+    for hi, h in enumerate(kk["hashira"], 1):
+        bl = "".join(f'<li><a class="pm p{hi}" href="{E(_q(b=x["no"]))}"><span class="namae">{E(x["no"])} {E(x["name"])}</span>'
+                     f'<span class="ln-hosoku">{E(K.bun("gamen-kazu", n=per.get(x["no"], 0)))}</span></a></li>'
+                     for x in h["bunya"])
+        hashira.append(f'<div class="ln-ihashira p{hi}"><h3><span class="no">{E(str(h["no"]))}</span>'
+                       f'<span class="namae">{E(h["name"])}</span></h3><ul class="ln-ibunya">{bl}</ul></div>')
+    return (f'<section class="ln-sec" id="s-bunya" aria-labelledby="s-bunya-h"><h2 id="s-bunya-h">{E(K.bun("gamen-i-bunya"))}</h2>'
+            f'<p class="ln-lead">{E(K.bun("gamen-i-bunya-setsumei"))}</p>' + "".join(hashira) + "</section>")
 
-def _portal():
-    d = os.path.join(os.environ.get("HINO_PORTAL", "/home/claude/kken78/hino-portal"), "shared")
-    out = {}
-    for n in ("shell.css", "header.html", "footer.html"):
-        p = os.path.join(d, n)
-        if not os.path.exists(p):
-            raise SystemExit(f"止めた：hino-portal の共通の部品が無い：{p}（環境変数 HINO_PORTAL で場所を指定する）")
-        with open(p, encoding="utf-8") as f:
-            out[n] = f.read()
+
+# ---- ページの枠（検索エンジンの設定、基本の部品の CSS、論点ノートの中の移動の帯、フッター） ----
+
+ATAI_RE = re.compile(r"^\| (--ln-[a-z0-9-]+) \| (.+?) \| [^|]*\|$")
+
+
+def atai():
+    """docs/design.md 5節の「論点ノートの画面の値」の表 → [(変数, 値)]。表が無い、同じ変数が2行、は止める。"""
+    with open(DESIGN_MD, encoding="utf-8") as f:
+        L = f.read().split("\n")
+    s = next((k for k, x in enumerate(L) if x.startswith("## 5.")), None)
+    if s is None:
+        raise SystemExit("止めた：docs/design.md に5節が無い")
+    e = next((k for k in range(s + 1, len(L)) if L[k].startswith("## ")), len(L))
+    out, seen = [], set()
+    for x in L[s:e]:
+        m = ATAI_RE.match(x)
+        if m:
+            if m.group(1) in seen:
+                raise SystemExit(f"止めた：docs/design.md 5節の値の表に、同じ変数が2行：{m.group(1)}")
+            seen.add(m.group(1))
+            out.append((m.group(1), m.group(2)))
+    if not out:
+        raise SystemExit("止めた：docs/design.md 5節に、画面の値の表（--ln- の行）が無い")
     return out
 
 
-PORTAL = _portal()
-
-# 論点ノートの中の移動の帯（ページのファイルの名前）。文は Bar の中で docs/design.md から引く
-NAV = ("index.html", "sagasu.html", "index.html#s-tsukoku")
-
-
-def shared_css():
-    return "<!-- portal-shared:css start --><style>\n" + PORTAL["shell.css"] + "</style><!-- portal-shared:css end -->"
+def tsukau_hensu(text):
+    """CSS の字の中で使っている変数（var(--ln-…)）。"""
+    return set(re.findall(r"var\((--ln-[a-z0-9-]+)\)", text))
 
 
-def shared_header():
-    return "<!-- portal-shared:header start -->" + PORTAL["header.html"] + "<!-- portal-shared:header end -->"
+def hensu_mondai():
+    """tools/gamen_kihon.css、tools/gamen.css、tools/gamen_sagasu.html が、5節の値の表に無い変数を使っていないか。→ 問題の並び"""
+    have = {k for k, _ in atai()}
+    out = []
+    for p in (KIHON_PATH, CSS_PATH, SAGASU_TPL):
+        with open(p, encoding="utf-8") as f:
+            for v in sorted(tsukau_hensu(f.read()) - have):
+                out.append(f"{os.path.basename(p)}：{v} が docs/design.md 5節の値の表に無い")
+    return out
 
 
-def shared_footer(K):
-    f = PORTAL["footer.html"]
-    pairs = (("{{作り方の説明（2文以内）}}", K.bun("gamen-foot-tsukurikata")),
-             ("{{資料の名前と、資料へのリンク（形式と大きさを添える）}}", K.bun("gamen-foot-shutten")),
-             ("{{資料の時点と、データを転記した日}}", K.bun("gamen-foot-jiten")),
-             ("{{元のデータ（CSV・JSON）へのリンク}}", K.bun("gamen-foot-data")),
-             ("{{GitHub のリポジトリの URL}}", K.bun("gamen-foot-url")),
-             ("{{リポジトリ名}}", K.bun("gamen-foot-repo")),
-             ("{{09 で整理してから書く。それまでは、いまの LICENSE の名前}}", K.bun("gamen-foot-license")))
-    for k, v in pairs:
-        if k not in f:
-            raise SystemExit(f"止めた：hino-portal の footer.html に {k} が無い")
-        f = f.replace(k, E(v))
-    return "<!-- portal-shared:footer start -->" + f + "<!-- portal-shared:footer end -->"
+def kihon_css():
+    """基本の部品の CSS（5節の値の :root と、tools/gamen_kihon.css）。各ページの中に写す。"""
+    pr = hensu_mondai()
+    if pr:
+        raise SystemExit("止めた：\n" + "\n".join(pr))
+    with open(KIHON_PATH, encoding="utf-8") as f:
+        kihon = f.read()
+    root = ":root{" + ";".join(f"{k}:{v}" for k, v in atai()) + "}"
+    return f"<style>\n{root}\n{kihon}</style>"
 
 
-def bar(K, current):
-    names = (K.bun("gamen-nav-mokuji"), K.bun("gamen-nav-sagasu"), K.bun("gamen-nav-tsukoku"))
-    li = []
-    for href, name in zip(NAV, names):
-        if href == current:
-            li.append(f'<li><span aria-current="page">{E(name)}</span></li>')
-        else:
-            li.append(f'<li><a href="{href}">{E(name)}</a></li>')
-    aria = K.bun("gamen-nav-aria")
-    app = K.bun("gamen-app")
-    return (f'<div class="ln-bar"><div class="portal-wrap"><p class="ln-app">{E(app)}</p>'
-            f'<nav aria-label="{E(aria)}"><ul>{"".join(li)}</ul></nav></div></div>')
+ABOUT = "about.html"  # 論点ノートについてのページ（docs/design.md 4節。2026-12-01）
+
+
+# ---- 論点ノートの版（作ったときのコミット、作った日、入力の版。docs/design.md 4節の「論点ノートについて」） ----
+
+_HAN = {}
+
+
+def han():
+    """→ dict(commit, henko, hi, lock)。commit は環境変数 HINO_CONTEXT_COMMIT（tools/kokai.py が渡す）か、git の HEAD。
+    henko は、git の作業ツリーにコミットしていない変更（build/ を除く）があるか。hi は日本時間の今日の日付。
+    コミットが分からないときは止める。"""
+    if _HAN:
+        return _HAN
+    import datetime
+    import subprocess
+    import inputs
+    from zoneinfo import ZoneInfo
+    commit, henko = os.environ.get("HINO_CONTEXT_COMMIT", ""), False
+    if not commit:
+        r = subprocess.run(["git", "-C", REPO, "rev-parse", "HEAD"], capture_output=True, text=True)
+        if r.returncode:
+            raise SystemExit("止めた：このリポジトリのコミットが分からない（git の作業ツリーでなければ、環境変数 "
+                             "HINO_CONTEXT_COMMIT に40桁のコミットを入れる）")
+        commit = r.stdout.strip()
+        st = subprocess.run(["git", "-C", REPO, "status", "--porcelain"], capture_output=True, text=True)
+        if st.returncode:
+            raise SystemExit("止めた：git status が失敗した")
+        henko = any(not l[3:].startswith("build/") for l in st.stdout.splitlines() if l.strip())
+    if not re.fullmatch(r"[0-9a-f]{40}", commit):
+        raise SystemExit(f"止めた：このリポジトリのコミットが40桁の16進数でない（{commit!r}）")
+    d = datetime.datetime.now(ZoneInfo("Asia/Tokyo")).date()
+    lock = inputs.load_lock()
+    _HAN.update(commit=commit, henko=henko, hi=f"{d.year}年{d.month}月{d.day}日",
+                lock=[(r, lock[r]["sha"]) for r in inputs.REPOS])
+    return _HAN
+
+
+def github_base(K):
+    """リポジトリの URL（gamen-foot-url）と、その持ち主の URL（入力のリポジトリへのリンクに使う）。"""
+    url = K.bun("gamen-foot-url").rstrip("/")
+    return url, url.rsplit("/", 1)[0]
+
+
+def hikoshiki(K):
+    """題の下の断りの1行（gamen-hikoshiki だけ。docs/design.md 4節の「共通の枠」の右の本文）。論点ノートについてへのリンクは、
+    上の帯の右と、幅の狭いときの左のメニューの最後にある。"""
+    return f'<p class="ln-notice">{E(K.bun("gamen-hikoshiki"))}</p>'
+
+
+def hikoshiki_ronten(K):
+    """論点のページの題の下の1行（gamen-hikoshiki-ronten。docs/design.md 4節の論点のページの4）。非公式の表示は、title とフッター。"""
+    return f'<p class="ln-notice">{E(K.bun("gamen-hikoshiki-ronten"))}</p>'
+
+
+
+def footer(K):
+    """フッター（docs/design.md 4節の「フッター」）：非公式であることと作成者、「論点ノートについて」と日野町データポータルへのリンク、
+    作った日と版（hino-context のコミット）。"""
+    H = han()
+    url, _ = github_base(K)
+    h = K.bun("gamen-foot-han", hi=H["hi"], commit="\0").split("\0")
+    c = a_ext(f"{url}/commit/{H['commit']}", E(H["commit"][:12]))
+    henko = E(K.bun("gamen-ab-han-henko")) if H["henko"] else ""
+    li = (f'<li><a href="{ABOUT}">{E(K.bun("gamen-nav-about"))}</a></li>'
+          f'<li>{a_ext(K.bun("gamen-foot-portal-url"), E(K.bun("gamen-foot-portal")))}</li>')
+    return (f'<footer class="ln-foot"><div class="ln-wrap"><p>{E(K.bun("gamen-foot-sakusei"))}</p>'
+            f'<ul>{li}</ul><p>{E(h[0])}{c}{E(h[1])}{henko}</p></div></footer>')
+
+
+# 虫めがね（上の帯の検索のボタン。SVG の中に文字を置かない。docs/design.md 4節の「共通の枠」）
+MUSHI = ('<svg viewBox="0 0 20 20" width="18" height="18" aria-hidden="true" focusable="false">'
+         '<circle cx="8.5" cy="8.5" r="5.5" fill="none" stroke="currentColor" stroke-width="2"/>'
+         '<path d="M12.6 12.6 17.5 17.5" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg>')
+
+
+def kensaku_form(K, id_, q="", form_id=""):
+    """検索の欄（docs/design.md 4節の「上の帯と検索の欄」）：欄（欄の中の薄い字と、見えない形の label）と「検索」のボタン
+    （虫めがねの絵と字）。sagasu.html?q=… に移る。"""
+    lbl = E(K.bun("sagasu-q-label"))
+    fi = f' id="{form_id}"' if form_id else ""
+    return (f'<form class="ln-kform"{fi} role="search" action="{SAGASU}" method="get">'
+            f'<label class="ln-sr" for="{id_}">{lbl}</label>'
+            f'<input id="{id_}" name="q" type="search" autocomplete="off" placeholder="{lbl}" value="{E(q)}">'
+            f'<button class="ln-kgo" type="submit">{MUSHI}<span>{E(K.bun("sagasu-go"))}</span></button></form>')
+
+
+def bar(K, current="", kensaku=True):
+    """上の帯（docs/design.md 4節の「上の帯と検索の欄」）：「論点ノート」（トップページへ）、右に「検索」のボタンと「論点ノートについて」。
+    kensaku が偽のページ（トップページ）は、検索のボタンを置かない。ボタンは検索のページへのリンクで、スクリプトが動くときは、
+    帯のすぐ下に検索の欄（ln-bpanel）を開く。"""
+    app = E(K.bun("gamen-app"))
+    about = E(K.bun("gamen-nav-about"))
+    about_h = (f'<span class="ln-babout" aria-current="page">{about}</span>' if current == ABOUT
+               else f'<a class="ln-babout" href="{ABOUT}">{about}</a>')
+    btn = panel = ""
+    if kensaku:
+        btn = (f'<a class="ln-bbtn" href="{SAGASU}" aria-controls="ln-bpanel" aria-expanded="false">{MUSHI}'
+               f'<span>{E(K.bun("sagasu-go"))}</span></a>')
+        panel = f'<div class="ln-bpanel" id="ln-bpanel" hidden><div class="ln-bpanelin">{kensaku_form(K, "bq", form_id="ln-bform")}</div></div>'
+    return (f'<header class="ln-bar" id="bar"><div class="ln-barin"><a class="ln-app" href="index.html">{app}</a>'
+            f'<div class="ln-bmigi">{btn}{about_h}</div></div>{panel}</header>')
+
+
+def side(K, blocks, midashi, ima):
+    """左のメニュー（docs/design.md 4節の「共通の枠」）。blocks は [(見出しの字, 中身の HTML)]。幅の狭いときは、
+    題の下のたたんだ欄（details）になり、見出しは gamen-side-sum の形（midashi：ima）。ima はスクリプトが、いまの項目に替える。"""
+    a, z = K.bun("gamen-side-sum", midashi=midashi, ima="\0").split("\0")
+    inner = "".join(f'<div class="ln-sideb"><p class="ln-sideh">{E(h)}</p>{c}</div>' for h, c in blocks)
+    return (f'<details class="ln-side" open data-keep="1"><summary>{E(a)}<span class="ln-side-ima">{E(ima)}</span>{E(z)}</summary>'
+            f'<nav aria-label="{E(K.bun("gamen-mokuji-aria"))}">{inner}</nav></details>')
 
 
 ZEN_DIR = "zen"     # 「掲載している部分をすべて表示」の中身のファイルを置くフォルダ（build/gamen/ の下）
@@ -933,11 +1133,32 @@ JS_NAME = "gamen.js"  # 論点のページと目次が読むスクリプト（�
 
 # SCRIPT の終わりの部分は、details[data-zen] を初めて開いたときに、中身を ZEN_DIR/ronten-<ID>.js から読む（zen_js の形）
 
-SCRIPT = """
+# 上の帯と左のメニューの動き（docs/design.md 4節の「共通の枠」）。論点を探す（tools/gamen_sagasu.html）にも同じものを入れる。
+# 幅の狭いときの虫めがねで検索の欄を開く。左のメニューは、幅 900px 以上で開き、狭いときはたたむ。左のメニューの
+# data-spy のリンクのうち、画面の位置に当たるものに aria-current を付け、たたんだ欄の見出しの字（ln-side-ima）に写す
+WAKU_SCRIPT = """
+(function(){
+ var bb=document.querySelector('.ln-bbtn'),bp=document.getElementById('ln-bpanel');
+ function bset(o){if(!bp)return;bp.hidden=!o;bb.setAttribute('aria-expanded',o?'true':'false');if(o){var i=bp.querySelector('input');if(i)i.focus();}}
+ if(bb&&bp){bb.setAttribute('role','button');bb.addEventListener('click',function(e){e.preventDefault();bset(bp.hidden);});
+  document.addEventListener('keydown',function(e){if(e.key==='Escape'&&!bp.hidden){bset(false);bb.focus();}});}
+ var sd=document.querySelector('details.ln-side');if(!sd)return;
+ var mq=window.matchMedia('(min-width:900px)');var set=function(){sd.open=mq.matches;};set();
+ if(mq.addEventListener)mq.addEventListener('change',set);
+ sd.addEventListener('click',function(e){var a=e.target.closest&&e.target.closest('a');if(a&&!mq.matches&&(a.getAttribute('href')||'').charAt(0)==='#')sd.open=false;});
+ var ls=[].slice.call(sd.querySelectorAll('a[data-spy]'));if(!ls.length)return;
+ var ima=sd.querySelector('.ln-side-ima'),tick=false;
+ function upd(){tick=false;var a=ls[0];ls.forEach(function(l){var t=document.getElementById(l.getAttribute('href').slice(1));if(t&&t.getBoundingClientRect().top<=140)a=l;});
+  ls.forEach(function(l){if(l===a)l.setAttribute('aria-current','location');else l.removeAttribute('aria-current');});if(ima)ima.textContent=a.textContent;}
+ window.addEventListener('scroll',function(){if(!tick){tick=true;requestAnimationFrame(upd);}},{passive:true});upd();
+})();
+"""
+
+SCRIPT = WAKU_SCRIPT + """
 (function(){
  var ds=function(){return document.querySelectorAll('details')};
- document.querySelectorAll('[data-akeru]').forEach(function(b){b.addEventListener('click',function(){var o=b.getAttribute('data-akeru')==='1';ds().forEach(function(d){if(!d.hasAttribute('data-keep'))d.open=o})})});
- function hiraku(id){var t=id&&document.getElementById(id);while(t){if(t.tagName==='DETAILS')t.open=true;t=t.parentElement;}}
+ document.querySelectorAll('[data-akeru]').forEach(function(b){b.addEventListener('click',function(){var o=b.getAttribute('data-akeru')==='1',sc=b.getAttribute('data-scope'),r=sc?document.getElementById(sc):document;if(!r)return;r.querySelectorAll('details').forEach(function(d){if(!d.hasAttribute('data-keep'))d.open=o})})});
+ function hiraku(id){var t=id&&document.getElementById(id),d=t&&t.hasAttribute('data-hiraku')&&t.querySelector('details');if(d)d.open=true;while(t){if(t.tagName==='DETAILS')t.open=true;t=t.parentElement;}}
  document.querySelectorAll('a[href^="#"]').forEach(function(a){a.addEventListener('click',function(){hiraku(decodeURIComponent(a.getAttribute('href').slice(1)));});});
  if(location.hash)hiraku(decodeURIComponent(location.hash.slice(1)));
  var tt=document.querySelector('.ln-totop');if(tt)window.addEventListener('scroll',function(){tt.hidden=window.scrollY<window.innerHeight});
@@ -966,27 +1187,31 @@ def page_css(inline=False):
     return f'<link rel="stylesheet" href="{CSS_NAME}">'
 
 
-def page(K, title, area, h1, body, current="", lead="", crumb="", h1extra="", notice="", inline_css=False, zen=None):
-    """ページ全体。title は <title> の初めの部分。notice は題の下に置く断りの文（空なら置かない）。
+def page(K, title, area, h1, body, current="", lead="", crumb="", h1extra="", inline_css=False, zen=None, side="",
+         notice=None, kensaku=True):
+    """ページ全体（docs/design.md 4節の「共通の枠」）：上の帯、左のメニュー（side。無いページは1列）、右の本文（パンくず、題、
+    h1extra、lead、断り、本文）。title は <title> の初めの部分。notice は題の下の断り（None のときは hikoshiki）。
     inline_css のときは、ページの CSS とスクリプトもページの中に写す（質問項目のページ。1つのファイルで開けるように）。
     そうでないときは、ページの CSS（CSS_NAME）とスクリプト（JS_NAME）を外のファイルから読む。zen は、「掲載している部分を
     すべて表示」の中身を別のファイルに置いた論点の ID（body の data-zen。読めなかったときの文は data-zen-err）。"""
-    lead_h = f'<p class="portal-lead">{lead}</p>' if lead else ""
-    notice_h = f'<p class="ln-notice">{E(notice)}</p>' if notice else ""
+    lead_h = f'<p class="ln-plead">{lead}</p>' if lead else ""
+    area_h = f'<p class="ln-area">{E(area)}</p>' if area else ""
+    notice_h = hikoshiki(K) if notice is None else notice
     ato = K.bun("gamen-title-ato")
     totop = K.bun("gamen-totop")
     zen_a = f' data-zen="{E(zen)}" data-zen-err="{E(K.bun("gamen-yo-zenbun-yomenai"))}"' if zen else ""
     script = f"<script>{SCRIPT}</script>" if inline_css else f'<script src="{JS_NAME}"></script>'
+    shell = "ln-shell ln-has-side" if side else "ln-shell"
     return ("<!DOCTYPE html>\n<html lang=\"ja\">\n<head>\n<meta charset=\"utf-8\">\n"
             "<meta name=\"viewport\" content=\"width=device-width,initial-scale=1\">\n"
-            f"<title>{E(title)}｜{E(ato)}</title>\n"
-            f"{shared_css()}\n{page_css(inline_css)}\n</head>\n<body id=\"top\"{zen_a}>\n"
-            f"{shared_header()}\n{bar(K, current)}\n"
-            f'<div class="portal-page"><div class="portal-wrap">\n{crumb}<p class="portal-area">{E(area)}</p>\n'
-            f'<h1 class="portal-title">{h1}</h1>\n{h1extra}{lead_h}{notice_h}\n</div></div>\n'
-            f'<main class="ln-wrapmain"><div class="portal-wrap">\n{body}\n</div></main>\n'
+            f"{ROBOTS}\n<title>{E(title)}｜{E(ato)}</title>\n"
+            f"{kihon_css()}\n{page_css(inline_css)}\n</head>\n<body id=\"top\"{zen_a}>\n"
+            f"{bar(K, current, kensaku)}\n"
+            f'<div class="{shell}">\n<div class="ln-page">\n{crumb}{area_h}\n'
+            f'<h1 class="ln-title">{h1}</h1>\n{h1extra}{lead_h}{notice_h}\n</div>\n{side}'
+            f'<main class="ln-wrapmain">\n{body}\n</main>\n</div>\n'
             f'<a class="ln-totop" href="#top" hidden>{E(totop)}</a>\n'
-            f"{shared_footer(K)}\n{script}\n</body>\n</html>\n")
+            f"{footer(K)}\n{script}\n</body>\n</html>\n")
 
 
 ZEN_LICENSE = ("/* ronten-{id}.html の details（data-zen）の中身（HTML の並びの JSON を gzip で縮めて\n"
@@ -1048,13 +1273,77 @@ def tiles(items, aria):
     return f'<ul class="ln-tiles" aria-label="{E(aria)}">{"".join(out)}</ul>'
 
 
-def sec(id_, title, cnt, inner, cls=""):
-    c = f'<span class="ln-cnt">{E(cnt)}</span>' if cnt else ""
+# ---- 説明の行（docs/design.md 4節の「説明の書き方」。小見出しと「項目｜内容」の行） ----
+
+def gyo(K, key, naiyo=None, **kw):
+    """「項目｜内容」の定型文 → (項目の字, 内容の HTML)。naiyo を渡すと、内容の所をその HTML にする（{…} に HTML を入れるときは、
+    その名前に「\\0」を渡し、naiyo に入れたい HTML を渡す）。"""
+    if key not in K.h2:
+        raise SystemExit(f"止めた：docs/design.md の定型文に無い ID：{key}")
+    t = K.h2[key].format(**kw)
+    a, sep, z = t.partition("｜")
+    if not sep:
+        raise SystemExit(f"止めた：docs/design.md の {key} が「項目｜内容」の形でない")
+    if naiyo is not None and "\0" in z:
+        x, _, y = z.partition("\0")
+        return a, E(x) + naiyo + E(y)
+    return a, (naiyo if naiyo is not None else E(z))
+
+
+def dl(rows):
+    """「項目｜内容」の行の並び → dl（幅が狭いときは、項目を上、内容を下）。行は (項目の字, 内容の HTML) か、
+    項目も HTML のときは (項目の HTML, 内容の HTML, True)。"""
+    return '<dl class="ln-dl">' + "".join(f"<dt>{r[0] if len(r) > 2 else E(r[0])}</dt><dd>{r[1]}</dd>" for r in rows) + "</dl>"
+
+
+KAZU_NA = ("n", "toi", "shitsugi", "toi_zumi", "shitsugi_zumi", "soto", "kikan", "basho")
+
+
+def katachi_yomu(T, keys, line):
+    """応答の文 line が、定型文 keys（3節の ID）のどの形か → (ID, {名前: 値}) か None。"""
+    for k in keys:
+        m = re.fullmatch(tmpl_re(T[k]), line)
+        if m:
+            return k, dict(zip(re.findall(r"\{([a-z_]+)\}", T[k]), m.groups()))
+    return None
+
+
+def gyo_kata(t, vals):
+    """「項目｜内容」の定型文の字 t に、応答の文から読んだ値を入れた行 → (項目の HTML, 内容の HTML, True)。名前と引用の値は namae
+    （検査で、使わない言葉と字の数の対象から外す）、数と期間とページは、そのままの字。"""
+    def fill(x):
+        return "".join(E(p) if not re.fullmatch(r"\{[a-z_]+\}", p) else
+                       (E(vals[p[1:-1]]) if p[1:-1] in KAZU_NA else f'<span class="namae">{E(vals[p[1:-1]])}</span>')
+                       for p in re.split(r"(\{[a-z_]+\})", x) if p)
+    a, sep, z = t.partition("｜")
+    if not sep:
+        raise SystemExit(f"止めた：「項目｜内容」の形でない定型文：{t}")
+    return fill(a), fill(z), True
+
+
+def setsumei(K, kono=(), tsukuri=(), mikata=(), sonota=(), tag="h3"):
+    """説明の4つの小見出し（このページ、作り方、表示の見方、そのほか）と行。行の無い小見出しは出さない。"""
+    out = []
+    for midashi, rows in ((K.bun("gamen-sx-h-kono"), kono), (K.bun("gamen-sx-h-tsukuri"), tsukuri),
+                          (K.bun("gamen-sx-h-mikata"), mikata), (K.bun("gamen-sx-h-sonota"), sonota)):
+        if rows:
+            out.append(f'<{tag} class="ln-h3">{E(midashi)}</{tag}>' + dl(rows))
+    return "".join(out)
+
+
+def sec(id_, title, cnt, inner, cls="", migi=""):
+    """領域。migi は見出しの行の右に置くもの（すべて開く・閉じる）。"""
+    c = f'<span class="ln-hosoku">{E(cnt)}</span>' if cnt else ""
     return (f'<section class="ln-sec{(" " + cls) if cls else ""}" id="{id_}" aria-labelledby="{id_}-h">'
-            f'<div class="ln-sech"><h2 id="{id_}-h">{E(title)}</h2>{c}</div><div class="ln-secb">{inner}</div></section>')
+            f'<div class="ln-sech"><h2 id="{id_}-h">{E(title)}</h2>{c}{migi}</div><div class="ln-secb">{inner}</div></section>')
 
 
-def tools(K):
+def tools(K, scope=""):
+    """すべて開く・すべて閉じる。scope（領域の id）があれば、その領域の中だけに効く補足の大きさのリンクの形
+    （docs/design.md 4節の論点のページの6）。無ければ、ページ全体に効くボタン（質問項目のページ）。"""
     a, t = K.bun("gamen-akeru"), K.bun("gamen-tojiru")
+    if scope:
+        return (f'<span class="ln-tools ln-tools-s"><button class="ln-lbtn" type="button" data-akeru="1" data-scope="{scope}">{E(a)}</button>'
+                f'<button class="ln-lbtn" type="button" data-akeru="0" data-scope="{scope}">{E(t)}</button></span>')
     return (f'<div class="ln-tools"><button class="ln-btn" type="button" data-akeru="1">{E(a)}</button>'
             f'<button class="ln-btn" type="button" data-akeru="0">{E(t)}</button></div>')

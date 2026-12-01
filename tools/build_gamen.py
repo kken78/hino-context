@@ -7,10 +7,9 @@
 
 作ったあと、ページの数、かかった時間、大きさ、先に表示する文の数（docs/design.md 4節の「先に表示する文」）を表示し、
 build/gamen/sakusei.json に書く（tools/gamen_kensa.py が読む）。
-質問項目のページは tools/build_tsukoku.py で作る（目次は、そのときに作り直す）。
+質問項目のページは tools/build_tsukoku.py で、公開する画面とは別の場所（build/tsukoku/）に作る（docs/design.md 4節）。
 """
 import collections
-import glob
 import json
 import os
 import shutil
@@ -48,61 +47,93 @@ def ronten_ids(G):
     return [i for i in G.jiko if f"issue={i}" in O or f"issue={i}&page=1" in O]
 
 
-def tsukoku_files(out):
-    return sorted(os.path.basename(p) for p in glob.glob(os.path.join(out, "tsukoku-*.html")))
-
-
 def index_html(G, C, files, out):
-    """目次：論点を探すと質問項目のページへの入口と、総合計画の分野ごとの論点のページの一覧（分野ごとにたたむ）。"""
+    """トップページ（docs/design.md 4節の「トップページ」）：論点ノートが何かの文、検索の例の1行（検索の欄は上の帯）、
+    総合計画の分野の一覧（分野の表示へのリンク）、論点ノートについての入口だけ。左のメニューは置かない。"""
+    from urllib.parse import quote
     K = G.K
     bas = C["basho"]
-    an = G.taio["事項の表 jotai が「案」"]
-    cards = [("sagasu.html", K.bun("gamen-nav-sagasu"), K.bun("gamen-i-sagasu"))]
-    for fn in tsukoku_files(out):
-        with open(os.path.join(out, fn), encoding="utf-8") as f:
-            h = f.read()
-        t = h[h.index('<h1 class="portal-title">') + 25:h.index("</h1>")]
-        cards.append((fn, t, K.bun("gamen-i-tsukoku-rei") if fn == "tsukoku-rei.html" else K.bun("gamen-i-tsukoku")))
-    li = "".join(f'<li><a href="{E(h)}"><span class="t">{t}</span><span class="d">{E(d)}</span></a></li>'
-                 if h.startswith("tsukoku-") else
-                 f'<li><a href="{E(h)}"><span class="t">{E(t)}</span><span class="d">{E(d)}</span></a></li>' for h, t, d in cards)
-    # 分野ごと（総合計画の体系の順）。論点は、分野の中の置き先の順
-    per = collections.OrderedDict((no, []) for no in C["bjun"])
-    nashi = []
-    for r in C["R0"]:
-        i = r["id"]
-        if i not in files:
-            continue
-        ps = bas[i]["p"] if i in bas else []
-        if not ps:
-            nashi.append(i)
-        for p in ps:
-            if i not in per[p["b"]]:
-                per[p["b"]].append(i)
+    SAGASU = gamen.SAGASU
+    rei = "".join(f'<a href="{E(SAGASU + "?q=" + quote(w, safe=""))}">{E(w)}</a>'
+                  for w in (K.bun("sagasu-rei-1"), K.bun("sagasu-rei-2"), K.bun("sagasu-rei-3")))
+    form = f'<p class="ln-irei"><span>{E(K.bun("sagasu-rei"))}</span>{rei}</p>'
+    # 分野ごとの論点の数（ページのある論点を重ねずに数える。docs/design.md 4節の「論点の数の数え方」。件数の順には並べない）
+    per = collections.OrderedDict((no, set()) for no in C["bjun"])
+    for i in files:
+        for p in (bas[i]["p"] if i in bas else []):
+            per[p["b"]].add(i)
+    ichiran = gamen.bunya_ichiran(K, C["kk"], {k: len(v) for k, v in per.items()})
+    about = (f'<ul class="ln-idx"><li><a href="{E(gamen.ABOUT)}"><span class="t">{E(K.bun("gamen-nav-about"))}</span>'
+             f'<span class="d">{E(K.bun("gamen-i-about"))}</span></a></li></ul>')
+    # 検索の欄は、本文の頭（題と1行の説明の下）に置き、上の帯には検索のボタンを置かない（docs/design.md 4節の「上の帯と検索の欄」）
+    body = (f'<p class="ln-ibun">{E(K.bun("gamen-i-bun"))}</p>' + gamen.kensaku_form(K, "q") + form
+            + f'<div class="ln-iview">{ichiran}</div>' + about)
+    return gamen.page(K, K.bun("gamen-i-title"), "", E(K.bun("gamen-i-dai")), body, current="index.html", kensaku=False)
 
-    def a(i):
-        n = bas[i]["n"] + (an if bas[i]["an"] else "")
-        # 計画の章立てに該当する論点は、計画の名前を添える（docs/design.md 4節の「論点の名前に添える計画の名前」）
-        return f'<li><a class="namae" href="{E(files[i])}">{E(n)}{G.kei_soe(i)}</a></li>'
-    det = []
-    for no, ids in per.items():
-        if not ids:
-            continue
-        b = C["bunya_info"][no]
-        hi = C["bunya_hashira"][no] + 1
-        det.append(f'<details class="ln-more"><summary><span class="pm p{hi}"><span class="no">{E(no)}</span><span class="namae">{E(b["name"])}</span></span>'
-                   f'<span class="ln-cnt">{E(K.bun("gamen-kazu", n=len(ids)))}</span></summary>'
-                   f'<ul class="ln-list ln-idxl">{"".join(a(i) for i in ids)}</ul></details>')
-    if nashi:
-        det.append(f'<details class="ln-more"><summary>{E(K.bun("gamen-i-ronten-nashi"))}'
-                   f'<span class="ln-cnt">{E(K.bun("gamen-kazu", n=len(nashi)))}</span></summary>'
-                   f'<ul class="ln-list ln-idxl">{"".join(a(i) for i in nashi)}</ul></details>')
-    body = (f'<ul class="ln-idx">{li}</ul>'
-            + f'<div id="s-tsukoku"></div>'
-            + gamen.sec("s-ronten", K.bun("gamen-i-ronten"), K.bun("gamen-kazu", n=len(files)),
-                        f'<p class="ln-lead">{E(K.bun("gamen-i-ronten-setsumei"))}</p>' + "".join(det)))
-    return gamen.page(K, K.bun("gamen-i-title"), K.bun("gamen-area-index"), E(K.bun("gamen-i-dai")), body, current="index.html",
-                      lead=E(K.bun("gamen-i-bun")), notice=K.bun("mcp-atama"))
+
+def about_html(G):
+    """論点ノートについて（docs/design.md 4節）。文は docs/design.md の定型文と、3節の対応の表の目印の言葉から読む。"""
+    K, T = G.K, G.taio
+    F = gamen.Fuda(G)
+    url, owner = gamen.github_base(K)
+    H = gamen.han()
+
+    dl = gamen.dl
+    an = T["事項の表 jotai が「案」"]
+    c_a = gamen.a_ext(f"{url}/commit/{H['commit']}", E(H["commit"][:12])) + (E(K.bun("gamen-ab-han-henko")) if H["henko"] else "")
+    lic_url = f"{url}/blob/{H['commit']}/LICENSE-DATA.md"
+    repos = "<ul>" + "".join("<li>" + K.bun("gamen-ab-han-repo", repo=E(r), sha=gamen.a_ext(f"{owner}/{r}/tree/{sha}", E(sha[:12]))) + "</li>"
+                             for r, sha in H["lock"]) + "</ul>"
+
+    # 検索のしかたと並び（小見出しと箇条書き）
+    def ul(*xs):
+        return "<ul>" + "".join(f"<li>{x}</li>" for x in xs) + "</ul>"
+    hani = ul(E(K.bun("gamen-ab-hani-1")) + ul(E(K.bun("gamen-ab-hani-2")), E(K.bun("gamen-ab-hani-3")), E(K.bun("gamen-ab-hani-4")),
+                                                E(K.bun("gamen-ab-hani-5")), E(K.bun("gamen-ab-hani-6"))),
+              E(K.bun("gamen-ab-hani-7")), E(K.bun("gamen-ab-hani-8")))
+    kensaku = (f'<h3 class="ln-h3">{E(K.bun("gamen-ab-h-wake"))}</h3>'
+               + ul(E(K.bun("gamen-ab-wake-1")), E(K.bun("gamen-ab-wake-2")), E(K.bun("gamen-ab-wake-3")))
+               + f'<h3 class="ln-h3">{E(K.bun("gamen-ab-h-hani"))}</h3>' + hani
+               + f'<h3 class="ln-h3">{E(K.bun("gamen-ab-h-narabi"))}</h3>'
+               + ul(E(K.bun("gamen-ab-narabi-1")), E(K.bun("gamen-ab-narabi-2")), E(K.bun("gamen-ab-narabi-3")), E(K.bun("gamen-ab-narabi-4")),
+                    E(K.bun("gamen-ab-narabi-5")), E(K.bun("gamen-ab-narabi-6")), E(K.bun("gamen-ab-narabi-7")), E(K.bun("gamen-ab-narabi-8"))))
+    lic = K.bun("gamen-ab-sk-4")
+    ren = K.bun("gamen-ab-sk-5")
+    # 節（docs/design.md 4節の「論点ノートについて」。2026-12-01 に組み直した）。どの節も「項目｜内容」の行か、短い箇条書き
+    secs = [
+        ("s-toha", K.bun("gamen-ab-h-toha"), f'<p>{E(K.bun("gamen-ab-toha"))}</p>' + dl([gamen.gyo(K, "gamen-ab-toha-mcp")])),
+        ("s-tsukuri", K.bun("gamen-ab-h-tsukuri"), dl([gamen.gyo(K, "gamen-ab-tk-1"), gamen.gyo(K, "gamen-ab-tk-2"), gamen.gyo(K, "gamen-ab-tk-3"), gamen.gyo(K, "gamen-ab-tk-4"),
+                                                       gamen.gyo(K, "gamen-ab-tk-5"), gamen.gyo(K, "gamen-ab-tk-6")])),
+        ("s-tsukaikata", K.bun("gamen-ab-h-tsukaikata"), dl([gamen.gyo(K, "gamen-ab-tg-1"), gamen.gyo(K, "gamen-ab-tg-2"), gamen.gyo(K, "gamen-ab-tg-3"),
+                                                             gamen.gyo(K, "gamen-ab-tg-4")])),
+        ("s-mikata", K.bun("gamen-ab-h-mikata"), dl([
+            gamen.gyo(K, "gamen-ab-mk-itchi"), gamen.gyo(K, "gamen-sx-ikkai"), gamen.gyo(K, "gamen-sx-hito-m"), gamen.gyo(K, "gamen-sx-an-m", an=an),
+            gamen.gyo(K, "gamen-sx-bubun"), gamen.gyo(K, "gamen-ab-mk-yoten"), gamen.gyo(K, "gamen-ab-mk-futoji"), gamen.gyo(K, "gamen-ab-mk-sentaku"),
+            gamen.gyo(K, "gamen-ab-mk-kensu"), gamen.gyo(K, "gamen-ab-mk-shitsumon"), gamen.gyo(K, "gamen-ab-mk-kasho"), gamen.gyo(K, "gamen-sx-kensu"),
+            gamen.gyo(K, "gamen-ab-mk-obi"), gamen.gyo(K, "gamen-ab-mk-bunya"), gamen.gyo(K, "gamen-sx-group"), gamen.gyo(K, "gamen-sx-bango"),
+            gamen.gyo(K, "gamen-ab-mk-shiryo"), gamen.gyo(K, "gamen-ab-mk-kankei"), gamen.gyo(K, "gamen-ab-mk-gikai"),
+            gamen.gyo(K, "gamen-sx-gaku"), gamen.gyo(K, "gamen-sx-shihyo"), gamen.gyo(K, "gamen-sx-r"), gamen.gyo(K, "gamen-sx-sankaku")])),
+        ("s-kensaku", K.bun("gamen-ab-h-kensaku"), kensaku),
+        ("s-shiryo", K.bun("gamen-ab-h-shiryo"), dl([gamen.gyo(K, "gamen-ab-sr-1"), gamen.gyo(K, "gamen-ab-sr-2"), gamen.gyo(K, "gamen-ab-sr-3"),
+                                                     gamen.gyo(K, "gamen-ab-sr-4"), gamen.gyo(K, "gamen-ab-sr-5")])),
+        ("s-chui", K.bun("gamen-ab-h-chui"), dl([gamen.gyo(K, "gamen-ab-ch-1"), gamen.gyo(K, "gamen-ab-ch-2"), gamen.gyo(K, "gamen-ab-ch-3"),
+                                                 gamen.gyo(K, "gamen-ab-ch-4", naiyo=f'<a href="#s-renraku">{E(K.bun("gamen-ab-ch-4").partition("｜")[2])}</a>')])),
+        ("s-renraku", K.bun("gamen-ab-h-sakusei"), dl([
+            gamen.gyo(K, "gamen-ab-sk-1"), gamen.gyo(K, "gamen-ab-sk-2"), gamen.gyo(K, "gamen-ab-sk-3"),
+            gamen.gyo(K, "gamen-ab-sk-4", naiyo=E(lic.partition("｜")[2]) + "（" + gamen.a_ext(lic_url, E(K.bun("gamen-ab-license-link"))) + "）"),
+            gamen.gyo(K, "gamen-ab-sk-5", naiyo=E(ren.partition("｜")[2]) + "（" + gamen.a_ext(f"{url}/issues", E(K.bun("gamen-ab-renraku-link"))) + "）"),
+            gamen.gyo(K, "gamen-ab-sk-6")])),
+        ("s-han", K.bun("gamen-ab-h-han"), dl([gamen.gyo(K, "gamen-ab-hn-hi", hi=H["hi"]), gamen.gyo(K, "gamen-ab-hn-commit", commit="\0", naiyo=c_a),
+                                               gamen.gyo(K, "gamen-ab-hn-nyuryoku", repos="\0", naiyo=repos)])),
+    ]
+    body = "".join(gamen.sec(i, t, "", c) for i, t, c in secs)
+    side = gamen.side(K, [(K.bun("gamen-side-page"), "<ul>" + "".join(f'<li><a href="#{i}" data-spy="1" data-ima="{E(t)}">{E(t)}</a></li>'
+                                                                       for i, t, _ in secs) + "</ul>")],
+                      K.bun("gamen-side-page"), secs[0][1])
+    crumb = (f'<nav class="ln-crumb" aria-label="{E(K.bun("gamen-crumb-aria"))}"><ol><li><a href="index.html">'
+             f'{E(K.bun("gamen-app"))}</a></li></ol></nav>')
+    return gamen.page(K, K.bun("gamen-nav-about"), "", E(K.bun("gamen-nav-about")), body,
+                      current=gamen.ABOUT, crumb=crumb, side=side)
 
 
 def kaku_index(G, C, out):
@@ -113,7 +144,8 @@ def kaku_index(G, C, out):
 
 def yoten_kazu(H, nagai=NAGAI):
     """先に表示する文の集計：(a) 先に表示する文が1つも無い発言、(b) 選ばない文の形に当たって、選べる文が残らない発言、
-    (c) 1文が非常に長い（nagai 字を超える文がある）発言。→ Counter と例。"""
+    (c) 1文が非常に長い（nagai 字を超える文がある）発言、(d) 受けの文だけで、同じ側にほかの発言があるので先に表示しなかった発言
+    （docs/design.md 4節の「受けの文だけの発言」）。→ Counter と例。"""
     import gamen_yoten as gy
     c, rei = collections.Counter(), collections.defaultdict(list)
     for h, sel0, sel in H.zen:
@@ -128,6 +160,17 @@ def yoten_kazu(H, nagai=NAGAI):
         if any(len(s) > nagai for _, _, s in h.bun):
             c["c"] += 1
             rei["c"].append(h.sid)
+    for h in H.kakushi:
+        c["d"] += 1
+        rei["d"].append(h.sid)
+    # (e) 受けの文だけで表示し、ほかの部分を掲載している論点を添えた発言、(f) 添えられなかった発言
+    # （docs/design.md 4節の「受けの文だけの発言の続きの場所」）
+    for sid, ids in H.hoka_soeta:
+        c["e"] += 1
+        rei["e"].append(f"{sid}→{';'.join(ids)}")
+    for sid, ps, zen in H.hoka_nashi:
+        c["f"] += 1
+        rei["f"].append(f"{sid}（掲載 {';'.join(p or '-' for p in ps)}／掲載のある部分 {';'.join(p or '-' for p in zen)}）")
     return c, rei
 
 
@@ -163,7 +206,7 @@ def main(argv=None):
     yrei = collections.defaultdict(list)
     for i in ids:
         t = time.time()
-        R = mr.Ronten(G, i, files, bas, zen_soto=True)
+        R = mr.Ronten(G, i, files, bas, zen_soto=True, C=C)
         h = R.html()
         with open(os.path.join(out, files[i]), "w", encoding="utf-8") as f:
             f.write(h)
@@ -184,7 +227,9 @@ def main(argv=None):
     gs.kaku(C, os.path.join(out, "sagasu.html"), out)
     t3 = time.time()
     kaku_index(G, C, out)
-    kiroku["yoten_rei"] = {k: v[:20] for k, v in yrei.items()}
+    with open(os.path.join(out, gamen.ABOUT), "w", encoding="utf-8") as f:
+        f.write(about_html(G))
+    kiroku["yoten_rei"] = {k: (v if k == "f" else v[:20]) for k, v in yrei.items()}
     sizes = {fn: os.path.getsize(os.path.join(out, fn)) for fn in os.listdir(out) if os.path.isfile(os.path.join(out, fn))}
     zdir = os.path.join(out, gamen.ZEN_DIR)
     zsizes = {fn: os.path.getsize(os.path.join(zdir, fn)) for fn in os.listdir(zdir)}
@@ -210,7 +255,8 @@ def main(argv=None):
     print("時間（秒）", kiroku["jikan"])
     y = kiroku["yoten"]
     print(f"先に表示する文：発言 {y['hatsugen']}、(a) 1つも無い {y['a']}、(b) 選ばない文の形だけ {y['b']}、"
-          f"(c) {NAGAI}字を超える文がある {y['c']}")
+          f"(c) {NAGAI}字を超える文がある {y['c']}、(d) 受けの文だけで先に表示しなかった {y['d']}、"
+          f"(e) 受けの文だけで、ほかの部分を掲載している論点を添えた {y['e']}、(f) 添えられなかった {y['f']}")
     return 0
 
 

@@ -7,24 +7,51 @@ build/gamen/ の全部のページ（論点のページ、質問項目のペー�
   1. 画面の言葉に、docs/design.md 2節の使わない言葉が無い（引用と名前を除く。tools/build_note.py の kotoba_problems）
   2. 論点のページの、引用・会議録の行・リンクの先・額が、MCP の応答の同じ論点の文と同じ集まり
   3. 先に表示する文（p.ln-yq）を「…」で分けた字が、どれも、同じ質問のカードの掲載している部分の字の中にそのままある
-  4. ページの中とページの間のリンクが切れていない（# の先の id と、ページのファイル）
+  4. ページの中とページの間のリンクが切れていない（# の先の id と、ページのファイル）。読むファイル（link の href、script の src、
+     form の action）と、論点を探すが読む本文の検索用のデータも、実在する
+  5. 作業の途中の言葉（試作、仮、TODO、未実装、ダミー、/tmp/、/home/）が、ページの文と属性の文と、画面の定型文（gamen- と
+     sagasu- の行）に無い（引用と名前と、MCP の応答の文にそのままある字のかたまりを除く。資料の名前の「（仮称）」は除く）。
+     /tmp/ と /home/ は、スクリプト・CSS・別のファイルの字（base64 の字の並びを除く）でも探す
+  6. どのページにも、非公式の表示がある（論点のページは断りの1行 gamen-hikoshiki-ronten、ほかのページは補足の1行 gamen-hikoshiki、
+     どのページもフッターの gamen-foot-sakusei。論点ノートについて about.html へのリンクが、上の帯か左のメニューにある）
+  7. どのページにも、head に検索エンジンに表示させない設定（gamen.ROBOTS）がある。hino-portal の共通の部品（portal-shared の印、
+     hino-portal の URL のうちフッターの gamen-foot-portal-url 以外のもの、portal- の名前）が、どのページにも無い
+  8. 公開する画面に、質問項目のページ（tsukoku-*.html）と、それへのリンクが無い
+  9. 全部のファイル（html、js、css、json と、zen/ の中身を展開したもの）に、私用領域の文字（U+E000〜U+F8FF）、置き換えの文字
+     U+FFFD、制御文字（改行・タブ・復帰を除く）が無い
+ 11. 共通の枠（docs/design.md 4節）：どのページにも上の帯の検索の欄（sagasu.html への form、label、欄の中の薄い字）がある。論点の
+     ページと論点を探すには左のメニュー（ln-side）があり、トップページと論点ノートについてには無い。ページの中の目次の行（ln-toc）が無い
+ 12. 初めから見えている説明の段落（閉じた開け閉めの中、引用、名前、もとの資料の行を除く）が、どれも 200字を超えない
+ 10. どの論点のページにも、トップページから検索か分野の表示でたどり着ける（トップページに検索の欄があり、論点を探すの
+     データに全部の論点のページがあり、分野に分類されている論点は、その分野と基本施策の表示のデータに入っている）
+フッターも、ほかの部分と同じに検査する（docs/design.md 4節。2026-12-01）。
+--tsukoku DIR を指定すると、DIR の質問項目のページ（build/tsukoku/。公開する画面とは別の場所）にも、1・3・5・6・7・9 を行い、
+論点のページへのリンクの先が、公開する画面にあることを確認する。
 論点のページの「掲載している部分をすべて表示」の中身は、論点ごとの別のファイル（zen/ronten-<ID>.js）から読み、ページの中に
 戻した形で 1〜4 を行う（中身のファイルが無い、番号が合わない、使うページの無いファイルがある、も止める）。
 """
 import collections
 import glob
 import html
+import json
 import os
 import re
 import sys
 import time
+from urllib.parse import unquote
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 import build_note as bn  # noqa: E402
 import gamen  # noqa: E402
+from gamen import E  # noqa: E402
 
 URL = re.compile(r"https?://[^\s　<>\"]+")
+# 作業の途中の言葉（docs/design.md 4節の「論点ノートの画面」。2026-12-01）。資料の名前の「（仮称）」は除く
+SAGYO = re.compile(r"試作|TODO|未実装|ダミー|/tmp/|/home/|仮(?!称)")
+PATH = re.compile(r"/tmp/|/home/")
+B64 = re.compile(r"[A-Za-z0-9+/=]{80,}")
+ATTR = re.compile(r'\s(?:aria-label|title|alt|placeholder)="([^"]*)"')
 
 
 def norm(t, kakko=True):
@@ -62,8 +89,22 @@ def strip_span(t, cls):
 
 
 def body(h):
-    h = re.sub(r"<style>.*?</style>|<script>.*?</script>", "", h, flags=re.S)
-    return re.sub(r"<!-- portal-shared:(css|header|footer) start -->.*?<!-- portal-shared:\1 end -->", "", h, flags=re.S)
+    return re.sub(r"<style>.*?</style>|<script>.*?</script>", "", h, flags=re.S)
+
+
+def waku(h, K):
+    """検索エンジンの設定と、hino-portal の共通の部品が無いこと（docs/design.md 4節の「ページの枠」「検索エンジン」）。→ 問題の並び"""
+    out = []
+    head = h[:h.find("</head>")] if "</head>" in h else ""
+    if head.count(gamen.ROBOTS) != 1:
+        out.append(f"head に {gamen.ROBOTS} が1つでない（{head.count(gamen.ROBOTS)}）")
+    if "portal-shared" in h or re.search(r"\bportal-[a-z]", h):
+        out.append("hino-portal の共通の部品の名前（portal-…）がある")
+    portal = K.bun("gamen-foot-portal-url")
+    for u in re.findall(r'https?://[^"\s<>]*hino-portal[^"\s<>]*', h):
+        if html.unescape(u) != portal:
+            out.append(f"hino-portal の URL がある：{u}")
+    return out
 
 
 def kotoba(h, ng, ok, resp=""):
@@ -77,6 +118,289 @@ def kotoba(h, ng, ok, resp=""):
     h = strip_span(h, "inyo")
     h = strip_span(h, "namae")
     return bn.kotoba_problems(h, ng, ok)
+
+
+def sagyo(h, resp="", ato=""):
+    """作業の途中の言葉 → [(言葉, 前後の字)]。ページの文（題を含む）と属性の文を見る。引用（blockquote、inyo）と名前（namae）と、
+    resp（そのページのもとの MCP の応答の文）にそのままある字のかたまりは除く。resp には、mcp-atama の文を入れずに渡す。
+    <title> は、ページの名前（論点の名前など）を除き、後ろの ato（gamen-title-ato の字）だけを見る。"""
+    h = body(h)
+    if ato:
+        h = re.sub(r"<title>(.*?)</title>", lambda m: "<title>" + (E(ato) if m.group(1).endswith("｜" + E(ato)) else m.group(1))
+                   + "</title>", h, flags=re.S)
+    attrs = [html.unescape(x) for x in ATTR.findall(h)]
+    if resp:
+        h = re.sub(r">([^<>]+)<", lambda m: "><" if html.unescape(m.group(1)).strip() and html.unescape(m.group(1)).strip() in resp
+                   else m.group(0), h)
+    h = re.sub(r"<blockquote>.*?</blockquote>", "", h, flags=re.S)
+    h = strip_span(h, "inyo")
+    h = strip_span(h, "namae")
+    t = text_lines(h) + "\n" + "\n".join(attrs)
+    return [(m.group(0), t[max(0, m.start() - 20):m.end() + 20].replace("\n", " ")) for m in SAGYO.finditer(t)]
+
+
+def path_moji(t):
+    """スクリプト・CSS・別のファイルの字の中の、作業の場所のパス（base64 の字の並びは除く）→ [前後の字]。"""
+    t = B64.sub("", t)
+    return [t[max(0, m.start() - 20):m.end() + 20].replace("\n", " ") for m in PATH.finditer(t)]
+
+
+# 私用領域の文字、置き換えの文字、制御文字（改行・タブ・復帰を除く）（docs/design.md 4節の「検査」。2026-12-01）
+HEN = re.compile("[\ue000-\uf8ff\ufffd\x00-\x08\x0b\x0c\x0e-\x1f\x7f]")
+
+
+def hen_moji(t):
+    """→ [(文字の番号 U+XXXX, 前後の字)]"""
+    return [(f"U+{ord(m.group(0)):04X}", t[max(0, m.start() - 15):m.end() + 15].replace("\n", " ")) for m in HEN.finditer(t)]
+
+
+SEIGYO = re.compile("[\x00-\x08\x0b\x0c\x0e-\x1f\x7f]")
+
+
+def outou_seigyo(G):
+    """MCP の応答の issue の文にある制御文字の数（論点の ID ごと）。応答は変えないので、論点のページと、その「すべて表示」の中身に
+    同じ数までの制御文字があるのは、入力の資料の文字から来たものとして、検査を止めずに数を表示する（私用領域の文字と U+FFFD は止める）。"""
+    out = collections.Counter()
+    for k, v in G.d["outou"]["issue"].items():
+        m = re.match(r"issue=([^&]+)", k)
+        out[m.group(1)] += len(SEIGYO.findall(G.d["bun"][v]))
+    return out
+
+
+def honbun_text(s):
+    """sagasu-honbun.js の中身（gzip で縮めて base64 にしたもの）を展開した字。"""
+    import base64
+    import gzip
+    k = s.index("window.HONBUN=")
+    j = json.loads(s[k + len("window.HONBUN="):].rstrip().rstrip(";"))
+    return gzip.decompress(base64.b64decode(j["z"])).decode("utf-8")
+
+
+def sagasu_data(h):
+    """論点を探すのページの中のデータ（const D=…）。"""
+    k = h.find("const D=")
+    if k < 0:
+        raise ValueError("論点を探すのデータ（const D=）が無い")
+    return json.JSONDecoder().raw_decode(h[k + len("const D="):])[0]
+
+
+def todoku(names, index_h, D):
+    """どの論点のページにも、入口から検索か分野の絞り込みでたどり着けるか。→ (問題の並び, 分野に分類されていない論点のページの数)"""
+    out = []
+    if not re.search(r'<(?:a [^>]*href|form [^>]*action)="' + re.escape(gamen.SAGASU) + r'[?#"]', index_h):
+        out.append(f"トップページから {gamen.SAGASU} へのリンクが無い")
+    if 'role="search"' not in index_h:
+        out.append("トップページに検索の欄が無い")
+    bunya = {}
+    for hs in D["taikei"]:
+        for b in hs["b"]:
+            for code, _, gs in b["sec"]:
+                bunya[(b["no"], code)] = {x[0] for _, xs in gs for x in xs}
+    nashi = 0
+    for n in sorted(names):
+        if not n.startswith("ronten-"):
+            continue
+        i = n[len("ronten-"):-len(".html")]
+        r = D["R"].get(i)
+        if r is None or not r.get("pg"):
+            out.append(f"{n}：論点を探すのデータに、ページのある論点として無い")
+            continue
+        if not r["p"]:
+            nashi += 1
+        for p in r["p"]:
+            if i not in bunya.get((p[0], p[1]), ()):
+                out.append(f"{n}：分野 {p[0]} の基本施策 {p[1]} の表示のデータに無い")
+    return out, nashi
+
+
+def kazu_kensa(names, index_h, D, K):
+    """論点の数（docs/design.md 4節の「論点の数の数え方」）：入口の分野ごとの数、論点を探すのデータの分野ごとの数（ページのある
+    論点）、分野の中の基本施策ごとの論点を重ねずに合わせた数が同じで、論点を探すのページのある論点の数が論点のページの数と同じか。
+    → (問題の並び, 基本施策ごとの数の和が分野の数と違う分野の {分野: (和, 分野の数)})"""
+    out, wa = [], {}
+    pages = {n[len("ronten-"):-len(".html")] for n in names if n.startswith("ronten-")}
+    pg = {i for i, r in D["R"].items() if r.get("pg")}
+    if pg != pages:
+        out.append(f"論点を探すのページのある論点 {len(pg)} と、論点のページ {len(pages)} が違う")
+    t = K.bun("gamen-kazu", n="\0").split("\0")
+    iriguchi = {}
+    for m in re.finditer(r'href="' + re.escape(gamen.SAGASU) + r'#b=([^"]+)"[^>]*>.*?<span class="ln-hosoku">' + re.escape(E(t[0])) + r"(\d+)"
+                         + re.escape(E(t[1])) + "</span>", index_h):
+        iriguchi[unquote(html.unescape(m.group(1)))] = int(m.group(2))
+    for hs in D["taikei"]:
+        for b in hs["b"]:
+            ids, kihon = set(), collections.defaultdict(set)
+            for code, _, gsegs in b["sec"]:
+                for _, xs in gsegs:
+                    for x in xs:
+                        if x[0] in pg:
+                            ids.add(x[0])
+                            kihon[gamen.kihon_code(code)].add(x[0])
+            n = len(ids)
+            if iriguchi.get(b["no"]) != n:
+                out.append(f"分野 {b['no']}：入口 {iriguchi.get(b['no'])}、論点を探す {n}")
+            if set().union(*kihon.values()) != ids:
+                out.append(f"分野 {b['no']}：基本施策ごとの論点を合わせたものが、分野の論点と違う")
+            w = sum(len(v) for v in kihon.values())
+            if w != n:
+                wa[b["no"]] = (w, n)
+    if len(iriguchi) != sum(len(hs["b"]) for hs in D["taikei"]):
+        out.append(f"入口の分野の数 {len(iriguchi)} が、総合計画の分野の数と違う")
+    return out, wa
+
+
+def hikoshiki(name, h, K):
+    """非公式の表示（docs/design.md 4節の「共通の枠」の右の本文と、フッター）があるか。論点のページは断りの1行（gamen-hikoshiki-ronten）、
+    ほかのページは補足の1行（gamen-hikoshiki）と、論点ノートについてのページへのリンク（論点ノートについて自身は1行だけ）。
+    どのページもフッターの gamen-foot-sakusei。→ 足りないものの並び。"""
+    b = body(h)
+    out = []
+    notice = re.findall(r'<p class="ln-notice">(.*?)</p>', b, re.S)
+    if name.startswith("ronten-"):
+        if not any(x.startswith(E(K.bun("gamen-hikoshiki-ronten"))) for x in notice):
+            out.append("題の下の断りの1行（gamen-hikoshiki-ronten）が無い")
+    elif E(K.bun("gamen-hikoshiki")) not in notice:
+        out.append("題の下の断りの1行（gamen-hikoshiki だけ）が無い")
+    foot = re.search(r'<footer class="ln-foot">.*?</footer>', b, re.S)
+    if not foot or E(K.bun("gamen-foot-sakusei")) not in foot.group(0):
+        out.append("フッターの非公式の表示（gamen-foot-sakusei）が無い")
+    t = re.search(r"<title>(.*?)</title>", h, re.S)
+    if not t or not t.group(1).endswith("｜" + E(K.bun("gamen-title-ato"))):
+        out.append("title の非公式の表示（gamen-title-ato）が無い")
+    # 論点ノートについてへのリンクは、どの幅でも上の帯（ln-babout）にある（論点ノートについて自身を除く）
+    a = r'(?:[^"#]*/)?' + re.escape(gamen.ABOUT) + r'"'
+    if name != gamen.ABOUT and not re.search(r'<a class="ln-babout" href="' + a, b):
+        out.append(f"上の帯に {gamen.ABOUT} へのリンクが無い")
+    return out
+
+
+SETSUMEI_DD = 80   # 説明の「項目｜内容」の内容の字の数の上限（docs/design.md 4節の「説明の書き方」。2026-12-01）
+SETSUMEI_BUN = 2   # 説明の欄の段落の文の数の上限（論点ノートについての「論点ノートとは」は 3）
+
+
+def setsumei_katachi(name, h):
+    """説明の欄（論点のページと検索のページの「このページについて」、検索のしかた、論点ノートについての本文）の形 → 問題の並び：
+    SETSUMEI_BUN 文を超える段落、SETSUMEI_DD 字を超える「項目｜内容」の内容（名前とリンクの字を数えない。箇条書きを含む内容は除く）。"""
+    b = body(h)
+    areas = []
+    if name.startswith("ronten-"):
+        areas += re.findall(r'<section class="ln-sec" id="s-about".*?</section>', b, re.S)
+    elif name in (gamen.SAGASU, "sagasu-hitotsu.html"):
+        areas += re.findall(r'<details class="ln-(?:about|howto)" id="(?:about|howto)".*?</details>', b, re.S)
+    elif name == gamen.ABOUT:
+        areas += [(m.group(1), m.group(0)) for m in re.finditer(r'<section class="ln-sec" id="(s-[a-z]+)".*?</section>', b, re.S)]
+    out = []
+    for a in areas:
+        sid, a = a if isinstance(a, tuple) else ("", a)
+        mx = 3 if sid == "s-toha" else SETSUMEI_BUN
+        for p in re.findall(r"<p\b[^>]*>(.*?)</p>", a, re.S):
+            t = norm(strip_span(p, "namae"), kakko=False)
+            n = len([x for x in t.split("。") if x])
+            if n > mx:
+                out.append(f"{n}文の段落：{t[:30]}")
+        for d in re.findall(r"<dd>(.*?)</dd>", a, re.S):
+            if "<ul" in d:
+                continue
+            # リンクの字（行き先の名前）と名前は数えない
+            t = norm(re.sub(r"<a\b[^>]*>.*?</a>", "", strip_span(d, "namae"), flags=re.S), kakko=False)
+            if len(t) > SETSUMEI_DD:
+                out.append(f"{len(t)}字の内容：{t[:30]}")
+    return out
+
+
+NAGAI_MAX = 200  # 初めから見えている説明の段落の字の数の上限（docs/design.md 4節の「検査」。2026-12-01）
+KAKUSU = {"inyo", "ln-yq", "namae", "ln-printonly", "ln-side-about", "ln-src", "ln-sr"}
+
+
+def nagai_setsumei(h, mx=NAGAI_MAX):
+    """初めから見えている説明の段落（p、li、dd）のうち、字が mx を超えるもの → [(字の数, 頭の字)]。閉じた開け閉め（open の無い
+    details）の中、引用（blockquote、inyo、先に表示する文 ln-yq）、名前（namae）、もとの資料の行（ln-src）、印刷のときだけの文、
+    見えない字（ln-sr、ln-side-about、hidden）、スクリプト、フッターは除く。"""
+    from html.parser import HTMLParser
+
+    class Y(HTMLParser):
+        def __init__(self):
+            super().__init__(convert_charrefs=True)
+            self.st, self.hide, self.out, self.cur = [], 0, [], None
+
+        def handle_starttag(self, t, a):
+            if t in ("br", "input", "meta", "link", "img", "hr", "path", "circle"):
+                return
+            a = dict(a)
+            h = ((t == "details" and "open" not in a) or t in ("blockquote", "script", "style", "footer", "head", "svg")
+                 or bool(KAKUSU & set((a.get("class") or "").split())) or "hidden" in a)
+            self.st.append((t, h))
+            self.hide += h
+            if t in ("p", "li", "dd") and not self.hide:
+                self.cur = [""]
+                self.out.append(self.cur)
+                self.cur_n = len(self.st)
+
+        def handle_endtag(self, t):
+            while self.st:
+                tt, h = self.st.pop()
+                self.hide -= h
+                if self.cur is not None and len(self.st) < self.cur_n:
+                    self.cur = None
+                if tt == t:
+                    break
+
+        def handle_data(self, d):
+            if self.cur is not None and not self.hide:
+                self.cur[0] += d
+    y = Y()
+    y.feed(h)
+    xs = [re.sub(r"\s+", "", x[0]) for x in y.out]
+    return [(len(x), x[:40]) for x in xs if len(x) > mx]
+
+
+def waku_kyotsu(name, h, K):
+    """共通の枠（docs/design.md 4節の「共通の枠」）：上の帯の検索の欄、左のメニュー（論点のページと論点を探すにあり、トップページと
+    論点ノートについてに無い）、ページの中の目次の行が無いこと。→ 問題の並び"""
+    b = body(h)
+    out = []
+    bar = re.search(r'<header class="ln-bar"[^>]*>(.*?)</header>', b, re.S)
+    lbl = E(K.bun("sagasu-q-label"))
+    sg = re.escape(gamen.SAGASU)
+
+    def form_mondai(where, x):
+        f = re.search(r'<form [^>]*role="search"[^>]*action="(?:[^"]*/)?' + sg + r'"[^>]*>(.*?)</form>', x, re.S)
+        if not f:
+            return [f"{where}に {gamen.SAGASU} への検索の欄が無い"]
+        o = []
+        if not re.search(r'<label [^>]*for="(b?q)"[^>]*>' + re.escape(lbl) + "</label>", f.group(1)):
+            o.append(f"{where}の検索の欄に label が無い")
+        if f'placeholder="{lbl}"' not in f.group(1):
+            o.append(f"{where}の検索の欄に、欄の中の薄い字が無い")
+        if E(K.bun("sagasu-go")) + "</span></button>" not in f.group(1):
+            o.append(f"{where}の検索の欄に「検索」のボタンが無い")
+        return o
+    if not bar:
+        out.append("上の帯が無い")
+    else:
+        # トップページは本文に欄、上の帯にボタンを置かない。検索のページは本文に欄と、分野の表示のための上の帯のボタン。
+        # ほかのページは、上の帯の「検索」のボタン（検索のページへのリンク）と、開く欄（docs/design.md 4節の「上の帯と検索の欄」）
+        btn = re.search(r'<a class="ln-bbtn" href="(?:[^"]*/)?' + sg + r'"[^>]*>.*?</a>', bar.group(1), re.S)
+        honbun = b.replace(bar.group(0), "")
+        if name == "index.html":
+            if btn or "<form" in bar.group(1):
+                out.append("トップページの上の帯に検索がある")
+            out += form_mondai("本文", honbun)
+        else:
+            if name in (gamen.SAGASU, "sagasu-hitotsu.html"):
+                out += form_mondai("本文", honbun)
+            if not btn or E(K.bun("sagasu-go")) not in btn.group(0):
+                out.append("上の帯に「検索」のボタンが無い")
+            out += form_mondai("上の帯の開く欄", bar.group(1))
+    side = 'class="ln-side"' in b
+    if name.startswith("ronten-") or name in (gamen.SAGASU, "sagasu-hitotsu.html", gamen.ABOUT):
+        if not side:
+            out.append("左のメニューが無い")
+    elif name == "index.html" and side:
+        out.append("左のメニューがある（トップページには置かない）")
+    if 'class="ln-toc"' in b and not name.startswith("tsukoku-"):
+        out.append("ページの中の目次の行（ln-toc）がある")
+    return out
 
 
 # ---- MCP の応答の文から ----
@@ -148,7 +472,8 @@ def text_lines(h):
 def shogo(G, iid, h, kaigi_re, gaku_re):
     """論点のページと、MCP の応答（issue の続きの全部）の、引用・会議録の行・リンクの先・額の集まりを比較する。→ 違いの並び"""
     resp = "\n".join(G.pages("issue", f"issue={iid}"))
-    b = body(h)
+    # ページの枠のフッター（作った版と日野町データポータルへのリンク）は、応答の中身ではないので比較しない（ほかの検査は行う）
+    b = re.sub(r'<footer class="ln-foot">.*?</footer>', "", body(h), flags=re.S)
     out = []
     pq, rq = set(page_quotes(b)), set(resp_quotes(resp, G.teikei["yosan-uchiwake"]))
     if pq != rq:
@@ -183,16 +508,26 @@ def yoten(h):
 
 
 def links(d, names, ids_of):
+    """→ (ページの中のリンクの数, ページの間のリンクの数, 読むファイルの数, 切れているものの並び)。
+    a の href のほか、link の href、script の src、form の action も見る（ファイルが build/gamen/ に実在するか）。"""
     bad = []
-    n_in = n_page = 0
+    n_in = n_page = n_file = 0
     for name in names:
         with open(os.path.join(d, name), encoding="utf-8") as f:
             h = re.sub(r"<script>.*?</script>", "", f.read(), flags=re.S)
+        for m in re.finditer(r'<(?:link [^>]*href|script [^>]*src|form [^>]*action)="([^"]+)"', h):
+            u = html.unescape(m.group(1))
+            if u.startswith(("http://", "https://")):
+                continue
+            n_file += 1
+            if not os.path.isfile(os.path.join(d, u.partition("?")[0].partition("#")[0])):
+                bad.append((name, u))
         for m in re.finditer(r'<a [^>]*href="([^"]+)"', h):
             u = html.unescape(m.group(1))
             if u.startswith(("http://", "https://")):
                 continue
             f_, _, frag = u.partition("#")
+            f_ = f_.partition("?")[0]
             if not f_:
                 n_in += 1
                 if frag and frag != "top" and frag not in ids_of(name):
@@ -201,15 +536,16 @@ def links(d, names, ids_of):
             n_page += 1
             if f_ not in names:
                 bad.append((name, u))
-            elif frag and f_ != "sagasu.html" and frag not in ids_of(f_):
+            elif frag and f_ != gamen.SAGASU and frag not in ids_of(f_):
                 bad.append((name, u))
-    return n_in, n_page, bad
+    return n_in, n_page, n_file, bad
 
 
 def main(argv=None):
     import argparse
     ap = argparse.ArgumentParser()
     ap.add_argument("--dir", default=os.path.join(gamen.REPO, "build", "gamen"))
+    ap.add_argument("--tsukoku", default="", help="質問項目のページの場所（公開する画面とは別。例 build/tsukoku）")
     a = ap.parse_args(argv)
     d = a.dir
     t0 = time.time()
@@ -228,7 +564,59 @@ def main(argv=None):
     kagi = gamen.Kesu(G).kagi
     mondai = collections.defaultdict(list)
     cache = {}
-    n_yo = n_zen = 0
+    n_yo = n_zen = n_sagyo = n_robots = n_waku = 0
+    atama = T["mcp-atama"]
+    # 画面の定型文（論点を探すのスクリプトが表示する文を含む）
+    for k, v in sorted(T.items()):
+        if k.startswith(("gamen-", "sagasu-")):
+            for w in SAGYO.findall(v):
+                mondai["作業の途中の言葉"].append(f"docs/design.md の {k}：{w}")
+    # 公開する画面に、質問項目のページとそれへのリンクが無い（docs/design.md 4節。2026-12-01）
+    for n in names:
+        if n.startswith("tsukoku-"):
+            mondai["質問項目のページ"].append(f"公開する画面に {n} がある")
+    # 全部のファイルの、私用領域の文字・置き換えの文字・制御文字。論点のページとその「すべて表示」の中身の制御文字は、
+    # MCP の応答の同じ論点の文にある数までは、入力の資料の文字から来たものとして数える（応答は変えない）
+    n_moji = 0
+    yurusu = outou_seigyo(G)
+    kita = []
+
+    def moji_kensa(label, s, iid=None):
+        found = hen_moji(s)
+        if iid is not None and found and all(SEIGYO.fullmatch(chr(int(c[2:], 16))) for c, _ in found) \
+                and len(found) <= yurusu.get(iid, 0):
+            kita.append((label, len(found)))
+            return
+        for c, x in found:
+            mondai["私用領域の文字・置き換えの文字・制御文字"].append(f"{label}：{c}　{x}")
+    for root, _, fs in os.walk(d):
+        for fn in sorted(fs):
+            if fn.rsplit(".", 1)[-1] not in ("html", "js", "css", "json"):
+                continue
+            pth = os.path.join(root, fn)
+            with open(pth, encoding="utf-8") as f:
+                s = f.read()
+            n_moji += 1
+            m = re.fullmatch(r"ronten-(.+)\.(?:html|js)", fn)
+            moji_kensa(os.path.relpath(pth, d), s, m.group(1) if m else None)
+            if root == os.path.join(d, gamen.ZEN_DIR) and fn.endswith(".js"):
+                try:
+                    _, parts = gamen.zen_yomu(s)
+                except ValueError:
+                    continue
+                moji_kensa(f"{gamen.ZEN_DIR}/{fn} の中身", "".join(parts), m.group(1) if m else None)
+            if fn == "sagasu-honbun.js":
+                moji_kensa(f"{fn} の中身", honbun_text(s))
+    # スクリプト・CSS・別のファイルの字のパス
+    for p in sorted(glob.glob(os.path.join(d, "*.js")) + glob.glob(os.path.join(d, "*.css"))
+                    + glob.glob(os.path.join(d, gamen.ZEN_DIR, "*.js"))):
+        with open(p, encoding="utf-8") as f:
+            for x in path_moji(f.read()):
+                mondai["作業の途中の言葉"].append(f"{os.path.relpath(p, d)}：{x}")
+    if gamen.SAGASU in names:
+        import gamen_sagasu as gs
+        if not os.path.isfile(os.path.join(d, gs.HONBUN_NAME)):
+            mondai["リンク"].append(f"{gamen.SAGASU} が読む {gs.HONBUN_NAME} が無い")
     # 「掲載している部分をすべて表示」の中身（論点ごとの別のファイル）と、ページのスクリプト
     zdir = os.path.join(d, gamen.ZEN_DIR)
     zfiles = set(os.listdir(zdir)) if os.path.isdir(zdir) else set()
@@ -258,6 +646,8 @@ def main(argv=None):
         elif 'data-zen="' in h:
             mondai["すべて表示の中身"].append(f"{name}：data-zen の details があるが、body に論点の ID が無い")
         cache[name] = set(re.findall(r'\sid="([^"]+)"', h))
+        if re.search(r'href="(?:[^"]*/)?tsukoku-[^"]*\.html', h):
+            mondai["質問項目のページ"].append(f"{name}：質問項目のページへのリンクがある")
         resp = ""
         if name.startswith("ronten-"):
             resp = "\n".join(G.pages("issue", f"issue={name[len('ronten-'):-len('.html')]}"))
@@ -268,6 +658,24 @@ def main(argv=None):
             resp += "\n".join(G.d["bun"][v] for k, v in G.d["outou"]["field"].items())
         for p in kotoba(h, ng, ok, resp):
             mondai["使わない言葉"].append(f"{name}：{p[1]}")
+        for w, x in sagyo(h, resp.replace(atama, ""), T["gamen-title-ato"]):
+            n_sagyo += 1
+            mondai["作業の途中の言葉"].append(f"{name}：{w}　{x}")
+        for x in path_moji(h):
+            mondai["作業の途中の言葉"].append(f"{name}：{x}")
+        for x in hikoshiki(name, h, G.K):
+            mondai["非公式の表示"].append(f"{name}：{x}")
+        for x in waku_kyotsu(name, h, G.K):
+            mondai["共通の枠"].append(f"{name}：{x}")
+        for x in setsumei_katachi(name, h):
+            mondai["説明の欄の形"].append(f"{name}：{x}")
+        for n, x in nagai_setsumei(h):
+            mondai["初めから見えている長い説明"].append(f"{name}：{n}字　{x}")
+        n_waku += 1
+        wk = waku(h, G.K)
+        n_robots += not any(x.startswith("head に") for x in wk)
+        for x in wk:
+            mondai["ページの枠"].append(f"{name}：{x}")
         if name.startswith("ronten-"):
             iid = name[len("ronten-"):-len(".html")]
             for x in shogo(G, iid, h, kaigi_re, gaku_re):
@@ -277,13 +685,61 @@ def main(argv=None):
             n_yo += n
             for x in bad:
                 mondai["先に表示する文"].append(f"{name}：{x}")
+    # 入口から、どの論点のページにもたどり着けるか
+    n_nashi = 0
+    try:
+        with open(os.path.join(d, "index.html"), encoding="utf-8") as f:
+            ih = f.read()
+        with open(os.path.join(d, gamen.SAGASU), encoding="utf-8") as f:
+            SD = sagasu_data(f.read())
+        bad, n_nashi = todoku(names, ih, SD)
+        if bad:
+            mondai["入口からたどり着けない論点のページ"] += bad
+        bad, wa = kazu_kensa(names, ih, SD, G.K)
+        if bad:
+            mondai["論点の数"] += bad
+        print(f"論点の数：入口・論点を探す・基本施策を合わせた数を、{sum(len(hs['b']) for hs in SD['taikei'])} の分野で照合した"
+              f"（基本施策ごとの数の和が分野の数と違う分野 {len(wa)}：{wa}）")
+    except (OSError, ValueError) as e:
+        mondai["入口からたどり着けない論点のページ"].append(str(e))
+    # 質問項目のページ（公開する画面とは別の場所）
+    n_ts = 0
+    if a.tsukoku:
+        for pth in sorted(glob.glob(os.path.join(a.tsukoku, "tsukoku-*.html"))):
+            name = os.path.basename(pth)
+            n_ts += 1
+            with open(pth, encoding="utf-8") as f:
+                h = f.read()
+            for c, x in hen_moji(h):
+                mondai["私用領域の文字・置き換えの文字・制御文字"].append(f"tsukoku/{name}：{c}　{x}")
+            iids = set(re.findall(r'href="(?:[^"]*/)?ronten-([^"/]+)\.html"', h)) | set(re.findall(r'data-ronten="([^"]+)"', h))
+            for i in sorted(iids):
+                if f"ronten-{i}.html" not in names:
+                    mondai["リンク"].append(f"tsukoku/{name} → ronten-{i}.html が公開する画面に無い")
+            resp = "\n".join("\n".join(G.pages("issue", f"issue={i}")) for i in iids if f"issue={i}" in G.d["outou"]["issue"]
+                             or f"issue={i}&page=1" in G.d["outou"]["issue"])
+            resp += "\n".join(G.d["bun"][v] for k, v in G.d["outou"]["field"].items())
+            for p in kotoba(h, ng, ok, resp):
+                mondai["使わない言葉"].append(f"tsukoku/{name}：{p[1]}")
+            for w, x in sagyo(h, resp.replace(atama, ""), T["gamen-title-ato"]):
+                mondai["作業の途中の言葉"].append(f"tsukoku/{name}：{w}　{x}")
+            for x in path_moji(h):
+                mondai["作業の途中の言葉"].append(f"tsukoku/{name}：{x}")
+            for x in hikoshiki(name, h, G.K) + waku(h, G.K):
+                mondai["ページの枠"].append(f"tsukoku/{name}：{x}")
+            n, bad = yoten(h)
+            n_yo += n
+            for x in bad:
+                mondai["先に表示する文"].append(f"tsukoku/{name}：{x}")
     for zn in sorted(zfiles - zused):
         mondai["すべて表示の中身"].append(f"{gamen.ZEN_DIR}/{zn}：使うページが無い")
-    n_in, n_page, bad = links(d, set(names), lambda n: cache[n])
+    n_in, n_page, n_file, bad = links(d, set(names), lambda n: cache[n])
     for x in bad:
         mondai["リンク"].append(f"{x[0]} → {x[1]}")
-    print(f"ページ {len(names)}、すべて表示の中身 {len(zused)} ファイル・{n_zen} か所、先に表示する文の部分 {n_yo}、"
-          f"ページの中のリンク {n_in}、ページの間のリンク {n_page}、"
+    print(f"ページ {len(names)}（検索エンジンに表示させない設定のあるページ {n_robots}、共通の枠を調べたページ {n_waku}）、すべて表示の中身 {len(zused)} ファイル・{n_zen} か所、先に表示する文の部分 {n_yo}、"
+          f"ページの中のリンク {n_in}、ページの間のリンク {n_page}、読むファイル {n_file}、"
+          f"文字を調べたファイル {n_moji}（MCP の応答から来た制御文字 {sum(n for _, n in kita)}：{kita}）、"
+          f"分野に分類されていない論点のページ {n_nashi}、別の場所の質問項目のページ {n_ts}、"
           f"時間 {time.time() - t0:.1f}秒")
     if mondai:
         for k, v in mondai.items():

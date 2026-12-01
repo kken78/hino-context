@@ -106,7 +106,8 @@ def bunkatsu(t):
 
 # ---- 質問1つの部分を、発言ごと・やりとりごとに読む ----
 
-SID = re.compile(r"#sid=([0-9_]+)(?:&p=(\d+))?")
+# 発言の ID は英字を含むことがある（0000004568_gijiroku_0062 など）。ID の全体で同じ発言かを見分ける（docs/design.md 4節）
+SID = re.compile(r"#sid=([0-9A-Za-z_]+)(?:&p=(\d+))?")
 
 
 class Bubun:
@@ -239,14 +240,18 @@ def bun_kata(h):
         s = s.strip()
         f = {"bango": bool(R["bango"].search(s)), "kazu": bool(R["kazu-bun"].search(s))}
         if h.kind == "kotae":
+            nagai = len(s) > K.kijun["iinaoshi-nagai"]
             ii = bool(R["iinaoshi"].search(s))
             if ii and R["iinaoshi-tada"].search(s) and not R["iinaoshi-toi"].search(s) and len(s) > N:
                 ii = False
-            f["nozoku"] = bool(R["uke"].search(s) or R["uke-sai"].search(s) or R["aisatsu"].search(s) or ii
+            if nagai:
+                ii = False   # 問いを言い直す形でも、iinaoshi-nagai を超える文は答えの中身を含む文として除かない
+            f["nozoku"] = bool(R["uke"].search(s) or (R["uke-sai"].search(s) and not nagai) or R["aisatsu"].search(s) or ii
                                or R["iinaoshi2"].search(s)
                                or (f["bango"] and len(s) <= N and R["iinaoshi-tokoro"].search(s))
                                or len(s) <= 4
-                               or (s.startswith("ただいま") and not R["muki"].search(s) and len(s) <= K.kijun["tadaima-nagasa"]))
+                               or (s.startswith("ただいま") and not R["muki"].search(s) and not f["kazu"]
+                                   and len(s) <= K.kijun["tadaima-nagasa"]))
             f["tou"] = f["matome"] = f["yobo"] = False
             f["muki"] = bool(R["muki"].search(s)) and not f["nozoku"]
         else:
@@ -259,6 +264,59 @@ def bun_kata(h):
             f["muki"] = False
         out.append(f)
     return out
+
+
+def uke_dake(h):
+    """掲載している部分の文が、どれも選ばない文に当たる発言か（docs/design.md 4節の「受けの文だけの発言」）。"""
+    return all(f["nozoku"] for f in bun_kata(h))
+
+
+def mieru(hs):
+    """同じやりとりの同じ側の発言の並び → 先に表示する発言の並び。受けの文だけの発言は、ほかに選べる文のある発言があれば
+    先に表示しない（docs/design.md 4節の「受けの文だけの発言」）。→ (表示する発言, 表示しない発言)"""
+    ari = [h for h in hs if not uke_dake(h)]
+    if not ari:
+        return list(hs), []
+    return ari, [h for h in hs if uke_dake(h)]
+
+
+def keisai_basho(D):
+    """発言の部分が、どの論点のページの「議会での質問と答弁」に掲載されているか（docs/design.md 4節の「受けの文だけの発言の続きの場所」）。
+    MCP の応答の issue の「議会での質問と答弁」の節の、会議録の発言へのリンク（#sid=…&p=…）から読む。
+    → (発言の ID → {部分の番号: {論点の ID}}, 論点の ID → 論点の名前〔論点のページの題と同じ字〕)。D に覚えておく。"""
+    if hasattr(D, "_keisai_basho"):
+        return D._keisai_basho
+    import collections
+    import gamen_ronten
+    N = gamen_ronten.section_names(D)
+    O = D.d["outou"]["issue"]
+    kagi = gamen.Kesu(D).kagi
+    idx = collections.defaultdict(lambda: collections.defaultdict(set))
+    names = {}
+    for iid in D.jiko:
+        if f"issue={iid}" not in O and f"issue={iid}&page=1" not in O:
+            continue
+        title, _, secs, _ = gamen.read_issue(D, iid)
+        names[iid] = kagi.sub("", title)
+        s = secs.get(N["gikai"])
+        if s is None:
+            continue
+        for k, g in s.groups.items():
+            if not k:
+                continue
+            for it in g.items:
+                u = [c.text for c in it.kids if SID.search(c.text)]
+                if len(u) != 1:
+                    raise SystemExit(f"止めた：会議録の発言へのリンクが1つでない（{iid}）：{it.text[:40]}")
+                m = SID.search(u[0])
+                idx[m.group(1)][m.group(2)].add(iid)
+    D._keisai_basho = (idx, names)
+    return D._keisai_basho
+
+
+def bubun_no(p):
+    """部分の番号（&p= の字。無いときは発言が1つの部分だけのもの）→ 並べるための数。"""
+    return int(p) if p else 0
 
 
 def kugiri(kata):
@@ -493,18 +551,61 @@ class Hyoji:
     """1つの論点のページ（か、質問項目のページの論点1つ）で、先に表示する文を表示する。
     kiroku に (発言, 選んだ番号, 表示した番号) を残す（検査と、文の数の集計に使う）。"""
 
-    def __init__(self, D, iid, KJ, soto=False):
+    def __init__(self, D, iid, KJ, soto=False, files=None):
         """soto が真のときは、「掲載している部分をすべて表示」の中身を、ページに書かず self.soto に順に残す
         （論点のページ。tools/build_gamen.py が論点ごとの別のファイルに書き、押したときに読む。docs/design.md 4節の
-        「論点ノートの画面」の「ページの大きさ」）。偽のときは、ページの中に書く（質問項目のページ。1つのファイルで開くため）。"""
+        「論点ノートの画面」の「ページの大きさ」）。偽のときは、ページの中に書く（質問項目のページ。1つのファイルで開くため）。
+        files は、同じフォルダに作る論点のページ（論点の ID → ファイルの名前）。受けの文だけの発言に添える、ほかの部分を掲載している
+        論点（docs/design.md 4節の「受けの文だけの発言の続きの場所」）は、ここにある論点だけを並べる。"""
         self.D, self.iid, self.KJ = D, iid, KJ
         self.K = D.K
         row_names, groups = ronten_names(D, iid)
         self.base = kotoba_of(D, row_names + groups)
         self.kiroku = []
         self.zen = []   # すべての発言の (発言, 選んだ番号, 表示した番号)。検査と集計に使う
+        self.kakushi = []   # 受けの文だけで、先に表示しなかった発言（集計に使う）
         self.hissu = {}
         self.soto = [] if soto else None
+        self.files = files or {}
+        self.hoka_soeta = []    # 続きの場所を添えた発言 (発言の ID, [論点の ID])
+        self.hoka_nashi = []    # 受けの文だけで表示したが、ほかの部分がどの論点のページにも無い発言 (発言の ID, 部分の番号, 全部の部分の番号)
+        self.card_hoka = {}     # このカードで添えた文（(発言の ID, 最初の部分の番号) → HTML）。「すべて表示」でも同じ文を添える
+
+    def hoka(self, h):
+        """受けの文だけの発言の、ほかの部分を掲載している論点（部分の番号の小さい順。同じなら論点の ID の順）→ [論点の ID]。"""
+        idx, _ = keisai_basho(self.D)
+        own = {b.p for b in h.parts}
+        saisho = {}
+        for p, iids in idx.get(h.sid, {}).items():
+            if p in own:
+                continue
+            for i in iids:
+                if i != self.iid and i in self.files:
+                    saisho[i] = min(saisho.get(i, bubun_no(p)), bubun_no(p))
+        return sorted(saisho, key=lambda i: (saisho[i], i))
+
+    def hoka_html(self, h):
+        """受けの文だけの発言に添える文（gamen-yo-hoka）。添えないときは空。"""
+        if not uke_dake(h):
+            return ""
+        key = (h.sid, h.parts[0].p)
+        if key in self.card_hoka:
+            return self.card_hoka[key]
+        ids = self.hoka(h)
+        if not ids:
+            idx, _ = keisai_basho(self.D)
+            self.hoka_nashi.append((h.sid, [b.p for b in h.parts], sorted(idx.get(h.sid, {}), key=bubun_no)))
+            self.card_hoka[key] = ""
+            return ""
+        _, names = keisai_basho(self.D)
+        K = self.K
+        mae, ato = K.bun("gamen-yo-hoka-mei", name="\0").split("\0")
+        nm = "".join(f'{E(mae)}<a href="{E(self.files[i])}"><span class="namae">{E(names[i])}</span></a>{E(ato)}' for i in ids)
+        b0, b1 = K.bun("gamen-yo-hoka", names="\0").split("\0")
+        out = f'<p class="ln-ynote ln-yhoka">{E(b0)}{nm}{E(b1)}</p>'
+        self.hoka_soeta.append((h.sid, ids))
+        self.card_hoka[key] = out
+        return out
 
     def turn(self, h, sel, words, hizuke=False):
         """発言1つの表示。hizuke=True は、会議録の行の日付を残す（質問項目のページ）。"""
@@ -523,7 +624,7 @@ class Hyoji:
         src = "".join(self.KJ.F.mark(m) for m in marks) + f"<span>{gamen.a_ext(url, E(link))}</span>"
         return (f'<div class="ln-turn {h.kind} ln-yo"><p class="spk"><span class="role">{E(role)}</span>'
                 f'<span class="namae">{E(spk)}</span></p><p class="ln-yq"><span class="inyo">{yoten_text_html(h, sel, words)}</span></p>'
-                f'<p class="ln-src">{src}</p></div>')
+                f'<p class="ln-src">{src}</p>{self.hoka_html(h)}</div>')
 
     def erabu(self, h, words):
         k = []
@@ -537,7 +638,11 @@ class Hyoji:
         K = kt()
         MAX_JI, MIN_JI = K.kijun["max-ji"], K.kijun["min-ji"]
         out = ""
-        sides = [[(h, sels[id(h)]) for h in side] for side in (toi, kotae)]
+        sides = []
+        for side in (toi, kotae):
+            mi, ka = mieru(side)
+            self.kakushi += ka
+            sides.append([(h, sels[id(h)]) for h in mi])
         keeps = [[self.hissu.get(id(h), 1) for h, _ in x] for x in sides]
         limit = MAX_JI
         if all(sides):
@@ -554,6 +659,7 @@ class Hyoji:
         """質問項目1つの部分（応答の続きの項目）→ 本文の HTML（先に表示する文、再質問と答弁、すべて表示）。"""
         K = self.K
         self.kiroku = []
+        self.card_hoka = {}
         words = self.base | kotoba_of(self.D, [title], sub=False)
         hs = hatsugen_list(items, self.KJ)
         sels = {id(h): self.erabu(h, words) for h in hs}
@@ -570,7 +676,8 @@ class Hyoji:
             sai = K.bun("gamen-yo-sai", n=len(yt) - 1)
             out += (f'<details class="ln-more ln-ysai"><summary>{E(sai)}</summary>'
                     + "".join(self.yaritori_html(t, k, words, sels) for t, k in yt[1:]) + "</details>")
-        zen = K.bun("gamen-yo-zenbun", n=len(items))
+        # 答弁の部分だけを掲載している質問項目は、答弁の文にする（docs/design.md 3節の gamen-yo-zenbun-toben）
+        zen = K.bun("gamen-yo-zenbun-toben", n=len(items)) if not has_toi else K.bun("gamen-yo-zenbun", n=len(items))
         out += self.zenbun(items, zen)
         return out
 
@@ -582,7 +689,13 @@ class Hyoji:
             for i in sel:
                 pi, j, _ = h.bun[i]
                 disp.setdefault(id(h.parts[pi].it), set()).add(j)
-        full = "".join(full_part_html(self.KJ, it, disp.get(id(it), set())) for it in items)
+        # 受けの文だけの発言に添えた文は、同じ発言の最後の部分のあとにも添える
+        soe = {}
+        for h in hatsugen_list(items, self.KJ):
+            x = self.card_hoka.get((h.sid, h.parts[0].p), "")
+            if x:
+                soe[id(h.parts[-1].it)] = x
+        full = "".join(full_part_html(self.KJ, it, disp.get(id(it), set())) + soe.get(id(it), "") for it in items)
         setsumei = K.bun("gamen-yo-zenbun-setsumei")
         if self.soto is not None:
             # 中身は別のファイル（番号は、この論点の中の順）。押したときに、gamen.py の SCRIPT が読んで ln-zenin に入れる
@@ -599,7 +712,10 @@ class Hyoji:
         words = self.base | (kotoba_of(self.D, [title], sub=False) if title else set())
         hs = hatsugen_list(items, self.KJ)
         self.kiroku = []
+        self.card_hoka = {}
         out = ""
+        hs, ka = mieru(hs)
+        self.kakushi += ka
         for h in hs:
             sel = self.erabu(h, words)
             for h2, s2 in kezuru([(h, sel)], MAX_JI, [self.hissu.get(id(h), 1)]):
