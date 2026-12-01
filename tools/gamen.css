@@ -86,6 +86,7 @@ h2 .ln-hosoku,h3 .ln-hosoku{margin-left:var(--ln-sp1)}
 .ln-hyo table{border-collapse:collapse;line-height:1.5}
 .ln-hyo th,.ln-hyo td{border:1px solid var(--ln-line);padding:4px var(--ln-sp1);text-align:left;vertical-align:top}
 .ln-hyo th{font-weight:400;font-size:var(--ln-fs-sub);color:var(--ln-muted);background:var(--ln-card)}
+.ln-hyo th[scope=row]{min-width:7em}
 .ln-hyo .r{text-align:right;white-space:nowrap}
 .ln-hyo-chu{margin:4px 0 0;font-size:var(--ln-fs-sub);color:var(--ln-muted);max-width:40em}
 .ln-src{display:flex;flex-wrap:wrap;align-items:center;gap:2px 12px;margin:6px 0 0 20px;font-size:var(--ln-fs-sub);color:var(--ln-muted);line-height:1.6}
