@@ -3,7 +3,7 @@
 
   python3 -B tools/gamen_browser.py [--dir build/gamen] [--shot DIR] [--pages a.html,b.html] [--haba 360,390,768,1280]
 
-1. 抜き取りの論点のページ25（下の選び方）と、トップページと、論点を探すと、論点ノートについてを、幅 360・390・768・
+1. 抜き取りの論点のページ25（下の選び方）と、トップページと、論点を探すと、使い方のページを、幅 360・390・768・
    1280px（--haba で指定できる）で開き、
    横のはみ出し、14px 未満の文字、エラー、「すべて開く」「すべて閉じる」、印刷のときに開く details の数を確認する。
 2. 論点を探すで、検索の例を入力し、検索結果の数と、入力から表示までの時間を測る。論点のページから論点を探すへのリンクの
@@ -11,6 +11,8 @@
 3. 文字の大きさの静的な検査：同じページの中の CSS（<style> と style 属性）と、ページが読む CSS のファイルの font-size が、
    docs/design.md 5節の値の表の文字の大きさの変数（--ln-fs…）か inherit で、その変数の値が 14px 以上であること
    （hino-portal の shared/check.py は使わない。docs/design.md 4節の「検査」。2026-12-01）。
+5. 使い方のページ（docs/design.md 4節。2026-12-02）：番号の印が画像からはみ出さず、重ならないこと（印刷の形でも）。後半の節は
+   初めはたたみ、# で指すとその節だけが開くこと。
 4. 共通の枠（docs/design.md 4節。2026-12-01）：左のメニューが下へ進めても残ること（幅 1280px）、幅の狭いとき（390px）に
    たたんだ欄が開くことと、虫めがねで検索の欄が開くこと、論点のページの上の帯の検索の欄から検索結果に移れること、
    検索結果の左のメニューで分野を選ぶと絞り込めること、印刷の形で上の帯と左のメニューが出ないこと。
@@ -92,7 +94,7 @@ def shurui(fn):
     """ページの種類（大きさ×太さ×色の組を数える単位）。"""
     if fn.startswith("ronten-"):
         return "論点のページ"
-    return {"index.html": "トップページ", "sagasu.html": "論点を探す", gamen.ABOUT: "論点ノートについて"}.get(fn.split("#")[0], fn)
+    return {"index.html": "トップページ", "sagasu.html": "論点を探す", gamen.ABOUT: "使い方"}.get(fn.split("#")[0], fn)
 
 
 FS = re.compile(r"font-size\s*:\s*([^;}\"]+)")
@@ -130,6 +132,55 @@ def ok_fs(v, atai):
         return True
     m = re.fullmatch(r"var\((--ln-fs[a-z0-9-]*)\)", v)
     return bool(m) and m.group(1) in atai
+
+
+# 使い方のページの画像と番号の印（docs/design.md 4節の「使い方」。2026-12-02）：印が画像からはみ出していないか、印どうしが重なって
+# いないか、見えているか
+JS_TSUKAI = """() => {const out={n:0,soto:[],kasanari:[],mienai:[]};
+ document.querySelectorAll('.ln-tgw').forEach(w=>{const im=w.querySelector('img').getBoundingClientRect();
+  const ms=[...w.querySelectorAll('.ln-tm')].map(m=>[m.textContent,m.getBoundingClientRect(),getComputedStyle(m)]);
+  ms.forEach(([t,r,cs])=>{out.n++;if(cs.display==='none'||cs.visibility==='hidden'||r.width<14)out.mienai.push(t);
+   if(r.left<im.left-1||r.top<im.top-1||r.right>im.right+1||r.bottom>im.bottom+1)out.soto.push(w.querySelector('img').getAttribute('src')+' '+t);});
+  for(let i=0;i<ms.length;i++)for(let j=i+1;j<ms.length;j++){const a=ms[i][1],b=ms[j][1];
+   if(a.left<b.right&&b.left<a.right&&a.top<b.bottom&&b.top<a.bottom)out.kasanari.push(w.querySelector('img').getAttribute('src')+' '+ms[i][0]+ms[j][0]);}});
+ return out;}"""
+
+
+def tsukai_kakunin(b, d, habas):
+    """使い方のページ：幅ごとに、番号の印が画像からはみ出さず、重ならないこと（印刷の形でも見えること）。後半の節は初めはたたみ、
+    # で指すとその節だけが開くこと。→ 問題の並び"""
+    out = []
+    url = "file://" + os.path.join(d, gamen.ABOUT)
+    for w in habas:
+        for media in ("screen", "print"):
+            pg = b.new_page(viewport={"width": w, "height": 900})
+            pg.emulate_media(media=media)
+            pg.goto(url)
+            pg.evaluate("document.querySelectorAll('img[loading=lazy]').forEach(i=>i.loading='eager')")
+            pg.wait_for_function("[...document.images].every(i=>i.complete&&i.naturalWidth>0)", timeout=20000)
+            x = pg.evaluate(JS_TSUKAI)
+            print(f"{gamen.ABOUT} 幅{w}（{media}）：番号の印 {x['n']}、画像の外 {len(x['soto'])}、重なり {len(x['kasanari'])}、"
+                  f"見えない {len(x['mienai'])}")
+            out += [f"{gamen.ABOUT} 幅{w}（{media}）：印が画像の外 {y}" for y in x["soto"]]
+            out += [f"{gamen.ABOUT} 幅{w}（{media}）：印が重なる {y}" for y in x["kasanari"]]
+            out += [f"{gamen.ABOUT} 幅{w}（{media}）：印が見えない {y}" for y in x["mienai"]]
+            if not x["n"]:
+                out.append(f"{gamen.ABOUT} 幅{w}（{media}）：番号の印が無い")
+            pg.close()
+    pg = b.new_page(viewport={"width": 1280, "height": 900})
+    js = "[...document.querySelectorAll('details.ln-abd')].filter(x=>x.open).map(x=>x.id)"
+    pg.goto(url)
+    if pg.evaluate(js):
+        out.append(f"{gamen.ABOUT}：後半の節に、初めから開いているものがある {pg.evaluate(js)}")
+    for i in ("s-kensaku", "s-renraku"):
+        pg.goto("about:blank")
+        pg.goto(url + "#" + i)
+        got = pg.evaluate(js)
+        print(f"{gamen.ABOUT}#{i}：開いた節 {got}")
+        if got != [i]:
+            out.append(f"{gamen.ABOUT}#{i} で開いた節が {got}")
+    pg.close()
+    return out
 
 
 def waku_kakunin(b, d):
@@ -210,7 +261,7 @@ def waku_kakunin(b, d):
     if t0[0] or t1[0] != "#q=学童保育" or not t1[1]:
         out.append(f"トップページの検索が違う {t0} {t1}")
     pg.close()
-    # 狭い幅：たたんだ欄が開く。上の帯に「検索」の字と「論点ノートについて」が見える
+    # 狭い幅：たたんだ欄が開く。上の帯に「検索」の字と「使い方」が見える
     for w in (360, 390):
         pg = b.new_page(viewport={"width": w, "height": 900})
         pg.goto(u)
@@ -220,7 +271,7 @@ def waku_kakunin(b, d):
         z = pg.evaluate("""[document.querySelector('.ln-side').open, document.querySelector('.ln-side nav').getBoundingClientRect().height>0,
           (()=>{const r=document.querySelector('.ln-bbtn span').getBoundingClientRect();return r.width>0})(),
           (()=>{const r=document.querySelector('.ln-babout').getBoundingClientRect();return r.width>0&&r.right<=document.documentElement.clientWidth})()]""")
-        print(f"幅{w}：たたんだ欄 {a} → {z[:2]}、上の帯の「検索」の字 {z[2]}、論点ノートについて {z[3]}")
+        print(f"幅{w}：たたんだ欄 {a} → {z[:2]}、上の帯の「検索」の字 {z[2]}、使い方 {z[3]}")
         if a or z != [True, True, True, True]:
             out.append(f"幅{w} の左のメニューか上の帯が違う {a} {z}")
         pg.close()
@@ -394,6 +445,7 @@ def main(argv=None):
                     [f"sagasu.html{unquote(frag)} 幅{w}：はみ出し {ov['over']}"] if ov["n"] else [])
                 pg.close()
         mondai += waku_kakunin(b, d)
+        mondai += tsukai_kakunin(b, d, habas)
         # 論点を探す：検索の例と時間、# の状態
         pg = b.new_page(viewport={"width": 1280, "height": 900})
         pg.goto("file://" + os.path.join(d, "sagasu.html"))

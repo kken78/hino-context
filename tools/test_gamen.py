@@ -10,7 +10,18 @@ import build_gamen as bg  # noqa: E402
 import build_suji as bs  # noqa: E402
 import gamen  # noqa: E402
 import gamen_kensa as gk  # noqa: E402
+import gamen_tsukai as gt  # noqa: E402
 import gamen_yoten as gy  # noqa: E402
+
+
+def ichi_rei(hyo=None):
+    """テストで使う ichi.json の中身（撮らずに、表 docs/gamen-tsukai.tsv の撮影の行から作る。印は左上から斜めに並べる）。"""
+    hyo = hyo or gt.Hyo()
+    return {"gazo": {g: dict(file=f"{gt.DIR}/{g}.png", setsu=r["setsu"], haba=int(r["haba"]), page=r["page"], w=800, h=600,
+                             yohaku=[0, 0, 0, 0], bytes=1, moji="",
+                             shirushi=[dict(n=int(x["n"]), x=10.0 * int(x["n"]), y=10.0 * int(x["n"]), zurashi=False)
+                                       for x in hyo.gyo if x["gazo"] == g])
+                     for g, r in hyo.gazo.items()}}
 
 
 class TestKatachi(unittest.TestCase):
@@ -310,9 +321,16 @@ class TestKokai(unittest.TestCase):
 
     def test_about(self):
         G = gamen.Data()
-        h = bg.about_html(G)
-        for i in ("s-toha", "s-tsukuri", "s-tsukaikata", "s-mikata", "s-kensaku", "s-shiryo", "s-chui", "s-renraku", "s-han"):
-            self.assertIn(f'id="{i}"', h)
+        h = bg.about_html(G, ichi_rei())
+        for i in ("s-toha", "s-tsukuri", "s-mikata", "s-kensaku", "s-shiryo", "s-chui", "s-renraku", "s-han"):
+            self.assertIn(f'<details class="ln-abd" id="{i}">', h)
+        self.assertNotIn('id="s-tsukaikata"', h)
+        # 題と title は「使い方」。前半の節は表の節の順。後半は h2「論点ノートについて」の下
+        self.assertIn(f'<h1 class="ln-title">{gamen.E(G.K.bun("gamen-nav-tsukai"))}</h1>', h)
+        hyo = gt.Hyo()
+        for no in hyo.setsu:
+            self.assertIn(f'id="t-{no}"', h)
+        self.assertIn(f'<h2 id="{gamen.ABOUT_ATO}-h">{gamen.E(G.K.bun("gamen-nav-about"))}</h2>', h)
         for k in ("gamen-ab-mk-itchi", "gamen-sx-ikkai", "gamen-sx-hito-m", "gamen-ab-tk-3", "gamen-ab-sk-1"):
             self.assertIn(gamen.E(G.K.bun(k).partition("｜")[2]), h)
         # 説明の欄の形（2文を超える段落と、80字を超える内容が無い）
@@ -363,9 +381,11 @@ class TestWaku(unittest.TestCase):
         self.assertEqual(gk.waku(h, G.K), [])
         self.assertNotIn("portal", h.replace(G.K.bun("gamen-foot-portal-url"), ""))
         foot = h[h.index('<footer class="ln-foot">'):h.index("</footer>")]
-        for k in ("gamen-foot-sakusei", "gamen-nav-about", "gamen-foot-portal"):
+        for k in ("gamen-foot-sakusei", "gamen-nav-about", "gamen-nav-tsukai", "gamen-foot-portal"):
             self.assertIn(gamen.E(G.K.bun(k)), foot)
-        self.assertIn(f'href="{gamen.ABOUT}"', foot)
+        # リンクの字は行き先で使い分ける：about.html は「使い方」、後半は「論点ノートについて」（docs/design.md 4節。2026-12-02）
+        self.assertIn(f'<a href="{gamen.ABOUT}">{gamen.E(G.K.bun("gamen-nav-tsukai"))}</a>', foot)
+        self.assertIn(f'<a href="{gamen.ABOUT}#{gamen.ABOUT_ATO}">{gamen.E(G.K.bun("gamen-nav-about"))}</a>', foot)
         self.assertIn(f'href="{G.K.bun("gamen-foot-portal-url")}"', foot)
         self.assertIn(gamen.han()["commit"][:12], foot)
         self.assertEqual(gk.sagyo(foot), [])
@@ -377,7 +397,7 @@ class TestWaku(unittest.TestCase):
 
     def test_renraku(self):
         G = gamen.Data()
-        h = bg.about_html(G)
+        h = bg.about_html(G, ichi_rei())
         self.assertIn(gamen.E(G.K.bun("gamen-ab-sk-3").partition("｜")[2]), h)
         r = h[h.index('id="s-renraku"'):h.index('id="s-han"')]
         self.assertIn(gamen.E(G.K.bun("gamen-ab-sk-5").partition("｜")[2]), r)
@@ -564,9 +584,12 @@ class TestSetsumei(unittest.TestCase):
     def test_katachi(self):
         x = '<section class="ln-sec" id="s-about"><p>あ。い。う。</p><dl><dt>a</dt><dd>' + "え" * 81 + '</dd></dl></section>'
         self.assertEqual(len(gk.setsumei_katachi("ronten-x.html", "<body>" + x + "</body>")), 2)
-        y = '<section class="ln-sec" id="s-toha"><p>あ。い。う。</p></section>'
+        # 使い方のページ：後半の領域（「論点ノートとは」の段落）は3文まで、前半の節は2文まで。手順の箇条書きのある内容は字の数を見ない
+        y = f'<section class="ln-sec ln-abt" id="{gamen.ABOUT_ATO}"><p>あ。い。う。</p></section>'
         self.assertEqual(gk.setsumei_katachi(gamen.ABOUT, "<body>" + y + "</body>"), [])
-        self.assertEqual(len(gk.setsumei_katachi(gamen.ABOUT, "<body>" + y.replace("s-toha", "s-chui") + "</body>")), 1)
+        self.assertEqual(len(gk.setsumei_katachi(gamen.ABOUT, "<body>" + y.replace(gamen.ABOUT_ATO, "t-1") + "</body>")), 1)
+        z = '<section class="ln-sec ln-tsec" id="t-9"><dl><dt>a</dt><dd><ol class="ln-tejun"><li>' + "え" * 90 + '</li></ol></dd></dl></section>'
+        self.assertEqual(gk.setsumei_katachi(gamen.ABOUT, "<body>" + z + "</body>"), [])
 
 
 class TestJijitsu(unittest.TestCase):
@@ -666,3 +689,100 @@ class TestMinaoshi(unittest.TestCase):
         import gamen_browser as gb
         x = gb.dan_mondai({"bad": [[32, 800, "a"], [16, 400, "b"], [15, 700, "c"]], "h": [["H4", 18, "d"], ["H2", 24, "e"], ["H3", 18, "f"]]})
         self.assertEqual(len(x), 5)
+
+
+class TestTsukai(unittest.TestCase):
+    """使い方のページ（docs/design.md 4節の「使い方」と「使い方の画面の画像」。2026-12-02）。"""
+
+    def test_hyo(self):
+        hyo = gt.Hyo()
+        self.assertTrue(hyo.hajime)
+        self.assertEqual(sorted(hyo.setsu, key=int), [str(i) for i in range(1, 11)])
+        for g, r in hyo.gazo.items():
+            self.assertLessEqual(len([x for x in hyo.gyo if x["gazo"] == g]), gt.SHIRUSHI_MAX)
+            self.assertIn(r["haba"], ("1280", "390"))
+        # 例は、論点「待機児童数」（hoiku02）で通す（トップページ、検索、分野の表示を除く撮影は、そのページ）
+        self.assertEqual({r["page"] for r in hyo.gazo.values() if r["page"].startswith("ronten-")}, {"ronten-hoiku02.html"})
+        with tempfile.TemporaryDirectory() as d:
+            p = os.path.join(d, "t.tsv")
+            with open(p, "w", encoding="utf-8") as f:
+                f.write("\t".join(gt.COLS) + "\nsetsu\t1\t\t\t\t\t\t\t\t\tx\ngyo\t1\tg\t1\t\t\t\t#a\t\t\tk\tn\n")
+            with self.assertRaises(SystemExit):
+                gt.Hyo(p)   # 撮影の行の無い画像
+
+    def test_oku(self):
+        # 印どうしは縦か横に aida 以上離れ、前の印に重なるときは別の候補に置く
+        aida = gt.aida_of(1280)
+        self.assertGreater(aida, gt.SHIRUSHI_SEMAI)
+        z = gt.oku([(100, 100, 300, 120), (100, 110, 300, 130), (100, 120, 300, 140)], aida, gt.hanare_of(1280))
+        for i in range(len(z)):
+            for j in range(i + 1, len(z)):
+                self.assertTrue(abs(z[i][0] - z[j][0]) >= aida or abs(z[i][1] - z[j][1]) >= aida)
+        self.assertFalse(z[0][2])
+        self.assertTrue(z[1][2])
+        # 列 ichi の候補を先に試す
+        z = gt.oku([(100, 100, 300, 120)], aida, 20, ["migi"])
+        self.assertEqual(z[0][:2], (320, 110))
+        # 画像の外に出る印のために、まわりに余白を足す
+        self.assertEqual(gt.kakucho([(0, 50, False)], 100, 100, 20), (10, 0, 0, 0))
+
+    def test_page_url(self):
+        u = gt.page_url("/x", "sagasu.html?q=待機児童#b=①&k=3")
+        self.assertTrue(u.startswith("file:///x/sagasu.html?q=%E5%BE%85"))
+        self.assertIn("#b=%E2%91%A0&k=3", u)
+
+    def test_page(self):
+        G = gamen.Data()
+        hyo = gt.Hyo()
+        ichi = ichi_rei(hyo)
+        h = bg.about_html(G, ichi, hyo)
+        # 画像ごとに印を重ね、番号と内容の行を置く。手順の行は番号の箇条書き。href の行は後半の節へのリンク
+        self.assertEqual(h.count('<figure class="ln-tg">'), len(hyo.gazo))
+        self.assertEqual(h.count('class="ln-tm"'), sum(len(v["shirushi"]) for v in ichi["gazo"].values()))
+        self.assertIn('<ol class="ln-tejun">', h)
+        self.assertIn('loading="lazy"', h)
+        for r in hyo.gyo:
+            if r["href"]:
+                self.assertIn(f'<a href="{r["href"]}">', h)
+        self.assertEqual(gk.setsumei_katachi(gamen.ABOUT, h), [])
+        self.assertEqual(gk.waku_kyotsu(gamen.ABOUT, h, G.K), [])
+        # ichi.json に無い画像があれば止める
+        del ichi["gazo"][next(iter(ichi["gazo"]))]
+        with self.assertRaises(SystemExit):
+            bg.about_html(G, ichi, hyo)
+
+    def test_kensa(self):
+        G = gamen.Data()
+        hyo = gt.Hyo()
+        ichi = ichi_rei(hyo)
+        h = bg.about_html(G, ichi, hyo)
+        with tempfile.TemporaryDirectory() as d:
+            os.makedirs(os.path.join(d, gt.DIR))
+            for v in ichi["gazo"].values():
+                open(os.path.join(d, v["file"]), "wb").close()
+            # 「」の字は、撮った画面の字か、節の確認のページにある
+            moji = "\n".join(w for r in hyo.gyo + list(hyo.setsu.values()) for x in (r["koumoku"], r["naiyo"]) for w in gk.KAGI.findall(x))
+            for v in ichi["gazo"].values():
+                v["moji"] = moji
+            for r in hyo.setsu.values():
+                if r["page"]:
+                    with open(os.path.join(d, r["page"]), "w", encoding="utf-8") as f:
+                        f.write("<body>" + moji + "</body>")
+            with open(os.path.join(d, gt.DIR, gt.ICHI), "w", encoding="utf-8") as f:
+                __import__("json").dump(ichi, f, ensure_ascii=False)
+            idx = f'<p class="ln-itsukai"><a href="{gamen.ABOUT}">{gamen.E(G.K.bun("gamen-i-tsukai"))}</a></p>'
+            self.assertEqual(gk.tsukai_kensa(d, h, idx, G.K), [])
+            # 撮った画面に無い字、トップページの1行が無い、初めから開いた後半の節
+            for v in ichi["gazo"].values():
+                v["moji"] = ""
+            with open(os.path.join(d, gt.DIR, gt.ICHI), "w", encoding="utf-8") as f:
+                __import__("json").dump(ichi, f, ensure_ascii=False)
+            x = gk.tsukai_kensa(d, h.replace('<details class="ln-abd" id="s-han">', '<details class="ln-abd" open id="s-han">'), "", G.K)
+            self.assertTrue(any("撮った画面に無い" in y for y in x))
+            self.assertTrue(any("トップページ" in y for y in x))
+            self.assertTrue(any("初めから開いている" in y for y in x))
+
+    def test_index(self):
+        # トップページの検索の例の下に、使い方への1行
+        G = gamen.Data()
+        self.assertIn(f'class="ln-babout" href="{gamen.ABOUT}">{gamen.E(G.K.bun("gamen-nav-tsukai"))}</a>', gamen.bar(G.K, "index.html"))

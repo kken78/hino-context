@@ -13,7 +13,7 @@ build/gamen/ の全部のページ（論点のページ、質問項目のペー�
      sagasu- の行）に無い（引用と名前と、MCP の応答の文にそのままある字のかたまりを除く。資料の名前の「（仮称）」は除く）。
      /tmp/ と /home/ は、スクリプト・CSS・別のファイルの字（base64 の字の並びを除く）でも探す
   6. どのページにも、非公式の表示がある（論点のページは断りの1行 gamen-hikoshiki-ronten、ほかのページは補足の1行 gamen-hikoshiki、
-     どのページもフッターの gamen-foot-sakusei。論点ノートについて about.html へのリンクが、上の帯か左のメニューにある）
+     どのページもフッターの gamen-foot-sakusei。使い方 about.html へのリンクが、上の帯にある）
   7. どのページにも、head に検索エンジンに表示させない設定（gamen.ROBOTS）がある。hino-portal の共通の部品（portal-shared の印、
      hino-portal の URL のうちフッターの gamen-foot-portal-url 以外のもの、portal- の名前）が、どのページにも無い
   8. 公開する画面に、質問項目のページ（tsukoku-*.html）と、それへのリンクが無い
@@ -21,8 +21,10 @@ build/gamen/ の全部のページ（論点のページ、質問項目のペー�
      置き換えの文字 U+FFFD、制御文字（改行・タブ・復帰を除く）など。範囲は tools/shogo.py の YOMENAI_HANI）が無い。
      MCP の応答から来た字も例外にしない（2026-12-01）
  11. 共通の枠（docs/design.md 4節）：どのページにも上の帯の検索の欄（sagasu.html への form、label、欄の中の薄い字）がある。論点の
-     ページと論点を探すには左のメニュー（ln-side）があり、トップページと論点ノートについてには無い。ページの中の目次の行（ln-toc）が無い
+     ページと論点を探すと使い方のページには左のメニュー（ln-side）があり、トップページには無い。ページの中の目次の行（ln-toc）が無い
  12. 初めから見えている説明の段落（閉じた開け閉めの中、引用、名前、もとの資料の行を除く）が、どれも 200字を超えない
+ 13. 使い方のページ（docs/design.md 4節の「使い方」。2026-12-02）：題と上の帯の字、前半の節、後半の節（初めはたたむ）、画像と
+     ichi.json と表 docs/gamen-tsukai.tsv の一致、番号の印の数と位置、説明の中の「」の字が撮った画面にあること、トップページの1行
  10. どの論点のページにも、トップページから検索か分野の表示でたどり着ける（トップページに検索の欄があり、論点を探すの
      データに全部の論点のページがあり、分野に分類されている論点は、その分野と基本施策の表示のデータに入っている）
 フッターも、ほかの部分と同じに検査する（docs/design.md 4節。2026-12-01）。
@@ -236,7 +238,7 @@ def kazu_kensa(names, index_h, D, K):
 
 def hikoshiki(name, h, K):
     """非公式の表示（docs/design.md 4節の「共通の枠」の右の本文と、フッター）があるか。論点のページは断りの1行（gamen-hikoshiki-ronten）、
-    ほかのページは補足の1行（gamen-hikoshiki）と、論点ノートについてのページへのリンク（論点ノートについて自身は1行だけ）。
+    ほかのページは補足の1行（gamen-hikoshiki）と、上の帯の使い方のページへのリンク（使い方のページ自身は1行だけ）。
     どのページもフッターの gamen-foot-sakusei。→ 足りないものの並び。"""
     b = body(h)
     out = []
@@ -252,19 +254,19 @@ def hikoshiki(name, h, K):
     t = re.search(r"<title>(.*?)</title>", h, re.S)
     if not t or not t.group(1).endswith("｜" + E(K.bun("gamen-title-ato"))):
         out.append("title の非公式の表示（gamen-title-ato）が無い")
-    # 論点ノートについてへのリンクは、どの幅でも上の帯（ln-babout）にある（論点ノートについて自身を除く）
-    a = r'(?:[^"#]*/)?' + re.escape(gamen.ABOUT) + r'"'
+    # 使い方（about.html）へのリンクは、どの幅でも上の帯（ln-babout）にあり、字は「使い方」（使い方のページ自身を除く。2026-12-02）
+    a = r'(?:[^"#]*/)?' + re.escape(gamen.ABOUT) + r'">' + re.escape(E(K.bun("gamen-nav-tsukai"))) + "</a>"
     if name != gamen.ABOUT and not re.search(r'<a class="ln-babout" href="' + a, b):
-        out.append(f"上の帯に {gamen.ABOUT} へのリンクが無い")
+        out.append(f"上の帯に {gamen.ABOUT} へのリンク（{K.bun('gamen-nav-tsukai')}）が無い")
     return out
 
 
 SETSUMEI_DD = 80   # 説明の「項目｜内容」の内容の字の数の上限（docs/design.md 4節の「説明の書き方」。2026-12-01）
-SETSUMEI_BUN = 2   # 説明の欄の段落の文の数の上限（論点ノートについての「論点ノートとは」は 3）
+SETSUMEI_BUN = 2   # 説明の欄の段落の文の数の上限（使い方のページの後半の「論点ノートとは」は 3）
 
 
 def setsumei_katachi(name, h):
-    """説明の欄（論点のページと検索のページの「このページについて」、検索のしかた、論点ノートについての本文）の形 → 問題の並び：
+    """説明の欄（論点のページと検索のページの「このページについて」、検索のしかた、使い方のページの前半の節と後半の領域）の形 → 問題の並び：
     SETSUMEI_BUN 文を超える段落、SETSUMEI_DD 字を超える「項目｜内容」の内容（名前とリンクの字を数えない。箇条書きを含む内容は除く）。"""
     b = body(h)
     areas = []
@@ -273,18 +275,19 @@ def setsumei_katachi(name, h):
     elif name in (gamen.SAGASU, "sagasu-hitotsu.html"):
         areas += re.findall(r'<details class="ln-(?:about|howto)" id="(?:about|howto)".*?</details>', b, re.S)
     elif name == gamen.ABOUT:
-        areas += [(m.group(1), m.group(0)) for m in re.finditer(r'<section class="ln-sec" id="(s-[a-z]+)".*?</section>', b, re.S)]
+        # 使い方のページ：前半の節（t-N）と後半の領域（s-note。その中の「論点ノートとは」の段落は3文まで）
+        areas += [(m.group(1), m.group(0)) for m in re.finditer(r'<section class="ln-sec[^"]*" id="(t-\d+|' + gamen.ABOUT_ATO + ')".*?</section>', b, re.S)]
     out = []
     for a in areas:
         sid, a = a if isinstance(a, tuple) else ("", a)
-        mx = 3 if sid == "s-toha" else SETSUMEI_BUN
+        mx = 3 if sid == gamen.ABOUT_ATO else SETSUMEI_BUN
         for p in re.findall(r"<p\b[^>]*>(.*?)</p>", a, re.S):
             t = norm(strip_span(p, "namae"), kakko=False)
             n = len([x for x in t.split("。") if x])
             if n > mx:
                 out.append(f"{n}文の段落：{t[:30]}")
         for d in re.findall(r"<dd>(.*?)</dd>", a, re.S):
-            if "<ul" in d:
+            if "<ul" in d or "<ol" in d:
                 continue
             # リンクの字（行き先の名前）と名前は数えない
             t = norm(re.sub(r"<a\b[^>]*>.*?</a>", "", strip_span(d, "namae"), flags=re.S), kakko=False)
@@ -341,7 +344,7 @@ def nagai_setsumei(h, mx=NAGAI_MAX):
 
 def waku_kyotsu(name, h, K):
     """共通の枠（docs/design.md 4節の「共通の枠」）：上の帯の検索の欄、左のメニュー（論点のページと論点を探すにあり、トップページと
-    論点ノートについてに無い）、ページの中の目次の行が無いこと。→ 問題の並び"""
+    使い方のページにあり、トップページに無い）、ページの中の目次の行が無いこと。→ 問題の並び"""
     b = body(h)
     out = []
     bar = re.search(r'<header class="ln-bar"[^>]*>(.*?)</header>', b, re.S)
@@ -545,6 +548,90 @@ def hyo_shogo(h, resp):
     return out
 
 
+KAGI = re.compile(r"「([^「」]+)」")
+
+
+def tsukai_kensa(d, h, index_h, K):
+    """使い方のページ（docs/design.md 4節の「使い方」と「検査」。2026-12-02）→ 問題の並び。h は about.html の字、index_h はトップページの字。
+    題と上の帯の字、前半の節の並び、後半の節（初めはたたむ）、画像と ichi.json と表 docs/gamen-tsukai.tsv の一致、印の数と位置、
+    説明の中の「」の字が、撮った画面か、節の setsu の行の page のページにあること、トップページの使い方への1行。"""
+    import gamen_tsukai as gt
+    out = []
+    b = body(h)
+    try:
+        hyo = gt.Hyo()
+        ichi = gt.yomu_ichi(d)
+    except SystemExit as e:
+        return [str(e)]
+    tsukai = E(K.bun("gamen-nav-tsukai"))
+    if f'<h1 class="ln-title">{tsukai}</h1>' not in b or not re.search(r"<title>" + re.escape(tsukai) + "｜", h):
+        out.append("題か title が「使い方」でない")
+    if f'<span class="ln-babout" aria-current="page">{tsukai}</span>' not in b:
+        out.append("上の帯の字が「使い方」でない")
+    setsu = re.findall(r'<section class="ln-sec ln-tsec" id="t-(\d+)"', b)
+    if setsu != sorted(hyo.setsu, key=int):
+        out.append(f"前半の節の並びが表と違う：{setsu}")
+    ato = re.search(r'<section class="ln-sec ln-abt" id="' + gamen.ABOUT_ATO + r'".*?</section>', b, re.S)
+    ATO = ["s-toha", "s-tsukuri", "s-mikata", "s-kensaku", "s-shiryo", "s-chui", "s-renraku", "s-han"]
+    if not ato:
+        out.append(f"後半の領域（{gamen.ABOUT_ATO}）が無い")
+    else:
+        ds = re.findall(r'<details class="ln-abd"( open)? id="([^"]+)">', ato.group(0))
+        if [i for _, i in ds] != ATO:
+            out.append(f"後半の節が違う：{[i for _, i in ds]}")
+        if any(o for o, _ in ds):
+            out.append("後半の節に、初めから開いているものがある")
+        if f'<h2 id="{gamen.ABOUT_ATO}-h">{E(K.bun("gamen-nav-about"))}</h2>' not in ato.group(0):
+            out.append("後半の見出しが「論点ノートについて」でない")
+    # 画像：ページ、ichi.json、表、build/gamen/tsukai/ の集まりが同じ
+    gz = ichi.get("gazo", {})
+    srcs = re.findall(r'<img src="(' + gt.DIR + r'/[^"]+)"', b)
+    if set(gz) != set(hyo.gazo):
+        out.append(f"ichi.json の画像が、表の撮影の行と違う：{sorted(set(gz) ^ set(hyo.gazo))}")
+    if sorted(srcs) != sorted(v["file"] for v in gz.values()):
+        out.append("ページの画像が、ichi.json の画像と違う")
+    tdir = os.path.join(d, gt.DIR)
+    ari = {f"{gt.DIR}/{f}" for f in os.listdir(tdir) if f.endswith(".png")} if os.path.isdir(tdir) else set()
+    for x in sorted(set(v["file"] for v in gz.values()) ^ ari):
+        out.append(f"{gt.DIR}/ の画像と ichi.json が合わない：{x}")
+    for m in re.finditer(r'<div class="ln-tgw"><a href="([^"]+)"[^>]*><img [^>]*></a>(.*?)</div></figure>', b, re.S):
+        v = next((x for x in gz.values() if x["file"] == m.group(1)), None)
+        mk = [(float(x), float(y), t) for x, y, t in re.findall(r'<span class="ln-tm" style="left:([\d.]+)%;top:([\d.]+)%"[^>]*>(.)</span>', m.group(2))]
+        if v is None:
+            continue
+        if [(s_["x"], s_["y"], gt.maru(s_["n"])) for s_ in v["shirushi"]] != mk:
+            out.append(f"{m.group(1)} の番号の印が ichi.json と違う")
+        if len(mk) > gt.SHIRUSHI_MAX:
+            out.append(f"{m.group(1)} の番号の印が {len(mk)}")
+    # 説明の中の「」の字：その節の撮った画面の字か、setsu の行の page のページの字にある（空白を除いて比較する）
+    sp = re.compile(r"\s+")
+    cache = {}
+
+    def page_text(pn):
+        if pn not in cache:
+            p = os.path.join(d, pn)
+            cache[pn] = None
+            if os.path.isfile(p):
+                with open(p, encoding="utf-8") as f:
+                    cache[pn] = sp.sub("", html.unescape(re.sub(r"<[^>]+>", "", body(f.read()))))
+        return cache[pn]
+    for no, sr in hyo.setsu.items():
+        pool = "".join(sp.sub("", v["moji"]) for v in gz.values() if v["setsu"] == no)
+        if sr["page"]:
+            t = page_text(sr["page"])
+            if t is None:
+                out.append(f"節 {no} の確認のページ {sr['page']} が無い")
+            else:
+                pool += t
+        moji = [sr["koumoku"]] + [x for r in hyo.gyo if r["setsu"] == no for x in (r["koumoku"], r["naiyo"])]
+        for w in sorted({k for x in moji for k in KAGI.findall(x)}):
+            if sp.sub("", w) not in pool:
+                out.append(f"節 {no} の「{w}」が、撮った画面に無い")
+    if f'<p class="ln-itsukai"><a href="{gamen.ABOUT}">{E(K.bun("gamen-i-tsukai"))}</a></p>' not in index_h:
+        out.append("トップページに、使い方への1行（gamen-i-tsukai）が無い")
+    return out
+
+
 def links(d, names, ids_of):
     """→ (ページの中のリンクの数, ページの間のリンクの数, 読むファイルの数, 切れているものの並び)。
     a の href のほか、link の href、script の src、form の action も見る（ファイルが build/gamen/ に実在するか）。"""
@@ -735,6 +822,19 @@ def main(argv=None):
         if isinstance(v, str) and ("data/hyo_gazo" in v or re.search(r"\.png\b", v)):
             mondai["表の画像"].append(f"MCP の応答の文（{i}）に画像のファイルの名前がある")
     print(f"表組 {n_hyo}（論点のページ）、表の画像 {len(gazo_used)}（build/gamen/hyo/ に {len(ari)}）")
+    # 使い方のページ（docs/design.md 4節。2026-12-02）
+    if gamen.ABOUT in names:
+        with open(os.path.join(d, gamen.ABOUT), encoding="utf-8") as f:
+            ah = f.read()
+        with open(os.path.join(d, "index.html"), encoding="utf-8") as f:
+            for x in tsukai_kensa(d, ah, f.read(), G.K):
+                mondai["使い方のページ"].append(x)
+        import gamen_tsukai as gt
+        try:
+            ic = gt.yomu_ichi(d)["gazo"]
+            print(f"使い方のページの画像 {len(ic)}（合計 {sum(v['bytes'] for v in ic.values()):,} バイト）、番号の印 {sum(len(v['shirushi']) for v in ic.values())}")
+        except SystemExit:
+            pass
     # 入口から、どの論点のページにもたどり着けるか
     n_nashi = 0
     try:
