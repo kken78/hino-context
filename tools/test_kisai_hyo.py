@@ -167,7 +167,7 @@ class TestSou(unittest.TestCase):
         self.assertFalse(kh.memori("0 20"))
 
     def test_memori_hani(self):
-        # 範囲のすぐ前の目盛りの行は、範囲に入れて除く（bunkatsu_sou。ここでは決まりの関数だけを確かめる）
+        # 範囲のすぐ前の目盛りの行は、範囲に入れて除く（bunkatsu_sou。ここでは決まりの関数だけを確認する）
         lines = ["文です。", "0人5,000人10,000人", "A", "B", "1", "2"]
         self.assertEqual([kh.memori(l) for l in lines], [False, True, False, False, False, False])
 
