@@ -1292,7 +1292,8 @@ def kihon_css():
     return f"<style>\n{root}\n{kihon}</style>"
 
 
-ABOUT = "about.html"  # 論点ノートについてのページ（docs/design.md 4節。2026-12-01）
+ABOUT = "about.html"  # 使い方のページ（後半が論点ノートについて。docs/design.md 4節。2026-12-01、2026-12-02 に使い方のページにした）
+ABOUT_ATO = "s-note"  # 使い方のページの後半「論点ノートについて」の領域の id（後半を指すリンクの行き先）
 
 
 # ---- 論点ノートの版（作ったときのコミット、作った日、入力の版。docs/design.md 4節の「論点ノートについて」） ----
@@ -1337,8 +1338,8 @@ def github_base(K):
 
 
 def hikoshiki(K):
-    """題の下の断りの1行（gamen-hikoshiki だけ。docs/design.md 4節の「共通の枠」の右の本文）。論点ノートについてへのリンクは、
-    上の帯の右と、幅の狭いときの左のメニューの最後にある。"""
+    """トップページの題の下の断りの1行（gamen-hikoshiki だけ。docs/design.md 4節の「共通の枠」の右の本文）。ほかのページには
+    置かない（非公式であることは、どのページもフッターと title で示す。2026-12-02）。"""
     return f'<p class="ln-notice">{E(K.bun("gamen-hikoshiki"))}</p>'
 
 
@@ -1349,14 +1350,15 @@ def hikoshiki_ronten(K):
 
 
 def footer(K):
-    """フッター（docs/design.md 4節の「フッター」）：非公式であることと作成者、「論点ノートについて」と日野町データポータルへのリンク、
-    作った日と版（hino-context のコミット）。"""
+    """フッター（docs/design.md 4節の「フッター」）：非公式であることと作成者、「使い方」と「論点ノートについて」（使い方のページの
+    後半）と日野町データポータルへのリンク、作った日と版（hino-context のコミット）。"""
     H = han()
     url, _ = github_base(K)
     h = K.bun("gamen-foot-han", hi=H["hi"], commit="\0").split("\0")
     c = a_ext(f"{url}/commit/{H['commit']}", E(H["commit"][:12]))
     henko = E(K.bun("gamen-ab-han-henko")) if H["henko"] else ""
-    li = (f'<li><a href="{ABOUT}">{E(K.bun("gamen-nav-about"))}</a></li>'
+    li = (f'<li><a href="{ABOUT}">{E(K.bun("gamen-nav-tsukai"))}</a></li>'
+          f'<li><a href="{ABOUT}#{ABOUT_ATO}">{E(K.bun("gamen-nav-about"))}</a></li>'
           f'<li>{a_ext(K.bun("gamen-foot-portal-url"), E(K.bun("gamen-foot-portal")))}</li>')
     return (f'<footer class="ln-foot"><div class="ln-wrap"><p>{E(K.bun("gamen-foot-sakusei"))}</p>'
             f'<ul>{li}</ul><p>{E(h[0])}{c}{E(h[1])}{henko}</p></div></footer>')
@@ -1380,11 +1382,11 @@ def kensaku_form(K, id_, q="", form_id=""):
 
 
 def bar(K, current="", kensaku=True):
-    """上の帯（docs/design.md 4節の「上の帯と検索の欄」）：「論点ノート」（トップページへ）、右に「検索」のボタンと「論点ノートについて」。
+    """上の帯（docs/design.md 4節の「上の帯と検索の欄」）：「論点ノート」（トップページへ）、右に「検索」のボタンと「使い方」。
     kensaku が偽のページ（トップページ）は、検索のボタンを置かない。ボタンは検索のページへのリンクで、スクリプトが動くときは、
     帯のすぐ下に検索の欄（ln-bpanel）を開く。"""
     app = E(K.bun("gamen-app"))
-    about = E(K.bun("gamen-nav-about"))
+    about = E(K.bun("gamen-nav-tsukai"))
     about_h = (f'<span class="ln-babout" aria-current="page">{about}</span>' if current == ABOUT
                else f'<a class="ln-babout" href="{ABOUT}">{about}</a>')
     btn = panel = ""
@@ -1467,13 +1469,14 @@ def page_css(inline=False):
 def page(K, title, area, h1, body, current="", lead="", crumb="", h1extra="", inline_css=False, zen=None, side="",
          notice=None, kensaku=True):
     """ページ全体（docs/design.md 4節の「共通の枠」）：上の帯、左のメニュー（side。無いページは1列）、右の本文（パンくず、題、
-    h1extra、lead、断り、本文）。title は <title> の初めの部分。notice は題の下の断り（None のときは hikoshiki）。
+    h1extra、lead、断り、本文）。title は <title> の初めの部分。notice は題の下の断り（無ければ置かない。トップページは hikoshiki、
+    論点のページは hikoshiki_ronten を渡す。docs/design.md 4節。2026-12-02）。
     inline_css のときは、ページの CSS とスクリプトもページの中に写す（質問項目のページ。1つのファイルで開けるように）。
     そうでないときは、ページの CSS（CSS_NAME）とスクリプト（JS_NAME）を外のファイルから読む。zen は、「掲載している部分を
     すべて表示」の中身を別のファイルに置いた論点の ID（body の data-zen。読めなかったときの文は data-zen-err）。"""
     lead_h = f'<p class="ln-plead">{lead}</p>' if lead else ""
     area_h = f'<p class="ln-area">{E(area)}</p>' if area else ""
-    notice_h = hikoshiki(K) if notice is None else notice
+    notice_h = notice or ""   # 題の下の断りの1行は、トップページ（gamen-hikoshiki）と論点のページ（gamen-hikoshiki-ronten）だけ（docs/design.md 4節。2026-12-02）
     ato = K.bun("gamen-title-ato")
     totop = K.bun("gamen-totop")
     zen_a = f' data-zen="{E(zen)}" data-zen-err="{E(K.bun("gamen-yo-zenbun-yomenai"))}"' if zen else ""

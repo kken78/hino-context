@@ -3,7 +3,7 @@
 
   python3 -B tools/gamen_browser.py [--dir build/gamen] [--shot DIR] [--pages a.html,b.html] [--haba 360,390,768,1280]
 
-1. 抜き取りの論点のページ25（下の選び方）と、トップページと、論点を探すと、論点ノートについてを、幅 360・390・768・
+1. 抜き取りの論点のページ25（下の選び方）と、トップページと、論点を探すと、使い方のページを、幅 360・390・768・
    1280px（--haba で指定できる）で開き、
    横のはみ出し、14px 未満の文字、エラー、「すべて開く」「すべて閉じる」、印刷のときに開く details の数を確認する。
 2. 論点を探すで、検索の例を入力し、検索結果の数と、入力から表示までの時間を測る。論点のページから論点を探すへのリンクの
@@ -11,6 +11,10 @@
 3. 文字の大きさの静的な検査：同じページの中の CSS（<style> と style 属性）と、ページが読む CSS のファイルの font-size が、
    docs/design.md 5節の値の表の文字の大きさの変数（--ln-fs…）か inherit で、その変数の値が 14px 以上であること
    （hino-portal の shared/check.py は使わない。docs/design.md 4節の「検査」。2026-12-01）。
+6. クリック済みのリンクの色（docs/design.md 5節。2026-12-02）：CSS の地の色の指定ごとに、クリック済みの色との明るさの比を出し、
+   4.5 未満の地に、クリック前と同じ色にする指定があること（リンクを置かない地は名前を挙げて外す）。
+5. 使い方のページ（docs/design.md 4節。2026-12-02）：番号の印が画像からはみ出さず、重ならないこと（印刷の形でも）。後半の節は
+   初めはたたみ、# で指すとその節だけが開くこと。
 4. 共通の枠（docs/design.md 4節。2026-12-01）：左のメニューが下へ進めても残ること（幅 1280px）、幅の狭いとき（390px）に
    たたんだ欄が開くことと、虫めがねで検索の欄が開くこと、論点のページの上の帯の検索の欄から検索結果に移れること、
    検索結果の左のメニューで分野を選ぶと絞り込めること、印刷の形で上の帯と左のメニューが出ないこと。
@@ -42,9 +46,10 @@ JS_SIZE = """() => {let small=[];document.querySelectorAll('body *').forEach(e=>
  const r=e.getBoundingClientRect(); if(r.width===0&&r.height===0) return;
  const fs=parseFloat(getComputedStyle(e).fontSize); if(fs<14) small.push(e.tagName+' '+fs+' '+e.textContent.slice(0,30));});
  return small;}"""
-# 町の資料の記述の表を横に動かす枠（ln-hyo-w）の中の要素は数えない（枠そのものは数える。docs/design.md 4節。2026-12-01）
+# 町の資料の記述の表を横に動かす枠（ln-hyo-w）と、使い方のページの画像の枠（ln-tg。狭い幅で横に動かす）の中の要素は数えない
+# （枠そのものは数える。docs/design.md 4節。2026-12-01、2026-12-02）
 JS_OVER = """() => {const w=document.documentElement.clientWidth; let o=[];
- document.querySelectorAll('body *').forEach(e=>{if(e.parentElement&&e.parentElement.closest('.ln-hyo-w'))return;
+ document.querySelectorAll('body *').forEach(e=>{if(e.parentElement&&e.parentElement.closest('.ln-hyo-w,.ln-tg'))return;
  const r=e.getBoundingClientRect(); if(r.width>0 && r.right>w+1) o.push(e.tagName+'.'+e.className);});
  return {sw:document.documentElement.scrollWidth, cw:w, n:o.length, over:o.slice(0,3)};}"""
 
@@ -92,10 +97,105 @@ def shurui(fn):
     """ページの種類（大きさ×太さ×色の組を数える単位）。"""
     if fn.startswith("ronten-"):
         return "論点のページ"
-    return {"index.html": "トップページ", "sagasu.html": "論点を探す", gamen.ABOUT: "論点ノートについて"}.get(fn.split("#")[0], fn)
+    return {"index.html": "トップページ", "sagasu.html": "論点を探す", gamen.ABOUT: "使い方"}.get(fn.split("#")[0], fn)
 
 
 FS = re.compile(r"font-size\s*:\s*([^;}\"]+)")
+
+
+# クリック済みのリンクの色（docs/design.md 5節。2026-12-02）：リンクを置かない地（名前を挙げて外す）
+HOUMON_NOZOKU = {".ln-turn.kotae .role": "答弁の札（字だけ）", ".ln-kgo": "検索のボタン（button。リンクではない）"}
+HOUMON_MIN = 4.5
+
+
+def _akarusa(h):
+    h = h.lstrip("#")
+    if len(h) == 3:
+        h = "".join(c * 2 for c in h)
+    c = [int(h[i:i + 2], 16) / 255 for i in (0, 2, 4)]
+    c = [x / 12.92 if x <= 0.03928 else ((x + 0.055) / 1.055) ** 2.4 for x in c]
+    return 0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2]
+
+
+def akarusa_hi(a, b):
+    """2つの色（#RRGGBB）の明るさの比（WCAG の式）。"""
+    x, y = _akarusa(a), _akarusa(b)
+    return (max(x, y) + 0.05) / (min(x, y) + 0.05)
+
+
+def css_kisoku(text):
+    """CSS の字 → [(セレクタ, 中身)]（@media print の中は除く。ほかの @media の中は含む）。"""
+    text = re.sub(r"/\*.*?\*/", "", text, flags=re.S)
+    out, i = [], 0
+    while True:
+        j = text.find("{", i)
+        if j < 0:
+            return out
+        sel = text[i:j].strip()
+        if sel.startswith("@media"):
+            dep, k = 1, j + 1
+            while dep:
+                dep += {"{": 1, "}": -1}.get(text[k], 0)
+                k += 1
+            if "print" not in sel:
+                out += css_kisoku(text[j + 1:k - 1])
+            i = k
+            continue
+        k = text.find("}", j)
+        out.append((sel, text[j + 1:k]))
+        i = k + 1
+
+
+def houmon_kensa():
+    """CSS の側で、クリック済みのリンクの色を確認する → (表の行の並び [(地の指定, 地の色, 比, 扱い)], 問題の並び)。
+    地の色の指定ごとに、クリック済みの色との明るさの比を出し、HOUMON_MIN 未満の地（HOUMON_NOZOKU を除く）には、
+    その地の指定に :visited を足した指定（「地 a:visited」か「地:visited」）があることを確認する。"""
+    A = dict(gamen.atai())
+    srcs = []
+    for p in (gamen.KIHON_PATH, gamen.CSS_PATH, gamen.SAGASU_TPL):
+        with open(p, encoding="utf-8") as f:
+            t = f.read()
+        if p.endswith(".html"):
+            t = "\n".join(re.findall(r"<style>(.*?)</style>", t, re.S))
+        srcs += css_kisoku(t)
+
+    def iro(v):
+        v = v.strip()
+        m = re.fullmatch(r"var\((--ln-[a-z0-9-]+)\)", v)
+        v = A.get(m.group(1), "") if m else v
+        return v if re.fullmatch(r"#[0-9A-Fa-f]{3}(?:[0-9A-Fa-f]{3})?", v) else None
+    houmon = {iro(m.group(1)) for sel, body in srcs if any(x.strip() == "a:visited" for x in sel.split(","))
+              for m in [re.search(r"(?:^|;)\s*color:\s*([^;]+)", body)] if m}
+    houmon.discard(None)
+    mondai = []
+    if len(houmon) != 1:
+        return [], [f"a:visited の色の指定が1つでない：{sorted(houmon)}"]
+    hc = houmon.pop()
+    sels = {x.strip() for sel, _ in srcs for x in sel.split(",")}
+    rows, seen = [], set()
+    for sel, body in srcs:
+        m = re.search(r"background(?:-color)?:\s*([^;]+)", body)
+        c = iro(m.group(1).split()[0]) if m else None
+        if not c:
+            continue
+        for x in (y.strip() for y in sel.split(",")):
+            if (x, c) in seen or x.endswith(":hover"):
+                continue
+            seen.add((x, c))
+            hi = akarusa_hi(hc, c)
+            if hi >= HOUMON_MIN:
+                rows.append((x, c, hi, "クリック済みの色のまま"))
+            elif x in HOUMON_NOZOKU:
+                rows.append((x, c, hi, "対象外：" + HOUMON_NOZOKU[x]))
+            else:
+                ok = f"{x} a:visited" in sels or f"{x}:visited" in sels
+                rows.append((x, c, hi, "クリック前と同じ色にする指定あり" if ok else "指定が無い"))
+                if not ok:
+                    mondai.append(f"地 {x}（{c}）とクリック済みの色 {hc} の比 {hi:.2f}。{x} a:visited の指定が無い")
+    for x in (".ln-bar", ".ln-foot"):
+        if f"{x} a:visited" not in sels:
+            mondai.append(f"{x} a:visited の指定が無い")
+    return rows, mondai
 
 
 def moji_ookisa(d, files):
@@ -130,6 +230,63 @@ def ok_fs(v, atai):
         return True
     m = re.fullmatch(r"var\((--ln-fs[a-z0-9-]*)\)", v)
     return bool(m) and m.group(1) in atai
+
+
+# 使い方のページの画像と番号の印（docs/design.md 4節の「使い方」。2026-12-02）：印が画像からはみ出していないか、印どうしが重なって
+# いないか、見えているか
+JS_TSUKAI = """(ji) => {const out={n:0,soto:[],kasanari:[],mienai:[],moji:[]};
+ document.querySelectorAll('.ln-tgw').forEach(w=>{const im=w.querySelector('img').getBoundingClientRect();
+  const ms=[...w.querySelectorAll('.ln-tm')].map(m=>[m.textContent,m.getBoundingClientRect(),getComputedStyle(m)]);
+  ms.forEach(([t,r,cs])=>{out.n++;if(cs.display==='none'||cs.visibility==='hidden'||r.width<14)out.mienai.push(t);
+   if(r.left<im.left-1||r.top<im.top-1||r.right>im.right+1||r.bottom>im.bottom+1)out.soto.push(w.querySelector('img').getAttribute('src')+' '+t);
+   const src=w.querySelector('img').getAttribute('src');
+   (ji[src]||[]).forEach(q=>{const a=im.left+q[0]/100*im.width,b=im.top+q[1]/100*im.height,c=im.left+q[2]/100*im.width,d=im.top+q[3]/100*im.height;
+    if(r.left<c&&a<r.right&&r.top<d&&b<r.bottom&&!out.moji.includes(src+' '+t))out.moji.push(src+' '+t);});});
+  for(let i=0;i<ms.length;i++)for(let j=i+1;j<ms.length;j++){const a=ms[i][1],b=ms[j][1];
+   if(a.left<b.right&&b.left<a.right&&a.top<b.bottom&&b.top<a.bottom)out.kasanari.push(w.querySelector('img').getAttribute('src')+' '+ms[i][0]+ms[j][0]);}});
+ return out;}"""
+
+
+def tsukai_kakunin(b, d, habas):
+    """使い方のページ：幅ごとに、番号の印が画像からはみ出さず、重ならないこと（印刷の形でも見えること）。幅 1280px で、印が
+    撮った画面の中の字と部品（ichi.json の ji）に重ならないこと（ほかの幅は数を表示する）。後半の節は初めはたたみ、
+    # で指すとその節だけが開くこと。→ 問題の並び"""
+    out = []
+    url = "file://" + os.path.join(d, gamen.ABOUT)
+    import gamen_tsukai as gt
+    ji = {v["file"]: v.get("ji", []) for v in gt.yomu_ichi(d)["gazo"].values()}
+    for w in habas:
+        for media in ("screen", "print"):
+            pg = b.new_page(viewport={"width": w, "height": 900})
+            pg.emulate_media(media=media)
+            pg.goto(url)
+            pg.evaluate("document.querySelectorAll('img[loading=lazy]').forEach(i=>i.loading='eager')")
+            pg.wait_for_function("[...document.images].every(i=>i.complete&&i.naturalWidth>0)", timeout=20000)
+            x = pg.evaluate(JS_TSUKAI, ji)
+            print(f"{gamen.ABOUT} 幅{w}（{media}）：番号の印 {x['n']}、画像の外 {len(x['soto'])}、重なり {len(x['kasanari'])}、"
+                  f"見えない {len(x['mienai'])}、画面の字に重なる {len(x['moji'])}" + (f" {x['moji']}" if x["moji"] and w < 1280 else ""))
+            if w >= 1280:
+                out += [f"{gamen.ABOUT} 幅{w}（{media}）：印が画面の字に重なる {y}" for y in x["moji"]]
+            out += [f"{gamen.ABOUT} 幅{w}（{media}）：印が画像の外 {y}" for y in x["soto"]]
+            out += [f"{gamen.ABOUT} 幅{w}（{media}）：印が重なる {y}" for y in x["kasanari"]]
+            out += [f"{gamen.ABOUT} 幅{w}（{media}）：印が見えない {y}" for y in x["mienai"]]
+            if not x["n"]:
+                out.append(f"{gamen.ABOUT} 幅{w}（{media}）：番号の印が無い")
+            pg.close()
+    pg = b.new_page(viewport={"width": 1280, "height": 900})
+    js = "[...document.querySelectorAll('details.ln-abd')].filter(x=>x.open).map(x=>x.id)"
+    pg.goto(url)
+    if pg.evaluate(js):
+        out.append(f"{gamen.ABOUT}：後半の節に、初めから開いているものがある {pg.evaluate(js)}")
+    for i in ("s-kensaku", "s-renraku"):
+        pg.goto("about:blank")
+        pg.goto(url + "#" + i)
+        got = pg.evaluate(js)
+        print(f"{gamen.ABOUT}#{i}：開いた節 {got}")
+        if got != [i]:
+            out.append(f"{gamen.ABOUT}#{i} で開いた節が {got}")
+    pg.close()
+    return out
 
 
 def waku_kakunin(b, d):
@@ -210,7 +367,7 @@ def waku_kakunin(b, d):
     if t0[0] or t1[0] != "#q=学童保育" or not t1[1]:
         out.append(f"トップページの検索が違う {t0} {t1}")
     pg.close()
-    # 狭い幅：たたんだ欄が開く。上の帯に「検索」の字と「論点ノートについて」が見える
+    # 狭い幅：たたんだ欄が開く。上の帯に「検索」の字と「使い方」が見える
     for w in (360, 390):
         pg = b.new_page(viewport={"width": w, "height": 900})
         pg.goto(u)
@@ -220,7 +377,7 @@ def waku_kakunin(b, d):
         z = pg.evaluate("""[document.querySelector('.ln-side').open, document.querySelector('.ln-side nav').getBoundingClientRect().height>0,
           (()=>{const r=document.querySelector('.ln-bbtn span').getBoundingClientRect();return r.width>0})(),
           (()=>{const r=document.querySelector('.ln-babout').getBoundingClientRect();return r.width>0&&r.right<=document.documentElement.clientWidth})()]""")
-        print(f"幅{w}：たたんだ欄 {a} → {z[:2]}、上の帯の「検索」の字 {z[2]}、論点ノートについて {z[3]}")
+        print(f"幅{w}：たたんだ欄 {a} → {z[:2]}、上の帯の「検索」の字 {z[2]}、使い方 {z[3]}")
         if a or z != [True, True, True, True]:
             out.append(f"幅{w} の左のメニューか上の帯が違う {a} {z}")
         pg.close()
@@ -394,6 +551,7 @@ def main(argv=None):
                     [f"sagasu.html{unquote(frag)} 幅{w}：はみ出し {ov['over']}"] if ov["n"] else [])
                 pg.close()
         mondai += waku_kakunin(b, d)
+        mondai += tsukai_kakunin(b, d, habas)
         # 論点を探す：検索の例と時間、# の状態
         pg = b.new_page(viewport={"width": 1280, "height": 900})
         pg.goto("file://" + os.path.join(d, "sagasu.html"))
@@ -440,6 +598,12 @@ def main(argv=None):
         print(f"文字の大きさ×太さ×色の組（{k}）：{len(v)}" + ("（目安の 12 を超える）" if len(v) > KUMI_MEYASU else ""))
         for x in sorted(v):
             print("   ", x)
+    # クリック済みのリンクの色（docs/design.md 5節。2026-12-02）
+    hr, hm = houmon_kensa()
+    print(f"クリック済みのリンクの色：地の色の指定 {len(hr)}、問題 {len(hm)}")
+    for x, c, hi, t in hr:
+        print(f"    {x}　{c}　比 {hi:.2f}　{t}")
+    mondai += [f"クリック済みの色：{x}" for x in hm]
     # 文字の大きさの静的な検査（hino-portal の shared/check.py は使わない）
     fs = moji_ookisa(d, files)
     print(f"文字の大きさの静的な検査：ページ {len(files)}、問題 {len(fs)}")

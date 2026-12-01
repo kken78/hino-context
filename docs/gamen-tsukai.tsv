@@ -1,0 +1,67 @@
+shu	setsu	gazo	n	haba	page	sousa	sel	ichi	href	koumoku	naiyo
+hajime											論点ノートは、町の資料と議会の会議録から、論点に関する部分を集めた案内です。会議録や計画を最初から読まなくても、関係する箇所へたどり着けます。
+setsu	1									探す
+gazo	1	01-top		1280	index.html	fill:#q=待機児童はいつ解消するのか	.ln-page；#s-bunya .ln-ihashira.p1
+gyo	1	01-top	1				#q			検索の欄	言葉でも、質問の文でも検索できます。例：「待機児童はいつ解消するのか」
+gyo	1	01-top	2				.ln-irei	migi		例	押すと、その言葉で検索します
+gyo	1	01-top	3				#s-bunya-h			「総合計画の分野」	分野を選ぶと、基本施策ごとに論点が並びます
+setsu	2									検索結果から選ぶ
+gazo	2	02-kekka		1280	sagasu.html?q=待機児童はいつ解消するのか	wait:#view .ln-rows .ln-hb	.ln-page；#view .ln-kz；#view .ln-rows > li:first-child；#side .ln-sideb
+gyo	2	02-kekka	1				#narabi			並び	検索した言葉との関連が強い順です。議論の量や重要さの順ではありません
+gyo	2	02-kekka	2				#view .ln-rows > li:first-child > a.namae			論点の名前	押すと、論点のページに移ります。似た名前の論点が並ぶときは、③と④で見分けます
+gyo	2	02-kekka	3				#view .ln-rows > li:first-child > .ln-hosoku	migi		件数	その論点に掲載している質問と、町の資料の数です
+gyo	2	02-kekka	4				#view .ln-rows > li:first-child > p.where			「該当箇所」	検索した言葉が、どこに出てくるかを表示します
+gyo	2	02-kekka	5				#side .ln-sideh			「総合計画の分野で絞り込む」	分野を選ぶと、その分野の論点だけになります
+setsu	3									論点のページを読む
+gazo	3	03-ronten		1280	ronten-hoiku02.html		.ln-page；details.ln-side；#s-gikai .ln-sech
+gyo	3	03-ronten	1				.ln-crumb li:nth-child(2) a	ue		いまの場所	総合計画の分野と基本施策です。押すと、その分野の表示に移ります
+gyo	3	03-ronten	2				.ln-page .ln-kazu			件数	このページに掲載している質問、町の資料、予算の事業の数です
+gyo	3	03-ronten	3				details.ln-side .ln-sideb:nth-child(1) .ln-sideh			左のメニュー「このページ」	ページの中の領域に移ります
+gyo	3	03-ronten	4				details.ln-side .ln-sideb:nth-child(2) .ln-sideh			左のメニュー「同じ基本施策の論点」	同じ基本施策の、ほかの論点のページに移ります
+setsu	4				ronten-hoiku02.html					議会での質問と答弁を読む
+gazo	4	04-shitsumon		1280	ronten-hoiku02.html		#s-gikai article.ln-qa:has(details.ln-ysai)
+gyo	4	04-shitsumon	1				#s-gikai article.ln-qa:has(details.ln-ysai) h3			質問項目	質問項目の名前と、会議の日、質問の種類、議員の氏名です
+gyo	4	04-shitsumon	2				#s-gikai article.ln-qa:has(details.ln-ysai) .spk			「質問」と「答弁」	先に表示しているのは、問いの文と、答えを述べる文・数字のある文です。全文ではありません
+gyo	4	04-shitsumon	3				#s-gikai article.ln-qa:has(details.ln-ysai) details.ln-ysai > summary			「再質問と答弁」	再質問があるときに表示されます
+gyo	4	04-shitsumon	4				#s-gikai article.ln-qa:has(details.ln-ysai) details.ln-yzen > summary			「この論点に関する部分をすべて表示」	この論点に関する発言の部分を、全部表示します
+gyo	4	04-shitsumon	5				#s-gikai article.ln-qa:has(details.ln-ysai) .ln-src a			「会議録」	会議録の、その発言の箇所を開きます
+gyo	4									「残りの質問」	初めに表示しているのは5件です。残りは、5件めの下で開きます
+setsu	5				ronten-yochi.html					「これまでの説明と答弁（新しい順）」を読む
+gazo	5	05-setsumei		1280	ronten-hoiku02.html		#s-setsumei
+gyo	5	05-setsumei	1				#s-setsumei-h			並び	資料の日付の新しい順です
+gyo	5	05-setsumei	2				#s-setsumei .ln-q blockquote			引用	人が内容を確認した記述です。もとの資料の文のままです
+gyo	5	05-setsumei	3				#s-setsumei .ln-src > span:first-child			「日付」と「区分」	区分は「町の資料」か「議会での答弁」です
+gyo	5	05-setsumei	4				#s-setsumei .ln-src a			「もとの資料」	資料のそのページか、会議録のその発言を開きます
+gyo	5									「今後検討・決定するとされていること」	「これまでの説明と答弁」のうち、まだ、今後、未定などの語を含むものがあるページでは、この見出しで表示します
+setsu	6									町の資料に書かれていることを読む
+gazo	6	06-shiryo		1280	ronten-hoiku02.html		#s-shiryo .ln-sech；#s-shiryo details.ln-narabi；#s-shiryo .ln-docl；#s-shiryo-1 h3；#s-shiryo-1 .ln-q:first-of-type
+gyo	6	06-shiryo	1				#s-shiryo-1 h3			資料の名前と日付	資料ごとに並んでいます
+gyo	6	06-shiryo	2				#s-shiryo-1 blockquote			引用	もとの資料の文のままです
+gyo	6	06-shiryo	3				#s-shiryo-1 .ln-src a			「もとの資料」	資料の、そのページを開きます
+gyo	6	06-shiryo	4				#s-shiryo details.ln-narabi > summary			「資料の並びの根拠」	計画どうしの関係を、計画の文の引用で示しています
+gazo	6	07-hyo		1280	ronten-hoiku02.html	open:#s-shiryo-3 details.ln-docfold；open:#s-shiryo-3 details.ln-docfold details.ln-more:not(.ln-shihyo)	#s-shiryo-3 .ln-q:has(figure.ln-hyo)
+gyo	6	07-hyo	5				#s-shiryo-3 figure.ln-hyo table			表	もとの資料の表を、生成AIが2回、別々に読み、一致した内容です
+gyo	6	07-hyo	6				#s-shiryo-3 figure.ln-gazo			「もとの資料の表（画像）」	表と比較できます。押すと大きくなります
+gyo	6									時点	数は、資料によって、数え方と時点が違います
+gyo	6									この表	「各年度３月31日現在」の数です。同じ資料に「各年度４月１日現在」の数もあります
+gyo	6									確認すること	どの時点の数かを、表の注と、もとの資料で確認してください
+setsu	7									もとの資料で確認する
+gyo	7									会議録	発言ごとのリンクから、会議録の検索の該当の発言を開きます
+gyo	7									町の資料	ページごとのリンクから、町のサイトの PDF の該当のページを開きます
+gyo	7									確認すること	引用の前後の文、数の単位と時点、表の注
+setsu	8									分野から探す
+gazo	8	08-bunya		1280	sagasu.html#b=①&k=3		.ln-page；details.ln-side；#view h2；#view details:nth-of-type(6)
+gyo	8	08-bunya	1				details.ln-side a[aria-current]			基本施策	選ぶと、右にその論点が並びます
+gyo	8	08-bunya	2				#view details > summary			グループ	関連する論点をまとめたものです。開くと論点が並びます
+gyo	8	08-bunya	3				details.ln-side .ln-sideb:last-child .ln-sideh			「ほかの分野」	前と次の分野と、分野の一覧に移ります
+gazo	8	09-group		1280	sagasu.html#b=①&k=3	open:#view details:last-of-type	#view details:last-of-type
+gyo	8	09-group	4				#view details[open] li .bango			番号	グループの中の並びの順です。重要さの順ではありません
+setsu	9									場面ごとの使い方
+gyo	9									答弁の準備	通告の質問の文で検索する → 論点のページで、これまでの質問と答弁を読む → これまでの説明と答弁を確認する → 町の資料の記述と数値を、もとの資料で確認する
+gyo	9									質問の準備	言葉か分野で論点を探す → これまでに何が問われ、どう答えられたかを読む → 関連する論点と、町の資料の記述を読む
+gyo	9									引き継ぎ・住民への説明	分野から論点の一覧を見る → 論点のページで経過を読む → もとの資料へのリンクを控える
+setsu	10									そのほか
+gyo	10									印刷	論点のページを印刷すると、たたんだ欄も開いて印刷します。議会での発言は、先に表示している文だけです
+gazo	10	10-sumaho		390	ronten-hoiku02.html		.ln-bar；.ln-page；details.ln-side > summary
+gyo	10	10-sumaho	1				details.ln-side > summary			スマホ	左のメニューは、題の下にたたまれます。表は横に動かせます
+gyo	10								#s-toha	生成AIから使う	同じ内容を、生成AIから MCP で引けます

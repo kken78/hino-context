@@ -181,7 +181,7 @@ details.ln-ysai,details.ln-yzen{border-top:1px solid var(--ln-line);padding-top:
  .ln-q,.ln-turn,.ln-y,.ln-tile,.ln-docs li,.ln-calm li{break-inside:avoid}
  h2,h3,h4,.ln-sech,.ln-qa>header{break-after:avoid}
  .ln-foot{background:#fff;color:#000;border-top:2px solid #000}
- .ln-foot a,.ln-foot dt{color:#000}
+ .ln-foot a,.ln-foot a:visited,.ln-foot dt{color:#000}
 }
 /* 質問項目のページ（make_tsukoku.py の EXTRA） */
 .ln-qcard{background:var(--ln-card);border:1px solid var(--ln-line);border-radius:6px;margin:var(--ln-sp4) 0 0;scroll-margin-top:64px}
@@ -344,3 +344,24 @@ details.ln-docfold[open]>summary .namae{text-decoration:none;color:var(--ln-ink)
 .ln-shell:not(.ln-has-side) .ln-secb>p{max-width:52em}
 #s-kensaku ul{margin:4px 0 0;padding-left:1.4em;max-width:52em}#s-kensaku ul ul{margin:2px 0}#s-kensaku li{margin:2px 0}
 .ln-ibun{margin:0 0 var(--ln-sp1);max-width:46em}
+/* 使い方のページ（docs/design.md 4節の「使い方」。2026-12-02）：画面の画像と、画像の上に重ねる番号の印（字は ① などの文字）、
+   番号と内容の行、後半の「論点ノートについて」のたたんだ節、トップページの使い方への1行 */
+.ln-tg{margin:var(--ln-sp2) 0 var(--ln-sp1)}
+.ln-tgw{position:relative;display:block;width:fit-content;max-width:100%}
+.ln-tgw>a{display:block;line-height:0}
+.ln-tgw img{display:block;max-width:100%;height:auto;border:1px solid var(--ln-line);border-radius:4px}
+.ln-tm{position:absolute;transform:translate(-50%,-50%);width:1.3em;height:1.3em;line-height:1.3em;border-radius:50%;text-align:center;
+ background:var(--ln-card);color:var(--ln-ai);font-size:var(--ln-fs-ryoiki);font-weight:700;pointer-events:none;
+ -webkit-print-color-adjust:exact;print-color-adjust:exact}
+@media (max-width:599px){.ln-tm{font-size:var(--ln-fs)}.ln-tg{overflow-x:auto}.ln-tgw.ln-hiro{width:600px;max-width:none}}
+.ln-tn{color:var(--ln-ai);font-weight:700;margin-right:4px}
+.ln-tsec .ln-dl{margin-top:var(--ln-sp1)}
+.ln-tejun{margin:0;padding-left:1.6em}
+.ln-tejun li{margin:0 0 2px}
+.ln-itsukai{margin:var(--ln-sp2) 0 0}
+details.ln-abd{border-top:1px solid var(--ln-line);scroll-margin-top:64px}
+details.ln-abd:last-child{border-bottom:1px solid var(--ln-line)}
+details.ln-abd>summary{cursor:pointer;padding:var(--ln-sp1) 0}
+details.ln-abd>summary .ln-h3{display:inline-flex;margin:0;border-bottom:0;padding-bottom:0}
+details.ln-abd>.in{padding:0 0 var(--ln-sp2)}
+details.ln-abd>.in .ln-h3{margin-top:var(--ln-sp2)}

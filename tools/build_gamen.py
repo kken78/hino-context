@@ -26,7 +26,7 @@ import gamen_sagasu as gs  # noqa: E402
 
 OUT = os.path.join(gamen.REPO, "build", "gamen")
 TOOL_FILES = ("gamen.py", "gamen_ronten.py", "gamen_yoten.py", "gamen_tsukoku.py", "gamen_sagasu.py", "build_gamen.py",
-              "build_tsukoku.py")
+              "build_tsukoku.py", "gamen_tsukai.py")
 NAGAI = 600   # 1文が非常に長い発言として数える、文の字の数
 
 
@@ -83,18 +83,78 @@ def index_html(G, C, files, out):
         for p in (bas[i]["p"] if i in bas else []):
             per[p["b"]].add(i)
     ichiran = gamen.bunya_ichiran(K, C["kk"], {k: len(v) for k, v in per.items()})
-    about = (f'<ul class="ln-idx"><li><a href="{E(gamen.ABOUT)}"><span class="t">{E(K.bun("gamen-nav-about"))}</span>'
+    about = (f'<ul class="ln-idx"><li><a href="{E(gamen.ABOUT)}#{gamen.ABOUT_ATO}"><span class="t">{E(K.bun("gamen-nav-about"))}</span>'
              f'<span class="d">{E(K.bun("gamen-i-about"))}</span></a></li></ul>')
+    # 検索の欄と例の下に、使い方へのリンクを1行（docs/design.md 4節の「トップページ」。2026-12-02）
+    tsukai = f'<p class="ln-itsukai"><a href="{E(gamen.ABOUT)}">{E(K.bun("gamen-i-tsukai"))}</a></p>'
     # 検索の欄は、本文の頭（題と1行の説明の下）に置き、上の帯には検索のボタンを置かない（docs/design.md 4節の「上の帯と検索の欄」）
-    body = (f'<p class="ln-ibun">{E(K.bun("gamen-i-bun"))}</p>' + gamen.kensaku_form(K, "q") + form
+    body = (f'<p class="ln-ibun">{E(K.bun("gamen-i-bun"))}</p>' + gamen.kensaku_form(K, "q") + form + tsukai
             + f'<div class="ln-iview">{ichiran}</div>' + about)
-    return gamen.page(K, K.bun("gamen-i-title"), "", E(K.bun("gamen-i-dai")), body, current="index.html", kensaku=False)
+    return gamen.page(K, K.bun("gamen-i-title"), "", E(K.bun("gamen-i-dai")), body, current="index.html", kensaku=False,
+                      notice=gamen.hikoshiki(K))
 
 
-def about_html(G):
-    """論点ノートについて（docs/design.md 4節）。文は docs/design.md の定型文と、3節の対応の表の目印の言葉から読む。"""
+def tsukai_html(G, ichi, hyo, ato):
+    """使い方のページの前半（docs/design.md 4節の「使い方」）：はじめの文と、節ごとの画面の画像（番号の印を重ねる）と、番号と内容の行。
+    文は表 docs/gamen-tsukai.tsv から、画像の大きさと印の位置は ichi（tools/gamen_tsukai.py の ichi.json）から読む。
+    ato は、後半の節の id → 題（列 href の行の、行き先の名前）。→ (本文の HTML, [(節の id, 題)])"""
+    import gamen_tsukai as gt
+    K = G.K
+    gz = ichi.get("gazo", {})
+    nai = sorted(set(hyo.gazo) - set(gz))
+    if nai:
+        raise SystemExit(f"止めた：{gt.DIR}/{gt.ICHI} に無い画像：{nai}（tools/gamen_tsukai.py で撮り直す）")
+
+    def naiyo(r):
+        t = r["naiyo"]
+        if " → " in t:
+            h = '<ol class="ln-tejun">' + "".join(f"<li>{E(x)}</li>" for x in t.split(" → ")) + "</ol>"
+        else:
+            h = E(t)
+        if r["href"]:
+            i = r["href"].lstrip("#")
+            if i not in ato:
+                raise SystemExit(f"止めた：docs/gamen-tsukai.tsv の href の行き先 {r['href']} が、後半の節に無い")
+            h += f'（<a href="#{E(i)}">{E(ato[i])}</a>）'
+        return h
+
+    def gyo(rows):
+        out = []
+        for r in rows:
+            mae = f'<span class="ln-tn">{gt.maru(r["n"])}</span>' if r["n"] else ""
+            out.append((mae + E(r["koumoku"]), naiyo(r), True))
+        return gamen.dl(out) if out else ""
+
+    body, menu = [f'<p class="ln-ibun">{E(hyo.hajime)}</p>'], []
+    for no in sorted(hyo.setsu, key=int):
+        dai = hyo.setsu[no]["koumoku"]
+        sid = f"t-{no}"
+        inner = []
+        for g in hyo.gazo_of(no):
+            v = gz[g]
+            src = E(v["file"])
+            mk = "".join(f'<span class="ln-tm" style="left:{m["x"]}%;top:{m["y"]}%" aria-hidden="true">{gt.maru(m["n"])}</span>'
+                         for m in v["shirushi"])
+            hiro = " ln-hiro" if v["w"] > gt.HIRO else ""
+            inner.append(f'<figure class="ln-tg"><div class="ln-tgw{hiro}"><a href="{src}" target="_blank" rel="noopener">'
+                         f'<img src="{src}" width="{v["w"]}" height="{v["h"]}" loading="lazy" alt="{E(K.bun("gamen-tg-alt", setsu=dai))}">'
+                         f'<span class="ln-sr">{E(gamen.NEWTAB)}</span></a>{mk}</div></figure>')
+            inner.append(gyo([r for r in hyo.gyo if r["gazo"] == g]))
+        inner.append(gyo([r for r in hyo.gyo if r["setsu"] == no and not r["gazo"]]))
+        t = K.bun("gamen-tg-midashi", n=no, dai=dai)
+        body.append(gamen.sec(sid, t, "", "".join(inner), cls="ln-tsec"))
+        menu.append((sid, t))
+    return "".join(body), menu
+
+
+def about_html(G, ichi, hyo=None):
+    """使い方（about.html。docs/design.md 4節の「使い方」）。前半は使い方（tsukai_html）、後半は h2「論点ノートについて」の下に、
+    節ごとにたたんだ欄（初めは全部たたむ。URL の # でその節を指すと開く）。後半の文は docs/design.md の定型文と、3節の対応の表の
+    目印の言葉から読む。ichi は tools/gamen_tsukai.py の ichi.json、hyo は docs/gamen-tsukai.tsv（無ければ読む）。"""
+    import gamen_tsukai as gt
+    hyo = hyo or gt.Hyo()
     K, T = G.K, G.taio
-    F = gamen.Fuda(G)
+    F = gamen.Fuda(G)  # noqa: F841（新しいタブの読み上げの字を docs/design.md から入れる）
     url, owner = gamen.github_base(K)
     H = gamen.han()
 
@@ -119,13 +179,12 @@ def about_html(G):
                     E(K.bun("gamen-ab-narabi-5")), E(K.bun("gamen-ab-narabi-6")), E(K.bun("gamen-ab-narabi-7")), E(K.bun("gamen-ab-narabi-8"))))
     lic = K.bun("gamen-ab-sk-4")
     ren = K.bun("gamen-ab-sk-5")
-    # 節（docs/design.md 4節の「論点ノートについて」。2026-12-01 に組み直した）。どの節も「項目｜内容」の行か、短い箇条書き
+    # 後半の節（docs/design.md 4節の「使い方」。2026-12-02 に、前の「使い方」の節を前半に移した）。どの節も「項目｜内容」の行か、短い箇条書き
     secs = [
-        ("s-toha", K.bun("gamen-ab-h-toha"), f'<p>{E(K.bun("gamen-ab-toha"))}</p>' + dl([gamen.gyo(K, "gamen-ab-toha-mcp")])),
+        ("s-toha", K.bun("gamen-ab-h-toha"), f'<p>{E(K.bun("gamen-ab-toha"))}</p>' + dl([gamen.gyo(K, "gamen-ab-toha-mcp"),
+                                                                                      gamen.gyo(K, "gamen-ab-tg-4")])),
         ("s-tsukuri", K.bun("gamen-ab-h-tsukuri"), dl([gamen.gyo(K, "gamen-ab-tk-1"), gamen.gyo(K, "gamen-ab-tk-2"), gamen.gyo(K, "gamen-ab-tk-3"), gamen.gyo(K, "gamen-ab-tk-4"),
                                                        gamen.gyo(K, "gamen-ab-tk-5"), gamen.gyo(K, "gamen-ab-tk-6")])),
-        ("s-tsukaikata", K.bun("gamen-ab-h-tsukaikata"), dl([gamen.gyo(K, "gamen-ab-tg-1"), gamen.gyo(K, "gamen-ab-tg-2"), gamen.gyo(K, "gamen-ab-tg-3"),
-                                                             gamen.gyo(K, "gamen-ab-tg-4")])),
         ("s-mikata", K.bun("gamen-ab-h-mikata"), dl([
             gamen.gyo(K, "gamen-ab-mk-itchi"), gamen.gyo(K, "gamen-sx-ikkai"), gamen.gyo(K, "gamen-sx-hito-m"), gamen.gyo(K, "gamen-sx-an-m", an=an),
             gamen.gyo(K, "gamen-sx-bubun"), gamen.gyo(K, "gamen-ab-mk-yoten"), gamen.gyo(K, "gamen-ab-mk-futoji"), gamen.gyo(K, "gamen-ab-mk-sentaku"),
@@ -150,13 +209,18 @@ def about_html(G):
         ("s-han", K.bun("gamen-ab-h-han"), dl([gamen.gyo(K, "gamen-ab-hn-hi", hi=H["hi"]), gamen.gyo(K, "gamen-ab-hn-commit", commit="\0", naiyo=c_a),
                                                gamen.gyo(K, "gamen-ab-hn-nyuryoku", repos="\0", naiyo=repos)])),
     ]
-    body = "".join(gamen.sec(i, t, "", c) for i, t, c in secs)
-    side = gamen.side(K, [(K.bun("gamen-side-page"), "<ul>" + "".join(f'<li><a href="#{i}" data-spy="1" data-ima="{E(t)}">{E(t)}</a></li>'
-                                                                       for i, t, _ in secs) + "</ul>")],
-                      K.bun("gamen-side-page"), secs[0][1])
+    mae, menu = tsukai_html(G, ichi, hyo, {i: t for i, t, _ in secs})
+    ato = "".join(f'<details class="ln-abd" id="{i}"><summary><h3 class="ln-h3">{E(t)}</h3></summary><div class="in">{c}</div></details>'
+                  for i, t, c in secs)
+    body = mae + gamen.sec(gamen.ABOUT_ATO, K.bun("gamen-nav-about"), "", ato, cls="ln-abt")
+
+    def li(xs):
+        return "<ul>" + "".join(f'<li><a href="#{i}" data-spy="1" data-ima="{E(t)}">{E(t)}</a></li>' for i, t in xs) + "</ul>"
+    side = gamen.side(K, [(K.bun("gamen-nav-tsukai"), li(menu)), (K.bun("gamen-nav-about"), li([(i, t) for i, t, _ in secs]))],
+                      K.bun("gamen-side-page"), menu[0][1])
     crumb = (f'<nav class="ln-crumb" aria-label="{E(K.bun("gamen-crumb-aria"))}"><ol><li><a href="index.html">'
              f'{E(K.bun("gamen-app"))}</a></li></ol></nav>')
-    return gamen.page(K, K.bun("gamen-nav-about"), "", E(K.bun("gamen-nav-about")), body,
+    return gamen.page(K, K.bun("gamen-nav-tsukai"), "", E(K.bun("gamen-nav-tsukai")), body,
                       current=gamen.ABOUT, crumb=crumb, side=side)
 
 
@@ -253,8 +317,17 @@ def main(argv=None):
     gs.kaku(C, os.path.join(out, "sagasu.html"), out)
     t3 = time.time()
     kaku_index(G, C, out)
+    # 使い方の画面の画像（docs/design.md 4節の「使い方の画面の画像」）：作った画面を撮ってから、使い方のページを作る。
+    # --ids で一部だけ作るときは、撮る画面が無ければ、前に撮った画像と ichi.json を使う
+    import gamen_tsukai as gt
+    hyo = gt.Hyo()
+    if not a.ids or all(os.path.exists(os.path.join(out, r["page"].split("?")[0].split("#")[0])) for r in hyo.gazo.values()):
+        ichi = gt.satsuei(out, hyo)
+    else:
+        ichi = gt.yomu_ichi(out)
+    kiroku["tsukai"] = dict(n=len(ichi["gazo"]), bytes=sum(v["bytes"] for v in ichi["gazo"].values()))
     with open(os.path.join(out, gamen.ABOUT), "w", encoding="utf-8") as f:
-        f.write(about_html(G))
+        f.write(about_html(G, ichi, hyo))
     kiroku["yoten_rei"] = {k: (v if k == "f" else v[:20]) for k, v in yrei.items()}
     sizes = {fn: os.path.getsize(os.path.join(out, fn)) for fn in os.listdir(out) if os.path.isfile(os.path.join(out, fn))}
     zdir = os.path.join(out, gamen.ZEN_DIR)
@@ -281,6 +354,7 @@ def main(argv=None):
     print(f"sagasu.html {sizes.get('sagasu.html', 0):,}、本文のデータ {sizes.get(gs.HONBUN_NAME, 0):,}、"
           f"1つに収めた形 {sizes.get(gs.HITOTSU_NAME, 0):,}")
     print(f"hyo/ の表の画像 {kiroku['gazo']['n']}、合計 {kiroku['gazo']['bytes']:,} バイト")
+    print(f"{gt.DIR}/ の使い方の画面の画像 {kiroku['tsukai']['n']}、合計 {kiroku['tsukai']['bytes']:,} バイト")
     print("時間（秒）", kiroku["jikan"])
     y = kiroku["yoten"]
     print(f"先に表示する文：発言 {y['hatsugen']}、(a) 1つも無い {y['a']}、(b) 選ばない文の形だけ {y['b']}、"
