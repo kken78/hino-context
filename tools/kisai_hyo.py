@@ -453,6 +453,31 @@ def sou_hyo_of(inp, shiryo):
     return out
 
 
+RE_MEMORI = re.compile(r"([0-9][0-9,.]*)([^\s0-9]{0,3})")
+
+
+def memori(line):
+    """グラフの軸の目盛りの行か（数と単位〔数字のあとの字が3字まで〕だけが3つ以上、小さい順に続き、「。」を含まない。例「0人5,000人10,000人」）。"""
+    s = unicodedata.normalize("NFKC", line).strip()
+    if not s or "。" in s or not re.fullmatch(r"(?:[0-9][0-9,.]*[^\s0-9]{0,3}\s*)+", s):
+        return False
+    ns = []
+    for m in RE_MEMORI.finditer(s):
+        try:
+            ns.append(float(m.group(1).replace(",", "").rstrip(".")))
+        except ValueError:
+            return False
+    return len(ns) >= 3 and all(a < b for a, b in zip(ns, ns[1:]))
+
+
+def mitei_ooi(t):
+    """見出しより下の欄（空でない欄と、読みを確定できなかった欄）の半分以上が、読みを確定できなかった欄か。"""
+    mg = max(0, min(t["mg"], len(t["masu"])))
+    hon = [(r, c) for r in range(mg, len(t["masu"])) for c in range(len(t["masu"][r]))
+           if t["masu"][r][c] != "" or (r, c) in t["mitei"]]
+    return bool(hon) and 2 * sum(1 for rc in hon if rc in t["mitei"]) >= len(hon)
+
+
 def dasu_sou(t):
     """層の表のうち、表組にしてよいもの（kihyo が ai2 か hito で、欄を持つ）。"""
     return t["kihyo"] in KIHYO_DASU and bool(t["masu"]) and any(sou_ji(c) for r in t["masu"] for c in r)
@@ -520,12 +545,14 @@ class Bunkatsu:
     hyo は、出す表の並び（初めて出す順）。計画の JSON の表は kouho の要素、資料の表の層の表は sou_hyo_of の要素に kind="sou" と
     icchi（照合済みのデータとも一致したか）を足したもの。nokori は、替えずに残った行の続く所ごとの、行の並び。
     sou は、層のファイルがあるページか。awanai は、計画の JSON の表と数が合わずに文にした層の表の並び（(表, ブロックの並び)）。
-    sou_ran は、層の表を出した範囲ごとの (表, 範囲の行の並び)、link_ran は、層のあるページで文にした字の並びの行の並び（検査と報告）。"""
+    sou_ran は、層の表を出した範囲ごとの (表, 範囲の行の並び)、link_ran は、層のあるページで文にした字の並びの行の並び（検査と報告）。
+    mitei_ooi は、未確定の欄が多いので文にした層の表の並び、memori は、範囲に入れたグラフの軸の目盛りの行の数。"""
 
-    def __init__(self, paras, hyo, n_link, n_hyo_narabi, nokori, kawatta, sou=False, awanai=(), sou_ran=(), link_ran=()):
+    def __init__(self, paras, hyo, n_link, n_hyo_narabi, nokori, kawatta, sou=False, awanai=(), sou_ran=(), link_ran=(),
+                 mitei_ooi=(), memori=0):
         self.paras, self.hyo, self.n_link, self.n_hyo_narabi, self.nokori = paras, hyo, n_link, n_hyo_narabi, nokori
         self.kawatta, self.sou, self.awanai, self.sou_ran = kawatta, sou, list(awanai), list(sou_ran)
-        self.link_ran = list(link_ran)
+        self.link_ran, self.mitei_ooi, self.memori = list(link_ran), list(mitei_ooi), memori
 
 
 def bunkatsu(inp, x):
@@ -607,12 +634,13 @@ def bunkatsu_keikaku(inp, x, gyo, flat, lines, _tables):
 
 def bunkatsu_sou(inp, x, gyo, flat, lines, tables):
     """層のファイルのあるページ（SCHEMA.md 7.13 の「資料の表の層」）：層の表に結び付いた範囲は、層の表の表組か（計画の JSON の表と数が
-    合わなければ）もとの資料のページへの文。残りの字の並びは、もとの資料のページへの文。"""
+    合わないか、未確定の欄が多ければ）もとの資料のページへの文。残りの字の並びは、照合の済んだ計画の表か、もとの資料のページへの文。"""
     sg = [sou_gyo(l) for l in lines]
     tsukatta = [False] * len(lines)
     kind, skip, nokosu = {}, set(), set()
-    hyo, awanai, sou_ran, deta_gazo, link_ran = [], [], [], set(), []
-    n_link = n_hyo = 0
+    hyo, awanai, sou_ran, deta_gazo, link_ran, ooi = [], [], [], set(), [], []
+    n_link = n_hyo = n_memori = 0
+    deta_sou = []
     for t in tables:
         if not dasu_sou(t):
             continue
@@ -620,6 +648,13 @@ def bunkatsu_sou(inp, x, gyo, flat, lines, tables):
         if m is None:
             continue
         a, z, ari, _ = m
+        # 範囲のすぐ前と後ろの、グラフの軸の目盛りの行も範囲に入れる
+        while a > 0 and not tsukatta[a - 1] and memori(lines[a - 1]):
+            a -= 1
+            n_memori += 1
+        while z + 1 < len(lines) and not tsukatta[z + 1] and memori(lines[z + 1]):
+            z += 1
+            n_memori += 1
         for i in range(a, z + 1):
             tsukatta[i] = True
             skip.add(i)
@@ -627,14 +662,18 @@ def bunkatsu_sou(inp, x, gyo, flat, lines, tables):
                 nokosu.add(i)
         sou_ran.append((t, [lines[i] for i in range(a, z + 1) if i not in nokosu]))
         onaji, icchi = awase(inp, x["source"], t, tables)
-        if onaji and not icchi:
-            awanai.append((t, onaji))
+        if (onaji and not icchi) or mitei_ooi(t):
+            if mitei_ooi(t):
+                ooi.append(t)
+            else:
+                awanai.append((t, onaji))
             g = (gazo_jouhou(t),) if t["gazo"] else ()
             deta_gazo.update(gg["key"] for gg in g)
             kind[a] = [("link", g)]
             n_link += 1
             continue
         hyo.append(dict(t, kind="sou", icchi=bool(onaji)))
+        deta_sou.append(t)
         deta_gazo.add(t["key"])
         kind[a] = [("hyo", len(hyo) - 1, True)]
         n_hyo += 1
@@ -647,7 +686,11 @@ def bunkatsu_sou(inp, x, gyo, flat, lines, tables):
                 tsukatta[i] = True
                 skip.add(i)
                 rl.append(lines[i])
-    # 残りの行の、表とグラフの字の並び（範囲ごとに分けて判定する）
+    # 残りの行の、表とグラフの字の並び（範囲ごとに分けて判定する）。照合の済んだ計画の表（前の決まり）に結び付けば、その表組。
+    # 層の表として出した表と同じ表を指すブロックは使わない（同じ表を2回出さないため）
+    cands = [b for b in kouho(inp, x["source"])
+             if not any(len(kumi_suji(b) & t["suji"]) * 2 >= len(kumi_suji(b)) for t in deta_sou if kumi_suji(b))]
+    shown = {}   # cands の番号 → hyo の番号
     i = 0
     while i < len(lines):
         if tsukatta[i]:
@@ -659,6 +702,19 @@ def bunkatsu_sou(inp, x, gyo, flat, lines, tables):
         for a, z in narabi(lines[i:j + 1]):
             a, z = a + i, z + i
             skip.update(range(a, z + 1))
+            idx, _ = musubu(narabi_kazu(lines[a:z + 1]), cands, list(shown))
+            if idx:
+                segs = []
+                for ci in idx:
+                    if ci not in shown:
+                        hyo.append(cands[ci])
+                        shown[ci] = len(hyo) - 1
+                        segs.append(("hyo", shown[ci], True))
+                    else:
+                        segs.append(("hyo", shown[ci], False))
+                kind[a] = segs
+                n_hyo += 1
+                continue
             # 表組にしなかった表の画像：題か、すぐ上の見出しの字が、並びの前の3行までにある表
             mae = sou_ji("".join(lines[max(i, a - 3):a]))
             g = tuple(gazo_jouhou(t) for t in tables if t["gazo"] and t["key"] not in deta_gazo and sou_ji(t["dai"])
@@ -670,11 +726,12 @@ def bunkatsu_sou(inp, x, gyo, flat, lines, tables):
         i = j + 1
     paras, nokori = _kumitate(gyo, flat, kind, skip, nokosu)
     # 出す表の並び（hyo）を、記述の中で印の出る順にする（応答では、表組を印の順に並べるため）
-    jun = [g[1] for p in paras for g in p if isinstance(g, tuple) and g[0] == "hyo"]
+    jun = [g[1] for p in paras for g in p if isinstance(g, tuple) and g[0] == "hyo" and g[2]]
     pos = {i: j for j, i in enumerate(jun)}
     paras = [[("hyo", pos[g[1]], g[2]) if isinstance(g, tuple) and g[0] == "hyo" else g for g in p] for p in paras]
     hyo = [hyo[i] for i in jun]
-    return Bunkatsu(paras, hyo, n_link, n_hyo, nokori, bool(kind), sou=True, awanai=awanai, sou_ran=sou_ran, link_ran=link_ran)
+    return Bunkatsu(paras, hyo, n_link, n_hyo, nokori, bool(kind), sou=True, awanai=awanai, sou_ran=sou_ran, link_ran=link_ran,
+                    mitei_ooi=ooi, memori=n_memori)
 
 
 def nokori_narabi(b):
@@ -741,6 +798,11 @@ def kensa(inp, awanai_path=None):
             if t["tsuzuku"] or t["tsuzuki"]:
                 c["層の表：続きの表"] += 1
             sou_deta.add(t["key"])
+        c["層の表：未確定の欄が多くて文にした表"] += len(b.mitei_ooi)
+        c["層の表の範囲に入れた軸の目盛りの行"] += b.memori
+        if b.sou and any(t.get("kind") != "sou" for t in b.hyo):
+            c["層のあるページで照合済みの表に戻した記述"] += 1
+            c["層のあるページで照合済みの表に戻した表"] += sum(1 for t in b.hyo if t.get("kind") != "sou")
         for t, bl in b.awanai:
             c["層の表：合わなくて文にした表"] += 1
             aw.append((x["source"], x["hani"], x["jiko"], f"{t['key'][1]}-p{t['key'][2]}#{t['key'][3]}", t["dai"],
@@ -749,8 +811,7 @@ def kensa(inp, awanai_path=None):
                            *[y["suji"] for y in sou_hyo_of(inp, x["source"]) if y["masu"]])))[:200]))
         if b.sou:
             c["層のあるページの記述"] += 1
-            n_link_sou = sum(1 for p in b.paras for g in p if isinstance(g, tuple) and g[0] == "link")
-            c["層のあるページで文にした並び"] += n_link_sou - len(b.awanai)
+            c["層のあるページで文にした並び"] += len(b.link_ran)
         for p in b.paras:
             for g in p:
                 if isinstance(g, tuple) and g[0] == "link":
@@ -773,7 +834,9 @@ def kensa(inp, awanai_path=None):
 KENSA_KOMOKU = ("記述", "替えた記述", "表組にした記述", "出した表", "表組にした並び", "文に替えた記述", "文に替えた並び",
                 "層のあるページの記述", "層の表を表組にした記述", "層の表を表組にした表", "層の表：表組にした表（重ねずに）",
                 "層の表：表", "層の表：グラフ", "層の表：数の無い表", "層の表：ai2", "層の表：hito", "層の表：照合済みのデータとも一致",
-                "層の表：未確定の欄のある表", "層の表：続きの表", "層の表：合わなくて文にした表", "層のあるページで文にした並び",
+                "層の表：未確定の欄のある表", "層の表：続きの表", "層の表：合わなくて文にした表", "層の表：未確定の欄が多くて文にした表",
+                "層の表の範囲に入れた軸の目盛りの行", "層のあるページで照合済みの表に戻した記述", "層のあるページで照合済みの表に戻した表",
+                "層のあるページで文にした並び",
                 "層の表：画像を添えた表（重ねずに）")
 
 

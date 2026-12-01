@@ -158,6 +158,28 @@ class TestSou(unittest.TestCase):
     def test_suji(self):
         self.assertEqual(kh.suji("１,234人 2.50％"), ["1234", "2.5"])
 
+    def test_memori(self):
+        # グラフの軸の目盛りの行：数と単位だけが3つ以上、小さい順。数を含む文や、表の行は当たらない
+        self.assertTrue(kh.memori("0人5,000人10,000人15,000人20,000人25,000人"))
+        self.assertTrue(kh.memori("0 20 40 60 80 100"))
+        self.assertFalse(kh.memori("121 119 116 114 112"))
+        self.assertFalse(kh.memori("令和５年度には 3,531 人となっています。"))
+        self.assertFalse(kh.memori("0 20"))
+
+    def test_memori_hani(self):
+        # 範囲のすぐ前の目盛りの行は、範囲に入れて除く（bunkatsu_sou。ここでは決まりの関数だけを確かめる）
+        lines = ["文です。", "0人5,000人10,000人", "A", "B", "1", "2"]
+        self.assertEqual([kh.memori(l) for l in lines], [False, True, False, False, False, False])
+
+    def test_mitei_ooi(self):
+        # 見出しより下の欄の半分以上が未確定なら、表組にしない
+        t = dict(masu=[["", "R1", "R2"], ["A", "", ""], ["B", "3", ""]], mg=1, mitei={(1, 1), (1, 2), (2, 2)})
+        self.assertTrue(kh.mitei_ooi(t))
+        t["mitei"] = {(1, 1)}
+        t["masu"][1][2] = "4"
+        t["masu"][2][2] = "5"
+        self.assertFalse(kh.mitei_ooi(t))
+
 
 class TestNyuryoku(unittest.TestCase):
     """lock の版の入力で確認する。"""
@@ -206,6 +228,23 @@ class TestNyuryoku(unittest.TestCase):
         self.assertNotIn(("chiiki-fukushi4", "honpen", 12, 2), [t["key"] for t in b.hyo])
         links = [g for p in b.paras for g in p if isinstance(g, tuple) and g[0] == "link"]
         self.assertIn("data/hyo_gazo/chiiki-fukushi4/honpen-p12-2.png", [z["path"] for g in links for z in g[1]])
+
+    def test_mitei_ooi_bun(self):
+        # 本体の欄の半分以上が未確定のグラフ（kodomo 10ページ）は表組にせず、文にして画像を添える
+        x = self.by[("pt:kodomo/honpen/10", "3-6", "hoiku13")]
+        b = kh.bunkatsu(self.inp, x)
+        self.assertEqual([t["key"] for t in b.mitei_ooi], [("kodomo", "honpen", 10, 1)])
+        self.assertNotIn(("kodomo", "honpen", 10, 1), [t["key"] for t in b.hyo])
+        links = [g for p in b.paras for g in p if isinstance(g, tuple) and g[0] == "link"]
+        self.assertIn("data/hyo_gazo/kodomo/honpen-p10-1.png", [z["path"] for g in links for z in g[1]])
+
+    def test_keikaku_modosu(self):
+        # 層のあるページで、層の表に結び付かない並びが照合の済んだ計画の表に結び付けば、その表組（優先の順の2つめ）
+        x = self.by[("pt:kodomo/honpen/75", "18-19", "b03-01")]
+        b = kh.bunkatsu(self.inp, x)
+        self.assertTrue(b.sou)
+        self.assertEqual([t["key"] for t in b.hyo], [("kodomo", "ryo", 22)])
+        self.assertIsNone(b.hyo[0].get("kind"))
 
     def test_link_dake(self):
         # 層のファイルの無いページ（第6次日野町総合計画を除く計画のページ）は、前の決まりのまま。並びが照合の済んだ表に結び付かなければ文
