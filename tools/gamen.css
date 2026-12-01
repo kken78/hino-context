@@ -181,7 +181,7 @@ details.ln-ysai,details.ln-yzen{border-top:1px solid var(--ln-line);padding-top:
  .ln-q,.ln-turn,.ln-y,.ln-tile,.ln-docs li,.ln-calm li{break-inside:avoid}
  h2,h3,h4,.ln-sech,.ln-qa>header{break-after:avoid}
  .ln-foot{background:#fff;color:#000;border-top:2px solid #000}
- .ln-foot a,.ln-foot dt{color:#000}
+ .ln-foot a,.ln-foot a:visited,.ln-foot dt{color:#000}
 }
 /* 質問項目のページ（make_tsukoku.py の EXTRA） */
 .ln-qcard{background:var(--ln-card);border:1px solid var(--ln-line);border-radius:6px;margin:var(--ln-sp4) 0 0;scroll-margin-top:64px}

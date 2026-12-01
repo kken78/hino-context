@@ -11,6 +11,8 @@
 3. 文字の大きさの静的な検査：同じページの中の CSS（<style> と style 属性）と、ページが読む CSS のファイルの font-size が、
    docs/design.md 5節の値の表の文字の大きさの変数（--ln-fs…）か inherit で、その変数の値が 14px 以上であること
    （hino-portal の shared/check.py は使わない。docs/design.md 4節の「検査」。2026-12-01）。
+6. クリック済みのリンクの色（docs/design.md 5節。2026-12-02）：CSS の地の色の指定ごとに、クリック済みの色との明るさの比を出し、
+   4.5 未満の地に、クリック前と同じ色にする指定があること（リンクを置かない地は名前を挙げて外す）。
 5. 使い方のページ（docs/design.md 4節。2026-12-02）：番号の印が画像からはみ出さず、重ならないこと（印刷の形でも）。後半の節は
    初めはたたみ、# で指すとその節だけが開くこと。
 4. 共通の枠（docs/design.md 4節。2026-12-01）：左のメニューが下へ進めても残ること（幅 1280px）、幅の狭いとき（390px）に
@@ -99,6 +101,101 @@ def shurui(fn):
 
 
 FS = re.compile(r"font-size\s*:\s*([^;}\"]+)")
+
+
+# クリック済みのリンクの色（docs/design.md 5節。2026-12-02）：リンクを置かない地（名前を挙げて外す）
+HOUMON_NOZOKU = {".ln-turn.kotae .role": "答弁の札（字だけ）", ".ln-kgo": "検索のボタン（button。リンクではない）"}
+HOUMON_MIN = 4.5
+
+
+def _akarusa(h):
+    h = h.lstrip("#")
+    if len(h) == 3:
+        h = "".join(c * 2 for c in h)
+    c = [int(h[i:i + 2], 16) / 255 for i in (0, 2, 4)]
+    c = [x / 12.92 if x <= 0.03928 else ((x + 0.055) / 1.055) ** 2.4 for x in c]
+    return 0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2]
+
+
+def akarusa_hi(a, b):
+    """2つの色（#RRGGBB）の明るさの比（WCAG の式）。"""
+    x, y = _akarusa(a), _akarusa(b)
+    return (max(x, y) + 0.05) / (min(x, y) + 0.05)
+
+
+def css_kisoku(text):
+    """CSS の字 → [(セレクタ, 中身)]（@media print の中は除く。ほかの @media の中は含む）。"""
+    text = re.sub(r"/\*.*?\*/", "", text, flags=re.S)
+    out, i = [], 0
+    while True:
+        j = text.find("{", i)
+        if j < 0:
+            return out
+        sel = text[i:j].strip()
+        if sel.startswith("@media"):
+            dep, k = 1, j + 1
+            while dep:
+                dep += {"{": 1, "}": -1}.get(text[k], 0)
+                k += 1
+            if "print" not in sel:
+                out += css_kisoku(text[j + 1:k - 1])
+            i = k
+            continue
+        k = text.find("}", j)
+        out.append((sel, text[j + 1:k]))
+        i = k + 1
+
+
+def houmon_kensa():
+    """CSS の側で、クリック済みのリンクの色を確認する → (表の行の並び [(地の指定, 地の色, 比, 扱い)], 問題の並び)。
+    地の色の指定ごとに、クリック済みの色との明るさの比を出し、HOUMON_MIN 未満の地（HOUMON_NOZOKU を除く）には、
+    その地の指定に :visited を足した指定（「地 a:visited」か「地:visited」）があることを確かめる。"""
+    A = dict(gamen.atai())
+    srcs = []
+    for p in (gamen.KIHON_PATH, gamen.CSS_PATH, gamen.SAGASU_TPL):
+        with open(p, encoding="utf-8") as f:
+            t = f.read()
+        if p.endswith(".html"):
+            t = "\n".join(re.findall(r"<style>(.*?)</style>", t, re.S))
+        srcs += css_kisoku(t)
+
+    def iro(v):
+        v = v.strip()
+        m = re.fullmatch(r"var\((--ln-[a-z0-9-]+)\)", v)
+        v = A.get(m.group(1), "") if m else v
+        return v if re.fullmatch(r"#[0-9A-Fa-f]{3}(?:[0-9A-Fa-f]{3})?", v) else None
+    houmon = {iro(m.group(1)) for sel, body in srcs if any(x.strip() == "a:visited" for x in sel.split(","))
+              for m in [re.search(r"(?:^|;)\s*color:\s*([^;]+)", body)] if m}
+    houmon.discard(None)
+    mondai = []
+    if len(houmon) != 1:
+        return [], [f"a:visited の色の指定が1つでない：{sorted(houmon)}"]
+    hc = houmon.pop()
+    sels = {x.strip() for sel, _ in srcs for x in sel.split(",")}
+    rows, seen = [], set()
+    for sel, body in srcs:
+        m = re.search(r"background(?:-color)?:\s*([^;]+)", body)
+        c = iro(m.group(1).split()[0]) if m else None
+        if not c:
+            continue
+        for x in (y.strip() for y in sel.split(",")):
+            if (x, c) in seen or x.endswith(":hover"):
+                continue
+            seen.add((x, c))
+            hi = akarusa_hi(hc, c)
+            if hi >= HOUMON_MIN:
+                rows.append((x, c, hi, "クリック済みの色のまま"))
+            elif x in HOUMON_NOZOKU:
+                rows.append((x, c, hi, "対象外：" + HOUMON_NOZOKU[x]))
+            else:
+                ok = f"{x} a:visited" in sels or f"{x}:visited" in sels
+                rows.append((x, c, hi, "クリック前と同じ色にする指定あり" if ok else "指定が無い"))
+                if not ok:
+                    mondai.append(f"地 {x}（{c}）とクリック済みの色 {hc} の比 {hi:.2f}。{x} a:visited の指定が無い")
+    for x in (".ln-bar", ".ln-foot"):
+        if f"{x} a:visited" not in sels:
+            mondai.append(f"{x} a:visited の指定が無い")
+    return rows, mondai
 
 
 def moji_ookisa(d, files):
@@ -501,6 +598,12 @@ def main(argv=None):
         print(f"文字の大きさ×太さ×色の組（{k}）：{len(v)}" + ("（目安の 12 を超える）" if len(v) > KUMI_MEYASU else ""))
         for x in sorted(v):
             print("   ", x)
+    # クリック済みのリンクの色（docs/design.md 5節。2026-12-02）
+    hr, hm = houmon_kensa()
+    print(f"クリック済みのリンクの色：地の色の指定 {len(hr)}、問題 {len(hm)}")
+    for x, c, hi, t in hr:
+        print(f"    {x}　{c}　比 {hi:.2f}　{t}")
+    mondai += [f"クリック済みの色：{x}" for x in hm]
     # 文字の大きさの静的な検査（hino-portal の shared/check.py は使わない）
     fs = moji_ookisa(d, files)
     print(f"文字の大きさの静的な検査：ページ {len(files)}、問題 {len(fs)}")

@@ -10,7 +10,7 @@
 /* 上の帯：論点ノート、（右）検索のボタン、論点ノートについて。どの幅でも字を残し、収まらなければ2行にする */
 .ln-bar{background:var(--ln-ai-ink);color:#fff;line-height:1.5}
 .ln-barin{display:flex;flex-wrap:wrap;align-items:center;gap:var(--ln-sp1) var(--ln-sp3);max-width:1280px;margin:0 auto;padding:var(--ln-sp1) var(--ln-sp2)}
-.ln-bar a{color:#fff}
+.ln-bar a,.ln-bar a:visited{color:#fff}
 .ln-bar a:focus-visible,.ln-bar button:focus-visible,.ln-bar input:focus-visible{outline:2px solid #000;box-shadow:0 0 0 4px #FFD43D;outline-offset:1px}
 .ln-app{font-weight:700;white-space:nowrap}
 .ln-bmigi{display:flex;flex-wrap:wrap;align-items:center;gap:var(--ln-sp1) var(--ln-sp3);margin-left:auto}
@@ -47,7 +47,7 @@ span.ln-babout{font-weight:700;border-bottom:2px solid #fff}
 .ln-sideh{margin:0 0 2px;font-size:var(--ln-fs-sub);font-weight:400;color:var(--ln-muted)}
 .ln-side ul,.ln-side ol{list-style:none;margin:0;padding:0}
 .ln-side li>a,.ln-side li>span,.ln-side .ln-sidel{display:block;padding:3px 8px;border-left:3px solid transparent}
-.ln-side li>a[aria-current],.ln-side li>span[aria-current]{background:#E4ECF7;border-left-color:var(--ln-ai);color:var(--ln-ink)}
+.ln-side li>a[aria-current],.ln-side li>a[aria-current]:visited,.ln-side li>span[aria-current]{background:#E4ECF7;border-left-color:var(--ln-ai);color:var(--ln-ink)}
 .ln-side .ln-hosoku{font-size:var(--ln-fs-sub);font-weight:400;color:var(--ln-muted);margin-left:6px;white-space:nowrap}
 .ln-side details>summary{cursor:pointer;color:var(--ln-ai);text-decoration:underline;padding:3px 8px}
 .ln-side .ln-sidenav{display:flex;flex-wrap:wrap;gap:4px var(--ln-sp2);padding:3px 8px}
@@ -62,7 +62,8 @@ span.ln-babout{font-weight:700;border-bottom:2px solid #fff}
 }
 /* フッター */
 .ln-foot{margin-top:var(--ln-sp4);background:var(--ln-foot-bg);color:var(--ln-foot-ink);padding:var(--ln-sp3) 0 var(--ln-sp4);font-size:var(--ln-fs-sub)}
-.ln-foot a{color:#fff}
+/* 地に色のある所のリンクは、クリック済みでも同じ色（docs/design.md 5節。2026-12-02） */
+.ln-foot a,.ln-foot a:visited{color:#fff}
 .ln-foot p{margin:0 0 4px}
 .ln-foot ul{display:flex;flex-wrap:wrap;gap:4px var(--ln-sp2);list-style:none;margin:0 0 4px;padding:0}
 /* 説明の行（docs/design.md 4節の「説明の書き方」。項目｜内容。幅が狭いときは、項目を上、内容を下） */
