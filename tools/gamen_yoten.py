@@ -676,7 +676,8 @@ class Hyoji:
             sai = K.bun("gamen-yo-sai", n=len(yt) - 1)
             out += (f'<details class="ln-more ln-ysai"><summary>{E(sai)}</summary>'
                     + "".join(self.yaritori_html(t, k, words, sels) for t, k in yt[1:]) + "</details>")
-        zen = K.bun("gamen-yo-zenbun", n=len(items))
+        # 答弁の部分だけを掲載している質問項目は、答弁の文にする（docs/design.md 3節の gamen-yo-zenbun-toben）
+        zen = K.bun("gamen-yo-zenbun-toben", n=len(items)) if not has_toi else K.bun("gamen-yo-zenbun", n=len(items))
         out += self.zenbun(items, zen)
         return out
 
