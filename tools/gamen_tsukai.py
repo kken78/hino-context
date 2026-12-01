@@ -32,9 +32,11 @@ TAKASA = 900            # 開く画面の高さ（px）
 SHIRUSHI_MAX = 5        # 1枚の印の数の上限
 # 印の大きさと、いちばん狭い本文の幅（px）。印どうしが重ならないように、画像の上での間を、この比で求める（docs/design.md 4節）
 SHIRUSHI_SEMAI = 22     # 狭い幅（599px 以下）のときの印の大きさ（tools/gamen.css の .ln-tm。16px の 1.3 倍に縁 2px）
-HONBUN_SEMAI = 320      # 幅 360px のときの本文の幅
+HONBUN_SEMAI = 600      # 幅 599px 以下で、画像を表示するいちばん小さい幅（本文より広い画像は、この幅で横に動かせる。tools/gamen.css の .ln-hiro）
+HIRO = HONBUN_SEMAI     # この幅より広い画像には、狭い幅で横に動かす印（class ln-hiro）を付ける
 SHIRUSHI_HIROI = 30     # 広い幅のときの印の大きさ（tools/gamen.css の .ln-tm。20px の 1.3 倍に縁 2px）
-HONBUN_HIROI = 880      # 幅 1280px のときの本文の幅（論点ノートについてのページは1列で、本文の幅に上限がある）
+HONBUN_HIROI = 940      # 幅 1280px のときの本文の幅（印を、画面の中の字に重ねないかを見る大きさ。docs/design.md 4節）
+BAI = (1, 1.5, 2, 3)    # 要素から印を離す間の倍率（順に試す）
 MARU = "①②③④⑤⑥⑦⑧⑨⑩"
 
 
@@ -99,6 +101,11 @@ def hanare_of(cw):
     return math.ceil((SHIRUSHI_HIROI / 2 + 3) * cw / min(cw, HONBUN_HIROI))
 
 
+def hankei_of(cw):
+    """幅 cw の画像の上での、印を字に重ねないかを見る四角の半分の幅（px）。幅 1280px で表示したときの印の半径に 2px を足す。"""
+    return (SHIRUSHI_HIROI / 2 + 2) * cw / min(cw, HONBUN_HIROI)
+
+
 def aida_of(cw):
     """幅 cw の画像の上での、印の直径と間（px）。いちばん狭い本文の幅に縮めたときの印の大きさに、1割の余裕を足す。"""
     return math.ceil(SHIRUSHI_SEMAI * cw / min(cw, HONBUN_SEMAI) * 1.1)
@@ -123,33 +130,40 @@ def page_url(d, page):
     return u
 
 
-def oku(rects, aida, hanare, saki=()):
+def oku(rects, aida, hanare, saki=(), shogai=(), rr=0):
     """印を付ける要素の字の範囲（画像の上の px。[左, 上, 右, 下]）の並び → 印の中心の位置の並び [(x, y, ずらしたか)]。
     aida は、いちばん狭い幅で表示したときの印の直径を画像の上の px にしたもので、印どうしは縦か横に aida 以上離す。
-    hanare は、要素から印の中心までの間。候補の位置を、要素の左、右、左上の上の順に試し（saki に行ごとに先に試す候補が
-    あれば、それを先に）、前の印に重ならない最初の候補に置く。どれも重なるときは、最初の候補から、重ならなくなるまで下へ
-    ずらす。最初の候補（列 ichi が空なら要素の左）以外に置いたものを「ずらした」とする。位置は画像の外になることがあり、
-    そのときは画像のまわりに地の色の余白を足す（kakucho）。"""
+    hanare は、要素から印の中心までの間。shogai は、撮った画面の中の字と部品の範囲（画像の上の px）で、印（中心から縦横に rr の
+    四角）を重ねない。候補の位置を、要素の左、右、左上の上の順に（saki に行ごとに先に試す候補があれば、それを先に）、離す間を
+    BAI の倍率で広げながら試し、前の印にも字にも重ならない最初の候補に置く。最初の候補（倍率 1 の、列 ichi か要素の左）
+    以外に置いたものを「ずらした」とする。どの候補も置けないときは SystemExit。位置は画像の外になることがあり、そのときは
+    画像のまわりに地の色の余白を足す（kakucho）。"""
     out = []
 
     def kasanaru(x, y):
-        return [(px, py) for px, py, _ in out if abs(px - x) < aida and abs(py - y) < aida]
+        return any(abs(px - x) < aida and abs(py - y) < aida for px, py, _ in out)
+
+    def ji_ni(x, y):
+        return any(x - rr < q[2] and q[0] < x + rr and y - rr < q[3] and q[1] < y + rr for q in shogai)
     for k, (x0, y0, x1, y1) in enumerate(rects):
-        cy = (y0 + y1) / 2 if y1 - y0 < aida else y0 + hanare
-        pos = {"hidari": (x0 - hanare, cy), "migi": (x1 + hanare, cy), "ue": (x0 + hanare, y0 - hanare)}
         jun = list(ICHI_KOUHO)
         if k < len(saki) and saki[k]:
             jun.remove(saki[k])
             jun.insert(0, saki[k])
-        oita = next(((x, y, i > 0) for i, (x, y) in enumerate(pos[j] for j in jun) if not kasanaru(x, y)), None)
-        if oita is None:
-            x, y = pos[jun[0]]
-            for _ in range(50):
-                hit = kasanaru(x, y)
-                if not hit:
+        oita = None
+        for bi, bai in enumerate(BAI):
+            hn = hanare * bai
+            cy = (y0 + y1) / 2 if y1 - y0 < aida else y0 + hn
+            pos = {"hidari": (x0 - hn, cy), "migi": (x1 + hn, cy), "ue": (x0 + hn, y0 - hn)}
+            for i, j in enumerate(jun):
+                x, y = pos[j]
+                if not kasanaru(x, y) and not ji_ni(x, y):
+                    oita = (x, y, bi > 0 or i > 0)
                     break
-                y = hit[0][1] + aida
-            oita = (x, y, True)
+            if oita:
+                break
+        if oita is None:
+            raise SystemExit(f"止めた：{k + 1}番めの印を、ほかの印と画面の字に重ならない所に置けない（docs/gamen-tsukai.tsv の sel か ichi を見直す）")
         out.append(oita)
     return out
 
@@ -172,6 +186,16 @@ JS_JI = """(s) => {const e=[...document.querySelectorAll(s)].find(e=>{const r=e.
   const rg=document.createRange();rg.selectNodeContents(n);rs.push(...[...rg.getClientRects()].filter(r=>r.width>0&&r.height>0));}
  if(!rs.length)rs.push(e.getBoundingClientRect());
  return [Math.min(...rs.map(r=>r.left))+scrollX, Math.min(...rs.map(r=>r.top))+scrollY, Math.max(...rs.map(r=>r.right))+scrollX, Math.max(...rs.map(r=>r.bottom))+scrollY];}"""
+# 領域の中の、字（読み上げだけの字を除く。行ごとの範囲）と、字の無い部品（画像、入力欄、ボタン、外部リンクの印、開け閉めの三角）の範囲
+JS_SHOGAI = """(c) => {const out=[];const ok=r=>r.width>0&&r.height>0&&r.left+scrollX<c[2]&&r.right+scrollX>c[0]&&r.top+scrollY<c[3]&&r.bottom+scrollY>c[1];
+ const add=r=>out.push([r.left+scrollX,r.top+scrollY,r.right+scrollX,r.bottom+scrollY]);
+ const w=document.createTreeWalker(document.body,NodeFilter.SHOW_TEXT);let n;
+ while((n=w.nextNode())){if(!n.textContent.trim())continue;const p=n.parentElement;if(!p||p.closest('.ln-sr')||!p.checkVisibility({visibilityProperty:true}))continue;
+  const rg=document.createRange();rg.selectNodeContents(n);for(const r of rg.getClientRects())if(ok(r))add(r);}
+ document.querySelectorAll('img,input,button,svg,select,textarea,.ln-nt').forEach(e=>{if(!e.checkVisibility({visibilityProperty:true}))return;const r=e.getBoundingClientRect();if(ok(r))add(r);});
+ document.querySelectorAll('summary').forEach(e=>{if(!e.checkVisibility({visibilityProperty:true}))return;const r=e.getBoundingClientRect();const lh=parseFloat(getComputedStyle(e).lineHeight)||20;
+  const m={left:r.left,top:r.top,right:r.left+18,bottom:r.top+lh,width:18,height:lh};if(ok(m))add(m);});
+ return out;}"""
 # 領域の中に見えている字（文字の節の範囲が領域に重なるもの。閉じた details の中の字は除く）と、入力欄の字
 JS_MOJI = """(c) => {const out=[];const w=document.createTreeWalker(document.body,NodeFilter.SHOW_TEXT);let n;
  while((n=w.nextNode())){const t=n.textContent;if(!t.trim())continue;const p=n.parentElement;if(!p||!p.checkVisibility({visibilityProperty:true,opacityProperty:true}))continue;
@@ -259,6 +283,7 @@ def satsuei(d, hyo=None):
                 # 見えている字と印の位置は、撮る前に読む（撮ったあとに、遅れて読む画像で位置が動くことがあるため、撮ったあとに
                 # 領域の位置が同じであることも確認する）
                 moji = pg.evaluate(JS_MOJI, clip)
+                shogai = [[q[0] - x0, q[1] - y0, q[2] - x0, q[3] - y0] for q in pg.evaluate(JS_SHOGAI, clip)]
                 rows = [r for r in H.gyo if r["gazo"] == g]
                 pts = []
                 for r in rows:
@@ -273,14 +298,20 @@ def satsuei(d, hyo=None):
                     raise SystemExit(f"止めた：{g} の領域の位置が、撮る間に動いた")
                 cw, ch = x1 - x0, y1 - y0
                 aida = aida_of(cw)
-                z = oku(pts, aida, hanare_of(cw), [r["ichi"] for r in rows])
+                try:
+                    z = oku(pts, aida, hanare_of(cw), [r["ichi"] for r in rows], shogai, hankei_of(cw))
+                except SystemExit as e:
+                    raise SystemExit(f"{g}：{e}")
                 yo = kakucho(z, cw, ch, aida)
                 if any(yo):
                     z = [(x + yo[0], y + yo[1], zz) for x, y, zz in z]
+                    shogai = [[q[0] + yo[0], q[1] + yo[1], q[2] + yo[0], q[3] + yo[1]] for q in shogai]
                     cw, ch = cw + yo[0] + yo[2], ch + yo[1] + yo[3]
                 size = genshoku(os.path.join(out, fn), yo, pg.evaluate("getComputedStyle(document.body).backgroundColor"))
                 ichi["gazo"][g] = dict(
                     file=f"{DIR}/{fn}", setsu=gr["setsu"], haba=w, page=gr["page"], w=cw, h=ch, yohaku=list(yo), bytes=size, moji=moji,
+                    ji=[[round(q[0] / cw * 100, 2), round(q[1] / ch * 100, 2), round(q[2] / cw * 100, 2), round(q[3] / ch * 100, 2)]
+                        for q in shogai],
                     shirushi=[dict(n=int(r["n"]), x=round(x / cw * 100, 2), y=round(y / ch * 100, 2), zurashi=zz)
                               for r, (x, y, zz) in zip(rows, z)])
                 pg.close()
