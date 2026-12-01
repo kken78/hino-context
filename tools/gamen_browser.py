@@ -47,6 +47,13 @@ JS_OVER = """() => {const w=document.documentElement.clientWidth; let o=[];
  return {sw:document.documentElement.scrollWidth, cw:w, n:o.length, over:o.slice(0,3)};}"""
 
 
+# 初めから見えている説明の段落（引用、名前、本文の該当箇所の抜粋を除く）が 200字を超えないか（docs/design.md 4節の「検査」）
+JS_NAGAI = """() => {const out=[];document.querySelectorAll('p,li,dd').forEach(e=>{
+ if(!e.offsetParent||e.closest('blockquote,.inyo,.ln-hbt,.ln-yq,.ln-src,details:not([open])'))return;
+ const c=e.cloneNode(true);c.querySelectorAll('.namae,.inyo,.ln-sr,blockquote,p,li,ul,ol,dd').forEach(x=>x.remove());
+ const t=c.textContent.replace(/\\s+/g,'');if(t.length>200)out.push(t.length+' '+t.slice(0,30));});return out;}"""
+
+
 # 文字の段（docs/design.md 5節。2026-12-01）：計算された大きさが5つの段階のどれかで、太さが 400 か 700。見出しの要素の大きさの順。
 # 見えている字の、大きさ×太さ×色の組を数える（ページの種類ごと。目安は 12 以下）
 DAN = (14, 16, 18, 20, 24)
@@ -178,6 +185,22 @@ def waku_kakunin(b, d):
             or not s2[3] or not s2[4]:
         out.append(f"上の帯の検索の欄から検索結果へ、分野での絞り込みが違う {s1} {s2}")
     pg.close()
+    # 検索のしかた（初めはたたみ、開いた中身は3行と例とリンクだけ）。何も選んでいない検索のページの題
+    pg = b.new_page(viewport={"width": 1280, "height": 900})
+    pg.goto("file://" + os.path.join(d, "sagasu.html") + "#q=" + quote("学童保育"))
+    pg.wait_for_timeout(500)
+    h0 = pg.evaluate("[document.querySelector('#howto').open, document.querySelector('#howto').hidden]")
+    pg.evaluate("document.querySelector('#howto').open=true")
+    h1 = pg.evaluate("[document.querySelectorAll('#howto li').length, document.querySelector('#howto').textContent.replace(/\\s+/g,'').length]")
+    pg.goto("file://" + os.path.join(d, "sagasu.html"))
+    pg.wait_for_timeout(300)
+    pg.reload()
+    pg.wait_for_timeout(300)
+    t0 = pg.evaluate("[document.querySelector('#dai').textContent, document.title, document.querySelector('#ichiran').hidden, document.querySelector('#howto').hidden]")
+    print(f"検索のしかた：初め 開いている {h0[0]}、開いた中身 {h1[0]}行・{h1[1]}字。何も選んでいない検索のページ：{t0}")
+    if h0 != [False, False] or h1[0] != 4 or h1[1] > 300 or t0[2] or not t0[3] or "論点を探す" in t0[0] + t0[1]:
+        out.append(f"検索のしかたか、何も選んでいない検索のページが違う {h0} {h1} {t0}")
+    pg.close()
     return out
 
 
@@ -269,6 +292,7 @@ def main(argv=None):
                 pg.goto("file://" + os.path.join(d, fn))
                 pg.wait_for_timeout(100)
                 ov0 = pg.evaluate(JS_OVER)
+                errs += [f"200字を超える説明 {x}" for x in pg.evaluate(JS_NAGAI)]
                 if a.shot and w == max(habas) and fn in ("sagasu.html", "index.html", "ronten-b06-k2.html", gamen.ABOUT):
                     os.makedirs(a.shot, exist_ok=True)
                     pg.screenshot(path=os.path.join(a.shot, fn.replace(".html", f"-{w}.png")))
@@ -312,7 +336,7 @@ def main(argv=None):
                     mondai.append(line + f" {ov0['over']} {ov1['over']} {small[:2]} {errs[:2]}")
                 pg.close()
         # 論点を探すの状態（分野①・②・⑱・㉞の表示でグループを開いた状態、検索「公民館」）の、はみ出しと文字の段
-        for frag in ("#b=①", "#b=②", "#b=⑱", "#b=㉞", "#q=" + quote("公民館")):
+        for frag in ("", "#b=①", "#b=②", "#b=⑱", "#b=㉞", "#q=" + quote("公民館"), "#q=" + quote("学童保育")):
             for w in habas:
                 pg = b.new_page(viewport={"width": w, "height": 900})
                 errs = []
@@ -323,7 +347,7 @@ def main(argv=None):
                 ov = pg.evaluate(JS_OVER)
                 dan = pg.evaluate(JS_DAN)
                 kumi.setdefault("論点を探す", set()).update(dan["kumi"])
-                dm = dan_mondai(dan)
+                dm = dan_mondai(dan) + [f"200字を超える説明 {x}" for x in pg.evaluate(JS_NAGAI)]
                 print(f"sagasu.html{unquote(frag)} 幅{w}：はみ出し {ov['n']}、文字の大きさと太さの決まりに合わないもの {len(dm)}、エラー {len(errs)}")
                 mondai += [f"sagasu.html{unquote(frag)} 幅{w}：{x}" for x in dm + errs] + (
                     [f"sagasu.html{unquote(frag)} 幅{w}：はみ出し {ov['over']}"] if ov["n"] else [])

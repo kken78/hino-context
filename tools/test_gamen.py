@@ -462,6 +462,33 @@ class TestGamenJi(unittest.TestCase):
         self.assertNotIn("{", G.K.bun("gamen-bunrui-ikkai-setsumei", n=tb["n"], themes=tb["themes"]))
 
 
+class TestNagai(unittest.TestCase):
+    """初めから見えている説明の段落が 200字を超えないことの検査（docs/design.md 4節の「検査」）。"""
+
+    def test_nagai(self):
+        x = "あ" * 201
+        self.assertEqual(len(gk.nagai_setsumei(f"<body><p>{x}</p></body>")), 1)
+        self.assertEqual(gk.nagai_setsumei(f"<body><details><summary>s</summary><p>{x}</p></details></body>"), [])
+        self.assertEqual(len(gk.nagai_setsumei(f"<body><details open><summary>s</summary><p>{x}</p></details></body>")), 1)
+        self.assertEqual(gk.nagai_setsumei(f'<body><p><span class="inyo">{x}</span>a</p><blockquote><p>{x}</p></blockquote></body>'), [])
+        # 段落が閉じたあとの字は、その段落に数えない
+        self.assertEqual(gk.nagai_setsumei(f"<body><ul><li>a</li></ul><div>{x}</div></body>"), [])
+
+    def test_hikoshiki_link(self):
+        G = gamen.Data()
+        # 題の下の断りは gamen-hikoshiki だけで、リンクの文は置かない
+        self.assertNotIn("<a", gamen.hikoshiki(G.K))
+        self.assertIn('class="ln-babout" href="about.html"', gamen.bar(G.K, "index.html"))
+
+    def test_shihyo(self):
+        G = gamen.Data()
+        F = gamen.Fuda(G)
+        KJ = gamen.Kiji(G, F)
+        h = KJ.html(gamen.Item(G.teikei["kisai-shihyo-setsumei"]))
+        self.assertIn(gamen.E(G.K.bun("gamen-shihyo-chui")), h)
+        self.assertEqual(gk.nagai_setsumei("<body>" + h + "</body>"), [])
+
+
 if __name__ == "__main__":
     unittest.main()
 

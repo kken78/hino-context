@@ -1,6 +1,6 @@
 /* 論点ノートの画面の基本の部品（上の帯、左のメニュー、ページの見出し、題の下の断り、フッター）。docs/design.md 4節の「ページの枠」と「共通の枠」。
    値（色、文字の大きさ、間隔、書体）は docs/design.md 5節の「論点ノートの画面の値」の表に持ち、tools/gamen.py が :root の変数（--ln-…）
-   としてこの前に入れる。ここには値を書かない。論点を探す（tools/gamen_sagasu.html）にも同じものを写す。 */
+   としてこの前に入れる。ここには値を書かない。検索のページ（tools/gamen_sagasu.html）にも同じものを写す。 */
 .ln-wrap{max-width:1280px;margin:0 auto;padding:0 var(--ln-sp2);box-sizing:border-box}
 .ln-shell{max-width:1280px;margin:0 auto;padding:0 var(--ln-sp2);box-sizing:border-box}
 .ln-page,.ln-foot,.ln-bar,.ln-side{font-family:var(--ln-font);font-size:var(--ln-fs);line-height:1.7;letter-spacing:.02em}

@@ -93,16 +93,29 @@ def about_html(G):
              f'<li>{E(K.bun("gamen-ab-han-nyuryoku"))}<ul>'
              + "".join("<li>" + K.bun("gamen-ab-han-repo", repo=E(r), sha=gamen.a_ext(f"{owner}/{r}/tree/{sha}", E(sha[:12]))) + "</li>"
                        for r, sha in H["lock"]) + "</ul></li>")
+    # 検索のしかたと並び（docs/design.md 4節の「論点ノートについて」。小見出しと箇条書き。2026-12-01）
+    def ul(*xs):
+        return "<ul>" + "".join(f"<li>{x}</li>" for x in xs) + "</ul>"
+    hani = ul(E(K.bun("gamen-ab-hani-1")) + ul(E(K.bun("gamen-ab-hani-2")), E(K.bun("gamen-ab-hani-3")), E(K.bun("gamen-ab-hani-4")),
+                                                E(K.bun("gamen-ab-hani-5")), E(K.bun("gamen-ab-hani-6"))),
+              E(K.bun("gamen-ab-hani-7")), E(K.bun("gamen-ab-hani-8")))
+    kensaku = (f'<h3 class="ln-h3">{E(K.bun("gamen-ab-h-wake"))}</h3>'
+               + ul(E(K.bun("gamen-ab-wake-1")), E(K.bun("gamen-ab-wake-2")), E(K.bun("gamen-ab-wake-3")))
+               + f'<h3 class="ln-h3">{E(K.bun("gamen-ab-h-hani"))}</h3>' + hani
+               + f'<h3 class="ln-h3">{E(K.bun("gamen-ab-h-narabi"))}</h3>'
+               + ul(E(K.bun("gamen-ab-narabi-1")), E(K.bun("gamen-ab-narabi-2")), E(K.bun("gamen-ab-narabi-3")), E(K.bun("gamen-ab-narabi-4")),
+                    E(K.bun("gamen-ab-narabi-5")), E(K.bun("gamen-ab-narabi-6")), E(K.bun("gamen-ab-narabi-7")), E(K.bun("gamen-ab-narabi-8"))))
     body = "".join([
         gamen.sec("s-sakusei", K.bun("gamen-ab-h-sakusei"), "",
                   ps(K.bun("gamen-hikoshiki-nagai"), K.bun("gamen-ab-sakusei"), K.bun("gamen-ab-kensaku"), K.bun("gamen-i-bun-mcp"))),
+        gamen.sec("s-kensaku", K.bun("gamen-ab-h-kensaku"), "", kensaku),
         gamen.sec("s-mokuteki", K.bun("gamen-ab-h-mokuteki"), "",
                   ps(K.bun("gamen-ab-mokuteki-1"), K.bun("gamen-ab-mokuteki-2"), K.bun("gamen-ab-mokuteki-3"))),
         gamen.sec("s-shiryo", K.bun("gamen-ab-h-shiryo"), "",
                   ps(K.bun("gamen-foot-shutten"), K.bun("gamen-ab-shiryo"), K.bun("gamen-ab-link"), K.bun("gamen-foot-tsukurikata"))),
         gamen.sec("s-mikata", K.bun("gamen-ab-h-mikata"), "",
                   ps(K.bun("gamen-ab-itchi")) + f'<dl class="ln-abdl">{dl}</dl>'
-                  + ps(K.bun("gamen-ab-obi"), K.bun("gamen-ab-kensu"), K.bun("gamen-ab-bango"), K.bun("sagasu-hantei"), K.bun("sagasu-group-setsumei"),
+                  + ps(K.bun("gamen-ab-obi"), K.bun("sagasu-annai-2"), K.bun("gamen-ab-kensu"), K.bun("gamen-ab-bango"), K.bun("sagasu-hantei"), K.bun("sagasu-group-setsumei"),
                        K.bun("gamen-kazu-setsumei"))),
         gamen.sec("s-chui", K.bun("gamen-ab-h-chui"), "", ps(K.bun("gamen-ab-chui-1"), K.bun("gamen-ab-chui-2"))),
         gamen.sec("s-license", K.bun("gamen-ab-h-license"), "",

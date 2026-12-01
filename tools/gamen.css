@@ -324,3 +324,4 @@ details.ln-docfold[open]>summary .namae{text-decoration:none;color:var(--ln-ink)
 .ln-sech .ln-tools-s{align-self:center}
 .ln-wrapmain>.ln-sec:first-child{margin-top:var(--ln-sp1)}
 .ln-shell:not(.ln-has-side) .ln-secb>p{max-width:52em}
+#s-kensaku ul{margin:4px 0 0;padding-left:1.4em;max-width:52em}#s-kensaku ul ul{margin:2px 0}#s-kensaku li{margin:2px 0}

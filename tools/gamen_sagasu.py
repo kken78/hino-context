@@ -562,8 +562,7 @@ def kaku(C, out, page_dir):
     # ページの枠は、論点のページと同じ部品（gamen.py。docs/design.md 4節の「ページの枠」。hino-portal の共通の部品は使わない）
     waku = {"<!--LN-ROBOTS-->": gamen.ROBOTS, "<!--LN-KIHON-CSS-->": gamen.kihon_css(), "<!--LN-FOOT-->": gamen.footer(G.K),
             "<!--LN-BAR-->": gamen.bar(G.K, gamen.SAGASU), "<!--LN-NOTICE-->": gamen.hikoshiki(G.K),
-            "/*LN-WAKU-SCRIPT*/": gamen.WAKU_SCRIPT,
-            "<!--LN-BUNYA-->": gamen.bunya_ichiran(G.K, kk, per)}
+            "/*LN-WAKU-SCRIPT*/": gamen.WAKU_SCRIPT}
     for k in waku:
         if tpl.count(k) != 1:
             raise SystemExit(f"止めた：gamen_sagasu.html の {k} が1か所でない")

@@ -38,9 +38,10 @@ h2 .ln-hosoku,h3 .ln-hosoku{margin-left:var(--ln-sp1)}
 .ln-howto{font-size:var(--ln-fs-sub);margin:0 0 var(--ln-sp2);max-width:52em}
 .ln-howto>summary{cursor:pointer;color:var(--ln-ai)}
 .ln-howto p{margin:4px 0 0}
+.ln-howto ul{margin:4px 0 0;padding-left:1.4em}
+.ln-howto li{margin:2px 0}
 .ln-ex{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px var(--ln-sp2)}
 .ln-lbtn{font-family:inherit;font-size:var(--ln-fs-sub);background:none;border:0;padding:0;color:var(--ln-ai);text-decoration:underline;cursor:pointer}
-body.bunya .ln-howto{display:none}
 /* the view */
 #view{margin-top:0}
 .ln-box{background:var(--ln-card);border:1px solid var(--ln-line);border-radius:6px;padding:var(--ln-sp2)}
@@ -107,15 +108,16 @@ details.ln-grp>summary h3{display:inline}
 <nav class="ln-crumb" aria-label="{{gamen-crumb-aria}}"><ol id="crumb"></ol></nav>
 <h1 class="ln-title" id="dai" tabindex="-1">{{sagasu-title}}</h1>
 <p class="ln-hosoku" id="hosoku"></p>
-<p class="ln-plead" id="lead">{{sagasu-lead}}</p>
 <!--LN-NOTICE-->
 </div>
 <details class="ln-side" id="side" open data-keep="1" hidden><summary id="sidesum"></summary><nav aria-label="{{gamen-mokuji-aria}}" id="sidenav"></nav></details>
 <main class="ln-wrapmain">
-<details class="ln-howto" id="howto"><summary>{{sagasu-q-setsumei-sum}}</summary><p>{{sagasu-hint}}</p>
-<p class="ln-ex"><span>{{sagasu-rei}}</span><button type="button" class="ln-lbtn">{{sagasu-rei-1}}</button><button type="button" class="ln-lbtn">{{sagasu-rei-2}}</button><button type="button" class="ln-lbtn">{{sagasu-rei-3}}</button></p>
-<p>{{sagasu-q-setsumei}}</p><p>{{sagasu-annai-2}}</p></details>
-<div id="ichiran" class="ln-view ln-box" hidden><p>{{sagasu-annai}}</p><!--LN-BUNYA--></div>
+<details class="ln-howto" id="howto" hidden><summary>{{sagasu-q-setsumei-sum}}</summary><ul>
+<li>{{sagasu-howto-1}}</li><li>{{sagasu-howto-2}}</li><li>{{sagasu-howto-3}}</li>
+<li class="ln-ex"><span>{{sagasu-rei}}</span><button type="button" class="ln-lbtn">{{sagasu-rei-1}}</button><button type="button" class="ln-lbtn">{{sagasu-rei-2}}</button><button type="button" class="ln-lbtn">{{sagasu-rei-3}}</button></li>
+</ul><p>{{sagasu-howto-narabi}} <a href="about.html#s-kensaku">{{sagasu-howto-link}}</a></p></details>
+<div id="ichiran" class="ln-view ln-box" hidden><p>{{sagasu-annai}}</p>
+<p class="ln-ex"><span>{{sagasu-rei}}</span><button type="button" class="ln-lbtn">{{sagasu-rei-1}}</button><button type="button" class="ln-lbtn">{{sagasu-rei-2}}</button><button type="button" class="ln-lbtn">{{sagasu-rei-3}}</button></p></div>
 <div id="view" class="ln-view"></div>
 <details class="ln-about" id="about"><summary><h2>{{gamen-about}}</h2></summary><div class="in">
 <p>{{sagasu-hantei}}</p>
@@ -202,9 +204,9 @@ function head(){
   const b=S.b&&!S.q?bobj(S.b):null;
   const dai=S.q?fmt(K["sagasu-res-q"],{q:S.q}):b?b.no+" "+b.n:K["sagasu-title"];
   $("#dai").textContent=dai;document.title=dai+"\uFF5C"+K["gamen-title-ato"];
-  $("#lead").hidden=!!(S.b||S.q);
+  $("#howto").hidden=!S.q;
   document.body.classList.toggle("bunya",!!b);
-  $("#hosoku").textContent=b?fmt(K["gamen-kazu"],{n:num(b.ids.length)}):S.q?"":fmt(K["gamen-kazu"],{n:num(NPAGE)});}
+  $("#hosoku").textContent=b?fmt(K["gamen-kazu"],{n:num(b.ids.length)}):"";}
 /* ---- the menu on the left (docs/design.md 4: the common frame). The field: the basic measures and the other fields. The result of a
    search: the fields where issues are found, to narrow the result. When narrow, it is a folded box below the title. ---- */
 function sideSet(mi,ima,blocks){

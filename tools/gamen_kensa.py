@@ -12,8 +12,8 @@ build/gamen/ の全部のページ（論点のページ、質問項目のペー�
   5. 作業の途中の言葉（試作、仮、TODO、未実装、ダミー、/tmp/、/home/）が、ページの文と属性の文と、画面の定型文（gamen- と
      sagasu- の行）に無い（引用と名前と、MCP の応答の文にそのままある字のかたまりを除く。資料の名前の「（仮称）」は除く）。
      /tmp/ と /home/ は、スクリプト・CSS・別のファイルの字（base64 の字の並びを除く）でも探す
-  6. どのページにも、非公式の表示がある（論点のページは断りの1行 gamen-hikoshiki-ronten、ほかのページは補足の1行 gamen-hikoshiki と
-     論点ノートについてのページ about.html へのリンク、どのページもフッターの gamen-foot-sakusei）
+  6. どのページにも、非公式の表示がある（論点のページは断りの1行 gamen-hikoshiki-ronten、ほかのページは補足の1行 gamen-hikoshiki、
+     どのページもフッターの gamen-foot-sakusei。論点ノートについて about.html へのリンクが、上の帯か左のメニューにある）
   7. どのページにも、head に検索エンジンに表示させない設定（gamen.ROBOTS）がある。hino-portal の共通の部品（portal-shared の印、
      hino-portal の URL のうちフッターの gamen-foot-portal-url 以外のもの、portal- の名前）が、どのページにも無い
   8. 公開する画面に、質問項目のページ（tsukoku-*.html）と、それへのリンクが無い
@@ -21,6 +21,7 @@ build/gamen/ の全部のページ（論点のページ、質問項目のペー�
      U+FFFD、制御文字（改行・タブ・復帰を除く）が無い
  11. 共通の枠（docs/design.md 4節）：どのページにも上の帯の検索の欄（sagasu.html への form、label、欄の中の薄い字）がある。論点の
      ページと論点を探すには左のメニュー（ln-side）があり、トップページと論点ノートについてには無い。ページの中の目次の行（ln-toc）が無い
+ 12. 初めから見えている説明の段落（閉じた開け閉めの中、引用、名前、もとの資料の行を除く）が、どれも 200字を超えない
  10. どの論点のページにも、トップページから検索か分野の表示でたどり着ける（トップページに検索の欄があり、論点を探すの
      データに全部の論点のページがあり、分野に分類されている論点は、その分野と基本施策の表示のデータに入っている）
 フッターも、ほかの部分と同じに検査する（docs/design.md 4節。2026-12-01）。
@@ -258,17 +259,62 @@ def hikoshiki(name, h, K):
     if name.startswith("ronten-"):
         if not any(x.startswith(E(K.bun("gamen-hikoshiki-ronten"))) for x in notice):
             out.append("題の下の断りの1行（gamen-hikoshiki-ronten）が無い")
-    else:
-        if not any(x.startswith(E(K.bun("gamen-hikoshiki"))) for x in notice):
-            out.append("題の下の断りの1行（gamen-hikoshiki）が無い")
-        elif name != gamen.ABOUT and not any(re.search(r'<a [^>]*href="(?:[^"#]*/)?' + re.escape(gamen.ABOUT) + r'"', x) for x in notice):
-            out.append(f"題の下の断りの1行に {gamen.ABOUT} へのリンクが無い")
+    elif E(K.bun("gamen-hikoshiki")) not in notice:
+        out.append("題の下の断りの1行（gamen-hikoshiki だけ）が無い")
     foot = re.search(r'<footer class="ln-foot">.*?</footer>', b, re.S)
     if not foot or E(K.bun("gamen-foot-sakusei")) not in foot.group(0):
         out.append("フッターの非公式の表示（gamen-foot-sakusei）が無い")
-    if name != gamen.ABOUT and not re.search(r'<a [^>]*href="(?:[^"#]*/)?' + re.escape(gamen.ABOUT) + r'(?:#[^"]*)?"', b):
-        out.append(f"{gamen.ABOUT} へのリンクが無い")
+    # 論点ノートについてへのリンクは、上の帯（ln-babout）か左のメニュー（ln-side-about）にある（論点ノートについて自身を除く）
+    a = r'(?:[^"#]*/)?' + re.escape(gamen.ABOUT) + r'"'
+    if name != gamen.ABOUT and not re.search(r'<a class="ln-babout" href="' + a + r'|<p class="ln-side-about"><a href="' + a, b):
+        out.append(f"上の帯か左のメニューに {gamen.ABOUT} へのリンクが無い")
     return out
+
+
+NAGAI_MAX = 200  # 初めから見えている説明の段落の字の数の上限（docs/design.md 4節の「検査」。2026-12-01）
+KAKUSU = {"inyo", "ln-yq", "namae", "ln-printonly", "ln-side-about", "ln-src", "ln-sr"}
+
+
+def nagai_setsumei(h, mx=NAGAI_MAX):
+    """初めから見えている説明の段落（p、li、dd）のうち、字が mx を超えるもの → [(字の数, 頭の字)]。閉じた開け閉め（open の無い
+    details）の中、引用（blockquote、inyo、先に表示する文 ln-yq）、名前（namae）、もとの資料の行（ln-src）、印刷のときだけの文、
+    見えない字（ln-sr、ln-side-about、hidden）、スクリプト、フッターは除く。"""
+    from html.parser import HTMLParser
+
+    class Y(HTMLParser):
+        def __init__(self):
+            super().__init__(convert_charrefs=True)
+            self.st, self.hide, self.out, self.cur = [], 0, [], None
+
+        def handle_starttag(self, t, a):
+            if t in ("br", "input", "meta", "link", "img", "hr", "path", "circle"):
+                return
+            a = dict(a)
+            h = ((t == "details" and "open" not in a) or t in ("blockquote", "script", "style", "footer", "head", "svg")
+                 or bool(KAKUSU & set((a.get("class") or "").split())) or "hidden" in a)
+            self.st.append((t, h))
+            self.hide += h
+            if t in ("p", "li", "dd") and not self.hide:
+                self.cur = [""]
+                self.out.append(self.cur)
+                self.cur_n = len(self.st)
+
+        def handle_endtag(self, t):
+            while self.st:
+                tt, h = self.st.pop()
+                self.hide -= h
+                if self.cur is not None and len(self.st) < self.cur_n:
+                    self.cur = None
+                if tt == t:
+                    break
+
+        def handle_data(self, d):
+            if self.cur is not None and not self.hide:
+                self.cur[0] += d
+    y = Y()
+    y.feed(h)
+    xs = [re.sub(r"\s+", "", x[0]) for x in y.out]
+    return [(len(x), x[:40]) for x in xs if len(x) > mx]
 
 
 def waku_kyotsu(name, h, K):
@@ -564,6 +610,8 @@ def main(argv=None):
             mondai["非公式の表示"].append(f"{name}：{x}")
         for x in waku_kyotsu(name, h, G.K):
             mondai["共通の枠"].append(f"{name}：{x}")
+        for n, x in nagai_setsumei(h):
+            mondai["初めから見えている長い説明"].append(f"{name}：{n}字　{x}")
         n_waku += 1
         wk = waku(h, G.K)
         n_robots += not any(x.startswith("head に") for x in wk)

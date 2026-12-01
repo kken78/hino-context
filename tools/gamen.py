@@ -582,6 +582,7 @@ class Fuda:
         self.chu = D.teikei["mcp-issue-chu"].split("{")[0]
         self.shihyo = [re.compile(tmpl_re(D.teikei[k])) for k in ("kisai-shihyo-target", "kisai-shihyo-kpi")]
         self.shihyo_atama = D.teikei["kisai-shihyo-setsumei"].split("。")[0]
+        self.shihyo_setsumei = D.teikei["kisai-shihyo-setsumei"]
         T = D.taio
         keys = [k for k in T if re.match(r"^(質問と事項の対応の表|資料の段落と事項の対応の表|予算の事業と事項の対応の表|"
                                          r"質問の題と分野の対応の表) (question|yomi|chushin)", k)]
@@ -731,6 +732,12 @@ class Kiji:
             return (f'<div class="ln-q"><blockquote>{E(t[1:-1]).replace(chr(10), "<br>")}</blockquote>'
                     f'{self.src(it.kids)}</div>')
         shihyo = t.startswith(self.F.shihyo_atama)
+        if t == self.F.shihyo_setsumei:
+            # 計画の指標の表の説明の文は、1文目だけを見せ、残りをたたむ（docs/design.md 4節。表ごとにくり返し出るため）
+            a, _, z = t.partition("。")
+            return (f'<div class="ln-item"><p class="ln-imei">{E(a + "。")}</p><details class="ln-more ln-shihyo"><summary>'
+                    f'{E(self.K.bun("gamen-shihyo-chui"))}</summary><p class="ln-imei">{E(z)}</p></details>'
+                    f'{self.src(it.kids, shihyo)}</div>')
         return f'<div class="ln-item"><p class="ln-imei">{inline(t, self.F)}</p>{self.src(it.kids, shihyo)}</div>'
 
 
@@ -1053,11 +1060,10 @@ def github_base(K):
     return url, url.rsplit("/", 1)[0]
 
 
-def hikoshiki(K, link=True):
-    """題の下の断り：非公式であることと、論点ノートについてのページへのリンク（docs/design.md 4節の「ページの枠」）。
-    論点ノートについてのページ自身では、リンクを置かない（link を偽にする）。"""
-    a = f' <a href="{ABOUT}">{E(K.bun("gamen-hikoshiki-link"))}</a>' if link else ""
-    return f'<p class="ln-notice">{E(K.bun("gamen-hikoshiki"))}{a}</p>'
+def hikoshiki(K):
+    """題の下の断りの1行（gamen-hikoshiki だけ。docs/design.md 4節の「共通の枠」の右の本文）。論点ノートについてへのリンクは、
+    上の帯の右と、幅の狭いときの左のメニューの最後にある。"""
+    return f'<p class="ln-notice">{E(K.bun("gamen-hikoshiki"))}</p>'
 
 
 def hikoshiki_ronten(K, hito=False):
@@ -1181,7 +1187,7 @@ def page(K, title, area, h1, body, current="", lead="", crumb="", h1extra="", in
     すべて表示」の中身を別のファイルに置いた論点の ID（body の data-zen。読めなかったときの文は data-zen-err）。"""
     lead_h = f'<p class="ln-plead">{lead}</p>' if lead else ""
     area_h = f'<p class="ln-area">{E(area)}</p>' if area else ""
-    notice_h = hikoshiki(K, link=current != ABOUT) if notice is None else notice
+    notice_h = hikoshiki(K) if notice is None else notice
     ato = K.bun("gamen-title-ato")
     totop = K.bun("gamen-totop")
     zen_a = f' data-zen="{E(zen)}" data-zen-err="{E(K.bun("gamen-yo-zenbun-yomenai"))}"' if zen else ""
