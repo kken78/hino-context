@@ -556,7 +556,7 @@ class Ronten:
         sonota = self.nai_rows(P)
         sonota.append(gamen.gyo(K, "gamen-sx-id", id=self.iid))
         sonota.append(gamen.gyo(K, "gamen-sx-fb", naiyo=f'<a href="{gamen.ABOUT}#s-renraku">{E(K.bun("gamen-sx-fb").partition("｜")[2])}</a>'))
-        sonota.append(gamen.gyo(K, "gamen-sx-sakusei", naiyo=f'<a href="{gamen.ABOUT}">{E(K.bun("gamen-sx-sakusei").partition("｜")[2])}</a>'))
+        sonota.append(gamen.gyo(K, "gamen-sx-sakusei", naiyo=f'<a href="{gamen.ABOUT}#{gamen.ABOUT_ATO}">{E(K.bun("gamen-sx-sakusei").partition("｜")[2])}</a>'))
         ps_h = gamen.setsumei(K, kono, tsukuri, mikata, sonota)
         return (f'<section class="ln-sec" id="s-about" aria-labelledby="s-about-h"><details class="ln-about">'
                 f'<summary><h2 id="s-about-h">{E(K.bun("gamen-about"))}</h2></summary><div class="in">{ps_h}</div></details></section>')

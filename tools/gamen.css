@@ -353,7 +353,7 @@ details.ln-docfold[open]>summary .namae{text-decoration:none;color:var(--ln-ink)
 .ln-tm{position:absolute;transform:translate(-50%,-50%);width:1.3em;height:1.3em;line-height:1.3em;border-radius:50%;text-align:center;
  background:var(--ln-card);color:var(--ln-ai);font-size:var(--ln-fs-ryoiki);font-weight:700;pointer-events:none;
  -webkit-print-color-adjust:exact;print-color-adjust:exact}
-@media (max-width:599px){.ln-tm{font-size:var(--ln-fs)}}
+@media (max-width:599px){.ln-tm{font-size:var(--ln-fs)}.ln-tg{overflow-x:auto}.ln-tgw.ln-hiro{width:600px;max-width:none}}
 .ln-tn{color:var(--ln-ai);font-weight:700;margin-right:4px}
 .ln-tsec .ln-dl{margin-top:var(--ln-sp1)}
 .ln-tejun{margin:0;padding-left:1.6em}

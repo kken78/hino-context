@@ -134,7 +134,8 @@ def tsukai_html(G, ichi, hyo, ato):
             src = E(v["file"])
             mk = "".join(f'<span class="ln-tm" style="left:{m["x"]}%;top:{m["y"]}%" aria-hidden="true">{gt.maru(m["n"])}</span>'
                          for m in v["shirushi"])
-            inner.append(f'<figure class="ln-tg"><div class="ln-tgw"><a href="{src}" target="_blank" rel="noopener">'
+            hiro = " ln-hiro" if v["w"] > gt.HIRO else ""
+            inner.append(f'<figure class="ln-tg"><div class="ln-tgw{hiro}"><a href="{src}" target="_blank" rel="noopener">'
                          f'<img src="{src}" width="{v["w"]}" height="{v["h"]}" loading="lazy" alt="{E(K.bun("gamen-tg-alt", setsu=dai))}">'
                          f'<span class="ln-sr">{E(gamen.NEWTAB)}</span></a>{mk}</div></figure>')
             inner.append(gyo([r for r in hyo.gyo if r["gazo"] == g]))
