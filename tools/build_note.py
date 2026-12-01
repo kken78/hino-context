@@ -74,7 +74,7 @@ def kuzure_html(D, quote):
 def kisai_bun(D, inp, x, link):
     """町の資料の記述（tools/kisai.py の kijutsu の要素）→ (資料の文の HTML（「」の中。段落ごとに改行で区切る）, 表組で出す表の並び
     （tools/kisai_hyo.py の kouho の要素）, 読めない字の印の数)。表とグラフの字の並びは、照合の済んだ表なら表の印
-    （kisai-hyo-kumi-shirushi）、ほかは link(ページの番号) の HTML に替え、残りの字に読めない字の決まりをかける
+    （kisai-hyo-kumi-shirushi。同じ表の2回目からは -mae）、ほかは link(ページの番号) の HTML に替え、残りの字に読めない字の決まりをかける
     （SCHEMA.md 7.13 の「表とグラフの字の並び」。2026-12-01）。"""
     b = kh.bunkatsu(inp, x)
     if b is None or not b.kawatta:
@@ -91,8 +91,12 @@ def kisai_bun(D, inp, x, link):
                 h += q
                 n += k
             elif sg[0] == "hyo":
+                # 同じ記述で前に出した表の、2回目からの並びは、-mae の印（docs/design.md 4節）
                 dai = b.hyo[sg[1]]["dai"]
-                h += (D.bun("kisai-hyo-kumi-shirushi", dai=S(dai)) if dai else E(D.bun("kisai-hyo-kumi-shirushi-nashi")))
+                if sg[2]:
+                    h += D.bun("kisai-hyo-kumi-shirushi", dai=S(dai)) if dai else E(D.bun("kisai-hyo-kumi-shirushi-nashi"))
+                else:
+                    h += D.bun("kisai-hyo-kumi-shirushi-mae", dai=S(dai)) if dai else E(D.bun("kisai-hyo-kumi-shirushi-mae-nashi"))
             else:
                 h += link(ks.page_of(x["source"]))
         out.append(h)
