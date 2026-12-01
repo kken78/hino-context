@@ -817,7 +817,6 @@
 | sagasu-ichi-meyasu | 総合計画の分野での分類のうち、「生成AIの判断：2回のうち1回」の表示の無いものは、生成AIの2回の判断が同じだったものです。 |
 | sagasu-narabi-setsumei | 分野から探すときの並びは、総合計画の体系の順です。件数の順ではありません。言葉で検索したときの並びは、検索した言葉との関連が強い順です。 |
 | sagasu-crumb-q | 「{q}」で検索 |
-| sagasu-crumb-q-x | 検索をやめる |
 | sagasu-motto | 残りの{n}件を表示 |
 | sagasu-motto-10 | 次の{n}件を表示 |
 | sagasu-res-q | 「{q}」の検索結果 |
