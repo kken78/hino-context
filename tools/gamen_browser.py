@@ -44,9 +44,10 @@ JS_SIZE = """() => {let small=[];document.querySelectorAll('body *').forEach(e=>
  const r=e.getBoundingClientRect(); if(r.width===0&&r.height===0) return;
  const fs=parseFloat(getComputedStyle(e).fontSize); if(fs<14) small.push(e.tagName+' '+fs+' '+e.textContent.slice(0,30));});
  return small;}"""
-# 町の資料の記述の表を横に動かす枠（ln-hyo-w）の中の要素は数えない（枠そのものは数える。docs/design.md 4節。2026-12-01）
+# 町の資料の記述の表を横に動かす枠（ln-hyo-w）と、使い方のページの画像の枠（ln-tg。狭い幅で横に動かす）の中の要素は数えない
+# （枠そのものは数える。docs/design.md 4節。2026-12-01、2026-12-02）
 JS_OVER = """() => {const w=document.documentElement.clientWidth; let o=[];
- document.querySelectorAll('body *').forEach(e=>{if(e.parentElement&&e.parentElement.closest('.ln-hyo-w'))return;
+ document.querySelectorAll('body *').forEach(e=>{if(e.parentElement&&e.parentElement.closest('.ln-hyo-w,.ln-tg'))return;
  const r=e.getBoundingClientRect(); if(r.width>0 && r.right>w+1) o.push(e.tagName+'.'+e.className);});
  return {sw:document.documentElement.scrollWidth, cw:w, n:o.length, over:o.slice(0,3)};}"""
 
@@ -136,21 +137,27 @@ def ok_fs(v, atai):
 
 # 使い方のページの画像と番号の印（docs/design.md 4節の「使い方」。2026-12-02）：印が画像からはみ出していないか、印どうしが重なって
 # いないか、見えているか
-JS_TSUKAI = """() => {const out={n:0,soto:[],kasanari:[],mienai:[]};
+JS_TSUKAI = """(ji) => {const out={n:0,soto:[],kasanari:[],mienai:[],moji:[]};
  document.querySelectorAll('.ln-tgw').forEach(w=>{const im=w.querySelector('img').getBoundingClientRect();
   const ms=[...w.querySelectorAll('.ln-tm')].map(m=>[m.textContent,m.getBoundingClientRect(),getComputedStyle(m)]);
   ms.forEach(([t,r,cs])=>{out.n++;if(cs.display==='none'||cs.visibility==='hidden'||r.width<14)out.mienai.push(t);
-   if(r.left<im.left-1||r.top<im.top-1||r.right>im.right+1||r.bottom>im.bottom+1)out.soto.push(w.querySelector('img').getAttribute('src')+' '+t);});
+   if(r.left<im.left-1||r.top<im.top-1||r.right>im.right+1||r.bottom>im.bottom+1)out.soto.push(w.querySelector('img').getAttribute('src')+' '+t);
+   const src=w.querySelector('img').getAttribute('src');
+   (ji[src]||[]).forEach(q=>{const a=im.left+q[0]/100*im.width,b=im.top+q[1]/100*im.height,c=im.left+q[2]/100*im.width,d=im.top+q[3]/100*im.height;
+    if(r.left<c&&a<r.right&&r.top<d&&b<r.bottom&&!out.moji.includes(src+' '+t))out.moji.push(src+' '+t);});});
   for(let i=0;i<ms.length;i++)for(let j=i+1;j<ms.length;j++){const a=ms[i][1],b=ms[j][1];
    if(a.left<b.right&&b.left<a.right&&a.top<b.bottom&&b.top<a.bottom)out.kasanari.push(w.querySelector('img').getAttribute('src')+' '+ms[i][0]+ms[j][0]);}});
  return out;}"""
 
 
 def tsukai_kakunin(b, d, habas):
-    """使い方のページ：幅ごとに、番号の印が画像からはみ出さず、重ならないこと（印刷の形でも見えること）。後半の節は初めはたたみ、
+    """使い方のページ：幅ごとに、番号の印が画像からはみ出さず、重ならないこと（印刷の形でも見えること）。幅 1280px で、印が
+    撮った画面の中の字と部品（ichi.json の ji）に重ならないこと（ほかの幅は数を表示する）。後半の節は初めはたたみ、
     # で指すとその節だけが開くこと。→ 問題の並び"""
     out = []
     url = "file://" + os.path.join(d, gamen.ABOUT)
+    import gamen_tsukai as gt
+    ji = {v["file"]: v.get("ji", []) for v in gt.yomu_ichi(d)["gazo"].values()}
     for w in habas:
         for media in ("screen", "print"):
             pg = b.new_page(viewport={"width": w, "height": 900})
@@ -158,9 +165,11 @@ def tsukai_kakunin(b, d, habas):
             pg.goto(url)
             pg.evaluate("document.querySelectorAll('img[loading=lazy]').forEach(i=>i.loading='eager')")
             pg.wait_for_function("[...document.images].every(i=>i.complete&&i.naturalWidth>0)", timeout=20000)
-            x = pg.evaluate(JS_TSUKAI)
+            x = pg.evaluate(JS_TSUKAI, ji)
             print(f"{gamen.ABOUT} 幅{w}（{media}）：番号の印 {x['n']}、画像の外 {len(x['soto'])}、重なり {len(x['kasanari'])}、"
-                  f"見えない {len(x['mienai'])}")
+                  f"見えない {len(x['mienai'])}、画面の字に重なる {len(x['moji'])}" + (f" {x['moji']}" if x["moji"] and w < 1280 else ""))
+            if w >= 1280:
+                out += [f"{gamen.ABOUT} 幅{w}（{media}）：印が画面の字に重なる {y}" for y in x["moji"]]
             out += [f"{gamen.ABOUT} 幅{w}（{media}）：印が画像の外 {y}" for y in x["soto"]]
             out += [f"{gamen.ABOUT} 幅{w}（{media}）：印が重なる {y}" for y in x["kasanari"]]
             out += [f"{gamen.ABOUT} 幅{w}（{media}）：印が見えない {y}" for y in x["mienai"]]

@@ -723,6 +723,11 @@ class TestTsukai(unittest.TestCase):
         # 列 ichi の候補を先に試す
         z = gt.oku([(100, 100, 300, 120)], aida, 20, ["migi"])
         self.assertEqual(z[0][:2], (320, 110))
+        # 画面の字と部品に重なる候補は使わない（左に字があれば右に置き、どこにも置けなければ止める）
+        z = gt.oku([(100, 100, 300, 120)], aida, 20, (), [(60, 95, 95, 125)], 10)
+        self.assertEqual(z[0][:2], (320, 110))
+        with self.assertRaises(SystemExit):
+            gt.oku([(100, 100, 300, 120)], aida, 20, (), [(0, 0, 1000, 1000)], 10)
         # 画像の外に出る印のために、まわりに余白を足す
         self.assertEqual(gt.kakucho([(0, 50, False)], 100, 100, 20), (10, 0, 0, 0))
 
