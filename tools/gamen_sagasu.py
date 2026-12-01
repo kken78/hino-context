@@ -494,6 +494,10 @@ def kotoba_of(C, tpl):
     KT["an"] = G.design.kotoba("事項の表 jotai が「案」")
     KT["yomi-2"] = G.design.kotoba("テーマの論点と分野の対応の表 yomi が「1回だけ」")
     KT["keikaku"] = G.K.ji("ronten-keikaku")
+    # テーマの数と名前を入れる文（docs/design.md 3節）
+    if "sagasu-ichi-setsumei" in KT:
+        tb = G.themes_bun()
+        KT["sagasu-ichi-setsumei"] = G.K.bun("sagasu-ichi-setsumei", n=tb["n"], themes=tb["themes"])
     return KT
 
 
@@ -557,7 +561,8 @@ def kaku(C, out, page_dir):
         raise SystemExit(f"gamen_sagasu.html が使う ID が、docs/design.md の定型文に無い：{nai}")
     # ページの枠は、論点のページと同じ部品（gamen.py。docs/design.md 4節の「ページの枠」。hino-portal の共通の部品は使わない）
     waku = {"<!--LN-ROBOTS-->": gamen.ROBOTS, "<!--LN-KIHON-CSS-->": gamen.kihon_css(), "<!--LN-FOOT-->": gamen.footer(G.K),
-            "<!--LN-BAR-->": gamen.bar(G.K, gamen.SAGASU, "bar"), "<!--LN-NOTICE-->": gamen.hikoshiki(G.K),
+            "<!--LN-BAR-->": gamen.bar(G.K, gamen.SAGASU), "<!--LN-NOTICE-->": gamen.hikoshiki(G.K),
+            "/*LN-WAKU-SCRIPT*/": gamen.WAKU_SCRIPT,
             "<!--LN-BUNYA-->": gamen.bunya_ichiran(G.K, kk, per)}
     for k in waku:
         if tpl.count(k) != 1:

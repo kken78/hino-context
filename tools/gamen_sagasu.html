@@ -14,31 +14,19 @@ main{display:block}
 a{color:var(--ln-ai)}
 a:visited{color:#6B2A8C}
 a:focus-visible,button:focus-visible,summary:focus-visible,input:focus-visible{outline:2px solid #000;box-shadow:0 0 0 4px #FFD43D;outline-offset:1px}
-.ln-sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
 .ln-nt{display:inline-block;width:.8em;height:.8em;margin-left:3px;border:1.5px solid currentColor;border-radius:1px;vertical-align:-1px;position:relative}
 .ln-nt::after{content:"";position:absolute;right:-3px;top:-3px;width:5px;height:5px;border-top:1.5px solid currentColor;border-right:1.5px solid currentColor;background:var(--ln-card)}
-.ln-bar{background:var(--ln-ai-ink);color:#fff}
-.ln-bar .ln-wrap{display:flex;flex-wrap:wrap;align-items:center;gap:4px var(--ln-sp3);padding-top:var(--ln-sp1);padding-bottom:var(--ln-sp1)}
-.ln-app{font-weight:700;margin:0}
-.ln-bar nav ul{display:flex;flex-wrap:wrap;gap:4px var(--ln-sp2);list-style:none;margin:0;padding:0}
-.ln-bar nav a,.ln-bar nav span{color:#fff;font-size:var(--ln-fs-sub);padding:2px 0;border-bottom:2px solid transparent}
-.ln-bar nav span[aria-current]{font-weight:700;border-bottom-color:#fff}
-@media (min-width:768px){.ln-bar{position:sticky;top:0;z-index:20}}
-@media (max-width:767px){.ln-app{display:none}}
 .ln-totop[hidden]{display:none}
 .ln-totop{display:block;width:max-content;margin:var(--ln-sp2) var(--ln-sp2) 0 auto;font-size:var(--ln-fs-sub)}
-.ln-notice{font-size:var(--ln-fs-sub);color:var(--ln-ink);background:var(--ln-card);border:1px solid var(--ln-line);border-radius:4px;padding:4px 12px;margin:var(--ln-sp1) 0 0;max-width:46em}
 .p1{--pc:var(--ln-pillar1)}.p2{--pc:var(--ln-pillar2)}.p3{--pc:var(--ln-pillar3)}.p4{--pc:var(--ln-pillar4)}.p5{--pc:var(--ln-pillar5)}
 .ln-hosoku{font-size:var(--ln-fs-sub);font-weight:400;color:var(--ln-muted);line-height:1.6}
 p.ln-hosoku{margin:4px 0 0}
 h2 .ln-hosoku,h3 .ln-hosoku{margin-left:var(--ln-sp1)}
-.ln-j{display:inline-block;font-size:var(--ln-fs-sub);font-weight:400;color:var(--ln-ink);background:var(--ln-card);border:1px dashed var(--ln-ink);border-radius:3px;padding:0 6px;line-height:1.6;margin-left:6px}
+.ln-j{display:inline-block;font-size:var(--ln-fs-sub);font-weight:400;color:var(--ln-muted);line-height:1.6;margin-left:6px;white-space:nowrap}
 .ln-btn{font-family:inherit;font-size:var(--ln-fs);background:var(--ln-card);color:var(--ln-ai);border:1px solid var(--ln-ai);border-radius:4px;padding:4px 12px;cursor:pointer}
 .ln-wrapmain{padding-bottom:var(--ln-sp4)}
 .ln-wrapmain,.ln-page{overflow-wrap:anywhere}
 /* page: the head */
-.ln-wide{max-width:1280px}
-.ln-page{padding:var(--ln-sp2) 0 0}
 .ln-crumb ol{display:flex;flex-wrap:wrap;align-items:center;gap:2px 0;list-style:none;margin:0 0 var(--ln-sp1);padding:0;font-size:var(--ln-fs-sub)}
 .ln-crumb li{display:inline-flex;align-items:center;min-width:0}
 .ln-crumb li+li::before{content:"\FF1E";color:var(--ln-muted);margin:0 6px}
@@ -46,23 +34,15 @@ h2 .ln-hosoku,h3 .ln-hosoku{margin-left:var(--ln-sp1)}
 .ln-page .ln-plead{margin:var(--ln-sp1) 0 0;max-width:46em}
 #hosoku a{margin-left:var(--ln-sp2)}
 #hosoku a:first-child{margin-left:var(--ln-sp1)}
-/* the search box (the same size on the entrance page) */
-.ln-search{background:var(--ln-card);border:1px solid var(--ln-line);border-top:6px solid var(--ln-ai);border-radius:6px;padding:12px var(--ln-sp3);margin:var(--ln-sp2) 0 0}
-.ln-search label{display:block;font-size:var(--ln-fs);font-weight:700;margin:0 0 4px}
-.ln-search .row{display:flex;gap:var(--ln-sp1)}
-.ln-search input{flex:1;min-width:0;font-family:inherit;font-size:var(--ln-fs);padding:6px 8px;border:1px solid var(--ln-ink);border-radius:4px;color:var(--ln-ink);background:#fff}
-.ln-search .under{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px var(--ln-sp2);margin:var(--ln-sp1) 0 0}
-.ln-search .under p{margin:0}
-.ln-ex{display:flex;flex-wrap:wrap;align-items:center;gap:var(--ln-sp1);font-size:var(--ln-fs-sub)}
-.ln-ex button{font-family:inherit;font-size:var(--ln-fs-sub);background:#fff;color:var(--ln-ai);border:1px solid var(--ln-ai);border-radius:999px;padding:2px 12px;cursor:pointer}
-.ln-search details{font-size:var(--ln-fs-sub)}
-.ln-search details summary{cursor:pointer;color:var(--ln-ai)}
-.ln-search details p{max-width:46em;color:var(--ln-ink);margin:4px 0 0}
-.ln-search details[open]{flex-basis:100%}
-body.bunya .ln-search .under{display:none}
-@media (max-width:767px){.ln-search{padding:var(--ln-sp2)}}
+/* how to search (folded, at the head of the result) */
+.ln-howto{font-size:var(--ln-fs-sub);margin:0 0 var(--ln-sp2);max-width:52em}
+.ln-howto>summary{cursor:pointer;color:var(--ln-ai)}
+.ln-howto p{margin:4px 0 0}
+.ln-ex{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px var(--ln-sp2)}
+.ln-lbtn{font-family:inherit;font-size:var(--ln-fs-sub);background:none;border:0;padding:0;color:var(--ln-ai);text-decoration:underline;cursor:pointer}
+body.bunya .ln-howto{display:none}
 /* the view */
-#view{margin-top:var(--ln-sp3)}
+#view{margin-top:0}
 .ln-box{background:var(--ln-card);border:1px solid var(--ln-line);border-radius:6px;padding:var(--ln-sp2)}
 .ln-view h2{font-size:var(--ln-fs-ryoiki);margin:0 0 4px;line-height:1.4}
 .ln-view h3{font-size:var(--ln-fs-ko);margin:0;line-height:1.5}
@@ -76,15 +56,7 @@ body.bunya .ln-search .under{display:none}
 .ln-sec{margin:0}
 .ln-sech h2{font-size:var(--ln-fs-ryoiki);margin:0 0 var(--ln-sp1);line-height:1.4}
 .ln-sec .ln-lead{max-width:40em;margin:0 0 var(--ln-sp2);font-size:var(--ln-fs-sub);color:var(--ln-muted)}
-/* the field: the basic measures on the left, the issues of the chosen one on the right */
-.ln-cols{display:grid;grid-template-columns:minmax(0,1fr);gap:var(--ln-sp3);align-items:start}
-@media (min-width:900px){.ln-cols{grid-template-columns:300px minmax(0,1fr)}}
-.ln-kihon ul{list-style:none;margin:0;padding:0;border-top:1px solid var(--ln-line)}
-.ln-kihon li{border-bottom:1px solid var(--ln-line)}
-.ln-kihon a{display:block;padding:6px 8px;text-decoration:none;color:var(--ln-ai)}
-.ln-kihon a:hover .t{text-decoration:underline}
-.ln-kihon a[aria-current]{background:#E4ECF7;color:var(--ln-ink);box-shadow:inset 4px 0 0 var(--ln-ai)}
-.ln-kihon .ln-hosoku{margin-left:var(--ln-sp1);white-space:nowrap}
+/* the field: the basic measures are in the menu on the left (the frame), the issues of the chosen one on the right */
 #kihon-h{scroll-margin-top:64px;outline:none}
 details.ln-grp{border-top:1px solid var(--ln-line)}
 details.ln-grp:last-of-type{border-bottom:1px solid var(--ln-line)}
@@ -109,10 +81,6 @@ details.ln-grp>summary h3{display:inline}
 .ln-kpanel li{font-size:var(--ln-fs-sub);margin:2px 0}
 /* the result of a search */
 .ln-res .ln-kz{font-size:var(--ln-fs-sub);margin:0 0 var(--ln-sp1);max-width:46em;color:var(--ln-muted)}
-.ln-susume{font-size:var(--ln-fs-sub);border:1px solid var(--ln-line);background:#F6F8FB;border-radius:6px;padding:8px 12px;margin:0 0 var(--ln-sp2)}
-.ln-susume p{margin:0 0 4px}
-.ln-ent{display:flex;flex-wrap:wrap;gap:4px;list-style:none;margin:0;padding:0}
-.ln-ent a{display:inline-flex;gap:6px;align-items:baseline;border:1px solid var(--ln-line);border-left:5px solid var(--pc);border-radius:3px;background:var(--ln-card);padding:0 6px;font-size:var(--ln-fs-sub);line-height:1.6}
 .ln-res .ln-rows{margin:0;padding:0;border-left:0}
 .ln-res .ln-rows>li{padding:6px 0;border-bottom:1px solid var(--ln-line)}
 .ln-res .where{margin:2px 0 0;font-size:var(--ln-fs-sub);color:var(--ln-muted)}
@@ -134,19 +102,19 @@ details.ln-grp>summary h3{display:inline}
 </head>
 <body id="top">
 <!--LN-BAR-->
-<div class="ln-page"><div class="ln-wrap ln-wide">
+<div class="ln-shell" id="shell">
+<div class="ln-page">
 <nav class="ln-crumb" aria-label="{{gamen-crumb-aria}}"><ol id="crumb"></ol></nav>
 <h1 class="ln-title" id="dai" tabindex="-1">{{sagasu-title}}</h1>
 <p class="ln-hosoku" id="hosoku"></p>
 <p class="ln-plead" id="lead">{{sagasu-lead}}</p>
 <!--LN-NOTICE-->
-</div></div>
-<main class="ln-wrapmain"><div class="ln-wrap ln-wide">
-<form class="ln-search" role="search" id="f"><label for="q">{{sagasu-q-label}}</label>
-<div class="row"><input id="q" type="search" autocomplete="off"><button class="ln-btn" type="submit">{{sagasu-go}}</button></div>
-<div class="under"><p class="ln-hosoku">{{sagasu-hint}}</p>
-<div class="ln-ex"><span>{{sagasu-rei}}</span><button type="button">{{sagasu-rei-1}}</button><button type="button">{{sagasu-rei-2}}</button><button type="button">{{sagasu-rei-3}}</button></div>
-<details><summary>{{sagasu-q-setsumei-sum}}</summary><p>{{sagasu-q-setsumei}}</p></details></div></form>
+</div>
+<details class="ln-side" id="side" open data-keep="1" hidden><summary id="sidesum"></summary><nav aria-label="{{gamen-mokuji-aria}}" id="sidenav"></nav></details>
+<main class="ln-wrapmain">
+<details class="ln-howto" id="howto"><summary>{{sagasu-q-setsumei-sum}}</summary><p>{{sagasu-hint}}</p>
+<p class="ln-ex"><span>{{sagasu-rei}}</span><button type="button" class="ln-lbtn">{{sagasu-rei-1}}</button><button type="button" class="ln-lbtn">{{sagasu-rei-2}}</button><button type="button" class="ln-lbtn">{{sagasu-rei-3}}</button></p>
+<p>{{sagasu-q-setsumei}}</p><p>{{sagasu-annai-2}}</p></details>
 <div id="ichiran" class="ln-view ln-box" hidden><p>{{sagasu-annai}}</p><!--LN-BUNYA--></div>
 <div id="view" class="ln-view"></div>
 <details class="ln-about" id="about"><summary><h2>{{gamen-about}}</h2></summary><div class="in">
@@ -160,9 +128,13 @@ details.ln-grp>summary h3{display:inline}
 <p>{{gamen-ab-bango}}</p>
 <p id="pagesetsu"></p>
 </div></details>
-</div></main>
+</main>
+</div>
 <a class="ln-totop" href="#top" hidden>{{gamen-totop}}</a>
 <!--LN-FOOT-->
+<script>
+/*LN-WAKU-SCRIPT*/
+</script>
 <script>
 const D=/*__DATA__*/null;
 const K=D.K;
@@ -184,7 +156,7 @@ D.taikei.forEach((h,hi)=>h.b.forEach(b=>{
   const o={no:b.no,n:b.n,s:b.s,hi,secs:[],ids:[],pos:{}};const SX=new Map();
   for(const [code0,label,segs] of b.sec){
     const code=kc(code0);let s=o.secs.find(x=>x.code===code);
-    if(!s){s={code,label:code==="x"?K["sagasu-sonota-kihon"]:label,short:code==="x"?K["sagasu-sonota"]:label,groups:new Map(),ids:[]};o.secs.push(s);}
+    if(!s){s={code,label:code==="x"?K["sagasu-sonota"]:label,short:code==="x"?K["sagasu-sonota"]:label,groups:new Map(),ids:[]};o.secs.push(s);}
     for(const [mk,xs] of segs){const key=mk||"-";if(!s.groups.has(key))s.groups.set(key,{mk:key,ids:[],y:{}});const g=s.groups.get(key);
       for(const [id,y] of xs){if(!PG(id))continue;if(!g.ids.includes(id)){g.ids.push(id);g.y[id]=y;}if(!s.ids.includes(id))s.ids.push(id);
         if(!(id in o.pos)){o.pos[id]=o.ids.length;o.ids.push(id);}}}}
@@ -220,7 +192,7 @@ function scope(st){if(st.b)return bobj(st.b).ids;return null;}
 const pageOf=id=>D.pbase+fmt(D.pname,{id:encodeURIComponent(id)});
 const kazuOf=id=>{const c=D.R[id].c;const x=[];if(c[1]+c[2])x.push(fmt(K["gamen-kazu-shitsumon"],{n:num(c[1]+c[2])}));if(c[0])x.push(fmt(K["gamen-kazu-shiryo-kasho"],{n:num(c[0])}));return x.map(t=>`<span class="nw">${esc(t)}</span>`).join(SP);};
 function yomiTag(y){return y===2?`<span class="ln-j">${esc(K["yomi-2"])}</span>`:"";}
-/* ---- the head: the current place, the title and the line below it ---- */
+/* ---- the head: the current place, the title and the line below it (the count). The title of the page (title) follows the h1. ---- */
 function pmB(b){return `<span class="pm p${b.hi+1}">${esc(b.no+" "+b.n)}</span>`;}
 function head(){
   const it=[["index.html",esc(K["gamen-app"])]];
@@ -228,18 +200,38 @@ function head(){
   else if(S.b){it.push(["index.html#s-bunya",esc(K["gamen-i-bunya"])]);it.push([H({b:S.b}),pmB(bobj(S.b))]);}
   $("#crumb").innerHTML=it.map(([h,t],i)=>i===it.length-1&&i>0?`<li><span aria-current="location">${t}</span></li>`:`<li><a href="${esc(h)}">${t}</a></li>`).join("");
   const b=S.b&&!S.q?bobj(S.b):null;
-  $("#dai").textContent=b?b.no+" "+b.n:K["sagasu-title"];
+  const dai=S.q?fmt(K["sagasu-res-q"],{q:S.q}):b?b.no+" "+b.n:K["sagasu-title"];
+  $("#dai").textContent=dai;document.title=dai+"\uFF5C"+K["gamen-title-ato"];
   $("#lead").hidden=!!(S.b||S.q);
   document.body.classList.toggle("bunya",!!b);
-  let h="";
-  if(b){const bi=BL.indexOf(b),pv=BL[bi-1],nx=BL[bi+1];
-    h=esc(fmt(K["gamen-kazu-ronten"],{n:num(b.ids.length)}))+`<span class="ln-sr">${esc(K["sagasu-bunya-nav-aria"])}</span>`
-      +(pv?`<a href="${esc(H({b:pv.no}))}" title="${esc(pv.no+" "+pv.n)}">${esc(K["sagasu-bunya-mae"])}</a>`:"")
-      +`<a href="index.html#s-bunya">${esc(K["sagasu-bunya-modoru"])}</a>`
-      +(nx?`<a href="${esc(H({b:nx.no}))}" title="${esc(nx.no+" "+nx.n)}">${esc(K["sagasu-bunya-tsugi"])}</a>`:"");}
-  else if(S.q){h=`<a href="${esc(H(W({q:"",k:"",g:""})))}">${esc(K["sagasu-crumb-q-x"])}</a>`;}
-  else h=esc(fmt(K["gamen-kazu-ronten"],{n:num(NPAGE)}));
-  $("#hosoku").innerHTML=h;}
+  $("#hosoku").textContent=b?fmt(K["gamen-kazu"],{n:num(b.ids.length)}):S.q?"":fmt(K["gamen-kazu"],{n:num(NPAGE)});}
+/* ---- the menu on the left (docs/design.md 4: the common frame). The field: the basic measures and the other fields. The result of a
+   search: the fields where issues are found, to narrow the result. When narrow, it is a folded box below the title. ---- */
+function sideSet(mi,ima,blocks){
+  const sd=$("#side"),sh=$("#shell");
+  if(!blocks){sd.hidden=true;sh.classList.remove("ln-has-side");return;}
+  sd.hidden=false;sh.classList.add("ln-has-side");
+  const [a,z]=K["gamen-side-sum"].replace("{midashi}",mi).split("{ima}");
+  $("#sidesum").innerHTML=ima?`${esc(a)}<span class="ln-side-ima">${esc(ima)}</span>${esc(z)}`:esc(mi);
+  $("#sidenav").innerHTML=blocks.map(([h,c])=>`<div class="ln-sideb">${h?`<p class="ln-sideh">${esc(h)}</p>`:""}${c}</div>`).join("")
+    +`<p class="ln-side-about"><a href="about.html">${esc(K["gamen-nav-about"])}</a></p>`;}
+function sideBunya(b,sel){
+  const li=b.secs.filter(s=>s.code!=="x"||s.ids.length).map(s=>`<li><a href="${esc(H({b:b.no,k:s.code}))}"${s===sel?' aria-current="true"':""} data-kihon="1">${esc(s.short)}<span class="ln-hosoku">${esc(fmt(K["gamen-kazu"],{n:num(s.ids.length)}))}</span></a></li>`).join("");
+  const bi=BL.indexOf(b),pv=BL[bi-1],nx=BL[bi+1];
+  const nav=`<nav class="ln-sidenav" aria-label="${esc(K["sagasu-bunya-nav-aria"])}">`
+    +(pv?`<a href="${esc(H({b:pv.no}))}" title="${esc(pv.no+" "+pv.n)}">${esc(K["sagasu-bunya-mae"])}</a>`:"")
+    +`<a href="index.html#s-bunya">${esc(K["sagasu-bunya-modoru"])}</a>`
+    +(nx?`<a href="${esc(H({b:nx.no}))}" title="${esc(nx.no+" "+nx.n)}">${esc(K["sagasu-bunya-tsugi"])}</a>`:"")+`</nav>`;
+  sideSet(K["sagasu-side-bunya"],sel.short+" "+fmt(K["gamen-kazu"],{n:num(sel.ids.length)}),
+    [[b.no+" "+b.n,`<ul aria-label="${esc(K["sagasu-mokuji"])}">${li}</ul>`],[K["sagasu-side-hoka"],nav]]);}
+function sideQ(all){
+  if(!all.length){sideSet("","",null);return;}
+  const bl=BL.map(b=>[b,cntHit(b.ids)]).filter(x=>x[1]);
+  if(!bl.length){sideSet("","",null);return;}
+  const li=bl.map(([b,c])=>`<li><a class="p${b.hi+1}" href="${esc(H({q:S.q,b:b.no}))}"${S.b===b.no?' aria-current="true"':""}>${esc(b.no+" "+b.n)}<span class="ln-hosoku">${esc(fmt(K["gamen-kazu"],{n:num(c)}))}</span></a></li>`).join("");
+  const cur=S.b?bl.find(x=>x[0].no===S.b):null;
+  const yame=S.b?`<a class="ln-sidel" href="${esc(H({q:S.q}))}">${esc(K["sagasu-shibori-yame"])}</a>`:"";
+  sideSet(K["sagasu-shibori-h"],cur?cur[0].no+" "+cur[0].n+" "+fmt(K["gamen-kazu"],{n:num(cur[1])}):"",[[K["sagasu-shibori-h"],`<ul>${li}</ul>${yame}`]]);}
 /* ---- rows of issues: the name (a link to the page of the issue), the counts, the mark of one of the two readings ---- */
 function row(id,no,y,hit){
   const k=kazuOf(id);
@@ -267,20 +259,17 @@ function kanrenHtml(b){const A=(D.A[b.no]||{}).f;if(!A||!A.length)return "";
   if(cur){const o=bobj(cur[0]);const bn=o.no+o.n;
     h+=`<div class="ln-kpanel" id="kpanel"><ul>${cur[3].map(([shu,name,here,there,ik,sk])=>`<li><a href="${esc(H(sk))}">${esc(fmt((shu==="group"?K["sagasu-kanren-group"]:K["sagasu-kanren-taikei"]),{name,keikaku:name,n:num(here),bunya:bn,m:num(there)}))}</a>${ik?yomiTag(2):""}</li>`).join("")}</ul></div>`;}
   return h+`</section>`;}
-function kensuKihon(s){const gs=[...s.groups.values()];const ng=gs.filter(g=>g.mk!=="-").length;const x=s.groups.get("-");
-  if(!ng)return fmt(K["gamen-kazu-ronten"],{n:num(s.ids.length)});
-  return x?fmt(K["sagasu-kihon-gs"],{n:num(s.ids.length),g:ng,s:num(x.ids.length)}):fmt(K["sagasu-kihon-g"],{n:num(s.ids.length),g:ng});}
 function renderBunya(out){
   const b=bobj(S.b);const sel=kSel(b);
-  const left=`<nav class="ln-kihon" aria-label="${esc(K["sagasu-mokuji"])}"><ul>${b.secs.filter(s=>s.code!=="x"||s.ids.length).map(s=>`<li><a href="${esc(H({b:b.no,k:s.code}))}"${s===sel?' aria-current="true"':""} data-kihon="1"><span class="t">${esc(s.short)}</span><span class="ln-hosoku">${esc(fmt(K["gamen-kazu"],{n:num(s.ids.length)}))}</span></a></li>`).join("")}</ul></nav>`;
-  let r=`<section class="ln-box" aria-labelledby="kihon-h"><h2 id="kihon-h" tabindex="-1">${esc(sel.label)}</h2><p class="ln-hosoku">${esc(kensuKihon(sel))}</p>`;
+  sideBunya(b,sel);
+  let r=`<section class="ln-box" aria-labelledby="kihon-h"><h2 id="kihon-h" tabindex="-1">${esc(sel.label)}</h2><p class="ln-hosoku">${esc(fmt(K["gamen-kazu"],{n:num(sel.ids.length)}))}</p>`;
   if(!sel.ids.length)r+=`<p>${esc(K["sagasu-kihon-kara"])}</p>`;
   const gs=[...sel.groups.values()];
   if(gs.length===1&&gs[0].mk==="-")r+=rowsHtml(gs[0],sel.code+".-",true);
   else for(const g of gs){const key=sel.code+"."+g.mk;const open=S.g===key;
     r+=`<details class="ln-grp" id="g-${esc(key)}"${open?" open":""}><summary><h3><span class="namae">${esc(groupName(g.mk))}</span><span class="ln-hosoku">${esc(fmt(K["gamen-kazu"],{n:num(g.ids.length)}))}</span></h3></summary><div class="in">${g.mk!=="-"?ghoka(b,g.mk):""}${rowsHtml(g,key,false)}</div></details>`;}
   r+=`</section>`;
-  out.innerHTML=`<div class="ln-cols"><div>${left}</div><div>${r}</div></div>`+kanrenHtml(b);}
+  out.innerHTML=r+kanrenHtml(b);}
 /* ---- search (2026-11-30). The input is cut into words that the notebook has as names of things (issues, groups, facilities, plans
    and documents, budget projects, fields and basic measures of the plan, items); the rest is kept as words of 2 or more kanji or
    katakana. Each word is matched to the places of an issue (its name, its groups and places in the plan, the titles of the questions,
@@ -526,7 +515,6 @@ function hbGuide(){
 function hbState(){return HB.st===1?`<p class="ln-kz">${esc(K["sagasu-hb-junbi"])}</p>`:HB.st===3?`<p class="ln-kz">${esc(K["sagasu-hb-ng"])}</p>`:"";}
 /* ---- the result of a search: the same rows (no number, in the order of the strength of the connection) ---- */
 const PERWORD=20;let NWORD=PERWORD,LISTKEY="";
-function ent(list){return `<ul class="ln-ent">${list.map(([b,c])=>`<li><a class="p${b.hi+1}" href="${esc(H({q:S.q,b:b.no}))}">${esc(b.no+" "+b.n)}<span class="ln-hosoku">${esc(fmt(K["gamen-kazu"],{n:num(c)}))}</span></a></li>`).join("")}</ul>`;}
 function kotobaLine(){const ts=FOUND.ts;if(!ts.length)return "";
   const raw=nz(S.q).split(SEP).filter(Boolean);
   if(ts.length===raw.length&&ts.every((t,i)=>t.w===flat(raw[i]))&&!ts.some(t=>t.mono))return "";
@@ -537,18 +525,17 @@ function renderQ(out){
   /* the issues without a page are not listed (the order and the judgement of the search are not changed) */
   const all=FOUND.res.filter(r=>PG(r.x.id));const res=sc?all.filter(r=>sc.includes(r.x.id)):all.slice();
   const bpos=S.b?bobj(S.b).pos:null;const o=r=>bpos?bpos[r.x.id]:r.x.ord;
-  let h=`<section class="ln-res ln-box" aria-labelledby="rescount">`;
-  if(!all.length){out.innerHTML=h+`<h2 id="rescount" tabindex="-1">${esc(K["sagasu-kensu-nashi"])}</h2>`+hbState()+(FOUND.ts.length?`<p class="ln-kz">${esc(kotobaLine())}</p>`:"")+hbGuide()+`</section>`;return;}
-  let ttl;
-  if(FOUND.mode==="bun")ttl=K["sagasu-kensu-bun"]+(sc?fmt(K["sagasu-res-bun-shibori"],{basho:bobj(S.b).no+" "+bobj(S.b).n,m:res.length}):"");
-  else ttl=sc?fmt(K["sagasu-res-q-shibori"],{q:S.q,n:all.length,basho:bobj(S.b).no+" "+bobj(S.b).n,m:res.length}):fmt(K["sagasu-res-q"],{q:S.q,n:all.length});
-  h+=`<h2 id="rescount" tabindex="-1">${esc(ttl)}</h2>`+hbState();
-  if(FOUND.mode!=="bun"){const kl=kotobaLine();if(kl)h+=`<p class="ln-kz">${esc(kl)}</p>`;
+  sideQ(all);
+  let h=`<section class="ln-res ln-box" aria-labelledby="dai">`;
+  if(!all.length){$("#hosoku").textContent="";out.innerHTML=h+`<p>${esc(K["sagasu-kensu-nashi"])}</p>`+hbState()+(FOUND.ts.length?`<p class="ln-kz">${esc(kotobaLine())}</p>`:"")+hbGuide()+`</section>`;return;}
+  const basho=sc?bobj(S.b).no+" "+bobj(S.b).n:"";
+  $("#hosoku").textContent=sc?fmt(K["sagasu-res-q-shibori"],{n:num(all.length),basho,m:num(res.length)}):fmt(K["gamen-kazu"],{n:num(all.length)});
+  h+=hbState();
+  if(FOUND.mode==="bun")h+=`<p class="ln-kz">${esc(K["sagasu-kensu-bun"]+(sc?fmt(K["sagasu-res-bun-shibori"],{basho,m:res.length}):""))}</p>`;
+  else{const kl=kotobaLine();if(kl)h+=`<p class="ln-kz">${esc(kl)}</p>`;
     if(!FOUND.full){const a=FOUND.ts.map(t=>qw(t.w));
       h+=`<p class="ln-kz">${esc(fmt(a.length===2?K["sagasu-kz-zenbu-nashi-2"]:K["sagasu-kz-zenbu-nashi-n"],{all:a.join(a.length===2?K["sagasu-kz-to"]:"")}))}</p>`;}
     h+=`<p class="ln-kz">${esc(K["sagasu-kz-narabi"])}</p>`;}
-  if(!S.b&&res.length>30){const bl=BL.map(b=>[b,cntHit(b.ids)]).filter(x=>x[1]);
-    h+=`<div class="ln-susume"><p>${esc(K["sagasu-bunya-susume"])}</p>${ent(bl)}</div>`;}
   if(FOUND.mode!=="bun")res.sort(cmpHit(o));
   const sh=res.slice(0,NWORD);
   h+=`<ul class="ln-rows">${sh.map(r=>row(r.x.id,0,0,r)).join("")}</ul>`;
@@ -560,7 +547,7 @@ function render(){
   $("#ichiran").hidden=!!(S.q||S.b);
   if(S.q){renderQ(out);return;}
   if(S.b){renderBunya(out);return;}
-  out.innerHTML="";}
+  sideSet("","",null);out.innerHTML="";}
 $("#view").addEventListener("click",e=>{
   const w=e.target.closest("[data-word]");if(w){NWORD+=PERWORD;render();return;}
   const kf=e.target.closest("[data-kf]");if(kf){const k=S.b+"."+kf.dataset.kf;KF=KF===k?null:k;render();const x=document.querySelector(`[data-kf="${kf.dataset.kf}"]`);if(x)x.focus();return;}
@@ -587,12 +574,13 @@ document.addEventListener("click",e=>{const a=e.target.closest("a[href^='#']");i
 window.addEventListener("hashchange",()=>apply());
 /* ---- input ---- */
 let st;
-function setQ(q,push){const h=H(Object.assign({},S,{q:q.trim(),k:"",g:""}));if(push)location.hash=h;else{history.replaceState(null,"",h||"#");apply();}}
+function setQ(q,push){const h=H(Object.assign({},S,{q:q.trim(),b:"",k:"",g:""}));if(push)location.hash=h;else{history.replaceState(null,"",h||"#");apply();}}
 $("#q").addEventListener("input",()=>{clearTimeout(st);st=setTimeout(()=>setQ($("#q").value,!S.q),200);});
-$("#f").addEventListener("submit",e=>{e.preventDefault();clearTimeout(st);const q=$("#q").value.trim();if(q===(S.q||""))return;setQ(q,true);});
+/* the search box of the bar: on this page, the # of the URL is changed (the page is not opened again) */
+$("#ln-bform").addEventListener("submit",e=>{e.preventDefault();clearTimeout(st);const q=$("#q").value.trim();if(q===(S.q||""))return;setQ(q,true);});
 document.querySelectorAll(".ln-ex button").forEach(b=>b.addEventListener("click",()=>{$("#q").value=b.textContent;setQ(b.textContent,true);}));
 const tt=document.querySelector(".ln-totop");window.addEventListener("scroll",()=>{tt.hidden=window.scrollY<window.innerHeight;},{passive:true});
-/* the entrance page (index.html) opens this page with ?q=…; move it into the # of the URL */
+/* the search box of the bar of the other pages opens this page with ?q=…; move it into the # of the URL */
 {const u=new URLSearchParams(location.search).get("q");if(u&&u.trim()&&!location.hash){history.replaceState(null,"",location.pathname+"#"+new URLSearchParams({q:u.trim()}).toString());$("#q").value=u.trim();}}
 S={};apply();
 window.__kensaku=q=>{const t0=performance.now();location.hash=H({q});apply();return performance.now()-t0;};
