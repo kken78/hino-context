@@ -191,14 +191,14 @@ def waku_kakunin(b, d):
     pg.wait_for_timeout(500)
     h0 = pg.evaluate("[document.querySelector('#howto').open, document.querySelector('#howto').hidden]")
     pg.evaluate("document.querySelector('#howto').open=true")
-    h1 = pg.evaluate("[document.querySelectorAll('#howto li').length, document.querySelector('#howto').textContent.replace(/\\s+/g,'').length]")
+    h1 = pg.evaluate("[document.querySelectorAll('#howto dt').length, document.querySelector('#howto').textContent.replace(/\\s+/g,'').length]")
     pg.goto("file://" + os.path.join(d, "sagasu.html"))
     pg.wait_for_timeout(300)
     pg.reload()
     pg.wait_for_timeout(300)
     t0 = pg.evaluate("[document.querySelector('#dai').textContent, document.title, document.querySelector('#ichiran').hidden, document.querySelector('#howto').hidden]")
-    print(f"検索のしかた：初め 開いている {h0[0]}、開いた中身 {h1[0]}行・{h1[1]}字。何も選んでいない検索のページ：{t0}")
-    if h0 != [False, False] or h1[0] != 4 or h1[1] > 300 or t0[2] or not t0[3] or "論点を探す" in t0[0] + t0[1]:
+    print(f"検索のしかた：初め 開いている {h0[0]}、開いた中身 {h1[0]}項目・{h1[1]}字。何も選んでいない検索のページ：{t0}")
+    if h0 != [False, False] or h1[0] != 5 or h1[1] > 300 or t0[2] or not t0[3] or "論点を探す" in t0[0] + t0[1]:
         out.append(f"検索のしかたか、何も選んでいない検索のページが違う {h0} {h1} {t0}")
     pg.close()
     return out
@@ -315,6 +315,8 @@ def main(argv=None):
                     zen = f"、すべて表示の中身 {z['ari']}／{z['n']}（色の文 {z['iro']}、色 {z['ysiro']}）"
                     if z["ari"] != z["n"]:
                         errs.append(f"すべて表示の中身が入っていない {z['n'] - z['ari']}")
+                # 「このページについて」も開いた状態で、はみ出しと文字の段を見る
+                pg.evaluate("document.querySelectorAll('details.ln-about').forEach(d=>d.open=true)")
                 ov1 = pg.evaluate(JS_OVER)
                 small = pg.evaluate(JS_SIZE)
                 dan = pg.evaluate(JS_DAN)
