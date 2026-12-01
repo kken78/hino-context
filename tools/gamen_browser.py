@@ -149,7 +149,7 @@ def css_kisoku(text):
 def houmon_kensa():
     """CSS の側で、クリック済みのリンクの色を確認する → (表の行の並び [(地の指定, 地の色, 比, 扱い)], 問題の並び)。
     地の色の指定ごとに、クリック済みの色との明るさの比を出し、HOUMON_MIN 未満の地（HOUMON_NOZOKU を除く）には、
-    その地の指定に :visited を足した指定（「地 a:visited」か「地:visited」）があることを確かめる。"""
+    その地の指定に :visited を足した指定（「地 a:visited」か「地:visited」）があることを確認する。"""
     A = dict(gamen.atai())
     srcs = []
     for p in (gamen.KIHON_PATH, gamen.CSS_PATH, gamen.SAGASU_TPL):
