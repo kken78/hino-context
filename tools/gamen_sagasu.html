@@ -105,8 +105,10 @@ details.ln-grp>summary h3{display:inline}
 <div class="ln-shell" id="shell">
 <div class="ln-page">
 <nav class="ln-crumb" aria-label="{{gamen-crumb-aria}}"><ol id="crumb"></ol></nav>
+<!--LN-KFORM-->
 <h1 class="ln-title" id="dai" tabindex="-1">{{sagasu-title}}</h1>
 <p class="ln-hosoku" id="hosoku"></p>
+<p class="ln-hosoku" id="narabi" hidden>{{sagasu-kz-narabi}}</p>
 <!--LN-NOTICE-->
 </div>
 <details class="ln-side" id="side" open data-keep="1" hidden><summary id="sidesum"></summary><nav aria-label="{{gamen-mokuji-aria}}" id="sidenav"></nav></details>
@@ -186,9 +188,12 @@ function head(){
   else if(S.b){it.push(["index.html#s-bunya",esc(K["gamen-i-bunya"])]);it.push([H({b:S.b}),pmB(bobj(S.b))]);}
   $("#crumb").innerHTML=it.map(([h,t],i)=>i===it.length-1&&i>0?`<li><span aria-current="location">${t}</span></li>`:`<li><a href="${esc(h)}">${t}</a></li>`).join("");
   const b=S.b&&!S.q?bobj(S.b):null;
-  const dai=S.q?fmt(K["sagasu-res-q"],{q:S.q}):b?b.no+" "+b.n:K["sagasu-title"];
-  $("#dai").textContent=dai;document.title=dai+"\uFF5C"+K["gamen-title-ato"];
-  $("#howto").hidden=!S.q;
+  /* the title of a search result (with the count) is set by renderQ */
+  if(!S.q){const dai=b?b.no+" "+b.n:K["sagasu-title"];$("#dai").textContent=dai;document.title=dai+"\uFF5C"+K["gamen-title-ato"];}
+  $("#howto").hidden=!S.q;$("#narabi").hidden=true;
+  /* the search box: in the body for a search and for the page without a state; for a field, the search button of the bar */
+  $("#f").hidden=!!b;const bb=document.querySelector(".ln-bbtn"),bp=$("#ln-bpanel");
+  if(bb){bb.hidden=!b;if(!b&&bp&&!bp.hidden){bp.hidden=true;bb.setAttribute("aria-expanded","false");}}
   document.body.classList.toggle("bunya",!!b);
   $("#hosoku").textContent=b?fmt(K["gamen-kazu"],{n:num(b.ids.length)}):"";}
 /* ---- the menu on the left (docs/design.md 4: the common frame). The field: the basic measures and the other fields. The result of a
@@ -200,7 +205,7 @@ function sideSet(mi,ima,blocks){
   const [a,z]=K["gamen-side-sum"].replace("{midashi}",mi).split("{ima}");
   $("#sidesum").innerHTML=ima?`${esc(a)}<span class="ln-side-ima">${esc(ima)}</span>${esc(z)}`:esc(mi);
   $("#sidenav").innerHTML=blocks.map(([h,c])=>`<div class="ln-sideb">${h?`<p class="ln-sideh">${esc(h)}</p>`:""}${c}</div>`).join("")
-    +`<p class="ln-side-about"><a href="about.html">${esc(K["gamen-nav-about"])}</a></p>`;}
+;}
 function sideBunya(b,sel){
   const li=b.secs.filter(s=>s.code!=="x"||s.ids.length).map(s=>`<li><a href="${esc(H({b:b.no,k:s.code}))}"${s===sel?' aria-current="true"':""} data-kihon="1">${esc(s.short)}<span class="ln-hosoku">${esc(fmt(K["gamen-kazu"],{n:num(s.ids.length)}))}</span></a></li>`).join("");
   const bi=BL.indexOf(b),pv=BL[bi-1],nx=BL[bi+1];
@@ -513,15 +518,17 @@ function renderQ(out){
   const bpos=S.b?bobj(S.b).pos:null;const o=r=>bpos?bpos[r.x.id]:r.x.ord;
   sideQ(all);
   let h=`<section class="ln-res ln-box" aria-labelledby="dai">`;
+  const dai=fmt(K["sagasu-res-q"],{q:S.q,n:num(all.length)});$("#dai").textContent=dai;document.title=dai+"\uFF5C"+K["gamen-title-ato"];
   if(!all.length){$("#hosoku").textContent="";out.innerHTML=h+`<p>${esc(K["sagasu-kensu-nashi"])}</p>`+hbState()+(FOUND.ts.length?`<p class="ln-kz">${esc(kotobaLine())}</p>`:"")+hbGuide()+`</section>`;return;}
   const basho=sc?bobj(S.b).no+" "+bobj(S.b).n:"";
-  $("#hosoku").textContent=sc?fmt(K["sagasu-res-q-shibori"],{n:num(all.length),basho,m:num(res.length)}):fmt(K["gamen-kazu"],{n:num(all.length)});
+  $("#hosoku").textContent=sc?fmt(K["sagasu-res-q-shibori"],{n:num(all.length),basho,m:num(res.length)}):"";
+  $("#narabi").hidden=FOUND.mode==="bun";
   h+=hbState();
   if(FOUND.mode==="bun")h+=`<p class="ln-kz">${esc(K["sagasu-kensu-bun"]+(sc?fmt(K["sagasu-res-bun-shibori"],{basho,m:res.length}):""))}</p>`;
   else{const kl=kotobaLine();if(kl)h+=`<p class="ln-kz">${esc(kl)}</p>`;
     if(!FOUND.full){const a=FOUND.ts.map(t=>qw(t.w));
       h+=`<p class="ln-kz">${esc(fmt(a.length===2?K["sagasu-kz-zenbu-nashi-2"]:K["sagasu-kz-zenbu-nashi-n"],{all:a.join(a.length===2?K["sagasu-kz-to"]:"")}))}</p>`;}
-    h+=`<p class="ln-kz">${esc(K["sagasu-kz-narabi"])}</p>`;}
+  }
   if(FOUND.mode!=="bun")res.sort(cmpHit(o));
   const sh=res.slice(0,NWORD);
   h+=`<ul class="ln-rows">${sh.map(r=>row(r.x.id,0,0,r)).join("")}</ul>`;
@@ -563,7 +570,8 @@ let st;
 function setQ(q,push){const h=H(Object.assign({},S,{q:q.trim(),b:"",k:"",g:""}));if(push)location.hash=h;else{history.replaceState(null,"",h||"#");apply();}}
 $("#q").addEventListener("input",()=>{clearTimeout(st);st=setTimeout(()=>setQ($("#q").value,!S.q),200);});
 /* the search box of the bar: on this page, the # of the URL is changed (the page is not opened again) */
-$("#ln-bform").addEventListener("submit",e=>{e.preventDefault();clearTimeout(st);const q=$("#q").value.trim();if(q===(S.q||""))return;setQ(q,true);});
+$("#f").addEventListener("submit",e=>{e.preventDefault();clearTimeout(st);const q=$("#q").value.trim();if(q===(S.q||""))return;setQ(q,true);});
+{const bf=$("#ln-bform");if(bf)bf.addEventListener("submit",e=>{e.preventDefault();const q=$("#bq").value.trim();if(!q)return;$("#q").value=q;setQ(q,true);});}
 document.querySelectorAll(".ln-ex button").forEach(b=>b.addEventListener("click",()=>{$("#q").value=b.textContent;setQ(b.textContent,true);}));
 const tt=document.querySelector(".ln-totop");window.addEventListener("scroll",()=>{tt.hidden=window.scrollY<window.innerHeight;},{passive:true});
 /* the search box of the bar of the other pages opens this page with ?q=…; move it into the # of the URL */

@@ -267,10 +267,10 @@ def hikoshiki(name, h, K):
     t = re.search(r"<title>(.*?)</title>", h, re.S)
     if not t or not t.group(1).endswith("｜" + E(K.bun("gamen-title-ato"))):
         out.append("title の非公式の表示（gamen-title-ato）が無い")
-    # 論点ノートについてへのリンクは、上の帯（ln-babout）か左のメニュー（ln-side-about）にある（論点ノートについて自身を除く）
+    # 論点ノートについてへのリンクは、どの幅でも上の帯（ln-babout）にある（論点ノートについて自身を除く）
     a = r'(?:[^"#]*/)?' + re.escape(gamen.ABOUT) + r'"'
-    if name != gamen.ABOUT and not re.search(r'<a class="ln-babout" href="' + a + r'|<p class="ln-side-about"><a href="' + a, b):
-        out.append(f"上の帯か左のメニューに {gamen.ABOUT} へのリンクが無い")
+    if name != gamen.ABOUT and not re.search(r'<a class="ln-babout" href="' + a, b):
+        out.append(f"上の帯に {gamen.ABOUT} へのリンクが無い")
     return out
 
 
@@ -361,17 +361,37 @@ def waku_kyotsu(name, h, K):
     out = []
     bar = re.search(r'<header class="ln-bar"[^>]*>(.*?)</header>', b, re.S)
     lbl = E(K.bun("sagasu-q-label"))
+    sg = re.escape(gamen.SAGASU)
+
+    def form_mondai(where, x):
+        f = re.search(r'<form [^>]*role="search"[^>]*action="(?:[^"]*/)?' + sg + r'"[^>]*>(.*?)</form>', x, re.S)
+        if not f:
+            return [f"{where}に {gamen.SAGASU} への検索の欄が無い"]
+        o = []
+        if not re.search(r'<label [^>]*for="(b?q)"[^>]*>' + re.escape(lbl) + "</label>", f.group(1)):
+            o.append(f"{where}の検索の欄に label が無い")
+        if f'placeholder="{lbl}"' not in f.group(1):
+            o.append(f"{where}の検索の欄に、欄の中の薄い字が無い")
+        if E(K.bun("sagasu-go")) + "</span></button>" not in f.group(1):
+            o.append(f"{where}の検索の欄に「検索」のボタンが無い")
+        return o
     if not bar:
         out.append("上の帯が無い")
     else:
-        f = re.search(r'<form [^>]*role="search"[^>]*action="(?:[^"]*/)?' + re.escape(gamen.SAGASU) + r'"[^>]*>(.*?)</form>', bar.group(1), re.S)
-        if not f:
-            out.append(f"上の帯に {gamen.SAGASU} への検索の欄が無い")
+        # トップページは本文に欄、上の帯にボタンを置かない。検索のページは本文に欄と、分野の表示のための上の帯のボタン。
+        # ほかのページは、上の帯の「検索」のボタン（検索のページへのリンク）と、開く欄（docs/design.md 4節の「上の帯と検索の欄」）
+        btn = re.search(r'<a class="ln-bbtn" href="(?:[^"]*/)?' + sg + r'"[^>]*>.*?</a>', bar.group(1), re.S)
+        honbun = b.replace(bar.group(0), "")
+        if name == "index.html":
+            if btn or "<form" in bar.group(1):
+                out.append("トップページの上の帯に検索がある")
+            out += form_mondai("本文", honbun)
         else:
-            if not re.search(r'<label [^>]*for="q"[^>]*>' + re.escape(lbl) + "</label>", f.group(1)):
-                out.append("上の帯の検索の欄に label が無い")
-            if f'placeholder="{lbl}"' not in f.group(1):
-                out.append("上の帯の検索の欄に、欄の中の薄い字が無い")
+            if name in (gamen.SAGASU, "sagasu-hitotsu.html"):
+                out += form_mondai("本文", honbun)
+            if not btn or E(K.bun("sagasu-go")) not in btn.group(0):
+                out.append("上の帯に「検索」のボタンが無い")
+            out += form_mondai("上の帯の開く欄", bar.group(1))
     side = 'class="ln-side"' in b
     if name.startswith("ronten-") or name in (gamen.SAGASU, "sagasu-hitotsu.html", gamen.ABOUT):
         if not side:

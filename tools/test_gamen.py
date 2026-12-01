@@ -195,23 +195,36 @@ class TestKokai(unittest.TestCase):
     def test_waku(self):
         # 共通の枠（docs/design.md 4節）：上の帯の検索の欄、左のメニュー、ページの中の目次の行
         G = gamen.Data()
-        b = gamen.bar(G.K, "index.html", q="公民館")
-        self.assertIn('role="search"', b)
-        self.assertIn(f'action="{gamen.SAGASU}"', b)
-        self.assertIn('value="公民館"', b)
-        self.assertIn(f'placeholder="{gamen.E(G.K.bun("sagasu-q-label"))}"', b)
-        self.assertNotIn(gamen.E(G.K.bun("sagasu-go")) + "<", b)   # ボタンの名前は読み上げだけ（虫めがね）
+        # 上の帯：トップページは検索のボタンを置かない。ほかは「検索」のボタン（検索のページへのリンク）と開く欄
+        b0 = gamen.bar(G.K, "index.html", kensaku=False)
+        self.assertNotIn("ln-bbtn", b0)
+        self.assertNotIn("<form", b0)
+        self.assertIn('class="ln-babout" href="about.html"', b0)
+        b = gamen.bar(G.K, "x.html")
+        self.assertIn(f'<a class="ln-bbtn" href="{gamen.SAGASU}"', b)
+        self.assertIn(gamen.E(G.K.bun("sagasu-go")) + "</span></a>", b)
+        self.assertIn('id="ln-bpanel" hidden', b)
+        f = gamen.kensaku_form(G.K, "q", q="公民館")
+        self.assertIn('role="search"', f)
+        self.assertIn(f'action="{gamen.SAGASU}"', f)
+        self.assertIn('value="公民館"', f)
+        self.assertIn(f'placeholder="{gamen.E(G.K.bun("sagasu-q-label"))}"', f)
+        self.assertIn("Escape", gamen.WAKU_SCRIPT)
         sd = gamen.side(G.K, [("見出し", '<ul><li><a href="#s-a" data-spy="1">a</a></li></ul>')], "このページ", "a")
         self.assertIn('<details class="ln-side" open data-keep="1">', sd)
         self.assertIn('<span class="ln-side-ima">a</span>', sd)
-        h1 = gamen.page(G.K, "t", "", "h", "<p>b</p>", current="index.html")
+        h1 = gamen.page(G.K, "t", "", "h", gamen.kensaku_form(G.K, "q"), current="index.html", kensaku=False)
         h2 = gamen.page(G.K, "t", "", "h", "<p>b</p>", side=sd)
         self.assertEqual(gk.waku_kyotsu("index.html", h1, G.K), [])
         self.assertEqual(gk.waku_kyotsu("ronten-x.html", h2, G.K), [])
         self.assertIn("ln-has-side", h2)
-        self.assertEqual(len(gk.waku_kyotsu("ronten-x.html", h1, G.K)), 1)        # 左のメニューが無い
-        self.assertEqual(len(gk.waku_kyotsu("index.html", h2, G.K)), 1)           # 左のメニューがある
-        self.assertEqual(len(gk.waku_kyotsu(gamen.ABOUT, h1, G.K)), 1)            # 論点ノートについては、左のメニューに節の一覧
+        def has(name, h, w):
+            return any(w in x for x in gk.waku_kyotsu(name, h, G.K))
+        self.assertTrue(has("ronten-x.html", h1, "左のメニューが無い"))
+        self.assertTrue(has("ronten-x.html", h1, "「検索」のボタンが無い"))
+        self.assertTrue(has("index.html", h2, "左のメニューがある"))
+        self.assertTrue(has("index.html", h2, "トップページの上の帯に検索がある"))
+        self.assertTrue(has(gamen.ABOUT, h1, "左のメニューが無い"))
         self.assertEqual(len(gk.waku_kyotsu("x.html", "<body><nav class=\"ln-toc\"></nav></body>", G.K)), 2)
         # すべて開く・閉じるは、領域の id を指定すると、その領域の中だけに効く
         self.assertIn('data-scope="s-gikai"', gamen.tools(G.K, scope="s-gikai"))
@@ -543,6 +556,25 @@ class TestJijitsu(unittest.TestCase):
         h = R.ichiran_html()
         self.assertIn(gamen.E(G.K.bun("gamen-nb-sum")), h)
         self.assertIn("8ページ", h)
+
+
+class TestSideMei(unittest.TestCase):
+    """左のメニューの論点の名前には、計画の名前を添えない（同じ名前になるときだけ添える）。docs/design.md 4節。"""
+
+    def test_mei(self):
+        import types
+        import gamen_ronten as mr
+        G = gamen.Data()
+        ids = [i for i in sorted(G.jiko) if i in G.kei][:3]
+        files = {i: f"ronten-{i}.html" for i in ids}
+        C = {"tree": {"①": [["1", "", [["g1", [[i, 0] for i in ids]]]]]}, "matome_d": {"g1": {"n": "グループ"}}}
+        R = types.SimpleNamespace(C=C, D=G, files=files, iid=ids[0], SIDE_MAX=12, SIDE_MADO=10)
+        _, h = mr.Ronten.group_side(R, {"b": "①", "k": "1", "g": "g1"})
+        self.assertNotIn(gamen.E(G.kei_soe_ji(ids[1])), h)
+        # 同じ名前の論点が2つあるときは、その行に計画の名前を添える
+        G.jiko[ids[1]] = dict(G.jiko[ids[1]], name=G.jiko[ids[2]]["name"], jotai=G.jiko[ids[2]]["jotai"])
+        _, h = mr.Ronten.group_side(R, {"b": "①", "k": "1", "g": "g1"})
+        self.assertIn(gamen.E(G.kei_soe_ji(ids[2])), h)
 
 
 if __name__ == "__main__":

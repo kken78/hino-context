@@ -65,8 +65,10 @@ def index_html(G, C, files, out):
     ichiran = gamen.bunya_ichiran(K, C["kk"], {k: len(v) for k, v in per.items()})
     about = (f'<ul class="ln-idx"><li><a href="{E(gamen.ABOUT)}"><span class="t">{E(K.bun("gamen-nav-about"))}</span>'
              f'<span class="d">{E(K.bun("gamen-i-about"))}</span></a></li></ul>')
-    body = f'<p class="ln-ibun">{E(K.bun("gamen-i-bun"))}</p>' + form + f'<div class="ln-iview">{ichiran}</div>' + about
-    return gamen.page(K, K.bun("gamen-i-title"), "", E(K.bun("gamen-i-dai")), body, current="index.html")
+    # 検索の欄は、本文の頭（題と1行の説明の下）に置き、上の帯には検索のボタンを置かない（docs/design.md 4節の「上の帯と検索の欄」）
+    body = (f'<p class="ln-ibun">{E(K.bun("gamen-i-bun"))}</p>' + gamen.kensaku_form(K, "q") + form
+            + f'<div class="ln-iview">{ichiran}</div>' + about)
+    return gamen.page(K, K.bun("gamen-i-title"), "", E(K.bun("gamen-i-dai")), body, current="index.html", kensaku=False)
 
 
 def about_html(G):
@@ -127,7 +129,7 @@ def about_html(G):
     body = "".join(gamen.sec(i, t, "", c) for i, t, c in secs)
     side = gamen.side(K, [(K.bun("gamen-side-page"), "<ul>" + "".join(f'<li><a href="#{i}" data-spy="1" data-ima="{E(t)}">{E(t)}</a></li>'
                                                                        for i, t, _ in secs) + "</ul>")],
-                      K.bun("gamen-side-page"), secs[0][1], about=False)
+                      K.bun("gamen-side-page"), secs[0][1])
     crumb = (f'<nav class="ln-crumb" aria-label="{E(K.bun("gamen-crumb-aria"))}"><ol><li><a href="index.html">'
              f'{E(K.bun("gamen-app"))}</a></li></ol></nav>')
     return gamen.page(K, K.bun("gamen-nav-about"), "", E(K.bun("gamen-nav-about")), body,

@@ -1091,31 +1091,39 @@ MUSHI = ('<svg viewBox="0 0 20 20" width="18" height="18" aria-hidden="true" foc
          '<path d="M12.6 12.6 17.5 17.5" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg>')
 
 
-def bar(K, current="", q=""):
-    """上の帯（docs/design.md 4節の「共通の枠」）：「論点ノート」（トップページへ）、検索の欄（sagasu.html?q=… へ。label は
-    見えない形）、右端に「論点ノートについて」。幅の狭いときは、虫めがね（ln-bopen）で欄を開く。"""
-    app = E(K.bun("gamen-app"))
+def kensaku_form(K, id_, q="", form_id=""):
+    """検索の欄（docs/design.md 4節の「上の帯と検索の欄」）：欄（欄の中の薄い字と、見えない形の label）と「検索」のボタン
+    （虫めがねの絵と字）。sagasu.html?q=… に移る。"""
     lbl = E(K.bun("sagasu-q-label"))
+    fi = f' id="{form_id}"' if form_id else ""
+    return (f'<form class="ln-kform"{fi} role="search" action="{SAGASU}" method="get">'
+            f'<label class="ln-sr" for="{id_}">{lbl}</label>'
+            f'<input id="{id_}" name="q" type="search" autocomplete="off" placeholder="{lbl}" value="{E(q)}">'
+            f'<button class="ln-kgo" type="submit">{MUSHI}<span>{E(K.bun("sagasu-go"))}</span></button></form>')
+
+
+def bar(K, current="", kensaku=True):
+    """上の帯（docs/design.md 4節の「上の帯と検索の欄」）：「論点ノート」（トップページへ）、右に「検索」のボタンと「論点ノートについて」。
+    kensaku が偽のページ（トップページ）は、検索のボタンを置かない。ボタンは検索のページへのリンクで、スクリプトが動くときは、
+    帯のすぐ下に検索の欄（ln-bpanel）を開く。"""
+    app = E(K.bun("gamen-app"))
     about = E(K.bun("gamen-nav-about"))
     about_h = (f'<span class="ln-babout" aria-current="page">{about}</span>' if current == ABOUT
                else f'<a class="ln-babout" href="{ABOUT}">{about}</a>')
-    form = (f'<form class="ln-bform" id="ln-bform" role="search" action="{SAGASU}" method="get">'
-            f'<label class="ln-sr" for="q">{lbl}</label>'
-            f'<input id="q" name="q" type="search" autocomplete="off" placeholder="{lbl}" value="{E(q)}">'
-            f'<button class="ln-bgo" type="submit" aria-label="{E(K.bun("sagasu-go"))}">{MUSHI}</button></form>')
-    hiraku = (f'<button class="ln-bopen" type="button" aria-expanded="false" aria-controls="ln-bform" '
-              f'aria-label="{E(K.bun("gamen-bq-hiraku"))}">{MUSHI}</button>')
+    btn = panel = ""
+    if kensaku:
+        btn = (f'<a class="ln-bbtn" href="{SAGASU}" aria-controls="ln-bpanel" aria-expanded="false">{MUSHI}'
+               f'<span>{E(K.bun("sagasu-go"))}</span></a>')
+        panel = f'<div class="ln-bpanel" id="ln-bpanel" hidden><div class="ln-bpanelin">{kensaku_form(K, "bq", form_id="ln-bform")}</div></div>'
     return (f'<header class="ln-bar" id="bar"><div class="ln-barin"><a class="ln-app" href="index.html">{app}</a>'
-            f'{hiraku}{form}{about_h}</div></header>')
+            f'<div class="ln-bmigi">{btn}{about_h}</div></div>{panel}</header>')
 
 
-def side(K, blocks, midashi, ima, about=True):
+def side(K, blocks, midashi, ima):
     """左のメニュー（docs/design.md 4節の「共通の枠」）。blocks は [(見出しの字, 中身の HTML)]。幅の狭いときは、
     題の下のたたんだ欄（details）になり、見出しは gamen-side-sum の形（midashi：ima）。ima はスクリプトが、いまの項目に替える。"""
     a, z = K.bun("gamen-side-sum", midashi=midashi, ima="\0").split("\0")
     inner = "".join(f'<div class="ln-sideb"><p class="ln-sideh">{E(h)}</p>{c}</div>' for h, c in blocks)
-    if about:
-        inner += f'<p class="ln-side-about"><a href="{ABOUT}">{E(K.bun("gamen-nav-about"))}</a></p>'
     return (f'<details class="ln-side" open data-keep="1"><summary>{E(a)}<span class="ln-side-ima">{E(ima)}</span>{E(z)}</summary>'
             f'<nav aria-label="{E(K.bun("gamen-mokuji-aria"))}">{inner}</nav></details>')
 
@@ -1130,8 +1138,10 @@ JS_NAME = "gamen.js"  # 論点のページと目次が読むスクリプト（�
 # data-spy のリンクのうち、画面の位置に当たるものに aria-current を付け、たたんだ欄の見出しの字（ln-side-ima）に写す
 WAKU_SCRIPT = """
 (function(){
- var bar=document.querySelector('.ln-bar'),bo=bar&&bar.querySelector('.ln-bopen');
- if(bo)bo.addEventListener('click',function(){var o=!bar.classList.contains('kensaku');bar.classList.toggle('kensaku',o);bo.setAttribute('aria-expanded',o?'true':'false');if(o){var i=bar.querySelector('input');if(i)i.focus();}});
+ var bb=document.querySelector('.ln-bbtn'),bp=document.getElementById('ln-bpanel');
+ function bset(o){if(!bp)return;bp.hidden=!o;bb.setAttribute('aria-expanded',o?'true':'false');if(o){var i=bp.querySelector('input');if(i)i.focus();}}
+ if(bb&&bp){bb.setAttribute('role','button');bb.addEventListener('click',function(e){e.preventDefault();bset(bp.hidden);});
+  document.addEventListener('keydown',function(e){if(e.key==='Escape'&&!bp.hidden){bset(false);bb.focus();}});}
  var sd=document.querySelector('details.ln-side');if(!sd)return;
  var mq=window.matchMedia('(min-width:900px)');var set=function(){sd.open=mq.matches;};set();
  if(mq.addEventListener)mq.addEventListener('change',set);
@@ -1178,7 +1188,7 @@ def page_css(inline=False):
 
 
 def page(K, title, area, h1, body, current="", lead="", crumb="", h1extra="", inline_css=False, zen=None, side="",
-         notice=None, q=""):
+         notice=None, kensaku=True):
     """ページ全体（docs/design.md 4節の「共通の枠」）：上の帯、左のメニュー（side。無いページは1列）、右の本文（パンくず、題、
     h1extra、lead、断り、本文）。title は <title> の初めの部分。notice は題の下の断り（None のときは hikoshiki）。
     inline_css のときは、ページの CSS とスクリプトもページの中に写す（質問項目のページ。1つのファイルで開けるように）。
@@ -1196,7 +1206,7 @@ def page(K, title, area, h1, body, current="", lead="", crumb="", h1extra="", in
             "<meta name=\"viewport\" content=\"width=device-width,initial-scale=1\">\n"
             f"{ROBOTS}\n<title>{E(title)}｜{E(ato)}</title>\n"
             f"{kihon_css()}\n{page_css(inline_css)}\n</head>\n<body id=\"top\"{zen_a}>\n"
-            f"{bar(K, current, q)}\n"
+            f"{bar(K, current, kensaku)}\n"
             f'<div class="{shell}">\n<div class="ln-page">\n{crumb}{area_h}\n'
             f'<h1 class="ln-title">{h1}</h1>\n{h1extra}{lead_h}{notice_h}\n</div>\n{side}'
             f'<main class="ln-wrapmain">\n{body}\n</main>\n</div>\n'

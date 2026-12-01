@@ -3,6 +3,7 @@
 
 ページは tools/build_gamen.py がまとめて作る（論点のページどうしのリンクと、論点を探すと同じ置き先を使うため）。
 """
+import collections
 import re
 
 import gamen
@@ -620,10 +621,12 @@ class Ronten:
         if not ids:
             return None
         an = D.taio["事項の表 jotai が「案」"]
+        # 左のメニューでは、計画の名前を添えない。添えないと同じ名前になる論点が2つ以上あるときだけ添える（docs/design.md 4節）
+        moto = {i: D.jiko_row(i)["name"] + (an if D.jiko_row(i)["jotai"] == "案" else "") for i in ids}
+        onaji = {n for n, c in collections.Counter(moto.values()).items() if c > 1}
 
         def mei(i):
-            r = D.jiko_row(i)
-            return r["name"] + (an if r["jotai"] == "案" else "") + D.kei_soe_ji(i)
+            return moto[i] + (D.kei_soe_ji(i) if moto[i] in onaji else "")
 
         def li(i):
             if i == self.iid:

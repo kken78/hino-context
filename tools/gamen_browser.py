@@ -131,61 +131,98 @@ def ok_fs(v, atai):
 
 
 def waku_kakunin(b, d):
-    """共通の枠の動き（docs/design.md 4節の「共通の枠」）→ 問題の並び。"""
+    """共通の枠の動き（docs/design.md 4節の「共通の枠」「上の帯と検索の欄」）→ 問題の並び。"""
     out = []
-    u = "file://" + os.path.join(d, "ronten-b34-k1.html")
+    F = lambda x: "file://" + os.path.join(d, x)  # noqa: E731
+    u = F("ronten-b34-k1.html")
     # 幅 1280px：左のメニューが下へ進めても残る
     pg = b.new_page(viewport={"width": 1280, "height": 900})
     pg.goto(u)
     pg.wait_for_timeout(200)
     r0 = pg.evaluate("(()=>{const s=document.querySelector('.ln-side');return [s.open,getComputedStyle(s).position]})()")
-    pg.evaluate("window.scrollTo(0, 3000)")
+    pg.evaluate("window.scrollTo(0, 1500)")
     pg.wait_for_timeout(200)
     r1 = pg.evaluate("""(()=>{const r=document.querySelector('.ln-side nav').getBoundingClientRect();
       const c=document.querySelector('.ln-side a[aria-current]');return [Math.round(r.top),Math.round(r.bottom),window.scrollY,c?c.getAttribute('href'):'']})()""")
     print(f"左のメニュー（幅1280）：開いている {r0[0]}、position {r0[1]}、下へ進めたあとの上端 {r1[0]}px（scrollY {r1[2]}）、いまの領域 {r1[3]}")
     if not (r0[0] and r0[1] == "sticky" and 0 <= r1[0] <= 120 and r1[2] > 1000):
         out.append(f"左のメニューが下へ進めても残っていない {r0} {r1}")
-    # 印刷の形：上の帯と左のメニューを出さない
-    pg.emulate_media(media="print")
-    pr = pg.evaluate("[getComputedStyle(document.querySelector('.ln-bar')).display,getComputedStyle(document.querySelector('.ln-side')).display]")
-    print(f"印刷の形：上の帯 {pr[0]}、左のメニュー {pr[1]}")
-    if pr != ["none", "none"]:
-        out.append(f"印刷の形で上の帯か左のメニューが出る {pr}")
-    pg.close()
-    # 幅 390px：たたんだ欄が開く、虫めがねで検索の欄が開く
-    pg = b.new_page(viewport={"width": 390, "height": 900})
-    pg.goto(u)
-    pg.wait_for_timeout(200)
-    a = pg.evaluate("[document.querySelector('.ln-side').open, getComputedStyle(document.querySelector('.ln-bform')).display]")
-    pg.click(".ln-side>summary")
-    pg.click(".ln-bopen")
-    pg.wait_for_timeout(100)
-    z = pg.evaluate("""[document.querySelector('.ln-side').open, document.querySelector('.ln-side nav').getBoundingClientRect().height>0,
-      getComputedStyle(document.querySelector('.ln-bform')).display, document.activeElement.id,
-      getComputedStyle(document.querySelector('.ln-side-about')).display]""")
-    print(f"幅390：たたんだ欄 {a[0]} → {z[0]}（中身の高さ {z[1]}）、検索の欄 {a[1]} → {z[2]}（入力 {z[3]}）、左のメニューの論点ノートについて {z[4]}")
-    if a != [False, "none"] or z[:4] != [True, True, "flex", "q"] or z[4] == "none":
-        out.append(f"幅390 の左のメニューか検索の欄の動きが違う {a} {z}")
-    pg.close()
-    # 論点のページの上の帯の検索の欄から検索結果へ。検索結果の左のメニューで分野を選んで絞り込む
-    pg = b.new_page(viewport={"width": 1280, "height": 900})
-    pg.goto(u)
-    pg.fill("#q", "公民館")
-    pg.press("#q", "Enter")
+    # 論点のページ：上の帯の「検索」のボタンで欄が開き、Esc で閉じ、もう一度開いて検索できる
+    k0 = pg.evaluate("[document.getElementById('ln-bpanel').hidden, document.querySelector('.ln-bbtn').getAttribute('aria-expanded')]")
+    pg.click(".ln-bbtn")
+    k1 = pg.evaluate("[document.getElementById('ln-bpanel').hidden, document.activeElement.id]")
+    pg.keyboard.press("Escape")
+    k2 = pg.evaluate("[document.getElementById('ln-bpanel').hidden, document.activeElement.className]")
+    pg.click(".ln-bbtn")
+    pg.fill("#bq", "公民館")
+    pg.press("#bq", "Enter")
     pg.wait_for_timeout(1500)
-    s1 = pg.evaluate("""[decodeURIComponent(location.hash), document.querySelector('#q').value, document.querySelector('#dai').textContent,
-      document.querySelectorAll('#view .ln-rows>li').length, document.querySelectorAll('#sidenav li a').length, document.title]""")
+    k3 = pg.evaluate("[decodeURIComponent(location.hash), document.querySelector('#q').value, document.querySelectorAll('#view .ln-rows>li').length, document.querySelector('#dai').textContent]")
+    print(f"論点のページの「検索」のボタン：初め {k0}、押す {k1}、Esc {k2}、検索 {k3}")
+    if k0 != [True, "false"] or k1 != [False, "bq"] or k2 != [True, "ln-bbtn"] or k3[0] != "#q=公民館" or k3[1] != "公民館" or not k3[2]:
+        out.append(f"論点のページの検索のボタンの動きが違う {k0} {k1} {k2} {k3}")
+    # 検索結果で、言葉を直して検索し直す。左のメニューで分野を選んで絞り込む
+    pg.fill("#q", "学童保育")
+    pg.press("#q", "Enter")
+    pg.wait_for_timeout(800)
+    s1 = pg.evaluate("""[decodeURIComponent(location.hash), document.querySelector('#dai').textContent, document.querySelectorAll('#view .ln-rows>li').length,
+      document.querySelectorAll('#sidenav li a').length, !document.querySelector('#narabi').hidden, document.querySelector('.ln-bbtn').hidden]""")
     pg.click("#sidenav li a")
     pg.wait_for_timeout(500)
     s2 = pg.evaluate("""[decodeURIComponent(location.hash), document.querySelectorAll('#view .ln-rows>li').length,
-      document.querySelector('#hosoku').textContent, !!document.querySelector('#sidenav a[aria-current]'), !!document.querySelector('#sidenav .ln-sidel')]""")
-    print(f"論点のページの検索の欄から「公民館」：{s1}、分野で絞り込み：{s2}")
-    if s1[0] != "#q=公民館" or s1[1] != "公民館" or not s1[3] or not s1[4] or not s2[0].startswith("#q=公民館&b=") or not (0 < s2[1] <= s1[3]) \
-            or not s2[3] or not s2[4]:
-        out.append(f"上の帯の検索の欄から検索結果へ、分野での絞り込みが違う {s1} {s2}")
+      document.querySelector('#hosoku').textContent, !!document.querySelector('#sidenav a[aria-current]')]""")
+    print(f"検索し直す「学童保育」：{s1}、分野で絞り込み：{s2}")
+    if s1[0] != "#q=学童保育" or not s1[1].startswith("「学童保育」の検索結果") or not s1[2] or not s1[3] or not s1[4] or not s1[5] \
+            or not s2[0].startswith("#q=学童保育&b=") or not s2[1] or not s2[3]:
+        out.append(f"検索結果で検索し直す、分野での絞り込みが違う {s1} {s2}")
+    # 印刷の形：上の帯と左のメニューと検索の欄を出さない
+    pg.emulate_media(media="print")
+    pr = pg.evaluate("['.ln-bar','.ln-side','#f'].map(x=>getComputedStyle(document.querySelector(x)).display)")
+    print(f"印刷の形（検索のページ）：上の帯・左のメニュー・検索の欄 {pr}")
+    if pr != ["none", "none", "none"]:
+        out.append(f"印刷の形で上の帯か左のメニューか検索の欄が出る {pr}")
     pg.close()
-    # 検索のしかた（初めはたたみ、開いた中身は3行と例とリンクだけ）。何も選んでいない検索のページの題
+    # 分野の表示：本文の欄は無く、上の帯の「検索」のボタンから検索できる
+    pg = b.new_page(viewport={"width": 1280, "height": 900})
+    pg.goto(F("sagasu.html") + "#b=" + quote("②"))
+    pg.wait_for_timeout(300)
+    b0 = pg.evaluate("[document.querySelector('#f').hidden, document.querySelector('.ln-bbtn').hidden]")
+    pg.click(".ln-bbtn")
+    pg.fill("#bq", "給食")
+    pg.press("#bq", "Enter")
+    pg.wait_for_timeout(800)
+    b1 = pg.evaluate("[decodeURIComponent(location.hash), document.querySelectorAll('#view .ln-rows>li').length, document.querySelector('#f').hidden]")
+    print(f"分野の表示の「検索」のボタン：初め（本文の欄が隠れている、ボタンが隠れている）{b0}、検索 {b1}")
+    if b0 != [True, False] or b1[0] != "#q=給食" or not b1[1] or b1[2]:
+        out.append(f"分野の表示の検索のボタンの動きが違う {b0} {b1}")
+    pg.close()
+    # トップページ：本文の欄から検索できる。上の帯に検索のボタンが無い
+    pg = b.new_page(viewport={"width": 1280, "height": 900})
+    pg.goto(F("index.html"))
+    t0 = pg.evaluate("[document.querySelectorAll('.ln-bar .ln-bbtn').length, Math.round(document.querySelector('#q').getBoundingClientRect().height)]")
+    pg.fill("#q", "学童保育")
+    pg.press("#q", "Enter")
+    pg.wait_for_timeout(1000)
+    t1 = pg.evaluate("[decodeURIComponent(location.hash), document.querySelectorAll('#view .ln-rows>li').length]")
+    print(f"トップページの検索の欄：上の帯のボタン {t0[0]}、欄の高さ {t0[1]}px、検索 {t1}")
+    if t0[0] or t1[0] != "#q=学童保育" or not t1[1]:
+        out.append(f"トップページの検索が違う {t0} {t1}")
+    pg.close()
+    # 狭い幅：たたんだ欄が開く。上の帯に「検索」の字と「論点ノートについて」が見える
+    for w in (360, 390):
+        pg = b.new_page(viewport={"width": w, "height": 900})
+        pg.goto(u)
+        pg.wait_for_timeout(200)
+        a = pg.evaluate("document.querySelector('.ln-side').open")
+        pg.click(".ln-side>summary")
+        z = pg.evaluate("""[document.querySelector('.ln-side').open, document.querySelector('.ln-side nav').getBoundingClientRect().height>0,
+          (()=>{const r=document.querySelector('.ln-bbtn span').getBoundingClientRect();return r.width>0})(),
+          (()=>{const r=document.querySelector('.ln-babout').getBoundingClientRect();return r.width>0&&r.right<=document.documentElement.clientWidth})()]""")
+        print(f"幅{w}：たたんだ欄 {a} → {z[:2]}、上の帯の「検索」の字 {z[2]}、論点ノートについて {z[3]}")
+        if a or z != [True, True, True, True]:
+            out.append(f"幅{w} の左のメニューか上の帯が違う {a} {z}")
+        pg.close()
+    # 検索のしかた（初めはたたみ、開いた中身は「項目｜内容」の行と例）。何も選んでいない検索のページの題
     pg = b.new_page(viewport={"width": 1280, "height": 900})
     pg.goto("file://" + os.path.join(d, "sagasu.html") + "#q=" + quote("学童保育"))
     pg.wait_for_timeout(500)
@@ -196,9 +233,9 @@ def waku_kakunin(b, d):
     pg.wait_for_timeout(300)
     pg.reload()
     pg.wait_for_timeout(300)
-    t0 = pg.evaluate("[document.querySelector('#dai').textContent, document.title, document.querySelector('#ichiran').hidden, document.querySelector('#howto').hidden]")
+    t0 = pg.evaluate("[document.querySelector('#dai').textContent, document.title, document.querySelector('#ichiran').hidden, document.querySelector('#howto').hidden, document.querySelector('#f').hidden, document.querySelector('.ln-bbtn').hidden]")
     print(f"検索のしかた：初め 開いている {h0[0]}、開いた中身 {h1[0]}項目・{h1[1]}字。何も選んでいない検索のページ：{t0}")
-    if h0 != [False, False] or h1[0] != 5 or h1[1] > 300 or t0[2] or not t0[3] or "論点を探す" in t0[0] + t0[1]:
+    if h0 != [False, False] or h1[0] != 5 or h1[1] > 300 or t0[2] or not t0[3] or t0[4] or not t0[5] or "論点を探す" in t0[0] + t0[1]:
         out.append(f"検索のしかたか、何も選んでいない検索のページが違う {h0} {h1} {t0}")
     pg.close()
     return out
@@ -374,9 +411,9 @@ def main(argv=None):
         pg.goto("file://" + os.path.join(d, "sagasu.html") + "?q=" + quote("学童保育"))
         pg.wait_for_timeout(300)
         got = pg.evaluate("[location.hash, document.querySelector('#q').value, document.querySelectorAll('#view .ln-rows>li').length]")
-        print(f"上の帯の検索の欄から（?q=学童保育）：# {unquote(got[0])}、入力欄 {got[1]}、検索結果の行 {got[2]}")
+        print(f"検索の欄から（?q=学童保育）：# {unquote(got[0])}、入力欄 {got[1]}、検索結果の行 {got[2]}")
         if unquote(got[0]) != "#q=学童保育" or got[1] != "学童保育" or not got[2]:
-            mondai.append(f"上の帯の検索の欄から論点を探すへ移ったときの状態が違う {got}")
+            mondai.append(f"検索の欄から検索のページへ移ったときの状態が違う {got}")
         if a.shot:
             for q in ("公民館の機能強化", "公民館　機能強化"):
                 pg.goto("file://" + os.path.join(d, "sagasu.html") + "#q=" + q)
