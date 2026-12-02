@@ -30,6 +30,7 @@
   4.5 論点ノートの画面の作成（tools/build_gamen.py。全部の論点のページ、論点を探す、目次）と、質問項目のページの例の作成
       （tools/build_tsukoku.py --rei。公開する画面とは別の build/tsukoku/）と、その全部のページの検査（tools/gamen_kensa.py。docs/design.md 4節の
       「論点ノートの画面」の「検査」）。ブラウザで開く確認は、ここに入れず、tools/gamen_browser.py で行う
+  4.6 公開した論点の ID のページが、作った画面にあることの検査（tools/kokai_id.py。SCHEMA.md §2。2026-12-03）
   5. 数値のページの作成（tools/build_suji.py taiki）
   6. 資料の表のページの作成（tools/build_hyo.py pt:youho/honpen 4）
   7. 資料の表のページの作成（tools/build_hyo.py pt:kodomo/honpen 4）
