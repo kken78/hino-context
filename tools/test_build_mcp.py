@@ -1448,7 +1448,8 @@ class TestReal(unittest.TestCase):
         self.assertEqual(t.count(shirushi), 2)       # 印1つと、補足の文の中の1つ
         self.assertEqual(t.count(D.bun("moji-kuzure-chu", shirushi=shirushi)), 1)
         self.assertIn("- 「住民のみなさんに各世代での健康づくり", t)
-        self.assertIn("乳 16.6％" + shirushi + "令和３（2021）年３月発行", t)
+        # 2026-12-02 から、8ページの「主な指標」の表は資料の表の層の表組で出し、印は表のあとの奥付の頭に残る
+        self.assertIn("〔表「主な指標」。この記述の下に表で示します〕\n  " + shirushi + "令和３（2021）年３月発行", t)
         allt = "\n".join(self.data["bun"])
         self.assertEqual(allt.count(D.bun("moji-kuzure-chu", shirushi=shirushi)), 1)
 

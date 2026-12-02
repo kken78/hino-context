@@ -539,16 +539,19 @@ def dasu_sou(t):
 HANI_JI_SAISHO = 4   # 題・単位・注の字の行として範囲に入れる行の、空白を除いた字の数の最小（SCHEMA.md 7.13。2026-12-02）
 
 
-def hani_ni_ireru(line, t):
+def hani_ni_ireru(line, t, kazu=True):
     """範囲の前と後ろの行を、表 t の範囲に入れるか（SCHEMA.md 7.13 の「範囲の前と後ろの、表の数の行と、題・単位・注の字の行」）。
-    (1) 数が1つ以上あり、すべて t の欄の中の数にあり、「。」を含まず、文の行でなく、助詞の字が1字以下の行（文の切れ端を表に入れないため）。(2) 空白を除いた字が4字以上で、t の題・すぐ上の見出し・単位・注の
+    (1) 数が1つ以上あり、すべて t の欄の中の数にあり、「。」と「、」を含まず、助詞の字が1字以下の行（文の切れ端を表に入れないため）。(2) 空白を除いた字が4字以上で、t の題・すぐ上の見出し・単位・注の
     どれかの字の中にある行。"""
     s = nf(line)
     ns = suji(s)
-    if ns and "。" not in s and _shu1(line) != BUN and len(JOSHI.findall(s)) <= OOI_JOSHI and all(n in t.get("suji_hani", t["suji"]) for n in ns):
+    if kazu and ns and "。" not in s and "、" not in s and len(JOSHI.findall(s)) <= OOI_JOSHI and all(n in t.get("suji_hani", t["suji"]) for n in ns):
         return True
     j = sou_ji(line)
     return len(j) >= HANI_JI_SAISHO and any(j in sou_ji(v) for v in [t["dai"], t["tani"]] + t["chu"] if sou_ji(v))
+
+
+KAKERU_HOKA = 3   # 範囲を広げるときにはさんでよい、kakeru_gyo に当たらない「。」の無い行の数の上限（2026-12-02）
 
 
 def kakeru_gyo(line):
@@ -767,7 +770,7 @@ def bunkatsu_sou(inp, x, gyo, flat, lines, tables, page_ran=None, offset=0):
             tsukatta[i] = True
             mochi[i] = len(sou_ran)
             skip.add(i)
-            if i not in ari and _shu1(lines[i]) == BUN:
+            if i not in ari and _shu1(lines[i]) == BUN and not kazu_ooi(lines[i]):
                 nokosu.add(i)
         hani.append([a, z])
         sou_ran.append((t, [lines[i] for i in range(a, z + 1) if i not in nokosu]))
@@ -799,13 +802,22 @@ def bunkatsu_sou(inp, x, gyo, flat, lines, tables, page_ran=None, offset=0):
                 rl.append(lines[i])
     # 範囲のすぐ前と後ろの、数がすべてその表の欄にある行と、題・単位・注の字の行も範囲に入れる（2026-12-02。どの表の範囲も
     # 決めたあとに行う。後の表の範囲を狭めないため）。同じ表の字として除いた行（上の ran_dake）は、またいでよい
-    def kakeru(i, d, t):
+    # 表組にしない表のあるページでは、数の行を範囲に入れない（その表の行を、ほかの表の字として除かないため。2026-12-02）
+    kazu_ok = not any(dasanai_hyo(t) for t in tables)
+
+    def kakeru(i, d, t, k):
         """範囲の外の行 i から向き d に見て、範囲に入れる行のいちばん遠い行の番号か None。あいだに、まだ使っていない kakeru_gyo の行
-        （表の欄の字が折り返したもの）をはさんでもよい（2026-12-02）。"""
-        j = i
-        while 0 <= j < len(lines) and not tsukatta[j] and not hani_ni_ireru(lines[j], t) and kakeru_gyo(lines[j]):
+        （表の欄の字が折り返したもの）、「。」の無いほかの行 KAKERU_HOKA まで、同じ表の字として除いた行をはさんでもよい（2026-12-02）。"""
+        j, hoka_n = i, 0
+        while 0 <= j < len(lines) and (mochi[j] == k or not tsukatta[j]) and not (mochi[j] is None and hani_ni_ireru(lines[j], t, kazu_ok)):
+            if mochi[j] == k or kakeru_gyo(lines[j]):
+                pass
+            elif "。" not in nf(lines[j]) and hoka_n < KAKERU_HOKA:
+                hoka_n += 1      # 表の備考の欄の字が折り返した行（「調査設計 ※H27では橋面のみ対策」など）
+            else:
+                break
             j += d
-        if 0 <= j < len(lines) and not tsukatta[j] and hani_ni_ireru(lines[j], t):
+        if 0 <= j < len(lines) and not tsukatta[j] and hani_ni_ireru(lines[j], t, kazu_ok):
             return j
         return None
     for k, (t, rl) in enumerate(sou_ran):
@@ -814,7 +826,7 @@ def bunkatsu_sou(inp, x, gyo, flat, lines, tables, page_ran=None, offset=0):
             i = a - 1
             while i >= 0 and mochi[i] == k:
                 i -= 1
-            i = kakeru(i, -1, t)
+            i = kakeru(i, -1, t, k)
             if i is None:
                 break
             for j in range(i, a):
@@ -831,7 +843,7 @@ def bunkatsu_sou(inp, x, gyo, flat, lines, tables, page_ran=None, offset=0):
             i = z + 1
             while i < len(lines) and mochi[i] == k:
                 i += 1
-            i = kakeru(i, 1, t)
+            i = kakeru(i, 1, t, k)
             if i is None:
                 break
             for j in range(z + 1, i + 1):
@@ -961,7 +973,8 @@ def kensa(inp, awanai_path=None, kouho_path=None):
             continue
         if not sou_kara(inp, x["source"]):
             ooi_ari = False
-            for ls in b.nokori:
+            # 残った行の続く所をつないで見る（あいだの行を除いて替えたために、字の並びの行が離れて残る所も見つけるため）
+            for ls in [[l for ls_ in b.nokori for l in ls_]]:
                 for a, z in kazu_ooi_tsuzuki(ls):
                     hit = [d for d in dw if d[0] == x["source"] and sou_ji(ls[a]).startswith(d[1])]
                     if hit:
