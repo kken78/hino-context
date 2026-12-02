@@ -8,7 +8,7 @@
     "files": ["public/data/index-manifest.json", "public/data/index/*.json", "data/ippan.tsv", "data/shitsugi.tsv", "public/data/gian.json", "dict/variants.json", "dict/synonyms.json"]
   },
   "shiga-hino-plans": {
-    "sha": "49b6fae5f5267e301ad712f9e53669a7c60fb9d9",
+    "sha": "863b0c6f830c275424e3d547f121970d974c2368",
     "files": ["data/plans/*.json", "data/sources_index.tsv", "data/text/*/*.txt", "data/text_raw/*/*.txt",
               "data/audit_log/*.tsv", "data/fuhyo/*.json", "data/meta/*.json",
               "data/hyo/*/*.json", "data/hyo_gazo/*/*.png"]
