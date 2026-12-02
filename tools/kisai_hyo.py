@@ -2,14 +2,15 @@
 （SCHEMA.md 7.13 の「表とグラフの字の並び」。2026-12-01 の依頼者の決定）。
 
 照合の済んだ計画の表（shiga-hino-plans の table のブロック）に結び付く並びは表組に、それ以外の並びは、もとの資料の
-ページへのリンクの文にする。字の並びから行と列を組み立てることはしない。taio/kisai.tsv の行、段落の分け方と番号は変えない。
+ページへのリンクの文にする。替えたあとに残る行の、数だけの行の続き（グラフの目盛りと年の字が1行に1つずつ取り出された所。
+2026-12-03）も、並びと同じに扱う。字の並びから行と列を組み立てることはしない。taio/kisai.tsv の行、段落の分け方と番号は変えない。
 
 使い方：
   python3 -B tools/kisai_hyo.py --kensa   出す記述の全部で、替えたあとに残る字の行に、並びに当たる行と、出した層の表の欄の字だけの行と、
-                                         数の多い行の続き（層で読んで表もグラフも図も無かったページを除く）が無いことを確認し、
+                                         数の多い行の続きと数だけの行の続き（層で読んで表もグラフも図も無かったページを除く）が無いことを確認し、
                                          表組にした記述と表の数、文に替えた並びと記述の数、層の表の数を出す（当たる行があれば終了コード 1）
   --awanai <TSV>                         計画の JSON の表と数が合わずに文にした層の表の一覧を書く（リポジトリの外に）
-  --kouho <TSV>                          数の多い行の続きが残るページの一覧を書く（リポジトリの外に。層のファイルが無いページは、
+  --kouho <TSV>                          数の多い行の続きか数だけの行の続きが残るページの一覧を書く（リポジトリの外に。層のファイルが無いページは、
                                          入力の data/hyo/pages.tsv に足す候補。SCHEMA.md 7.13）
 
 記述のページに、入力の資料の表の層（shiga-hino-plans data/hyo/）のファイルがあるときは、層の表を使う（SCHEMA.md 7.13 の「資料の表の層」）。
@@ -176,6 +177,84 @@ def kazu_ooi_tsuzuki(lines):
     return out
 
 
+# ---- 数だけの行の続き（出すときと検査に使う。SCHEMA.md 7.13。2026-12-03） ----
+
+SD_TSUZUKU = 3      # 続きにする数だけの行の数の最小
+SD_GRAPH_JI = 3     # グラフの字の行（単位の字が1字ずつ取り出された行）の、空白を除いた字の数の最大
+RE_SD_KAZU = re.compile(r"[0-9][0-9,.]*[%％]?(?:\s+[0-9][0-9,.]*[%％]?)*")   # 桁区切り、小数、％を含む数だけ
+
+
+def sudake_gyo(line):
+    """数だけの行か（NFKC にして前後の空白を除いた字が、数だけか、年の字だけ。例「1,500」「2018」「（H30）」「令和5年度」）。"""
+    s = nf(line)
+    if not s:
+        return False
+    if RE_SD_KAZU.fullmatch(s):
+        return True
+    # 年の字だけ：年の字（RE_YEAR）が1つ以上あり、ほかに括弧と空白と年の字の区切りの字のほかの字が無い
+    return bool(RE_YEAR.search(s)) and re.sub(r"[\s()（）～~〜・、]", "", RE_YEAR.sub("", s)) == ""
+
+
+def graph_ji_gyo(line):
+    """続きのすぐ前と後ろに入れるグラフの字の行（単位の字が1字ずつ取り出された行。「。」を含まない3字以下の行。見出しの行を除く）。"""
+    s = nf(line)
+    return "。" not in s and _ji(s) <= SD_GRAPH_JI and not midashi(line)
+
+
+def hanrei_gyo(line):
+    """続きと続きのあいだに入れる凡例の行（「。」を含まない20字以下の行。見出しの行を除く）。"""
+    s = nf(line)
+    return "。" not in s and _ji(s) <= MIJIKAI_JI and not midashi(line)
+
+
+def sudake_tsuzuki(lines):
+    """行の並び → 数だけの行の続き（始めの行の番号, 終わりの行の番号）の並び。終わりを含む。
+    数だけの行が SD_TSUZUKU 行以上続く所に、すぐ前と後ろのグラフの字の行を入れ、あいだがグラフの字の行と凡例の行だけの続きどうしを
+    1つにする（SCHEMA.md 7.13）。"""
+    n = len(lines)
+    sd = [sudake_gyo(l) for l in lines]
+    runs, i = [], 0
+    while i < n:
+        if not sd[i]:
+            i += 1
+            continue
+        j = i
+        while j + 1 < n and sd[j + 1]:
+            j += 1
+        if j - i + 1 >= SD_TSUZUKU:
+            runs.append([i, j])
+        i = j + 1
+    for r in runs:
+        while r[0] > 0 and graph_ji_gyo(lines[r[0] - 1]):
+            r[0] -= 1
+        while r[1] + 1 < n and graph_ji_gyo(lines[r[1] + 1]):
+            r[1] += 1
+    out = []
+    for r in runs:
+        if out and (r[0] <= out[-1][1] + 1 or all(hanrei_gyo(lines[k]) for k in range(out[-1][1] + 1, r[0]))):
+            out[-1][1] = max(out[-1][1], r[1])
+            continue
+        out.append(list(r))
+    return [tuple(r) for r in out]
+
+
+def dewanai_ni_ataru(dw, shiryo, line):
+    """表ではない行の表 dw（dewanai()）の行のうち、資料のページが shiryo で、line の字で始まる所に当たる行の並び。"""
+    return [d for d in dw if d[0] == shiryo and sou_ji(line).startswith(d[1])]
+
+
+def sudake_nokori(shiryo, lines, nokori_idx):
+    """替えたあとに残る行（行の番号の並び nokori_idx。あいだの行を替えたために離れていても、つないで見る）の、数だけの行の続き →
+    続きごとの行の番号の並び。表ではない行の表に当たる所は、字のまま残すので除く（SCHEMA.md 7.13）。"""
+    ls = [lines[i] for i in nokori_idx]
+    out = []
+    for a, z in sudake_tsuzuki(ls):
+        if dewanai_ni_ataru(dewanai_cache(), shiryo, ls[a]):
+            continue
+        out.append([nokori_idx[k] for k in range(a, z + 1)])
+    return out
+
+
 def dewanai():
     """表ではない行の表 teigi/hyo-dewanai.tsv（SCHEMA.md 7.13。2026-12-02）→ [(shiryo, gyo), ...]。"""
     path = os.path.join(inputs.ROOT, "teigi", "hyo-dewanai.tsv")
@@ -185,6 +264,12 @@ def dewanai():
         if not (r.get("shiryo") and r.get("gyo") and r.get("riyu") and r.get("kimeta")):
             raise SystemExit(f"止めた：teigi/hyo-dewanai.tsv に空の欄がある行：{r}")
     return [(r["shiryo"], sou_ji(r["gyo"])) for r in rows]
+
+
+def dewanai_cache():
+    if "dewanai" not in _CACHE:
+        _CACHE["dewanai"] = dewanai()
+    return _CACHE["dewanai"]
 
 
 def sou_kara(inp, shiryo):
@@ -636,6 +721,7 @@ class Bunkatsu:
         self.kawatta, self.sou, self.awanai, self.sou_ran = kawatta, sou, list(awanai), list(sou_ran)
         self.link_ran, self.mitei_ooi, self.memori = list(link_ran), list(mitei_ooi), memori
         self.hani, self.dasanai, self.hani_gyo, self.page, self.ran_idx = 0, 0, [], 0, {}   # 範囲の前と後ろに入れた行の数、表組にしない表のあるページで文にした数の多い行の続きの数
+        self.sudake = 0   # 並びと同じに扱った、数だけの行の続きの数（SCHEMA.md 7.13。2026-12-03）
 
 
 def bunkatsu(inp, x):
@@ -710,10 +796,13 @@ def bunkatsu_keikaku(inp, x, gyo, flat, lines, _tables):
     kind = {}   # 並びの始めの行 → 部分の並び
     skip = set()
     shown = []
-    n_link = n_hyo = 0
-    for a, z in ns:
-        skip.update(range(a, z + 1))
-        idx, mae = musubu(narabi_kazu(lines[a:z + 1]), cands, shown)
+    n = dict(link=0, hyo=0)
+
+    def dasu(gi):
+        """並び（行の番号の並び gi）を、照合の済んだ計画の表か、もとの資料のページへの文にする。"""
+        a = gi[0]
+        skip.update(gi)
+        idx, mae = musubu(narabi_kazu([lines[i] for i in gi]), cands, shown)
         if idx:
             segs = []
             for i in idx:
@@ -721,12 +810,19 @@ def bunkatsu_keikaku(inp, x, gyo, flat, lines, _tables):
                 if i not in shown:
                     shown.append(i)
             kind[a] = segs
-            n_hyo += 1
+            n["hyo"] += 1
         else:
             kind[a] = [("link", ())]
-            n_link += 1
+            n["link"] += 1
+    for a, z in ns:
+        dasu(list(range(a, z + 1)))
+    # 替えたあとに残る行の、数だけの行の続きも、並びと同じに扱う（SCHEMA.md 7.13。2026-12-03）
+    sd = sudake_nokori(x["source"], lines, [i for i in range(len(lines)) if i not in skip])
+    for gi in sd:
+        dasu(gi)
     paras, nokori = _kumitate(gyo, flat, kind, skip)
-    r = Bunkatsu(paras, [cands[i] for i in shown], n_link, n_hyo, nokori, bool(ns))
+    r = Bunkatsu(paras, [cands[i] for i in shown], n["link"], n["hyo"], nokori, bool(ns) or bool(sd))
+    r.sudake = len(sd)
     # 表の番号を、出す表の並び（hyo）の番号に替える
     pos = {i: j for j, i in enumerate(shown)}
     r.paras = [[(s[0], pos[s[1]], s[2]) if isinstance(s, tuple) and s[0] == "hyo" else s for s in p] for p in paras]
@@ -860,6 +956,32 @@ def bunkatsu_sou(inp, x, gyo, flat, lines, tables, page_ran=None, offset=0):
     cands = [b for b in kouho(inp, x["source"])
              if not any(len(kumi_suji(b) & t["suji"]) * 2 >= len(kumi_suji(b)) for t in deta_sou if kumi_suji(b))]
     shown = {}   # cands の番号 → hyo の番号
+
+    def dasu(gi, i):
+        """並び（行の番号の並び gi）を、照合の済んだ計画の表か、もとの資料のページへの文にする。i は、画像を探す前の行の始まりの番号。
+        → 表組にしたか"""
+        a = gi[0]
+        skip.update(gi)
+        idx, _ = musubu(narabi_kazu([lines[k] for k in gi]), cands, list(shown))
+        if idx:
+            segs = []
+            for ci in idx:
+                if ci not in shown:
+                    hyo.append(cands[ci])
+                    shown[ci] = len(hyo) - 1
+                    segs.append(("hyo", shown[ci], True))
+                else:
+                    segs.append(("hyo", shown[ci], False))
+            kind[a] = segs
+            return True
+        # 表組にしなかった表の画像：題か、すぐ上の見出しの字が、並びの前の3行までにある表
+        mae = sou_ji("".join(lines[max(i, a - 3):a]))
+        g = tuple(gazo_jouhou(t) for t in tables if t["gazo"] and t["key"] not in deta_gazo and sou_ji(t["dai"])
+                  and sou_ji(t["dai"]) in mae)
+        deta_gazo.update(gg["key"] for gg in g)
+        kind[a] = [("link", g)]
+        link_ran.append([lines[k] for k in gi])
+        return False
     i = 0
     while i < len(lines):
         if tsukatta[i]:
@@ -869,29 +991,10 @@ def bunkatsu_sou(inp, x, gyo, flat, lines, tables, page_ran=None, offset=0):
         while j + 1 < len(lines) and not tsukatta[j + 1]:
             j += 1
         for a, z in narabi(lines[i:j + 1]):
-            a, z = a + i, z + i
-            skip.update(range(a, z + 1))
-            idx, _ = musubu(narabi_kazu(lines[a:z + 1]), cands, list(shown))
-            if idx:
-                segs = []
-                for ci in idx:
-                    if ci not in shown:
-                        hyo.append(cands[ci])
-                        shown[ci] = len(hyo) - 1
-                        segs.append(("hyo", shown[ci], True))
-                    else:
-                        segs.append(("hyo", shown[ci], False))
-                kind[a] = segs
+            if dasu(list(range(a + i, z + i + 1)), i):
                 n_hyo += 1
-                continue
-            # 表組にしなかった表の画像：題か、すぐ上の見出しの字が、並びの前の3行までにある表
-            mae = sou_ji("".join(lines[max(i, a - 3):a]))
-            g = tuple(gazo_jouhou(t) for t in tables if t["gazo"] and t["key"] not in deta_gazo and sou_ji(t["dai"])
-                      and sou_ji(t["dai"]) in mae)
-            deta_gazo.update(gg["key"] for gg in g)
-            kind[a] = [("link", g)]
-            link_ran.append(lines[a:z + 1])
-            n_link += 1
+            else:
+                n_link += 1
         i = j + 1
     # 表組にしない表のあるページ：残りの行の、数の多い行の続きも、もとの資料のページへの文にする（2026-12-02）
     dasanai = [t for t in tables if dasanai_hyo(t)]
@@ -914,6 +1017,17 @@ def bunkatsu_sou(inp, x, gyo, flat, lines, tables, page_ran=None, offset=0):
                 n_link += 1
                 n_dasanai += 1
             i = j + 1
+    # 替えたあとに残る行の、数だけの行の続きも、並びと同じに扱う（SCHEMA.md 7.13。2026-12-03）。層の表の範囲に入った行は、
+    # その表の範囲のまま（上で除いてある）
+    sd = sudake_nokori(x["source"], lines, [k for k in range(len(lines)) if k not in skip or k in nokosu])
+    for gi in sd:
+        i = gi[0]
+        while i > 0 and (i - 1 not in skip or i - 1 in nokosu):   # 画像を探す前の行は、続きのすぐ前の、残る行の続く所の中
+            i -= 1
+        if dasu(gi, i):
+            n_hyo += 1
+        else:
+            n_link += 1
     paras, nokori = _kumitate(gyo, flat, kind, skip, nokosu)
     # 出す表の並び（hyo）を、記述の中で印の出る順にする（応答では、表組を印の順に並べるため）
     jun = [g[1] for p in paras for g in p if isinstance(g, tuple) and g[0] == "hyo" and g[2]]
@@ -922,7 +1036,7 @@ def bunkatsu_sou(inp, x, gyo, flat, lines, tables, page_ran=None, offset=0):
     hyo = [hyo[i] for i in jun]
     r = Bunkatsu(paras, hyo, n_link, n_hyo, nokori, bool(kind), sou=True, awanai=awanai, sou_ran=sou_ran, link_ran=link_ran,
                  mitei_ooi=ooi, memori=n_memori)
-    r.hani, r.dasanai, r.hani_gyo, r.page = n_hani, n_dasanai, hani_gyo, n_page
+    r.hani, r.dasanai, r.hani_gyo, r.page, r.sudake = n_hani, n_dasanai, hani_gyo, n_page, len(sd)
     r.ran_idx = {t["key"]: {i for i, mk in enumerate(mochi) if mk == k and i not in nokosu} for k, (t, _) in enumerate(sou_ran)}
     return r
 
@@ -965,6 +1079,7 @@ def kensa(inp, awanai_path=None, kouho_path=None):
     bad, aw = [], []
     sou_deta, sou_gazo = set(), set()
     ooi = {}   # 数の多い行の続きが残るページ → dict(sou, kijutsu, gyo, saisho)
+    sd_pages = {}   # 数だけの行の続きが残るページ → 同じ形（gyo は数だけの行の数）
     dw, tsukatta_dw = dewanai(), set()
     for x in out:
         c["記述"] += 1
@@ -972,7 +1087,7 @@ def kensa(inp, awanai_path=None, kouho_path=None):
         if b is None:
             continue
         if not sou_kara(inp, x["source"]):
-            ooi_ari = False
+            ooi_ari = sd_ari = False
             # 残った行の続く所をつないで見る（あいだの行を除いて替えたために、字の並びの行が離れて残る所も見つけるため）
             for ls in [[l for ls_ in b.nokori for l in ls_]]:
                 for a, z in kazu_ooi_tsuzuki(ls):
@@ -988,7 +1103,22 @@ def kensa(inp, awanai_path=None, kouho_path=None):
                     p["kijutsu"].add((x["hani"], x["jiko"]))
                     p["gyo"] += len(gyo)
                     bad.append((x["source"], x["hani"], x["jiko"], "数の多い行の続き：" + " / ".join(nf(l) for l in gyo[:2])[:100]))
+                # 数だけの行の続き（SCHEMA.md 7.13。2026-12-03）：数の多い行の続きと同じ扱い
+                for a, z in sudake_tsuzuki(ls):
+                    hit = dewanai_ni_ataru(dw, x["source"], ls[a])
+                    if hit:
+                        tsukatta_dw.update(hit)
+                        c["表ではない行の表で通した所（数だけの行の続き）"] += 1
+                        continue
+                    gyo = [l for l in ls[a:z + 1] if sudake_gyo(l)]
+                    sd_ari = True
+                    p = sd_pages.setdefault(x["source"], dict(sou=sou_hyo_of(inp, x["source"]) is not None, kijutsu=set(),
+                                                              gyo=0, saisho=nf(gyo[0])))
+                    p["kijutsu"].add((x["hani"], x["jiko"]))
+                    p["gyo"] += len(gyo)
+                    bad.append((x["source"], x["hani"], x["jiko"], "数だけの行の続き：" + " / ".join(nf(l) for l in gyo[:6])[:100]))
             c["数の多い行の続きが残る記述"] += ooi_ari
+            c["数だけの行の続きが残る記述"] += sd_ari
         if not b.kawatta:
             continue
         c["替えた記述"] += 1
@@ -1017,6 +1147,8 @@ def kensa(inp, awanai_path=None, kouho_path=None):
         c["層の表の範囲に入れた軸の目盛りの行"] += b.memori
         c["層の表の範囲に入れた前と後ろの行（数と、題・単位・注の字）"] += b.hani
         c["表組にしない表のあるページで文にした数の多い行の続き"] += b.dasanai
+        c["並びと同じに扱った数だけの行の続き"] += b.sudake
+        c["数だけの行の続きを替えた記述"] += bool(b.sudake)
         c["ページの全部の行で決めた範囲を使った表（記述が表の一部だけを含む）"] += b.page
         if b.sou and any(t.get("kind") != "sou" for t in b.hyo):
             c["層のあるページで照合済みの表に戻した記述"] += 1
@@ -1045,12 +1177,16 @@ def kensa(inp, awanai_path=None, kouho_path=None):
     c["表ではない行の表の行"] = len(dw)
     c["数の多い行の続きが残るページ（層のファイルが無い）"] = sum(1 for p in ooi.values() if not p["sou"])
     c["数の多い行の続きが残るページ（層のファイルがある）"] = sum(1 for p in ooi.values() if p["sou"])
+    c["数だけの行の続きが残るページ（層のファイルが無い）"] = sum(1 for p in sd_pages.values() if not p["sou"])
+    c["数だけの行の続きが残るページ（層のファイルがある）"] = sum(1 for p in sd_pages.values() if p["sou"])
     if kouho_path:
+        # 列 shu は、数の多い行の続き（ooi）か、数だけの行の続き（sudake）か。gyo は、それぞれの行の数
         with open(kouho_path, "w", encoding="utf-8") as f:
-            f.write("sou\tsource\tkijutsu\tgyo\tsaisho\n")
-            for src, p in sorted(ooi.items(), key=lambda kv: (kv[1]["sou"], kv[0])):
-                f.write("\t".join(["aru" if p["sou"] else "nai", src, str(len(p["kijutsu"])), str(p["gyo"]),
-                                   p["saisho"].replace("\t", " ")[:200]]) + "\n")
+            f.write("sou\tsource\tkijutsu\tgyo\tsaisho\tshu\n")
+            for shu, d in (("ooi", ooi), ("sudake", sd_pages)):
+                for src, p in sorted(d.items(), key=lambda kv: (kv[1]["sou"], kv[0])):
+                    f.write("\t".join(["aru" if p["sou"] else "nai", src, str(len(p["kijutsu"])), str(p["gyo"]),
+                                       p["saisho"].replace("\t", " ")[:200], shu]) + "\n")
     c["層の表：表組にした表（重ねずに）"] = len(sou_deta)
     c["層の表：画像を添えた表（重ねずに）"] = len(sou_gazo)
     if awanai_path:
@@ -1071,14 +1207,17 @@ KENSA_KOMOKU = ("記述", "替えた記述", "表組にした記述", "出した
                 "表組にしない表のあるページで文にした数の多い行の続き",
                 "ページの全部の行で決めた範囲を使った表（記述が表の一部だけを含む）", "表ではない行の表の行",
                 "表ではない行の表で通した所（数の多い行の続き）", "数の多い行の続きが残る記述",
-                "数の多い行の続きが残るページ（層のファイルが無い）", "数の多い行の続きが残るページ（層のファイルがある）")
+                "数の多い行の続きが残るページ（層のファイルが無い）", "数の多い行の続きが残るページ（層のファイルがある）",
+                "並びと同じに扱った数だけの行の続き", "数だけの行の続きを替えた記述",
+                "表ではない行の表で通した所（数だけの行の続き）", "数だけの行の続きが残る記述",
+                "数だけの行の続きが残るページ（層のファイルが無い）", "数だけの行の続きが残るページ（層のファイルがある）")
 
 
 def main(argv=None):
     ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     ap.add_argument("--kensa", action="store_true")
     ap.add_argument("--awanai", metavar="TSV", help="計画の JSON の表と数が合わずに文にした層の表の一覧を書く場所（リポジトリの外）")
-    ap.add_argument("--kouho", metavar="TSV", help="数の多い行の続きが残るページの一覧を書く場所（リポジトリの外。SCHEMA.md 7.13）")
+    ap.add_argument("--kouho", metavar="TSV", help="数の多い行の続きか数だけの行の続きが残るページの一覧を書く場所（リポジトリの外。SCHEMA.md 7.13）")
     a = ap.parse_args(argv)
     if not a.kensa:
         ap.print_help()
@@ -1087,11 +1226,11 @@ def main(argv=None):
     for k in KENSA_KOMOKU:
         print(f"{k}：{c[k]}")
     if bad:
-        print(f"止めた：替えたあとに残る字の行に、表とグラフの字の並び、層の表の欄の字だけの行、数の多い行の続きのどれかがある（{len(bad)}）")
+        print(f"止めた：替えたあとに残る字の行に、表とグラフの字の並び、層の表の欄の字だけの行、数の多い行の続き、数だけの行の続きのどれかがある（{len(bad)}）")
         for r in bad[:20]:
             print("  " + "　".join(r))
         return 1
-    print("替えたあとに残る字の行に、表とグラフの字の並びと、出した層の表の欄の字だけの行と、数の多い行の続きは無い")
+    print("替えたあとに残る字の行に、表とグラフの字の並びと、出した層の表の欄の字だけの行と、数の多い行の続きと、数だけの行の続きは無い")
     return 0
 
 

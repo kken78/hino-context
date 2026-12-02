@@ -1,4 +1,4 @@
-"""tools/kisai_hyo.py のテスト（SCHEMA.md 7.13 の「表とグラフの字の並び」と「資料の表の層」。2026-12-01）。"""
+"""tools/kisai_hyo.py のテスト（SCHEMA.md 7.13 の「表とグラフの字の並び」と「資料の表の層」。2026-12-01。「数だけの行の続き」。2026-12-03）。"""
 import os
 import sys
 import unittest
@@ -207,6 +207,42 @@ class TestKazuOoi(unittest.TestCase):
         self.assertEqual(kh.kazu_ooi_tsuzuki(self.KYORYO11[:2] + self.KYORYO11[4:]), [])
 
 
+class TestSudake(unittest.TestCase):
+    """数だけの行の続き（SCHEMA.md 7.13。2026-12-03）。"""
+
+    # 第2次日野町水道ビジョン42ページ（pt:suido2/honpen/42）の段落6の、もとの資料の文字の行（グラフの目盛りと年の字の一部を省いた）
+    SUIDO42 = ["老朽化資産 法定耐用年数の 1.5 倍以上", "0", "500", "1,000", "2018", "（H30）", "2023", "（R5）",
+               "（", "百", "万", "円", "）", "資産の健全度（管路を除く構築物及び設備）", "老朽化資産 経年化資産 健全資産",
+               "0", "50", "100", "2018", "（H30）", "布", "設", "延", "長", "（", "㎞", "）", "管路の健全度",
+               "健全施設（青色の棒グラフ）が一気に減", "ることから、一度に多額の更新費用が必", "要になる。"]
+
+    def test_gyo(self):
+        # 数だけ（桁区切り、小数、％）か、年の字だけの行
+        for l in ["0", "1,500", "18.1％", " 40.0% ", "2018", "（H30）", "(令和 5 年度)", "令和5年度", "R40"]:
+            self.assertTrue(kh.sudake_gyo(l), l)
+        for l in ["", "（", "百", "20 年後に", "1.5 倍", "令和 5 年度には", "管路の健全度", "38ページ"]:
+            self.assertFalse(kh.sudake_gyo(l), l)
+        # グラフの字の行（「。」を含まない3字以下の行。見出しの行を除く）と、凡例の行（「。」を含まない20字以下の行）
+        self.assertTrue(kh.graph_ji_gyo("（"))
+        self.assertTrue(kh.graph_ji_gyo("㎞"))
+        self.assertFalse(kh.graph_ji_gyo("る。"))
+        self.assertFalse(kh.graph_ji_gyo("(1)"))
+        self.assertTrue(kh.hanrei_gyo("老朽化資産 経年化資産 健全資産"))
+        self.assertFalse(kh.hanrei_gyo("要になる。"))
+
+    def test_tsuzuki(self):
+        # 2つの続きは、あいだの単位の字の行と凡例の行と一緒に1つになり、後ろの単位の字の行（布設延長（㎞））まで入る。
+        # 前の凡例の行、後ろのグラフの題の行と文の行は入れない
+        self.assertEqual(kh.sudake_tsuzuki(self.SUIDO42), [(1, 26)])
+        # 数だけの行が2行だけなら、続きにしない
+        self.assertEqual(kh.sudake_tsuzuki(["健全度", "0", "500", "管路の健全度"]), [])
+        self.assertEqual(kh.sudake_tsuzuki(["水道資産の健全度", "0", "500", "1,000", "管路の健全度"]), [(1, 3)])
+        # あいだに文の行があれば、別の続き
+        self.assertEqual(kh.sudake_tsuzuki(["0", "50", "100", "増えます。", "0", "50", "100"]), [(0, 2), (4, 6)])
+        # 数の多い行の続きと表とグラフの字の並びは、1行に数が1つずつの形に当たらない
+        self.assertEqual(kh.kazu_ooi_tsuzuki(self.SUIDO42), [])
+
+
 class TestNyuryoku(unittest.TestCase):
     """lock の版の入力で確認する。"""
 
@@ -340,6 +376,52 @@ class TestNyuryoku(unittest.TestCase):
                 break
         self.assertIsNotNone(found)
         self.assertTrue(all(g == ("link", ()) for p in found.paras for g in p if isinstance(g, tuple)))
+
+    def test_suido42(self):
+        # 数だけの行の続き（SCHEMA.md 7.13。2026-12-03）：第2次日野町水道ビジョン42ページは層のファイルが無く、照合の済んだ計画の表も
+        # 無いので、グラフの目盛りと年の字は、もとの資料のページへの文になる。「。」のある文の行は残る
+        src = "pt:suido2/honpen/42"
+        self.assertIsNone(kh.sou_hyo_of(self.inp, src))
+        xs = [self.by[(src, h, j)] for h, j in (("6", "b27-03"), ("1-7", "b27-37"), ("1-12", "kokyo43"), ("1-12", "kokyo99"))]
+        # 段落6（グラフ）を含まない記述は替わらない
+        for k, v in self.by.items():
+            if k[0] == src and v not in xs:
+                self.assertEqual(kh.bunkatsu(self.inp, v).sudake, 0, k)
+        for x in xs:
+            b = kh.bunkatsu(self.inp, x)
+            self.assertEqual((b.sudake, b.n_link, b.hyo), (1, 1, []))
+            self.assertTrue(b.kawatta)
+            nokori = [l for ls in b.nokori for l in ls]
+            self.assertEqual(kh.sudake_tsuzuki(nokori), [])
+            self.assertNotIn("2018", nokori)
+            self.assertNotIn("資産の健全度（管路を除く構築物及び設備）", nokori)
+            self.assertEqual(sum(1 for p in b.paras for g in p if g == ("link", ())), 1)
+        x = self.by[(src, "1-12", "kokyo43")]
+        b = kh.bunkatsu(self.inp, x)
+        ji = "".join(g for p in b.paras for g in p if isinstance(g, str))
+        self.assertIn("健全施設（青色の棒グラフ）が一気に減ることから、一度に多額の更新費用が必要になる。", ji)
+        self.assertIn("経年化資産（黄色の棒グラフ）が増える割合を平均的に分けていく必要がある。", ji)
+        self.assertIn("現状の水道施設をそのまま維持した場合の老朽化の進行は、以下のとおりです。", ji)
+        # 範囲の外の見出しの行は残る
+        self.assertEqual(b.paras[1], ["(1) 水道施設の健全度"])
+
+    def test_sudake_kensa_tomaru(self):
+        # 検査（SCHEMA.md 7.13）：数だけの行の続きを替えなければ、検査は、そのページの4つの記述で止める
+        src = "pt:suido2/honpen/42"
+        moto_kijutsu, moto_nokori = kh.ks.kijutsu, kh.sudake_nokori
+        try:
+            kh.ks.kijutsu = lambda *a, **k: ([x for x in moto_kijutsu(*a, **k)[0] if x["source"] == src], None)
+            kh.sudake_nokori = lambda *a, **k: []
+            kh._CACHE.clear()
+            c, bad = kh.kensa(self.inp)
+        finally:
+            kh.ks.kijutsu, kh.sudake_nokori = moto_kijutsu, moto_nokori
+            kh._CACHE.clear()
+        sd = [r for r in bad if r[3].startswith("数だけの行の続き：")]
+        self.assertEqual(sorted(r[2] for r in sd if r[0] == src), ["b27-03", "b27-37", "kokyo43", "kokyo99"])
+        self.assertEqual(c["数だけの行の続きが残る記述"], 4)
+        self.assertEqual(c["数だけの行の続きが残るページ（層のファイルが無い）"], 1)
+        self.assertTrue(sd[0][3].startswith("数だけの行の続き：0 / 500 / 1,000"))
 
     def test_shihyo_kawaranai(self):
         # 指標の表の記述（hyo が 1）は替えない
