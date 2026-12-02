@@ -424,7 +424,13 @@ function rel(ts,qf){
     out.push({x,ts,per,s,top,co,cow,all:hit.length===ts.length,nmh,mna});});
   return out;}
 const cmpHit=o=>(a,b)=>b.top-a.top||b.nmh-a.nmh||b.s-a.s||o(a)-o(b);
+/* the whole input is the ID of an issue with a page: that issue comes first (SCHEMA.md 2, docs/design.md 4) */
 function find(q){
+  const f=find0(q);const idq=nz(q).trim();const xi=idq?IDX.find(x=>x.id===idq&&PG(x.id)):null;
+  if(!xi)return f;
+  const rest=f.mode==="rel"?f.res.filter(h=>h.x!==xi):[];
+  return {res:[{x:xi,idhit:1,ts:f.ts,per:null,s:0,top:9,co:null,cow:null,all:true,nmh:1,mna:1},...rest],mode:"rel",ts:f.ts,full:true};}
+function find0(q){
   const ts=terms(q);if(!ts.length)return {res:[],mode:"nashi",ts};
   const res=rel(ts,flat(q));
   if(res.length){res.sort(cmpHit(h=>h.x.ord));return {res,mode:"rel",ts,full:res.some(h=>h.all)};}
@@ -461,6 +467,7 @@ function coText(h){const c=h.co,v=c.slice(1);const r=h.x.r;
     c[0]==="t"?fmt(K["sagasu-fukumu-dai"],{t:D.T[+v][0]}):c[0]==="d"?fmt(K["sagasu-fukumu-shiryo"],{t:D.DS[+v]}):fmt(K["sagasu-fukumu-yosan"],{t:D.Y[+v]});
   return fmt(K["sagasu-kz-onaji"],{w:h.cow.map(j=>qw(h.ts[j].w)).join(K["sagasu-kz-to"]),basho:t});}
 function whyText(hit){
+  if(hit.idhit)return `<p class="where">${esc(fmt(K["sagasu-fukumu"],{why:K["sagasu-fukumu-id"]}))}</p>`;
   if(hit.ws){const w=hit.bun,why=[fmt(K["sagasu-fukumu-kotoba"],{w:hit.ws.join(JN)})];
     if(w.n)why.push(K["sagasu-fukumu-namae"]);if(w.b)why.push(K["sagasu-fukumu-betsumei"]);if(w.m)why.push(fmt(K["sagasu-fukumu-group"],{m:hit.x.r.g.join(JN)}));
     if(w.t>=0)why.push(fmt(K["sagasu-fukumu-dai"],{t:D.T[w.t][0]}));
