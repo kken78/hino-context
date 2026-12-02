@@ -181,6 +181,32 @@ class TestSou(unittest.TestCase):
         self.assertFalse(kh.mitei_ooi(t))
 
 
+class TestKazuOoi(unittest.TestCase):
+    """数の多い行の続き（SCHEMA.md 7.13。検査と、層に足すページの一覧にだけ使う。2026-12-02）。"""
+
+    # 日野町橋梁長寿命化修繕計画（第3期）11ページ（pt:kyoryo/keikaku/11）の、もとの資料の文字の行
+    KYORYO11 = ["表 1-2 第 2 期長寿命化修繕計画（橋長 15m 未満、H30 年度策定）に基づいた橋梁の措置に関する補修",
+                "3 0164 日枝橋 9.50 1938 鋼橋 III 1 計画 3,810 9,842 調査設計委託：R1",
+                "調査設計工事",
+                "4 0087 落合橋 8.00 1955 PC橋 III 2 計画 7,235 調査設計委託：R1",
+                "第 2 期計画では、橋長 15m 以上の 44 橋のうち、優先順位 1 の橋梁は"]
+
+    def test_gyo(self):
+        # 名前と数が交じる表の行は数の多い行。表とグラフの字の並びの表の行（数が空白で3つ以上続く行）には当たらない
+        self.assertTrue(kh.kazu_ooi(self.KYORYO11[1]))
+        self.assertNotEqual(kh._shu1(self.KYORYO11[1]), kh.HYO)
+        # 数を含む文の行（助詞が2字以上）と、「。」を含む行は当たらない
+        self.assertFalse(kh.kazu_ooi("令和 6 年 3 月末時点においては、全 2 橋の補修対策を完了して"))
+        self.assertFalse(kh.kazu_ooi(self.KYORYO11[4]))
+        self.assertFalse(kh.kazu_ooi("1 0003 西の口橋 18.70 1982 PC橋。"))
+
+    def test_tsuzuki(self):
+        # 2行の数の多い行が、20字以下の行をはさんで続く。前の題と後ろの文の行は入れない
+        self.assertEqual(kh.kazu_ooi_tsuzuki(self.KYORYO11), [(1, 3)])
+        # 数の多い行が1行だけなら、続きにしない
+        self.assertEqual(kh.kazu_ooi_tsuzuki(self.KYORYO11[:2] + self.KYORYO11[4:]), [])
+
+
 class TestNyuryoku(unittest.TestCase):
     """lock の版の入力で確認する。"""
 
@@ -189,6 +215,13 @@ class TestNyuryoku(unittest.TestCase):
         cls.inp = inputs.Inputs()
         out, _ = ks.kijutsu(cls.inp, ks.read(), ks.bunsho_hiduke(), ks.wariate_set())
         cls.by = {(x["source"], x["hani"], x["jiko"]): x for x in out}
+
+    def test_sou_kara(self):
+        # 層で読んで表もグラフも図も無かったページ（森林整備計画11ページ）は、数の多い行の続きの検査で通す。
+        # 表のあるページ（橋梁長寿命化修繕計画11ページ）と、層のファイルが無いページは通さない
+        self.assertTrue(kh.sou_kara(self.inp, "pt:shinrin/honpen/11"))
+        self.assertFalse(kh.sou_kara(self.inp, "pt:kyoryo/keikaku/11"))
+        self.assertFalse(kh.sou_kara(self.inp, "pt:bosai/honpen-01/118"))
 
     def test_hoiku113(self):
         # 資料の表の層のファイルのあるページ（SCHEMA.md 7.13 の「資料の表の層」）：層の表1に結び付き、表組になる。

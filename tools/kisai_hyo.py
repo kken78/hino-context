@@ -5,10 +5,12 @@
 ページへのリンクの文にする。字の並びから行と列を組み立てることはしない。taio/kisai.tsv の行、段落の分け方と番号は変えない。
 
 使い方：
-  python3 -B tools/kisai_hyo.py --kensa   出す記述の全部で、替えたあとに残る字の行に、並びに当たる行と、出した層の表の欄の字だけの行が
-                                         無いことを確認し、表組にした記述と表の数、文に替えた並びと記述の数、層の表の数を出す
-                                         （当たる行があれば終了コード 1）
+  python3 -B tools/kisai_hyo.py --kensa   出す記述の全部で、替えたあとに残る字の行に、並びに当たる行と、出した層の表の欄の字だけの行と、
+                                         数の多い行の続き（層で読んで表もグラフも図も無かったページを除く）が無いことを確認し、
+                                         表組にした記述と表の数、文に替えた並びと記述の数、層の表の数を出す（当たる行があれば終了コード 1）
   --awanai <TSV>                         計画の JSON の表と数が合わずに文にした層の表の一覧を書く（リポジトリの外に）
+  --kouho <TSV>                          数の多い行の続きが残るページの一覧を書く（リポジトリの外に。層のファイルが無いページは、
+                                         入力の data/hyo/pages.tsv に足す候補。SCHEMA.md 7.13）
 
 記述のページに、入力の資料の表の層（shiga-hino-plans data/hyo/）のファイルがあるときは、層の表を使う（SCHEMA.md 7.13 の「資料の表の層」）。
 """
@@ -141,6 +143,42 @@ def narabi(lines):
                 out.append((a, z))
         i = j + 1
     return out
+
+
+# ---- 数の多い行の続き（検査と、層に足すページの一覧にだけ使う。SCHEMA.md 7.13。2026-12-02） ----
+
+OOI_KAZU = 3      # 数の多い行の数の数の最小
+OOI_JOSHI = 1     # 数の多い行の助詞の字の数の最大
+OOI_TSUZUKU = 2   # 続きにする数の多い行の数の最小
+
+
+def kazu_ooi(line):
+    """数の多い行か（「。」を含まず、数が3つ以上あり、助詞の字が1字以下）。"""
+    s = nf(line)
+    return "。" not in s and len(RE_TOKEN.findall(s)) >= OOI_KAZU and len(JOSHI.findall(s)) <= OOI_JOSHI
+
+
+def kazu_ooi_tsuzuki(lines):
+    """行の並び → 数の多い行の続き（始めの行の番号, 終わりの行の番号）の並び。終わりを含む。
+    あいだに「。」を含まない20字以下の行をはさんでもよい。続きの端は数の多い行。"""
+    out, a, z, n = [], None, None, 0
+    for i, l in enumerate(list(lines) + [None]):
+        if l is not None and kazu_ooi(l):
+            if a is None:
+                a = i
+            z, n = i, n + 1
+            continue
+        if l is not None and a is not None and "。" not in nf(l) and _ji(nf(l)) <= MIJIKAI_JI:
+            continue
+        if a is not None and n >= OOI_TSUZUKU:
+            out.append((a, z))
+        a, z, n = None, None, 0
+    return out
+
+
+def sou_kara(inp, shiryo):
+    """記述のページに層のファイルがあり、表もグラフも図も無い（読んで何も無かった）か。"""
+    return sou_hyo_of(inp, shiryo) == []
 
 
 # ---- 数 ----
@@ -764,17 +802,32 @@ def nokori_sou(b):
     return out
 
 
-def kensa(inp, awanai_path=None):
+def kensa(inp, awanai_path=None, kouho_path=None):
     """出す記述の全部を替えて、残った行に並びが無いことを確認する。→ (数の dict, 当たった行の並び)"""
     rows = ks.read()
     out, _ = ks.kijutsu(inp, rows, ks.bunsho_hiduke(), ks.wariate_set())
     c = collections.Counter()
     bad, aw = [], []
     sou_deta, sou_gazo = set(), set()
+    ooi = {}   # 数の多い行の続きが残るページ → dict(sou, kijutsu, gyo, saisho)
     for x in out:
         c["記述"] += 1
         b = bunkatsu(inp, x)
-        if b is None or not b.kawatta:
+        if b is None:
+            continue
+        if not sou_kara(inp, x["source"]):
+            ooi_ari = False
+            for ls in b.nokori:
+                for a, z in kazu_ooi_tsuzuki(ls):
+                    gyo = [l for l in ls[a:z + 1] if kazu_ooi(l)]
+                    ooi_ari = True
+                    p = ooi.setdefault(x["source"], dict(sou=sou_hyo_of(inp, x["source"]) is not None, kijutsu=set(),
+                                                          gyo=0, saisho=nf(gyo[0])))
+                    p["kijutsu"].add((x["hani"], x["jiko"]))
+                    p["gyo"] += len(gyo)
+                    bad.append((x["source"], x["hani"], x["jiko"], "数の多い行の続き：" + " / ".join(nf(l) for l in gyo[:2])[:100]))
+            c["数の多い行の続きが残る記述"] += ooi_ari
+        if not b.kawatta:
             continue
         c["替えた記述"] += 1
         if b.hyo:
@@ -821,6 +874,14 @@ def kensa(inp, awanai_path=None):
             bad.append((x["source"], x["hani"], x["jiko"], " / ".join(ls)[:120]))
         for l in nokori_sou(b):
             bad.append((x["source"], x["hani"], x["jiko"], "層の表の欄の字だけの行：" + l[:100]))
+    c["数の多い行の続きが残るページ（層のファイルが無い）"] = sum(1 for p in ooi.values() if not p["sou"])
+    c["数の多い行の続きが残るページ（層のファイルがある）"] = sum(1 for p in ooi.values() if p["sou"])
+    if kouho_path:
+        with open(kouho_path, "w", encoding="utf-8") as f:
+            f.write("sou\tsource\tkijutsu\tgyo\tsaisho\n")
+            for src, p in sorted(ooi.items(), key=lambda kv: (kv[1]["sou"], kv[0])):
+                f.write("\t".join(["aru" if p["sou"] else "nai", src, str(len(p["kijutsu"])), str(p["gyo"]),
+                                   p["saisho"].replace("\t", " ")[:200]]) + "\n")
     c["層の表：表組にした表（重ねずに）"] = len(sou_deta)
     c["層の表：画像を添えた表（重ねずに）"] = len(sou_gazo)
     if awanai_path:
@@ -837,26 +898,28 @@ KENSA_KOMOKU = ("記述", "替えた記述", "表組にした記述", "出した
                 "層の表：未確定の欄のある表", "層の表：続きの表", "層の表：合わなくて文にした表", "層の表：未確定の欄が多くて文にした表",
                 "層の表の範囲に入れた軸の目盛りの行", "層のあるページで照合済みの表に戻した記述", "層のあるページで照合済みの表に戻した表",
                 "層のあるページで文にした並び",
-                "層の表：画像を添えた表（重ねずに）")
+                "層の表：画像を添えた表（重ねずに）", "数の多い行の続きが残る記述",
+                "数の多い行の続きが残るページ（層のファイルが無い）", "数の多い行の続きが残るページ（層のファイルがある）")
 
 
 def main(argv=None):
     ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     ap.add_argument("--kensa", action="store_true")
     ap.add_argument("--awanai", metavar="TSV", help="計画の JSON の表と数が合わずに文にした層の表の一覧を書く場所（リポジトリの外）")
+    ap.add_argument("--kouho", metavar="TSV", help="数の多い行の続きが残るページの一覧を書く場所（リポジトリの外。SCHEMA.md 7.13）")
     a = ap.parse_args(argv)
     if not a.kensa:
         ap.print_help()
         return 2
-    c, bad = kensa(inputs.Inputs(), a.awanai)
+    c, bad = kensa(inputs.Inputs(), a.awanai, a.kouho)
     for k in KENSA_KOMOKU:
         print(f"{k}：{c[k]}")
     if bad:
-        print(f"止めた：替えたあとに残る字の行に、表とグラフの字の並びに当たる行がある（{len(bad)}）")
+        print(f"止めた：替えたあとに残る字の行に、表とグラフの字の並び、層の表の欄の字だけの行、数の多い行の続きのどれかがある（{len(bad)}）")
         for r in bad[:20]:
             print("  " + "　".join(r))
         return 1
-    print("替えたあとに残る字の行に、表とグラフの字の並びと、出した層の表の欄の字だけの行は無い")
+    print("替えたあとに残る字の行に、表とグラフの字の並びと、出した層の表の欄の字だけの行と、数の多い行の続きは無い")
     return 0
 
 
