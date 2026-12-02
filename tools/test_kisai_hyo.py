@@ -216,6 +216,25 @@ class TestNyuryoku(unittest.TestCase):
         out, _ = ks.kijutsu(cls.inp, ks.read(), ks.bunsho_hiduke(), ks.wariate_set())
         cls.by = {(x["source"], x["hani"], x["jiko"]): x for x in out}
 
+    def test_hani_ni_ireru(self):
+        # 範囲の前と後ろの行（SCHEMA.md 7.13。2026-12-02）：数がすべて表の欄の中の数にある行と、題・単位・注の字の行は入れる。
+        # 文の切れ端と、表に無い数を含む行は入れない
+        t = dict(suji={"0", "0.2", "51.7"}, dai="主な容器の量の見込み", tani="", chu=["※小数点第2位以下は四捨五入"])
+        self.assertTrue(kh.hani_ni_ireru("0.2t 0t 0.2t 0t", t))
+        self.assertTrue(kh.hani_ni_ireru("※小数点第2位以下は", t))
+        self.assertFalse(kh.hani_ni_ireru("0.3t 0t", t))
+        self.assertFalse(kh.hani_ni_ireru("令和 0 年度には、0.2 トンの見込みであり", t))
+
+    def test_dasanai_kyoryo11(self):
+        # 表組にしない表のあるページ（橋梁長寿命化修繕計画11ページの表 1-2。2人の読みの形が分かれ、欄を持たない）：
+        # 数の多い行の続きは、もとの資料のページへの文になり、残らない
+        tabs = kh.sou_hyo_of(self.inp, "pt:kyoryo/keikaku/11")
+        self.assertTrue(any(kh.dasanai_hyo(t) for t in tabs))
+        x = [v for k, v in self.by.items() if k[0] == "pt:kyoryo/keikaku/11"][0]
+        b = kh.bunkatsu(self.inp, x)
+        self.assertGreater(b.dasanai, 0)
+        self.assertEqual([r for ls in b.nokori for r in kh.kazu_ooi_tsuzuki(ls)], [])
+
     def test_sou_kara(self):
         # 層で読んで表もグラフも図も無かったページ（森林整備計画11ページ）は、数の多い行の続きの検査で通す。
         # 表のあるページ（橋梁長寿命化修繕計画11ページ）と、層のファイルが無いページは通さない
