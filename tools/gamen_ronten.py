@@ -677,7 +677,8 @@ class Ronten:
             h1extra += f'<p class="ln-hosoku ln-kazu">{E(kz)}</p>'
         if betsu:
             h1extra += f'<p class="ln-hosoku">{E(K.bun("gamen-betsumei", b="、".join(betsu)))}</p>'
-        notice = gamen.hikoshiki_ronten(K)
+        # 題の下の1行の下に、論点の ID の行（gamen-id-gyo。docs/design.md 4節の論点のページの4。2026-12-03）
+        notice = gamen.hikoshiki_ronten(K) + f'<p class="ln-hosoku ln-idgyo">{E(K.bun("gamen-id-gyo", id=self.iid))}</p>'
         regions, body, menu = [], [], []
         for k in REGION:
             s = self.sec(k)

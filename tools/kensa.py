@@ -81,6 +81,7 @@ STEPS = [
      PY + [os.path.join(TOOLS, "build_tsukoku.py"), "--rei", "--base", "../gamen/"]),
     ("論点ノートの画面の検査", PY + [os.path.join(TOOLS, "gamen_kensa.py"), "--tsukoku",
                                 os.path.join(REPO, "build", "tsukoku")]),
+    ("公開した論点の ID のページがあること", PY + [os.path.join(TOOLS, "kokai_id.py")]),
     ("数値のページの作成", PY + [os.path.join(TOOLS, "build_suji.py"), "taiki"]),
     ("資料の表のページの作成（再編整備計画の表4）", PY + [os.path.join(TOOLS, "build_hyo.py"), "pt:youho/honpen", "4"]),
     ("資料の表のページの作成（子ども・子育て支援事業計画の表4）",
