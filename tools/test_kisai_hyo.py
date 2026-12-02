@@ -225,15 +225,25 @@ class TestNyuryoku(unittest.TestCase):
         self.assertFalse(kh.hani_ni_ireru("0.3t 0t", t))
         self.assertFalse(kh.hani_ni_ireru("令和 0 年度には、0.2 トンの見込みであり", t))
 
-    def test_dasanai_kyoryo11(self):
-        # 表組にしない表のあるページ（橋梁長寿命化修繕計画11ページの表 1-2。2人の読みの形が分かれ、欄を持たない）：
-        # 数の多い行の続きは、もとの資料のページへの文になり、残らない
-        tabs = kh.sou_hyo_of(self.inp, "pt:kyoryo/keikaku/11")
+    def test_dasanai_tokutei7(self):
+        # 表組にしない表のあるページ（特定事業主行動計画7ページ。育児休業の取得期間分布状況などの2つの表は、読み手の1人だけが表として
+        # 起こしたので yojin で、欄を持たない）：数の多い行の続きは、もとの資料のページへの文になり、残らない
+        tabs = kh.sou_hyo_of(self.inp, "pt:tokutei-jigyo/honpen/7")
         self.assertTrue(any(kh.dasanai_hyo(t) for t in tabs))
-        x = [v for k, v in self.by.items() if k[0] == "pt:kyoryo/keikaku/11"][0]
+        x = [v for k, v in self.by.items() if k[0] == "pt:tokutei-jigyo/honpen/7" and k[1] == "4-10"][0]
         b = kh.bunkatsu(self.inp, x)
         self.assertGreater(b.dasanai, 0)
         self.assertEqual([r for ls in b.nokori for r in kh.kazu_ooi_tsuzuki(ls)], [])
+
+    def test_kyoryo11_hani(self):
+        # 範囲の前と後ろの行（SCHEMA.md 7.13）：橋梁長寿命化修繕計画11ページの表 1-2（92行の表の続き）は、架設年の欄が取り出した文字で
+        # 別の行に分かれていても、表の終わりの行まで範囲に入り、数の多い行の続きが残らない
+        x = [v for k, v in self.by.items() if k[0] == "pt:kyoryo/keikaku/11" and k[1] == "1-53"][0]
+        b = kh.bunkatsu(self.inp, x)
+        self.assertEqual(len(b.hyo), 1)
+        self.assertEqual([r for ls in b.nokori for r in kh.kazu_ooi_tsuzuki(ls)], [])
+        self.assertFalse(kh.kakeru_gyo("また、"))
+        self.assertTrue(kh.kakeru_gyo("(推定) 調査設計"))
 
     def test_page_ran(self):
         # 記述が表の一部だけを含むとき（SCHEMA.md 7.13。2026-12-02）：子ども・子育て支援事業計画72ページの記述 38-48 は、

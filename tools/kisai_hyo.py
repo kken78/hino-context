@@ -497,7 +497,11 @@ def sou_hyo_of(inp, shiryo):
                                 masu=masu, ketsugo=h.get("ketsugo") or [], mg=1 if mg is None else mg,
                                 mr=h.get("midashi_retsu") or 0, mitei=mitei, tsuzuku=bool(h.get("tsuzuku")),
                                 tsuzuki=bool(h.get("tsuzuki")), gazo=g if g in gazo else "", page=page,
-                                suji={n for r in masu for c in r for n in suji(c)}))
+                                suji={n for r in masu for c in r for n in suji(c)},
+                                # 範囲の前と後ろの行を入れるときだけに使う数：欄の数に、読みが分かれた欄の2人の読みと、取り出した文字に
+                                # 無かった欄の読みの数を足したもの（SCHEMA.md 7.13。2026-12-02）
+                                suji_hani={n for r in masu for c in r for n in suji(c)}
+                                | {n for x in h.get("note", []) if "gyo" in x for f in ("a", "b", "ji") for n in suji(x.get(f) or "")}))
     _CACHE[k] = out
     return out
 
@@ -541,10 +545,16 @@ def hani_ni_ireru(line, t):
     どれかの字の中にある行。"""
     s = nf(line)
     ns = suji(s)
-    if ns and "。" not in s and _shu1(line) != BUN and len(JOSHI.findall(s)) <= OOI_JOSHI and all(n in t["suji"] for n in ns):
+    if ns and "。" not in s and _shu1(line) != BUN and len(JOSHI.findall(s)) <= OOI_JOSHI and all(n in t.get("suji_hani", t["suji"]) for n in ns):
         return True
     j = sou_ji(line)
     return len(j) >= HANI_JI_SAISHO and any(j in sou_ji(v) for v in [t["dai"], t["tani"]] + t["chu"] if sou_ji(v))
+
+
+def kakeru_gyo(line):
+    """範囲の前と後ろの行を入れるとき、あいだにはさんでよい行（「。」と「、」を含まず、助詞の字が1字以下の、20字以下の行）。"""
+    s = nf(line)
+    return "。" not in s and "、" not in s and len(JOSHI.findall(s)) <= OOI_JOSHI and _ji(s) <= MIJIKAI_JI
 
 
 def dasanai_hyo(t):
@@ -789,13 +799,23 @@ def bunkatsu_sou(inp, x, gyo, flat, lines, tables, page_ran=None, offset=0):
                 rl.append(lines[i])
     # 範囲のすぐ前と後ろの、数がすべてその表の欄にある行と、題・単位・注の字の行も範囲に入れる（2026-12-02。どの表の範囲も
     # 決めたあとに行う。後の表の範囲を狭めないため）。同じ表の字として除いた行（上の ran_dake）は、またいでよい
+    def kakeru(i, d, t):
+        """範囲の外の行 i から向き d に見て、範囲に入れる行のいちばん遠い行の番号か None。あいだに、まだ使っていない kakeru_gyo の行
+        （表の欄の字が折り返したもの）をはさんでもよい（2026-12-02）。"""
+        j = i
+        while 0 <= j < len(lines) and not tsukatta[j] and not hani_ni_ireru(lines[j], t) and kakeru_gyo(lines[j]):
+            j += d
+        if 0 <= j < len(lines) and not tsukatta[j] and hani_ni_ireru(lines[j], t):
+            return j
+        return None
     for k, (t, rl) in enumerate(sou_ran):
         a, z = hani[k]
         while True:
             i = a - 1
             while i >= 0 and mochi[i] == k:
                 i -= 1
-            if i < 0 or tsukatta[i] or not hani_ni_ireru(lines[i], t):
+            i = kakeru(i, -1, t)
+            if i is None:
                 break
             for j in range(i, a):
                 if mochi[j] is None:
@@ -811,7 +831,8 @@ def bunkatsu_sou(inp, x, gyo, flat, lines, tables, page_ran=None, offset=0):
             i = z + 1
             while i < len(lines) and mochi[i] == k:
                 i += 1
-            if i >= len(lines) or tsukatta[i] or not hani_ni_ireru(lines[i], t):
+            i = kakeru(i, 1, t)
+            if i is None:
                 break
             for j in range(z + 1, i + 1):
                 if mochi[j] is None:
