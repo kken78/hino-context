@@ -47,6 +47,15 @@ class TestParts(unittest.TestCase):
     def test_owari(self):
         self.assertEqual(bm.owari(bn.S("a&b") + "<b>c</b>&amp;"), "a&bc&")
 
+    def test_pages_koeru(self):
+        # 1つの項目だけで上限を超えるときは、その項目を分けずに、その項目だけの応答にする（docs/mcp.md 2.1。2026-12-02）
+        items = ["- 項目0：" + "あ" * 900, "- 項目1：" + "あ" * (bm.JOGEN + 500), "- 項目2：" + "あ" * 900]
+        pages = [bm.owari(p) for p in bm.Outou("題", ["- 項目の欄"], [(["## 見出し"], items)]).pages(D)]
+        self.assertEqual(len(pages), 3)
+        self.assertEqual([p.count("- 項目") - p.count("- 項目の欄") for p in pages], [1, 1, 1])
+        self.assertGreater(len(pages[1]), bm.JOGEN)
+        self.assertIn("- 項目1：", pages[1])
+
     def test_pages(self):
         # 上限を超える組は、項目の途中で分けず、続きの文を付けて分ける
         items = [f"- 項目{i}：" + "あ" * 900 for i in range(20)]
@@ -290,7 +299,11 @@ class TestReal(unittest.TestCase):
         self.assertEqual((self.info["kaisei_shinai"], self.info["kaisei_hoka"]), (0, 1))
 
     def test_jogen(self):
-        self.assertTrue(all(len(b) <= bm.JOGEN for b in self.data["bun"]))
+        # 上限を超えてよいのは、項目1つだけの応答（docs/mcp.md 2.1。2026-12-02）。いまは、論点 kokyo43 の、橋梁長寿命化修繕計画の
+        # 表 1-1〜1-3（92行×21列）を含む記述の応答だけ
+        koeru = [b for b in self.data["bun"] if len(b) > bm.JOGEN]
+        self.assertTrue(all(b.count("\n- 「") == 1 and "（issue：kokyo43）" in b for b in koeru))
+        self.assertLessEqual(len(koeru), 4)
         o = self.data["outou"]["item"]
         n = max(int(k.rsplit("=", 1)[1]) for k in o if k.startswith("item=taiki&page="))
         self.assertGreater(n, 1)
@@ -1448,7 +1461,8 @@ class TestReal(unittest.TestCase):
         self.assertEqual(t.count(shirushi), 2)       # 印1つと、補足の文の中の1つ
         self.assertEqual(t.count(D.bun("moji-kuzure-chu", shirushi=shirushi)), 1)
         self.assertIn("- 「住民のみなさんに各世代での健康づくり", t)
-        self.assertIn("乳 16.6％" + shirushi + "令和３（2021）年３月発行", t)
+        # 2026-12-02 から、8ページの「主な指標」の表は資料の表の層の表組で出し、印は表のあとの奥付の頭に残る
+        self.assertIn("〔表「主な指標」。この記述の下に表で示します〕\n  " + shirushi + "令和３（2021）年３月発行", t)
         allt = "\n".join(self.data["bun"])
         self.assertEqual(allt.count(D.bun("moji-kuzure-chu", shirushi=shirushi)), 1)
 

@@ -159,27 +159,36 @@ class Outou:
             return [] if first.startswith("## ") else [tsuzuki_midashi(D, setsu[0])]
 
         out, cur, aru = [], atama + self.intro, False      # aru：いまの応答に、ブロックの中身が入っているか
+        kosu, n = [], 0         # 応答ごとの項目の数（上限を超える応答が、項目1つだけの応答であることを確認するため。2026-12-02）
+
+        def dasu():
+            nonlocal n
+            out.append(cur)
+            kosu.append(n)
+            n = 0
         for blk in self.blocks:
             head, items = blk[0], blk[1]
             kashira = list(blk[3]) if len(blk) > 3 else []
             if len(blk) > 2 and blk[2]:
                 if aru:
-                    out.append(cur)
+                    dasu()
                     cur, aru = list(atama), False
                 self.hajime.append(len(out) + 1)
             x = (head if aru else kashira + head) + items
             cand = cur + [""] + mae(x, not aru and bool(out)) + x
             if nagasa(cand) <= JOGEN:
                 cur, aru = cand, True
+                n += len(items)
                 miru(x)
                 continue
             if aru:
-                out.append(cur)
+                dasu()
                 cur, aru = list(atama), False
                 x = kashira + head + items
                 cand = cur + [""] + mae(x, True) + x
                 if nagasa(cand) <= JOGEN:
                     cur, aru = cand, True
+                    n += len(items)
                     miru(x)
                     continue
             x = head if aru else kashira + head
@@ -187,16 +196,21 @@ class Outou:
             miru(x)
             n0 = len(cur)
             for it in items:
-                if len(cur) > n0 and nagasa(cur + [it]) > JOGEN:
-                    out.append(cur)
+                # 1つの項目だけで上限を超えるときは、その項目を分けずに、その項目だけの応答にする（docs/mcp.md 2.1。2026-12-02）
+                if n > 0 and nagasa(cur + [it]) > JOGEN:
+                    dasu()
                     x = kashira + head
                     cur = list(atama) + [""] + mae(x + [it], True) + x
                     miru(x)
                     n0 = len(cur)
                 cur.append(it)
+                n += 1
                 miru([it])
             aru = True
-        out.append(cur)
+        dasu()
+        for p, k in zip(out, kosu):
+            if nagasa(p) > JOGEN and k != 1:
+                raise SystemExit(f"止めた：上限（{JOGEN} 字）を超える応答に、項目が {k} ある（{self.title}）。上限を超えてよいのは、項目1つだけの応答")
         m = len(out)
         if m > 1:
             for i, p in enumerate(out):

@@ -181,6 +181,32 @@ class TestSou(unittest.TestCase):
         self.assertFalse(kh.mitei_ooi(t))
 
 
+class TestKazuOoi(unittest.TestCase):
+    """数の多い行の続き（SCHEMA.md 7.13。検査と、層に足すページの一覧にだけ使う。2026-12-02）。"""
+
+    # 日野町橋梁長寿命化修繕計画（第3期）11ページ（pt:kyoryo/keikaku/11）の、もとの資料の文字の行
+    KYORYO11 = ["表 1-2 第 2 期長寿命化修繕計画（橋長 15m 未満、H30 年度策定）に基づいた橋梁の措置に関する補修",
+                "3 0164 日枝橋 9.50 1938 鋼橋 III 1 計画 3,810 9,842 調査設計委託：R1",
+                "調査設計工事",
+                "4 0087 落合橋 8.00 1955 PC橋 III 2 計画 7,235 調査設計委託：R1",
+                "第 2 期計画では、橋長 15m 以上の 44 橋のうち、優先順位 1 の橋梁は"]
+
+    def test_gyo(self):
+        # 名前と数が交じる表の行は数の多い行。表とグラフの字の並びの表の行（数が空白で3つ以上続く行）には当たらない
+        self.assertTrue(kh.kazu_ooi(self.KYORYO11[1]))
+        self.assertNotEqual(kh._shu1(self.KYORYO11[1]), kh.HYO)
+        # 数を含む文の行（助詞が2字以上）と、「。」を含む行は当たらない
+        self.assertFalse(kh.kazu_ooi("令和 6 年 3 月末時点においては、全 2 橋の補修対策を完了して"))
+        self.assertFalse(kh.kazu_ooi(self.KYORYO11[4]))
+        self.assertFalse(kh.kazu_ooi("1 0003 西の口橋 18.70 1982 PC橋。"))
+
+    def test_tsuzuki(self):
+        # 2行の数の多い行が、20字以下の行をはさんで続く。前の題と後ろの文の行は入れない
+        self.assertEqual(kh.kazu_ooi_tsuzuki(self.KYORYO11), [(1, 3)])
+        # 数の多い行が1行だけなら、続きにしない
+        self.assertEqual(kh.kazu_ooi_tsuzuki(self.KYORYO11[:2] + self.KYORYO11[4:]), [])
+
+
 class TestNyuryoku(unittest.TestCase):
     """lock の版の入力で確認する。"""
 
@@ -189,6 +215,59 @@ class TestNyuryoku(unittest.TestCase):
         cls.inp = inputs.Inputs()
         out, _ = ks.kijutsu(cls.inp, ks.read(), ks.bunsho_hiduke(), ks.wariate_set())
         cls.by = {(x["source"], x["hani"], x["jiko"]): x for x in out}
+
+    def test_hani_ni_ireru(self):
+        # 範囲の前と後ろの行（SCHEMA.md 7.13。2026-12-02）：数がすべて表の欄の中の数にある行と、題・単位・注の字の行は入れる。
+        # 文の切れ端と、表に無い数を含む行は入れない
+        t = dict(suji={"0", "0.2", "51.7"}, dai="主な容器の量の見込み", tani="", chu=["※小数点第2位以下は四捨五入"])
+        self.assertTrue(kh.hani_ni_ireru("0.2t 0t 0.2t 0t", t))
+        self.assertTrue(kh.hani_ni_ireru("※小数点第2位以下は", t))
+        self.assertFalse(kh.hani_ni_ireru("0.3t 0t", t))
+        self.assertFalse(kh.hani_ni_ireru("令和 0 年度には、0.2 トンの見込みであり", t))
+
+    def test_dasanai_tokutei7(self):
+        # 表組にしない表のあるページ（特定事業主行動計画7ページ。育児休業の取得期間分布状況などの2つの表は、読み手の1人だけが表として
+        # 起こしたので yojin で、欄を持たない）：数の多い行の続きは、もとの資料のページへの文になり、残らない
+        tabs = kh.sou_hyo_of(self.inp, "pt:tokutei-jigyo/honpen/7")
+        self.assertTrue(any(kh.dasanai_hyo(t) for t in tabs))
+        x = [v for k, v in self.by.items() if k[0] == "pt:tokutei-jigyo/honpen/7" and k[1] == "4-10"][0]
+        b = kh.bunkatsu(self.inp, x)
+        self.assertGreater(b.dasanai, 0)
+        self.assertEqual([r for ls in b.nokori for r in kh.kazu_ooi_tsuzuki(ls)], [])
+
+    def test_kyoryo11_hani(self):
+        # 範囲の前と後ろの行（SCHEMA.md 7.13）：橋梁長寿命化修繕計画11ページの表 1-2（92行の表の続き）は、架設年の欄が取り出した文字で
+        # 別の行に分かれていても、表の終わりの行まで範囲に入り、数の多い行の続きが残らない
+        x = [v for k, v in self.by.items() if k[0] == "pt:kyoryo/keikaku/11" and k[1] == "1-53"][0]
+        b = kh.bunkatsu(self.inp, x)
+        self.assertEqual(len(b.hyo), 1)
+        self.assertEqual([r for ls in b.nokori for r in kh.kazu_ooi_tsuzuki(ls)], [])
+        self.assertFalse(kh.kakeru_gyo("また、"))
+        self.assertTrue(kh.kakeru_gyo("(推定) 調査設計"))
+
+    def test_page_ran(self):
+        # 記述が表の一部だけを含むとき（SCHEMA.md 7.13。2026-12-02）：子ども・子育て支援事業計画72ページの記述 38-48 は、
+        # 記述の行だけでは表に結び付かず、ページの全部の行で決めた範囲で、表組になる
+        x = [v for k, v in self.by.items() if k[0] == "pt:kodomo/honpen/72" and k[1] == "38-48"][0]
+        b = kh.bunkatsu(self.inp, x)
+        self.assertEqual(b.page, 1)
+        self.assertEqual(len(b.hyo), 1)
+        self.assertEqual([r for ls in b.nokori for r in kh.kazu_ooi_tsuzuki(ls)], [])
+
+    def test_dewanai(self):
+        # 表ではない行の表（teigi/hyo-dewanai.tsv）：どの行も、資料のページの ID と字があり、字は照合の字（空白を除く）で持つ
+        dw = kh.dewanai()
+        self.assertGreater(len(dw), 0)
+        for shiryo, gyo in dw:
+            self.assertTrue(shiryo.startswith("pt:"))
+            self.assertEqual(gyo, kh.sou_ji(gyo))
+
+    def test_sou_kara(self):
+        # 層で読んで表もグラフも図も無かったページ（森林整備計画11ページ）は、数の多い行の続きの検査で通す。
+        # 表のあるページ（橋梁長寿命化修繕計画11ページ）と、層のファイルが無いページは通さない
+        self.assertTrue(kh.sou_kara(self.inp, "pt:shinrin/honpen/11"))
+        self.assertFalse(kh.sou_kara(self.inp, "pt:kyoryo/keikaku/11"))
+        self.assertFalse(kh.sou_kara(self.inp, "pt:bosai/honpen-01/118"))
 
     def test_hoiku113(self):
         # 資料の表の層のファイルのあるページ（SCHEMA.md 7.13 の「資料の表の層」）：層の表1に結び付き、表組になる。
@@ -239,12 +318,17 @@ class TestNyuryoku(unittest.TestCase):
         self.assertIn("data/hyo_gazo/kodomo/honpen-p10-1.png", [z["path"] for g in links for z in g[1]])
 
     def test_keikaku_modosu(self):
-        # 層のあるページで、層の表に結び付かない並びが照合の済んだ計画の表に結び付けば、その表組（優先の順の2つめ）
-        x = self.by[("pt:kodomo/honpen/75", "18-19", "b03-01")]
+        # 層のあるページで、層の表に結び付かない並びが照合の済んだ計画の表に結び付けば、その表組（優先の順の2つめ）。
+        # 子ども・子育て支援事業計画75ページの記述 18-19 は、2026-12-02 から、ページの全部の行で決めた層の表の範囲に入り、層の表になる
+        x = self.by[("pt:shogai-fukushi7/honpen/14", "1", "b19-61")]
         b = kh.bunkatsu(self.inp, x)
         self.assertTrue(b.sou)
-        self.assertEqual([t["key"] for t in b.hyo], [("kodomo", "ryo", 22)])
+        self.assertEqual([t["key"] for t in b.hyo], [("shogai-fukushi7", "chiiki", 37)])
         self.assertIsNone(b.hyo[0].get("kind"))
+        x = self.by[("pt:kodomo/honpen/75", "18-19", "b03-01")]
+        b = kh.bunkatsu(self.inp, x)
+        self.assertEqual([t["key"] for t in b.hyo], [("kodomo", "honpen", 75, 1)])
+        self.assertEqual(b.page, 1)
 
     def test_link_dake(self):
         # 層のファイルの無いページ（第6次日野町総合計画を除く計画のページ）は、前の決まりのまま。並びが照合の済んだ表に結び付かなければ文
