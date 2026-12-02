@@ -235,6 +235,23 @@ class TestNyuryoku(unittest.TestCase):
         self.assertGreater(b.dasanai, 0)
         self.assertEqual([r for ls in b.nokori for r in kh.kazu_ooi_tsuzuki(ls)], [])
 
+    def test_page_ran(self):
+        # 記述が表の一部だけを含むとき（SCHEMA.md 7.13。2026-12-02）：子ども・子育て支援事業計画72ページの記述 38-48 は、
+        # 記述の行だけでは表に結び付かず、ページの全部の行で決めた範囲で、表組になる
+        x = [v for k, v in self.by.items() if k[0] == "pt:kodomo/honpen/72" and k[1] == "38-48"][0]
+        b = kh.bunkatsu(self.inp, x)
+        self.assertEqual(b.page, 1)
+        self.assertEqual(len(b.hyo), 1)
+        self.assertEqual([r for ls in b.nokori for r in kh.kazu_ooi_tsuzuki(ls)], [])
+
+    def test_dewanai(self):
+        # 表ではない行の表（teigi/hyo-dewanai.tsv）：どの行も、資料のページの ID と字があり、字は照合の字（空白を除く）で持つ
+        dw = kh.dewanai()
+        self.assertGreater(len(dw), 0)
+        for shiryo, gyo in dw:
+            self.assertTrue(shiryo.startswith("pt:"))
+            self.assertEqual(gyo, kh.sou_ji(gyo))
+
     def test_sou_kara(self):
         # 層で読んで表もグラフも図も無かったページ（森林整備計画11ページ）は、数の多い行の続きの検査で通す。
         # 表のあるページ（橋梁長寿命化修繕計画11ページ）と、層のファイルが無いページは通さない
@@ -291,12 +308,17 @@ class TestNyuryoku(unittest.TestCase):
         self.assertIn("data/hyo_gazo/kodomo/honpen-p10-1.png", [z["path"] for g in links for z in g[1]])
 
     def test_keikaku_modosu(self):
-        # 層のあるページで、層の表に結び付かない並びが照合の済んだ計画の表に結び付けば、その表組（優先の順の2つめ）
-        x = self.by[("pt:kodomo/honpen/75", "18-19", "b03-01")]
+        # 層のあるページで、層の表に結び付かない並びが照合の済んだ計画の表に結び付けば、その表組（優先の順の2つめ）。
+        # 子ども・子育て支援事業計画75ページの記述 18-19 は、2026-12-02 から、ページの全部の行で決めた層の表の範囲に入り、層の表になる
+        x = self.by[("pt:shogai-fukushi7/honpen/14", "1", "b19-61")]
         b = kh.bunkatsu(self.inp, x)
         self.assertTrue(b.sou)
-        self.assertEqual([t["key"] for t in b.hyo], [("kodomo", "ryo", 22)])
+        self.assertEqual([t["key"] for t in b.hyo], [("shogai-fukushi7", "chiiki", 37)])
         self.assertIsNone(b.hyo[0].get("kind"))
+        x = self.by[("pt:kodomo/honpen/75", "18-19", "b03-01")]
+        b = kh.bunkatsu(self.inp, x)
+        self.assertEqual([t["key"] for t in b.hyo], [("kodomo", "honpen", 75, 1)])
+        self.assertEqual(b.page, 1)
 
     def test_link_dake(self):
         # 層のファイルの無いページ（第6次日野町総合計画を除く計画のページ）は、前の決まりのまま。並びが照合の済んだ表に結び付かなければ文
