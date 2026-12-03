@@ -1060,6 +1060,49 @@ class TestKihonNarabi(unittest.TestCase):
                          [("論点の ID", "論点の ID（例：hoiku02）でも探せます。ID は、論点のページの題の下にあります")])
 
 
+class TestTopInsatsu(unittest.TestCase):
+    """トップページの印刷（docs/design.md 4節の「トップページの印刷」。2026-12-04）。"""
+
+    def kk(self):
+        return {"hashira": [{"no": "柱1", "name": "名前1", "bunya": [{"no": "①", "name": "分野1"}, {"no": "②", "name": "分野2"}]},
+                            {"no": "柱2", "name": "名前2", "bunya": [{"no": "③", "name": "分野3"}]}]}
+
+    def index(self, K, per, pr_per=None):
+        kk = self.kk()
+        return (f"<html><head>{gamen.top_hako_css(K)}</head><body>" + gamen.bunya_ichiran(K, kk, per)
+                + bg.top_insatsu(K, kk, per if pr_per is None else pr_per) + "</body></html>")
+
+    def test_hako(self):
+        # 用紙と余白は PAPER、上の欄の字は gamen-app と gamen-insatsu-ue-hi。下の欄は置かない
+        G = gamen.Data()
+        P = gamen.PAPER
+        c = gamen.top_hako_css(G.K)
+        self.assertIn(f"@page ln-ip{{size:A4 portrait;margin:{P['ue']}mm {P['hidari']}mm;", c)
+        self.assertIn(f'@top-left{{content:"{G.K.bun("gamen-app")}";', c)
+        self.assertNotIn("@bottom", c)
+        self.assertTrue(c.startswith("<style>@media print{"))
+        self.assertIn(gamen.TOP_SCRIPT, gamen.SCRIPT)
+        self.assertNotIn("<", gamen.TOP_SCRIPT.replace("<=", ""))
+
+    def test_kensa(self):
+        G = gamen.Data()
+        K = G.K
+        per = {"①": 3, "②": 0, "③": 12}
+        h = self.index(K, per)
+        out, n = gk.top_insatsu_kensa(h, K, 3)
+        self.assertEqual(out, [])
+        self.assertEqual(n, 3)
+        # 印刷の欄の URL
+        self.assertIn(f'<span data-ln-url="{gamen.ABOUT}">{gamen.E(K.bun("gamen-kokai-url") + gamen.ABOUT)}</span>', h)
+        # 数が画面と違う、分野の数が違う、リンクが無い、上の欄が無い
+        self.assertTrue(gk.top_insatsu_kensa(self.index(K, per, {"①": 3, "②": 1, "③": 12}), K, 3)[0])
+        self.assertTrue(gk.top_insatsu_kensa(h, K, 34)[0])
+        self.assertTrue(gk.top_insatsu_kensa(h.replace(gamen.top_btn(K), ""), K, 3)[0])
+        self.assertTrue(gk.top_insatsu_kensa(h.replace(gamen.top_hako_css(K), ""), K, 3)[0])
+        x = h.replace(gamen.E(K.bun("gamen-i-insatsu-kakunin")), "")
+        self.assertTrue(any("終わりの行" in y for y in gk.top_insatsu_kensa(x, K, 3)[0]))
+
+
 class TestInsatsu(unittest.TestCase):
     """論点のページの印刷（docs/design.md 4節の「論点のページの印刷」。2026-12-03）。"""
 

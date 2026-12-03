@@ -645,6 +645,63 @@ def bunya_insatsu_kensa(h, K):
     return out
 
 
+# トップページの印刷（docs/design.md 4節の「トップページの印刷」。2026-12-04）：印刷だけの欄の「項目｜内容」の行
+TOP_INSATSU_GYO = ("gamen-i-insatsu-page", "gamen-i-insatsu-kotoba", "gamen-i-insatsu-bunya", "gamen-i-insatsu-id", "gamen-i-insatsu-tsukai")
+
+
+def top_insatsu_kensa(index_h, K, n_bunya):
+    """トップページの印刷 → (問題の並び, 印刷の欄の分野の数)。(1)「総合計画の分野」の見出しの行の中に、リンク（gamen-insatsu-btn。
+    初めは hidden）がある。(2) 印刷だけの欄が1つあり、「項目｜内容」の行の字が言葉の表の文から作ったもの（URL は gamen-kokai-url と、
+    そのあとに about.html）で、見出し、補足、終わりの行の字が言葉の表の文と同じ。(3) 印刷の欄の分野が n_bunya（34）で、分野ごとの
+    番号と名前と論点の数が、画面の分野の一覧と同じ。(4) head の style に、用紙と余白（PAPER）と上の欄の字（gamen-app、
+    gamen-insatsu-ue-hi）の @page の規則がある。"""
+    b = body(index_h)
+    out = []
+    bt = E(K.bun("gamen-insatsu-btn"))
+    if not re.search(r'<div class="ln-ibh"><h2 id="s-bunya-h">' + re.escape(E(K.bun("gamen-i-bunya"))) + r'</h2><button type="button" '
+                     r'class="ln-plink" id="ln-itopbtn" hidden>' + re.escape(bt) + "</button></div>", b):
+        out.append("「総合計画の分野」の見出しの行に、印刷のリンク（gamen-insatsu-btn。初めは hidden）が無い")
+    pr = re.findall(r'<div class="ln-pr ln-ipr" id="ln-ipr">(.*?)</div><p class="ln-iprf">(.*?)</p></div>', b, re.S)
+    if len(pr) != 1:
+        return out + [f"印刷だけの欄（ln-ipr）が1つでない：{len(pr)}"], 0
+    x, foot = pr[0]
+    url = K.bun("gamen-kokai-url")
+    want = []
+    for k in TOP_INSATSU_GYO:
+        a, _, z = K.h2[k].partition("｜")
+        want.append((a, z.replace("{url}", url + (gamen.ABOUT if k == "gamen-i-insatsu-tsukai" else ""))))
+    got = [(html.unescape(a), html.unescape(re.sub(r"<[^>]+>", "", z)))
+           for a, z in re.findall(r"<dt>(.*?)</dt><dd>(.*?)</dd>", x, re.S)]
+    if got != want:
+        out.append(f"印刷の欄の「項目｜内容」の行が、言葉の表の文と違う：{got}")
+    if not re.search(r'<span data-ln-url="">' + re.escape(E(url)) + "</span>", x) or \
+            not re.search(r'<span data-ln-url="' + re.escape(gamen.ABOUT) + '">' + re.escape(E(url + gamen.ABOUT)) + "</span>", x):
+        out.append("印刷の欄の URL の字に、開いている場所に替える印（data-ln-url）が無い")
+    if f'<h2>{E(K.bun("gamen-i-bunya"))}</h2><p class="ln-iprl">{E(K.bun("gamen-i-insatsu-kazu"))}</p>' not in x:
+        out.append("印刷の欄の見出し（gamen-i-bunya）と補足（gamen-i-insatsu-kazu）が無い")
+    if foot != E(K.bun("gamen-foot-sakusei")) + E(K.bun("gamen-i-insatsu-kakunin")):
+        out.append("印刷の欄の終わりの行が、gamen-foot-sakusei と gamen-i-insatsu-kakunin でない")
+    # (3) 画面の分野の一覧と、印刷の欄の分野
+    t = [E(y) for y in K.bun("gamen-kazu", n="\0").split("\0")]
+    gamen_b = re.findall(r'<a class="pm p\d" href="' + re.escape(gamen.SAGASU) + r'#b=[^"]+"><span class="namae">(.*?)</span>'
+                         r'<span class="ln-hosoku">(' + re.escape(t[0]) + r"\d+" + re.escape(t[1]) + ")</span></a>", b)
+    pr_b = re.findall(r'<li data-bunya="[^"]+"><span class="namae">(.*?)</span><span class="k">(.*?)</span></li>', x)
+    if len(pr_b) != n_bunya or pr_b != gamen_b:
+        out.append(f"印刷の欄の分野（{len(pr_b)}）が、{n_bunya} でないか、画面の分野の一覧（{len(gamen_b)}）と番号と名前と数が違う")
+    hashira_g = re.findall(r'<div class="ln-ihashira (p\d)"><h3><span class="no">(.*?)</span><span class="namae">(.*?)</span></h3>', b)
+    hashira_p = re.findall(r'<div class="ln-iprp (p\d)"><h3><span class="no">(.*?)</span>(.*?)</h3>', x)
+    if hashira_g != hashira_p:
+        out.append("印刷の欄の政策の柱が、画面の分野の一覧と違う")
+    # (4) 用紙と余白と上の欄
+    P = gamen.PAPER
+    hk = re.findall(r"<style>@media print\{@page ln-ip\{(.*?)\}\}</style>", index_h, re.S)
+    if len(hk) != 1 or not hk[0].startswith(f"size:A4 portrait;margin:{P['ue']}mm {P['hidari']}mm;") \
+            or f'@top-left{{content:"{K.bun("gamen-app")}";' not in hk[0] \
+            or f'@top-right{{content:"{K.bun("gamen-insatsu-ue-hi", hi=gamen.han()["hi"])}";' not in hk[0] or "@bottom" in hk[0]:
+        out.append("head の style に、トップページの印刷の用紙と余白（PAPER）と上の欄の字（gamen-app、gamen-insatsu-ue-hi）の @page の規則が無い")
+    return out, len(pr_b)
+
+
 def tmpl_re_bun(t):
     """言葉の表の文（数の所を \\0 にしたもの）→ 数を取り出す正規表現。"""
     a, _, z = t.partition("\0")
@@ -1147,6 +1204,10 @@ def main(argv=None):
         if bad:
             mondai["論点のページの左のメニュー"] += bad
         print(f"論点のページの左のメニューの「同じグループの論点」の欄：{sk}")
+        bad, nb = top_insatsu_kensa(ih, G.K, sum(len(hs["b"]) for hs in SD["taikei"]))
+        if bad:
+            mondai["トップページの印刷"] += bad
+        print(f"トップページの印刷：印刷の欄の分野 {nb}（画面の分野の一覧と照合した）")
         bad, nk = narabi_kensa(SD)
         if bad:
             mondai["基本施策の中の順"] += bad

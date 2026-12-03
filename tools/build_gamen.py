@@ -67,9 +67,28 @@ def ronten_ids(G):
     return [i for i in G.jiko if f"issue={i}" in O or f"issue={i}&page=1" in O]
 
 
+def top_insatsu(K, kk, per):
+    """トップページの印刷だけの欄（ln-ipr。docs/design.md 4節の「トップページの印刷」）：探し方の「項目｜内容」の行、総合計画の分野
+    （政策の柱ごとに、分野の番号と名前と論点の数。per は bunya_ichiran と同じ分野ごとの論点の数）、非公式であることと作成者の行。
+    URL の字は data-ln-url を持ち、http か https で開いたときに、スクリプト（tools/gamen.py の TOP_SCRIPT）が開いている場所に替える。"""
+    url = K.bun("gamen-kokai-url")
+    rows = [gamen.gyo(K, "gamen-i-insatsu-page", url="\0", naiyo=f'<span data-ln-url="">{E(url)}</span>'),
+            gamen.gyo(K, "gamen-i-insatsu-kotoba"), gamen.gyo(K, "gamen-i-insatsu-bunya"), gamen.gyo(K, "gamen-i-insatsu-id"),
+            gamen.gyo(K, "gamen-i-insatsu-tsukai", url="\0", naiyo=f'<span data-ln-url="{gamen.ABOUT}">{E(url + gamen.ABOUT)}</span>')]
+    hashira = []
+    for hi, h in enumerate(kk["hashira"], 1):
+        li = "".join(f'<li data-bunya="{E(x["no"])}"><span class="namae">{E(x["no"])} {E(x["name"])}</span>'
+                     f'<span class="k">{E(K.bun("gamen-kazu", n=per.get(x["no"], 0)))}</span></li>' for x in h["bunya"])
+        hashira.append(f'<div class="ln-iprp p{hi}"><h3><span class="no">{E(str(h["no"]))}</span>{E(h["name"])}</h3><ul>{li}</ul></div>')
+    return (f'<div class="ln-pr ln-ipr" id="ln-ipr">{gamen.dl(rows)}<h2>{E(K.bun("gamen-i-bunya"))}</h2>'
+            f'<p class="ln-iprl">{E(K.bun("gamen-i-insatsu-kazu"))}</p><div class="ln-iprc">{"".join(hashira)}</div>'
+            f'<p class="ln-iprf">{E(K.bun("gamen-foot-sakusei"))}{E(K.bun("gamen-i-insatsu-kakunin"))}</p></div>')
+
+
 def index_html(G, C, files, out):
     """トップページ（docs/design.md 4節の「トップページ」）：論点ノートが何かの文、検索の例の1行（検索の欄は上の帯）、
-    総合計画の分野の一覧（分野の表示へのリンク）、論点ノートについての入口だけ。左のメニューは置かない。"""
+    総合計画の分野の一覧（分野の表示へのリンク）、論点ノートについての入口だけ。左のメニューは置かない。印刷だけの欄（4節の
+    「トップページの印刷」）を本文の終わりに置く。"""
     from urllib.parse import quote
     K = G.K
     bas = C["basho"]
@@ -83,16 +102,18 @@ def index_html(G, C, files, out):
     for i in files:
         for p in (bas[i]["p"] if i in bas else []):
             per[p["b"]].add(i)
-    ichiran = gamen.bunya_ichiran(K, C["kk"], {k: len(v) for k, v in per.items()})
+    kazu = {k: len(v) for k, v in per.items()}
+    ichiran = gamen.bunya_ichiran(K, C["kk"], kazu)
     about = (f'<ul class="ln-idx"><li><a href="{E(gamen.ABOUT)}#{gamen.ABOUT_ATO}"><span class="t">{E(K.bun("gamen-nav-about"))}</span>'
              f'<span class="d">{E(K.bun("gamen-i-about"))}</span></a></li></ul>')
     # 検索の欄と例の下に、使い方へのリンクを1行（docs/design.md 4節の「トップページ」。2026-12-02）
     tsukai = f'<p class="ln-itsukai"><a href="{E(gamen.ABOUT)}">{E(K.bun("gamen-i-tsukai"))}</a></p>'
     # 検索の欄は、本文の頭（題と1行の説明の下）に置き、上の帯には検索のボタンを置かない（docs/design.md 4節の「上の帯と検索の欄」）
+    # 印刷だけの欄は、画面の分野の一覧と同じ数から作る（docs/design.md 4節の「トップページの印刷」。2026-12-04）
     body = (f'<p class="ln-ibun">{E(K.bun("gamen-i-bun"))}</p>' + gamen.kensaku_form(K, "q") + form + tsukai
-            + f'<div class="ln-iview">{ichiran}</div>' + about)
+            + f'<div class="ln-iview">{ichiran}</div>' + about + top_insatsu(K, C["kk"], kazu))
     return gamen.page(K, K.bun("gamen-i-title"), "", E(K.bun("gamen-i-dai")), body, current="index.html", kensaku=False,
-                      notice=gamen.hikoshiki(K))
+                      notice=gamen.hikoshiki(K), body_cls="ln-ip", head=gamen.top_hako_css(K))
 
 
 def tsukai_html(G, ichi, hyo, ato):

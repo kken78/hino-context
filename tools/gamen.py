@@ -1293,8 +1293,26 @@ def bunya_ichiran(K, kk, per):
                      for x in h["bunya"])
         hashira.append(f'<div class="ln-ihashira p{hi}"><h3><span class="no">{E(str(h["no"]))}</span>'
                        f'<span class="namae">{E(h["name"])}</span></h3><ul class="ln-ibunya">{bl}</ul></div>')
-    return (f'<section class="ln-sec" id="s-bunya" aria-labelledby="s-bunya-h"><h2 id="s-bunya-h">{E(K.bun("gamen-i-bunya"))}</h2>'
-            f'<p class="ln-lead">{E(K.bun("gamen-i-bunya-setsumei"))}</p>' + "".join(hashira) + "</section>")
+    # 見出しの行の右の端に、トップページの印刷のリンク（docs/design.md 4節の「トップページの印刷」。2026-12-04）
+    return (f'<section class="ln-sec" id="s-bunya" aria-labelledby="s-bunya-h"><div class="ln-ibh"><h2 id="s-bunya-h">{E(K.bun("gamen-i-bunya"))}</h2>'
+            f'{top_btn(K)}</div><p class="ln-lead">{E(K.bun("gamen-i-bunya-setsumei"))}</p>' + "".join(hashira) + "</section>")
+
+
+def top_btn(K):
+    """トップページの印刷のリンク（gamen-insatsu-btn。窓は出さない。スクリプトが動くときだけ出すので、初めは hidden）。"""
+    return f'<button type="button" class="ln-plink" id="ln-itopbtn" hidden>{E(K.bun("gamen-insatsu-btn"))}</button>'
+
+
+def top_hako_css(K):
+    """トップページの印刷の用紙と余白（PAPER。名前付きのページ ln-ip）と、各ページの上の欄（左に gamen-app、右に gamen-insatsu-ue-hi。
+    1枚なので下の欄は置かない）。スクリプトが動かないときも出るように、ページの head の style に書く。"""
+    P = PAPER
+
+    def q(s):
+        return '"' + s.replace("\\", "\\\\").replace('"', '\\"') + '"'
+    fs = ";font-family:var(--ln-font);font-size:var(--ln-pfs-sub);color:var(--ln-muted)"
+    return (f"<style>@media print{{@page ln-ip{{size:A4 portrait;margin:{P['ue']}mm {P['hidari']}mm;"
+            f"@top-left{{content:{q(K.bun('gamen-app'))}{fs}}}@top-right{{content:{q(K.bun('gamen-insatsu-ue-hi', hi=han()['hi']))}{fs}}}}}}}</style>")
 
 
 # ---- ページの枠（検索エンジンの設定、基本の部品の CSS、論点ノートの中の移動の帯、フッター） ----
@@ -1612,6 +1630,27 @@ INSATSU_SCRIPT = """
 })();
 """
 
+# トップページの印刷（docs/design.md 4節の「トップページの印刷」。2026-12-04）。リンク（#ln-itopbtn）と印刷だけの欄（#ln-ipr）の無い
+# ページでは何もしない。窓は出さず、押すと準備（junbi）をして window.print を呼ぶ。準備は、http か https で開いたときに、URL の字
+# （data-ln-url）を開いている場所に替えるだけで、印刷のあと（afterprint）に戻す（modosu）。確認では window.LN_INSATSU.junbi を呼ぶ
+TOP_SCRIPT = """
+(function(){
+ var B=document.getElementById('ln-itopbtn'),P=document.getElementById('ln-ipr');if(!B||!P)return;
+ var us=[].slice.call(P.querySelectorAll('[data-ln-url]')),mae=null;
+ function junbi(){
+  if(/^https?:$/.test(location.protocol)){
+   if(!mae)mae=us.map(function(u){return u.textContent});
+   var base=location.href.split('#')[0].split('?')[0].replace(/[^\\/]*$/,'');
+   us.forEach(function(u){u.textContent=base+u.getAttribute('data-ln-url')});}
+  var n={bunya:P.querySelectorAll('li[data-bunya]').length};window.LN_INSATSU.kekka=n;return n;}
+ function modosu(){if(mae){us.forEach(function(u,i){u.textContent=mae[i]});mae=null;}}
+ window.LN_INSATSU={junbi:junbi,modosu:modosu,kekka:null};
+ window.addEventListener('beforeprint',junbi);window.addEventListener('afterprint',modosu);
+ if(typeof window.print!=='function')return;
+ B.hidden=false;B.addEventListener('click',function(){junbi();window.print()});
+})();
+"""
+
 SCRIPT = WAKU_SCRIPT + """
 (function(){
  var ds=function(){return document.querySelectorAll('details')};
@@ -1636,7 +1675,7 @@ SCRIPT = WAKU_SCRIPT + """
   zload().then(function(){c.removeAttribute('data-err');c.innerHTML=zd[+d.getAttribute('data-zen')];},
    function(){zw=null;c.setAttribute('data-err','1');c.textContent=document.body.getAttribute('data-zen-err');});});});
 })();
-""" + HAKO_SCRIPT + INSATSU_SCRIPT
+""" + HAKO_SCRIPT + INSATSU_SCRIPT + TOP_SCRIPT
 
 
 def page_css(inline=False):
@@ -1648,14 +1687,15 @@ def page_css(inline=False):
 
 
 def page(K, title, area, h1, body, current="", lead="", crumb="", h1extra="", inline_css=False, zen=None, side="",
-         notice=None, kensaku=True, body_cls=""):
+         notice=None, kensaku=True, body_cls="", head=""):
     """ページ全体（docs/design.md 4節の「共通の枠」）：上の帯、左のメニュー（side。無いページは1列）、右の本文（パンくず、題、
     h1extra、lead、断り、本文）。title は <title> の初めの部分。notice は題の下の断り（無ければ置かない。トップページは hikoshiki、
     論点のページは hikoshiki_ronten を渡す。docs/design.md 4節。2026-12-02）。
     inline_css のときは、ページの CSS とスクリプトもページの中に写す（質問項目のページ。1つのファイルで開けるように）。
     そうでないときは、ページの CSS（CSS_NAME）とスクリプト（JS_NAME）を外のファイルから読む。zen は、「掲載している部分を
     すべて表示」の中身を別のファイルに置いた論点の ID（body の data-zen。読めなかったときの文は data-zen-err）。body_cls は body の
-    class（論点のページは ln-rp。印刷の CSS を論点のページだけに効かせるため。docs/design.md 4節の「論点のページの印刷」）。"""
+    class（論点のページは ln-rp。印刷の CSS を論点のページだけに効かせるため。docs/design.md 4節の「論点のページの印刷」）。
+    head は head の終わりに足す字（トップページの印刷の @page の規則。docs/design.md 4節の「トップページの印刷」）。"""
     lead_h = f'<p class="ln-plead">{lead}</p>' if lead else ""
     area_h = f'<p class="ln-area">{E(area)}</p>' if area else ""
     notice_h = notice or ""   # 題の下の断りの1行は、トップページ（gamen-hikoshiki）と論点のページ（gamen-hikoshiki-ronten）だけ（docs/design.md 4節。2026-12-02）
@@ -1668,7 +1708,7 @@ def page(K, title, area, h1, body, current="", lead="", crumb="", h1extra="", in
     return ("<!DOCTYPE html>\n<html lang=\"ja\">\n<head>\n<meta charset=\"utf-8\">\n"
             "<meta name=\"viewport\" content=\"width=device-width,initial-scale=1\">\n"
             f"{ROBOTS}\n<title>{E(title)}｜{E(ato)}</title>\n"
-            f"{kihon_css()}\n{page_css(inline_css)}\n</head>\n<body id=\"top\"{cls_a}{zen_a}>\n"
+            f"{kihon_css()}\n{page_css(inline_css)}\n{head + chr(10) if head else ''}</head>\n<body id=\"top\"{cls_a}{zen_a}>\n"
             f"{bar(K, current, kensaku)}\n"
             f'<div class="{shell}">\n<div class="ln-page">\n{crumb}{area_h}\n'
             f'<h1 class="ln-title">{h1}</h1>\n{h1extra}{lead_h}{notice_h}\n</div>\n{side}'
