@@ -206,9 +206,10 @@ class TestTeigi(unittest.TestCase):
     def test_read(self):
         head = "kind\tkey\tname\tshort\tsetsumei\n"
         t = bn.read_teigi(self.write(head + "テーマ\thoiku\t名前\t\t説明\n論点\ta\t論点A\tA\tAの説明\n準備中\t\t次\t\t\n"
-                                     "単位\tdoc:yosan-\t千円\t\t\n"), "hoiku")
+                                     "単位\tdoc:yosan-\t千円\t\t\n抜き出さない資料の区分\t\tshingi\t\t\n"), "hoiku")
         self.assertEqual(t["topics"], [("論点A", "a", "A", "Aの説明")])
         self.assertEqual(t["units"], [("doc:yosan-", "千円")])
+        self.assertEqual(t["dasanai_shurui"], ["shingi"])
         for bad in (head + "論点\ta\t論点A\tA\tAの説明\n",                                  # テーマが無い
                     head + "テーマ\thoiku\t名前\t\t説明\n論点\ta\t論点A\t\tAの説明\n",        # short が空
                     head + "テーマ\thoiku\t名前\t\t説明\n論点\ta\t論点A\tA\tA\n種類\t\t\t\t\n",  # 知らない kind
@@ -222,6 +223,19 @@ class TestTeigi(unittest.TestCase):
         self.assertEqual([x[1] for x in t["topics"]],
                          ["hiyo", "menseki", "yochi", "teiin"] + [f"hoiku{i:02d}" for i in range(1, 12) if i not in (7, 9)])
         self.assertEqual(t["junbi"], [])
+        self.assertEqual(t["dasanai_shurui"], ["shingi", "kansa"])     # 2026-12-03 の依頼者の決定
+        self.assertEqual(t["dasanai_id"], ["kessan-*-ikensho"])
+
+    def test_onaji(self):
+        """抜き出しの語、抜き出さない資料の区分、抜き出さない資料、単位は、4つの表で同じ行。違えば止まる（SCHEMA.md §8。2026-12-03）。"""
+        import copy
+        ts = {th: bn.read_teigi(os.path.join(inputs.ROOT, "teigi", f"note-{th}.tsv"), th)
+              for th in ("hoiku", "kaigo", "kokyo", "chiiki")}
+        bn.onaji_kensa(ts)
+        x = copy.deepcopy(ts)
+        x["kokyo"]["onaji"] = [o for o in x["kokyo"]["onaji"] if o != ("抜き出さない資料の区分", "", "kansa")]
+        with self.assertRaises(inputs.InputError):
+            bn.onaji_kensa(x)
 
 
 class TestKeikakuSoe(unittest.TestCase):
@@ -559,6 +573,49 @@ class TestReal(unittest.TestCase):
             self.assertIn(f"#{slug}'", k)
             self.assertIn(f"#{slug}'", c)
         self.assertGreater(c.index("#chiiki30'"), i3)
+
+    def test_kongo(self):
+        """「今後検討・決定するとされていること」は、会議録は議会での答弁だけ、町の資料は抜き出さない資料の区分（shingi、kansa）で
+        ないものだけ（docs/design.md 4節の issue の4。2026-12-03 の依頼者の決定）。除いた記述も、これまでの説明と答弁には残る。"""
+        import copy
+        model, _, _ = bn.collect(self.inp, self.teigi, "hoiku")
+        pg = bn.Page(self.inp, self.teigi, model)
+        docs = self.inp.docs()
+        P = "地域で育てる"
+        R = pg.ronten(P)
+        shingi = [x for x in R["ko"] if x["source"].startswith("doc:shingi-")]
+        self.assertTrue(shingi)
+        self.assertTrue(any(pg.pat.search(x["quote"]) for x in shingi))       # 語は含む
+        self.assertFalse([x for x in R["tome"] if x["source"].startswith("doc:shingi-")])
+        self.assertEqual([x["source"] for x in R["tome"]], ["doc:jigyo-shinkodomoen-pabu/4"])
+        for P in {x["point"] for x in model["ko"]}:
+            for x in pg.ronten(P)["tome"]:
+                k, g = bn.keys.parse(x["source"])
+                if k == "sp":
+                    self.assertFalse(bn.hatsugensha(self.inp, g[0])[0], x["source"])
+                elif k == "doc":
+                    self.assertNotIn(docs[g[0]]["category"], ("shingi", "kansa"), x["source"])
+                    self.assertFalse(g[0].endswith("-ikensho"), x["source"])
+        # 議員の発言（委員長の報告）は、語を含んでいても抜き出さない
+        self.assertFalse(pg.kongo_ni_dasu("sp:0000008582_20250926_0009"))
+        self.assertTrue(pg.kongo_ni_dasu("sp:0000008211_20241213_0099"))
+        self.assertFalse(pg.kongo_ni_dasu("doc:kansa-r6-04/1"))
+        self.assertTrue(pg.kongo_ni_dasu("doc:jigyo-shinkodomoen-pabu/3"))
+        self.assertTrue(pg.kongo_ni_dasu("pt:kaigo9/honpen/35"))
+        # 決算審査意見書（抜き出さない資料の形 kessan-*-ikensho）は出さない。同じ category の kessan でも、形に当たらない資料は出す
+        self.assertFalse(pg.kongo_ni_dasu("doc:kessan-r6-ikensho/19"))
+        gaiyou = sorted(i for i, r in docs.items() if r["category"] == "kessan" and not i.endswith("-ikensho"))
+        self.assertTrue(gaiyou)
+        self.assertTrue(pg.kongo_ni_dasu(f"doc:{gaiyou[0]}/1"))
+        # 台帳の category に無い字は止まる
+        t = copy.deepcopy(self.teigi)
+        t["dasanai_shurui"] = ["nai-shurui"]
+        _, problems, _ = bn.collect(self.inp, t, "hoiku")
+        self.assertIn(("定義", "抜き出さない資料の区分「nai-shurui」が、入力の台帳の category に無い"), problems)
+        t = copy.deepcopy(self.teigi)
+        t["dasanai_id"] = ["nai-*-ikensho"]
+        _, problems, _ = bn.collect(self.inp, t, "hoiku")
+        self.assertIn(("定義", "抜き出さない資料「nai-*-ikensho」の形に当たる資料が、入力の台帳に無い"), problems)
 
     def test_jiko_stop(self):
         # 仮の表の論点の key が事項の表に無いか、name が違う。準備中の行がある。どちらも止まる

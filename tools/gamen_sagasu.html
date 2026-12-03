@@ -74,7 +74,7 @@ details.ln-grp>summary h3{display:inline}
 .ln-rows.ln-jishin{border-left:0;padding-left:0}
 .ln-more{font-family:inherit;font-size:var(--ln-fs-sub);background:none;border:0;color:var(--ln-ai);text-decoration:underline;cursor:pointer;padding:4px 6px}
 .ln-kanren{margin-top:var(--ln-sp3)}
-.ln-soan{margin-bottom:var(--ln-sp3)}
+.ln-soan{margin-top:var(--ln-sp3)}
 .ln-soan .ln-dl{margin-top:0}
 .ln-kchips{display:flex;flex-wrap:wrap;gap:4px var(--ln-sp1);list-style:none;margin:0;padding:0}
 .ln-kchip{font-family:inherit;font-size:var(--ln-fs-sub);background:var(--ln-card);color:var(--ln-ink);border:1px solid var(--ln-line);border-left:5px solid var(--pc);border-radius:3px;padding:0 8px;line-height:1.8;cursor:pointer}
@@ -118,7 +118,7 @@ details.ln-grp>summary h3{display:inline}
 <main class="ln-wrapmain">
 <details class="ln-howto" id="howto" hidden><summary>{{sagasu-q-setsumei-sum}}</summary><!--LN-HOWTO--></details>
 <div id="ichiran" class="ln-view ln-box" hidden><p>{{sagasu-annai}}</p>
-<p class="ln-ex"><span>{{sagasu-rei}}</span><button type="button" class="ln-lbtn">{{sagasu-rei-1}}</button><button type="button" class="ln-lbtn">{{sagasu-rei-2}}</button><button type="button" class="ln-lbtn">{{sagasu-rei-3}}</button></p></div>
+<p class="ln-ex"><span>{{sagasu-rei}}</span><!--LN-REI--></p><p class="ln-hosoku ln-irei-id">{{sagasu-rei-id}}</p></div>
 <div id="view" class="ln-view"></div>
 <details class="ln-about" id="about"><summary><h2>{{gamen-about}}</h2></summary><div class="in"><!--LN-ABOUT--></div></details>
 </main>
@@ -278,8 +278,9 @@ function renderBunya(out){
   else for(const g of gs){const key=sel.code+"."+g.mk;const open=S.g===key;
     r+=`<details class="ln-grp" id="g-${esc(key)}"${open?" open":""}><summary><h3><span class="namae">${esc(groupName(g.mk))}</span><span class="ln-hosoku">${esc(fmt(K["gamen-kazu"],{n:num(g.ids.length)}))}</span></h3></summary><div class="in">${g.mk!=="-"&&!g.kei?ghoka(b,g.mk):""}${rowsHtml(g,key,false)}</div></details>`;}
   r+=`</section>`;
-  /* the guide to the pages of the draft of the next plan (made by the tool, the same as the MCP field) comes first */
-  out.innerHTML=b.so+r+kanrenHtml(b);}
+  /* the guide to the pages of the draft of the next plan (made by the tool, the same as the MCP field) comes last, after the related fields
+     (2026-12-03: the draft is shown only for reference) */
+  out.innerHTML=r+kanrenHtml(b)+(b.so||"");}
 /* ---- search (2026-11-30). The input is cut into words that the notebook has as names of things (issues, groups, facilities, plans
    and documents, budget projects, fields and basic measures of the plan, items); the rest is kept as words of 2 or more kanji or
    katakana. Each word is matched to the places of an issue (its name, its groups and places in the plan, the titles of the questions,
@@ -598,7 +599,7 @@ $("#q").addEventListener("input",()=>{clearTimeout(st);st=setTimeout(()=>setQ($(
 /* the search box of the bar: on this page, the # of the URL is changed (the page is not opened again) */
 $("#f").addEventListener("submit",e=>{e.preventDefault();clearTimeout(st);const q=$("#q").value.trim();if(q===(S.q||""))return;setQ(q,true);});
 {const bf=$("#ln-bform");if(bf)bf.addEventListener("submit",e=>{e.preventDefault();const q=$("#bq").value.trim();if(!q)return;$("#q").value=q;setQ(q,true);});}
-document.querySelectorAll(".ln-ex button").forEach(b=>b.addEventListener("click",()=>{$("#q").value=b.textContent;setQ(b.textContent,true);}));
+document.querySelectorAll(".ln-ex button").forEach(b=>b.addEventListener("click",()=>{const q=b.dataset.q||b.textContent;$("#q").value=q;setQ(q,true);}));
 const tt=document.querySelector(".ln-totop");window.addEventListener("scroll",()=>{tt.hidden=window.scrollY<window.innerHeight;},{passive:true});
 /* the search box of the bar of the other pages opens this page with ?q=…; move it into the # of the URL */
 {const u=new URLSearchParams(location.search).get("q");if(u&&u.trim()&&!location.hash){history.replaceState(null,"",location.pathname+"#"+new URLSearchParams({q:u.trim()}).toString());$("#q").value=u.trim();}}

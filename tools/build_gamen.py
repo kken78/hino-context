@@ -74,9 +74,10 @@ def index_html(G, C, files, out):
     K = G.K
     bas = C["basho"]
     SAGASU = gamen.SAGASU
-    rei = "".join(f'<a href="{E(SAGASU + "?q=" + quote(w, safe=""))}">{E(w)}</a>'
-                  for w in (K.bun("sagasu-rei-1"), K.bun("sagasu-rei-2"), K.bun("sagasu-rei-3")))
-    form = f'<p class="ln-irei"><span>{E(K.bun("sagasu-rei"))}</span>{rei}</p>'
+    rei = "".join(f'<a href="{E(SAGASU + "?q=" + quote(q, safe=""))}">{E(t)}</a>' for t, q in gamen.rei(K))
+    # 例の行の下に、論点の ID でも検索できることの補足の1行（sagasu-rei-id。2026-12-03 の依頼者の決定）
+    form = (f'<p class="ln-irei"><span>{E(K.bun("sagasu-rei"))}</span>{rei}</p>'
+            f'<p class="ln-hosoku ln-irei-id">{E(K.bun("sagasu-rei-id"))}</p>')
     # 分野ごとの論点の数（ページのある論点を重ねずに数える。docs/design.md 4節の「論点の数の数え方」。件数の順には並べない）
     per = collections.OrderedDict((no, set()) for no in C["bjun"])
     for i in files:

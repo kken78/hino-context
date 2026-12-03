@@ -50,7 +50,7 @@ import os
 import re
 import sys
 import time
-from urllib.parse import unquote
+from urllib.parse import quote, unquote
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
@@ -755,6 +755,25 @@ def tsukai_kensa(d, h, index_h, K):
     return out
 
 
+def rei_kensa(index_h, sagasu_h, K):
+    """検索の例（docs/design.md 4節のトップページと検索のページの初めの表示。2026-12-03）：例の行の最後が論点の ID の例
+    （sagasu-rei-4。押すと sagasu-rei-4-q で検索）で、その下に補足の1行（sagasu-rei-id）があること。検索のしかたの例の行にも、
+    論点の ID の例があること。→ 問題の並び"""
+    out = []
+    t4, q4 = E(K.bun("sagasu-rei-4")), K.bun("sagasu-rei-4-q")
+    ido = f'<p class="ln-hosoku ln-irei-id">{E(K.bun("sagasu-rei-id"))}</p>'
+    if f'<a href="{gamen.SAGASU}?q={quote(q4, safe="")}">{t4}</a></p>' + ido not in index_h:
+        out.append("トップページの例の行の最後に論点の ID の例（sagasu-rei-4）が無いか、その下に sagasu-rei-id の1行が無い")
+    btn = f'<button type="button" class="ln-lbtn" data-q="{E(q4)}">{t4}</button>'
+    ichiran = re.search(r'<div id="ichiran"[^>]*>(.*?)</div>', sagasu_h, re.S)
+    if not ichiran or btn + "</p>" + ido not in ichiran.group(1):
+        out.append("検索のページの初めの表示の例の行の最後に論点の ID の例（sagasu-rei-4）が無いか、その下に sagasu-rei-id の1行が無い")
+    howto = re.search(r'<details class="ln-howto"[^>]*>(.*?)</details>', sagasu_h, re.S)
+    if not howto or btn not in howto.group(1):
+        out.append("検索のページの検索のしかたの例の行に、論点の ID の例（sagasu-rei-4）が無い")
+    return out
+
+
 def links(d, names, ids_of):
     """→ (ページの中のリンクの数, ページの間のリンクの数, 読むファイルの数, 切れているものの並び)。
     a の href のほか、link の href、script の src、form の action も見る（ファイルが build/gamen/ に実在するか）。"""
@@ -950,8 +969,12 @@ def main(argv=None):
         with open(os.path.join(d, gamen.ABOUT), encoding="utf-8") as f:
             ah = f.read()
         with open(os.path.join(d, "index.html"), encoding="utf-8") as f:
-            for x in tsukai_kensa(d, ah, f.read(), G.K):
+            index_h = f.read()
+            for x in tsukai_kensa(d, ah, index_h, G.K):
                 mondai["使い方のページ"].append(x)
+        with open(os.path.join(d, gamen.SAGASU), encoding="utf-8") as f:
+            for x in rei_kensa(index_h, f.read(), G.K):
+                mondai["検索の例"].append(x)
         import gamen_tsukai as gt
         try:
             ic = gt.yomu_ichi(d)["gazo"]

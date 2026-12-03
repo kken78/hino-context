@@ -33,7 +33,7 @@ gyo	5	05-setsumei	1				#s-setsumei-h			並び	資料の日付の新しい順で�
 gyo	5	05-setsumei	2				#s-setsumei .ln-q blockquote			引用	人が内容を確認した記述です。もとの資料の文のままです
 gyo	5	05-setsumei	3				#s-setsumei .ln-src > span:first-child			「日付」と「区分」	区分は「町の資料」か「議会での答弁」です
 gyo	5	05-setsumei	4				#s-setsumei .ln-src a			「もとの資料」	資料のそのページか、会議録のその発言を開きます
-gyo	5									「今後検討・決定するとされていること」	「これまでの説明と答弁」のうち、まだ、今後、未定などの語を含むものがあるページでは、この見出しで表示します
+gyo	5									「今後検討・決定するとされていること」	「これまでの説明と答弁」のうち、議会での答弁と町が作成した資料で、まだ、今後、未定などの語を含むものがあるページでは、この見出しで表示します
 setsu	6									町の資料に書かれていることを読む
 gazo	6	06-shiryo		1280	ronten-hoiku02.html		#s-shiryo .ln-sech；#s-shiryo details.ln-narabi；#s-shiryo .ln-docl；#s-shiryo-1 h3；#s-shiryo-1 .ln-q:first-of-type
 gyo	6	06-shiryo	1				#s-shiryo-1 h3			資料の名前と日付	資料ごとに並んでいます

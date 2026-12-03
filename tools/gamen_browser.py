@@ -20,9 +20,13 @@
    tools/gamen_kensa.py の kihon_narabi と同じこと。計画の見出しの中の論点の名前に、計画の名前を添えていないこと。
    基本施策を特定していない論点の節（x）を選んだときは、右の h2 と左のメニューの選んでいる行の字が sagasu-sonota-bunya、
    たたんだ欄の見出しの字が sagasu-sonota-bunya-tatami で、ほかの基本施策では sagasu-sonota-bunya でないこと（2026-12-03）。
+   右の本文の領域が、基本施策、関連するほかの分野（ある分野だけ）、後期基本計画（素案）の案内の順で、そのあとに「このページについて」が
+   あること（2026-12-03）。
 4. 共通の枠（docs/design.md 4節。2026-12-01）：左のメニューが下へ進めても残ること（幅 1280px）、幅の狭いとき（390px）に
    たたんだ欄が開くことと、虫めがねで検索の欄が開くこと、論点のページの上の帯の検索の欄から検索結果に移れること、
    検索結果の左のメニューで分野を選ぶと絞り込めること、印刷の形で上の帯と左のメニューが出ないこと。
+   トップページと検索のページの初めの表示で、例の行の最後の論点の ID（sagasu-rei-4）を押すと、その論点が結果の先頭に出て、
+   該当箇所が sagasu-fukumu-id の字になること。例の行の下に、例の字と同じ大きさの sagasu-rei-id の1行があること（2026-12-03）。
 抜き取りの選び方：例の論点（teiin、b33-07、b06-k2、hoiku03、kaigo01、kokyo03、hiyo、b02-k6、hoiku28、hoiku11、b34-k1）と、
 グループの論点がいちばん多い論点、質問と答弁の無い論点、
 町の資料の記述だけの論点、資料が12を超える論点、質問項目が100を超える論点、名前に記号がある論点、案の論点、
@@ -304,6 +308,12 @@ JS_NARABI = """()=>{const v=document.querySelector('#view section.ln-box:not(.ln
   return out;}"""
 
 
+# 分野の表示の右の本文の領域の並び（素案の案内の位置。docs/design.md 4節の「分野の表示」。2026-12-03）
+JS_RYOIKI = """()=>{const v=document.querySelector('#view');const ab=document.querySelector('#about');
+  return [[...v.children].map(e=>e.classList.contains('ln-soan')?'soan':e.classList.contains('ln-kanren')?'kanren':e.querySelector('#kihon-h')?'kihon':e.tagName),
+    !!(v.compareDocumentPosition(ab)&Node.DOCUMENT_POSITION_FOLLOWING)];}"""
+
+
 JS_SONOTA = """()=>{const t=el=>el?el.firstChild.textContent:null;
   return [t(document.querySelector('#kihon-h')),t(document.querySelector('#sidenav a[data-kihon][aria-current]')),
     (t(document.querySelector('#sidesum .ln-side-ima'))||'').replace(/ \\S+$/,'')];}"""
@@ -323,7 +333,7 @@ def narabi_kakunin(b, d):
     pg.on("pageerror", lambda e: errs.append(str(e)))
     pg.goto("file://" + os.path.join(d, "sagasu.html"))
     pg.wait_for_timeout(200)
-    n_bloc = n_kihon = 0
+    n_bloc = n_kihon = n_soan = 0
     for (no, code), x in N.items():
         if not x["ids"]:
             continue
@@ -332,6 +342,12 @@ def narabi_kakunin(b, d):
         pg.wait_for_timeout(20)
         got = pg.evaluate(JS_NARABI)
         ji = pg.evaluate(JS_SONOTA)
+        ry, ab_ato = pg.evaluate(JS_RYOIKI)
+        soan_ari = "so" in next(y for h in D["taikei"] for y in h["b"] if y["no"] == no)
+        want = ["kihon"] + (["kanren"] if "kanren" in ry else []) + (["soan"] if soan_ari else [])
+        if ry != want or not ab_ato:
+            out.append(f"分野の表示 {no} {code}：右の本文の領域の並びが {ry}（{want} でない）か、「このページについて」が後ろに無い")
+        n_soan += soan_ari
         sb = K.bun("sagasu-sonota-bunya")
         if code == "x":
             st = K.bun("sagasu-sonota-bunya-tatami")
@@ -362,7 +378,8 @@ def narabi_kakunin(b, d):
             if t == "k" and any(nm.endswith(K.bun("ronten-keikaku", keikaku=n)) for _, nm in v):
                 out.append(f"分野の表示 {no} {code}：計画の見出し「{n}」の中の論点の名前に、計画の名前を添えている")
     pg.close()
-    print(f"分野の表示の基本施策の中の順：基本施策 {n_kihon}、見出しと行のまとまり {n_bloc}、違うもの {len(out)}、エラー {len(errs)}")
+    print(f"分野の表示の基本施策の中の順：基本施策 {n_kihon}、見出しと行のまとまり {n_bloc}、違うもの {len(out)}、エラー {len(errs)}。"
+          f"素案の案内を、関連するほかの分野の下で確認した表示 {n_soan}")
     return out + [f"分野の表示：{e}" for e in errs]
 
 
@@ -444,6 +461,27 @@ def waku_kakunin(b, d):
     if t0[0] or t1[0] != "#q=学童保育" or not t1[1]:
         out.append(f"トップページの検索が違う {t0} {t1}")
     pg.close()
+    # 例の論点の ID（sagasu-rei-4。2026-12-03 の依頼者の決定）：トップページの例と、検索のページの初めの表示の例を押すと、
+    # その ID の論点が結果の先頭に出て、該当箇所が sagasu-fukumu-id の字になる。例の行の下に sagasu-rei-id の1行がある
+    Kd = gamen.bs.read_design()
+    rid_q, rid_t = Kd.bun("sagasu-rei-4-q"), Kd.bun("sagasu-rei-4")
+    rei_id, fukumu_id = Kd.bun("sagasu-rei-id"), Kd.bun("sagasu-fukumu", why=Kd.bun("sagasu-fukumu-id"))
+    for where, url, sel in (("トップページ", F("index.html"), ".ln-irei a"), ("検索のページの初めの表示", F("sagasu.html"), "#ichiran .ln-ex button")):
+        pg = b.new_page(viewport={"width": 1280, "height": 900})
+        pg.goto(url)
+        pg.wait_for_timeout(300)
+        e0 = pg.evaluate("""([sel])=>{const xs=[...document.querySelectorAll(sel)];const n=document.querySelector(sel).closest('p').nextElementSibling;
+          return [xs.map(x=>x.textContent), n?n.textContent:'', n?getComputedStyle(n).fontSize:'', n?getComputedStyle(n).color:'',
+            getComputedStyle(document.querySelector(sel)).fontSize]}""", [sel])
+        pg.click(f"{sel}:last-of-type")
+        pg.wait_for_timeout(1500)
+        e1 = pg.evaluate("""()=>{const li=document.querySelector('#view .ln-rows>li');
+          return [decodeURIComponent(location.hash), li?li.querySelector('a.namae').getAttribute('href'):'', li&&li.querySelector('.where')?li.querySelector('.where').textContent:'']}""")
+        print(f"例の論点の ID（{where}）：例 {e0[0]}、下の行「{e0[1]}」（{e0[2]}・{e0[3]}。例の字 {e0[4]}）、押した先 {e1}")
+        if e0[0][-1:] != [rid_t] or e0[1] != rei_id or e0[2] != e0[4] or e1[0] != "#q=" + rid_q \
+                or e1[1] != f"ronten-{rid_q}.html" or e1[2] != fukumu_id:
+            out.append(f"{where}の例の論点の ID が違う {e0} {e1}")
+        pg.close()
     # 狭い幅：たたんだ欄が開く。上の帯に「検索」の字と「使い方」が見える
     for w in (360, 390):
         pg = b.new_page(viewport={"width": w, "height": 900})
