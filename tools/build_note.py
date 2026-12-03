@@ -684,7 +684,7 @@ def collect(inp, teigi, theme):
         if not (n and u):
             problems.append(("(b) 出典の無い記述", f"つながりの記録 {r['upper']} → {r['lower']}：資料「{r['source']}」の名前か url が作れない"))
     # 抜き出さない資料の区分（SCHEMA.md §8。2026-12-03）：入力の台帳（hino-town-docs の data/sources.tsv）の category にある字か
-    cats = {r["category"] for r in inp.docs().values()}
+    cats = {r["category"] for r in inp.docs().values()} if teigi.get("dasanai_shurui") else set()
     for c in teigi.get("dasanai_shurui", []):
         if c not in cats:
             problems.append(("定義", f"抜き出さない資料の区分「{c}」が、入力の台帳の category に無い"))
@@ -1044,8 +1044,9 @@ class Page:
                 raise Stop([("(f) 資料の名前", f"会議録の発言者を、索引の役職と氏名から決められない（{source}）")])
             return not h[0]
         if kind == "doc":
-            return (self.inp.docs()[g[0]]["category"] not in self.t.get("dasanai_shurui", [])
-                    and not any(fnmatch.fnmatchcase(g[0], c) for c in self.t.get("dasanai_id", [])))
+            shurui, ids = self.t.get("dasanai_shurui", []), self.t.get("dasanai_id", [])
+            return not ((shurui and self.inp.docs()[g[0]]["category"] in shurui)
+                        or any(fnmatch.fnmatchcase(g[0], c) for c in ids))
         return True
 
     def keikaku_soe(self, slug):
