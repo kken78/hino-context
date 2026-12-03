@@ -467,19 +467,9 @@ class Ronten:
                 sub = (f'<ul><li><label><input type="checkbox" data-ippan="1"><span>{E(K.bun("gamen-insatsu-ippan"))}</span>'
                        f'<span class="ln-hosoku">{E(K.bun("gamen-kazu", n=n_ippan))}</span></label></li></ul>')
             li.append(f'<li><label><input type="checkbox" checked data-ryoiki="{rid}"><span>{E(nm)}</span>{c}</label>{sub}</li>')
-        name = self.name()
-        pg = K.bun("gamen-insatsu-page", p="\x01", n="\x02")
-        pa, rest = pg.split("\x01")
-        pb, pc = rest.split("\x02")
-        data = (f' data-ue="{E(K.bun("gamen-app"))}" data-hi="{E(K.bun("gamen-insatsu-ue-hi", hi=gamen.han()["hi"]))}"'
-                f' data-shita="{E(K.bun("gamen-insatsu-shita", name=name, id=self.iid))}" data-pa="{E(pa)}" data-pb="{E(pb)}" data-pc="{E(pc)}"')
-        btn = (f'<button type="button" class="ln-plink" id="ln-insbtn" aria-haspopup="dialog" aria-controls="ln-insp" hidden>'
-               f'{E(K.bun("gamen-insatsu-btn"))}</button>')
-        dlg = (f'<dialog class="ln-insp" id="ln-insp" aria-labelledby="ln-insp-h"{data}><h2 id="ln-insp-h">{E(K.bun("gamen-insatsu-btn"))}</h2>'
-               f'<fieldset><legend class="ln-hosoku">{E(K.bun("gamen-insatsu-midashi"))}</legend><ul class="ln-insl">{"".join(li)}</ul></fieldset>'
-               f'<div class="ln-insb"><button type="button" class="ln-pbtn ln-pbtn-shu" data-ins="suru">{E(K.bun("gamen-insatsu-suru"))}</button>'
-               f'<button type="button" class="ln-pbtn" data-ins="tojiru">{E(K.bun("gamen-insatsu-tojiru"))}</button></div>'
-               f'<p class="ln-hosoku">{E(K.bun("gamen-insatsu-setsumei"))}</p></dialog>')
+        btn = gamen.insatsu_btn(K)
+        dlg = gamen.insatsu_mado(K, K.bun("gamen-insatsu-midashi"), "".join(li),
+                                 gamen.insatsu_data(K, K.bun("gamen-insatsu-shita", name=self.name(), id=self.iid)))
         return btn, dlg
 
     @staticmethod
