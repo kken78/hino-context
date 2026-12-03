@@ -12,6 +12,7 @@
   (d) lock と入力が合わない
 """
 import datetime
+import fnmatch
 import html
 import os
 import re
@@ -36,9 +37,9 @@ import yomi as ym  # noqa: E402
 import yosan as ys  # noqa: E402
 
 TEIGI_COLUMNS = ["kind", "key", "name", "short", "setsumei"]
-TEIGI_KINDS = ("テーマ", "論点", "準備中", "抜き出しの語", "抜き出さない資料の区分", "単位", "注")
+TEIGI_KINDS = ("テーマ", "論点", "準備中", "抜き出しの語", "抜き出さない資料の区分", "抜き出さない資料", "単位", "注")
 # 4つの論点の仮の表で同じ行にする kind（SCHEMA.md §8。違えば止まる。2026-12-03）
-ONAJI_KINDS = ("抜き出しの語", "抜き出さない資料の区分", "単位")
+ONAJI_KINDS = ("抜き出しの語", "抜き出さない資料の区分", "抜き出さない資料", "単位")
 DESIGN_PATH = os.path.join(inputs.ROOT, "docs", "design.md")
 DESIGN_SETSU = "## 2. 画面に出す言葉"   # 言葉の表を読む節の見出し
 OUT_DIR = os.path.join(inputs.ROOT, "build", "note")
@@ -247,6 +248,7 @@ def read_teigi(path, theme):
                 junbi=[r["name"] for r in rows if r["kind"] == "準備中"],
                 words=[r["name"] for r in rows if r["kind"] == "抜き出しの語"],
                 dasanai_shurui=[r["name"] for r in rows if r["kind"] == "抜き出さない資料の区分"],
+                dasanai_id=[r["name"] for r in rows if r["kind"] == "抜き出さない資料"],
                 onaji=sorted((r["kind"], r["key"], r["name"]) for r in rows if r["kind"] in ONAJI_KINDS),
                 units=[(r["key"], r["name"]) for r in rows if r["kind"] == "単位"],
                 chu=[dict(source=r["key"], part=r["name"], moto=r["short"], text=r["setsumei"])
@@ -254,7 +256,7 @@ def read_teigi(path, theme):
 
 
 def onaji_kensa(tables):
-    """論点の仮の表（テーマ → read_teigi の結果）の、抜き出しの語、抜き出さない資料の区分、単位の行が、どの表でも同じか
+    """論点の仮の表（テーマ → read_teigi の結果）の、抜き出しの語、抜き出さない資料の区分、抜き出さない資料、単位の行が、どの表でも同じか
     （SCHEMA.md §8。2026-12-03）。違えば InputError。"""
     if not tables:
         return
@@ -686,6 +688,10 @@ def collect(inp, teigi, theme):
     for c in teigi.get("dasanai_shurui", []):
         if c not in cats:
             problems.append(("定義", f"抜き出さない資料の区分「{c}」が、入力の台帳の category に無い"))
+    # 抜き出さない資料（SCHEMA.md §8。2026-12-03）：形に当たる資料の ID が、入力の台帳に1つ以上あるか
+    for c in teigi.get("dasanai_id", []):
+        if not any(fnmatch.fnmatchcase(i, c) for i in inp.docs()):
+            problems.append(("定義", f"抜き出さない資料「{c}」の形に当たる資料が、入力の台帳に無い"))
     # 注（SCHEMA.md §5）：付ける記述があるか、注のもとの資料があるか、「」の字が資料にあるか
     for c in teigi.get("chu", []):
         where = f"注 {c['source']}「{c['part']}」"
@@ -1030,7 +1036,7 @@ class Page:
         """記述の資料の ID → 「今後検討・決定するとされていること」に出す資料か（SCHEMA.md §8 の抜き出さない資料の区分。
         docs/design.md 4節の issue の4。2026-12-03 の依頼者の決定）。会議録は、区分が議会での答弁（発言者の役職が、議長でも
         「数字＋番」でもない）の発言だけ。町の資料は、入力の台帳の category が抜き出さない資料の区分でないもの。計画ライブラリの
-        資料（pt・plan）とほかの形の ID は、前と同じに出す。会議録の発言者を決められなければ止まる。"""
+        資料（pt・plan）とほかの形の ID は、前と同じに出す。町の資料のうち、資料の ID が抜き出さない資料の形に当たるものも出さない。会議録の発言者を決められなければ止まる。"""
         kind, g = keys.parse(source)
         if kind in ("sp", "para"):
             h = hatsugensha(self.inp, keys.sid_of(source))
@@ -1038,7 +1044,8 @@ class Page:
                 raise Stop([("(f) 資料の名前", f"会議録の発言者を、索引の役職と氏名から決められない（{source}）")])
             return not h[0]
         if kind == "doc":
-            return self.inp.docs()[g[0]]["category"] not in self.t.get("dasanai_shurui", [])
+            return (self.inp.docs()[g[0]]["category"] not in self.t.get("dasanai_shurui", [])
+                    and not any(fnmatch.fnmatchcase(g[0], c) for c in self.t.get("dasanai_id", [])))
         return True
 
     def keikaku_soe(self, slug):
