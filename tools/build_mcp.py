@@ -2103,6 +2103,7 @@ def read_notes(inp):
         path = os.path.join(NOTE_DIR, "note-" + theme + ".tsv")
         if os.path.exists(path):
             out[theme] = bn.jiko_ni_suru(inp, bn.read_teigi(path, theme), theme)
+    bn.onaji_kensa(out)       # 抜き出しの語、抜き出さない資料の区分、単位は、4つの表で同じ行（SCHEMA.md §8。2026-12-03）
     return out
 
 
