@@ -574,7 +574,7 @@ def kaku(C, out, page_dir):
                  masu=masu, nashi=len(nashi), titles=len(titles), pairs=n_pairs, ichi=ip_moto,
                  ichi_ronten=len({x["jiko"] for x in bmat["ichi"]}), page=len(page_ari), kotoba=len(KT),
                  per_max=max(per.values()), per_min=min(per.values()))
-    data = dict(A=C["kanren"], R=R, M=matome_d, T=titles, taikei=taikei, kei=kei_name, K=KT, pbase="", pname=PAGE_NAME,
+    data = dict(A=C["kanren"], R=R, M=matome_d, T=titles, taikei=taikei, kei=kei_name, kg=gamen.KEI_G, K=KT, pbase="", pname=PAGE_NAME,
                 J=dict(v=C["inp"].read_json(inputs.HS, "dict/variants.json"),
                        s=C["inp"].read_json(inputs.HS, "dict/synonyms.json")),
                 stats=stats, DS=KZ["DS"], Y=KZ["Y"], Z=KZ["Z"],

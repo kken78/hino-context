@@ -1183,6 +1183,63 @@ def kihon_code(k):
     return "x" if k in SONOTA else k
 
 
+KEI_G = "@"  # 分野の表示の計画の見出しを開く # の g の値の頭（g=<基本施策>.@<計画の名前>。論点を探すの型と、論点のページの左のメニューが使う）
+
+
+def kei_g(keikaku):
+    """計画の見出しの、# の g の値の「.」のあと（docs/design.md 4節の「基本施策の中の順」）。"""
+    return KEI_G + keikaku
+
+
+def kihon_narabi(fields, pg, kei):
+    """分野の表示の、基本施策ごとの表示の並び（docs/design.md 4節の「基本施策の中の順」。2026-12-03。tools/gamen_sagasu.html の
+    分野の表示を作る所と同じ決まり。論点のページの左のメニューと、tools/gamen_kensa.py・tools/gamen_browser.py の検査が使う）。
+    fields は [dict(no=分野, sec=[[節の記号, 名前, [[グループの ID か None, [[論点, 読み], …]], …]], …], j={節の記号: 基本施策そのものの
+    論点})]、pg(論点) はページがあるか、kei(論点) は計画の章立ての計画の名前か None。基本施策を特定していない節（x・t・h）は x にまとめる。
+    → {(分野, 節の記号): dict(ids=[論点], bloc=[(種類, 名前, [論点])])}。種類は j＝基本施策そのもの（名前は空）、k＝計画（名前は
+    計画の名前）、g＝グループ（名前はグループの ID）、s＝そのほか（名前は空）。"""
+    out = {}
+    for b in fields:
+        j = b.get("j") or {}
+        for code0, _, segs in b["sec"]:
+            code = kihon_code(code0)
+            x = out.setdefault((b["no"], code), dict(ids=[], jishin=[], groups={}))
+            for mk, xs in segs:
+                g = x["groups"].setdefault(mk or "-", [])
+                for i, *_y in xs:
+                    if not pg(i):
+                        continue
+                    if not mk and (i == j.get(code0) or i in x["jishin"]):
+                        if i not in x["jishin"]:
+                            x["jishin"].append(i)
+                    elif i not in g:
+                        g.append(i)
+                    if i not in x["ids"]:
+                        x["ids"].append(i)
+    for k, x in out.items():
+        rest = x["groups"].pop("-", [])
+        ks = {}
+        nokori = []
+        for i in rest:
+            n = kei(i)
+            if n:
+                ks.setdefault(n, []).append(i)
+            else:
+                nokori.append(i)
+        bloc = [("j", "", x["jishin"])] if x["jishin"] else []
+        bloc += [("k", n, v) for n, v in sorted(ks.items(), key=lambda t: (-len(t[1]), t[0]))]
+        bloc += [("g", mk, v) for mk, v in x["groups"].items() if v]
+        bloc += [("s", "", nokori)] if nokori else []
+        out[k] = dict(ids=x["ids"], bloc=bloc)
+    return out
+
+
+def bloc_g(bloc):
+    """並びの見出し1つ → # の g の値の「.」のあと（グループは ID、計画は kei_g、そのほかは「-」。基本施策そのものは None）。"""
+    t, n, _ = bloc
+    return {"j": None, "k": kei_g(n) if t == "k" else None, "g": n, "s": "-"}[t]
+
+
 def kihon_mei(pl, K):
     return K.bun("sagasu-sonota") if pl["k"] in SONOTA else pl["kn"]
 
