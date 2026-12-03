@@ -18,8 +18,8 @@
 7. 分野の表示の基本施策の中の順（docs/design.md 4節の「基本施策の中の順」。2026-12-03）：全部の分野の全部の基本施策（そのほかを
    含む）を開き、見出しの無い行（基本施策そのもの）、開け閉めの見出しの字と件数、中の論点（初めに見える行）の並びが、
    tools/gamen_kensa.py の kihon_narabi と同じこと。計画の見出しの中の論点の名前に、計画の名前を添えていないこと。
-   基本施策を特定していない論点の節（x）を選んだときは、右の h2、左のメニューの選んでいる行、たたんだ欄の見出しの字が
-   sagasu-sonota-bunya で、ほかの基本施策では sagasu-sonota-bunya でないこと（2026-12-03）。
+   基本施策を特定していない論点の節（x）を選んだときは、右の h2 と左のメニューの選んでいる行の字が sagasu-sonota-bunya、
+   たたんだ欄の見出しの字が sagasu-sonota-bunya-tatami で、ほかの基本施策では sagasu-sonota-bunya でないこと（2026-12-03）。
 4. 共通の枠（docs/design.md 4節。2026-12-01）：左のメニューが下へ進めても残ること（幅 1280px）、幅の狭いとき（390px）に
    たたんだ欄が開くことと、虫めがねで検索の欄が開くこと、論点のページの上の帯の検索の欄から検索結果に移れること、
    検索結果の左のメニューで分野を選ぶと絞り込めること、印刷の形で上の帯と左のメニューが出ないこと。
@@ -334,8 +334,9 @@ def narabi_kakunin(b, d):
         ji = pg.evaluate(JS_SONOTA)
         sb = K.bun("sagasu-sonota-bunya")
         if code == "x":
-            if ji != [sb, sb, sb]:
-                out.append(f"分野の表示 {no} {code}：h2・左のメニューの選んでいる行・たたんだ欄の見出しの字が {ji}（{sb} でない）")
+            st = K.bun("sagasu-sonota-bunya-tatami")
+            if ji != [sb, sb, st]:
+                out.append(f"分野の表示 {no} {code}：h2・左のメニューの選んでいる行・たたんだ欄の見出しの字が {ji}（{[sb, sb, st]} でない）")
         elif sb in ji:
             out.append(f"分野の表示 {no} {code}：基本施策の所に {sb} がある（{ji}）")
         bloc = x["bloc"]

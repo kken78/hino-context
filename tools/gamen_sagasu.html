@@ -230,7 +230,7 @@ function sideBunya(b,sel){
     +(pv?`<a href="${esc(H({b:pv.no}))}" title="${esc(pv.no+" "+pv.n)}">${esc(K["sagasu-bunya-mae"])}</a>`:"")
     +`<a href="index.html#s-bunya">${esc(K["sagasu-bunya-modoru"])}</a>`
     +(nx?`<a href="${esc(H({b:nx.no}))}" title="${esc(nx.no+" "+nx.n)}">${esc(K["sagasu-bunya-tsugi"])}</a>`:"")+`</nav>`;
-  sideSet(K["sagasu-side-bunya"],sel.short+" "+fmt(K["gamen-kazu"],{n:num(sel.ids.length)}),
+  sideSet(K["sagasu-side-bunya"],(sel.code==="x"?K["sagasu-sonota-bunya-tatami"]:sel.short)+" "+fmt(K["gamen-kazu"],{n:num(sel.ids.length)}),
     [[b.no+" "+b.n,`<ul aria-label="${esc(K["sagasu-mokuji"])}">${li}</ul>`],[K["sagasu-side-hoka"],nav]]);}
 function sideQ(all){
   if(!all.length){sideSet("","",null);return;}
