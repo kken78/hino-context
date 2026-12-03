@@ -721,11 +721,46 @@ class Bunkatsu:
         self.kawatta, self.sou, self.awanai, self.sou_ran = kawatta, sou, list(awanai), list(sou_ran)
         self.link_ran, self.mitei_ooi, self.memori = list(link_ran), list(mitei_ooi), memori
         self.hani, self.dasanai, self.hani_gyo, self.page, self.ran_idx = 0, 0, [], 0, {}   # 範囲の前と後ろに入れた行の数、表組にしない表のあるページで文にした数の多い行の続きの数
+        self.link_matometa = 0   # 続いたので1つにした、もとの資料のページへの文の数（link_matome。2026-12-03）
         self.sudake = 0   # 並びと同じに扱った、数だけの行の続きの数（SCHEMA.md 7.13。2026-12-03）
 
 
+def link_matome(paras):
+    """段落ごとの部分の並び → もとの資料のページへの文（("link", 画像の並び)）が、あいだに字も表も置かずに続く所を、1つにした並び
+    （SCHEMA.md 7.13 の「もとの資料のページを示す文が続く所」。2026-12-03）。段落の区切りをまたいでも続くとみる（応答と画面では、
+    あいだに改行だけが入るため）。まとめた文の画像の並びは、続いた文の画像を順につないだもの（同じ表の画像は1回）。
+    空の字の部分は、字とみない（そのまま残す）。段落の数は変えない（あとの段落が空になることがある）。"""
+    out = [[] for _ in paras]
+    mae = None   # 直前の、字も表も置かずに続いている文の (段落の番号, 部分の番号)
+    for pi, p in enumerate(paras):
+        for g in p:
+            if isinstance(g, str):
+                if g != "":
+                    mae = None
+                out[pi].append(g)
+            elif g[0] == "link":
+                if mae is not None:
+                    a, b = mae
+                    gz = out[a][b][1] + tuple(gg for gg in g[1] if gg["key"] not in {h["key"] for h in out[a][b][1]})
+                    out[a][b] = ("link", gz)
+                    continue
+                out[pi].append(g)
+                mae = (pi, len(out[pi]) - 1)
+            else:
+                mae = None
+                out[pi].append(g)
+    return out
+
+
+def link_tsuzuki(paras):
+    """段落ごとの部分の並び → link_matome でまとめられる文の数（まとめる前の文の数 − まとめたあとの文の数。検査と報告）。"""
+    n = lambda ps: sum(1 for p in ps for g in p if isinstance(g, tuple) and g[0] == "link")
+    return n(paras) - n(link_matome(paras))
+
+
 def bunkatsu(inp, x):
-    """記述（tools/kisai.py の kijutsu の要素）→ Bunkatsu。指標の表の記述と、総合計画と、文字の無いページは None。"""
+    """記述（tools/kisai.py の kijutsu の要素）→ Bunkatsu。指標の表の記述と、総合計画と、文字の無いページは None。
+    もとの資料のページへの文が続く所は、1つにする（link_matome。替えた並びの数 n_link は変えない）。"""
     if x.get("hyo") is not None or not x.get("hani"):
         return None
     k = ("bk", id(inp), x["source"], x["hani"])
@@ -745,6 +780,8 @@ def bunkatsu(inp, x):
     else:
         offset = sum(len(g) for g in pg[:int(a_) - 1])
         r = bunkatsu_sou(inp, x, gyo, flat, lines, tables, page_ran=lambda: sou_page_ran(inp, x, pg, tables), offset=offset)
+    r.link_matometa = link_tsuzuki(r.paras)
+    r.paras = link_matome(r.paras)
     _CACHE[k] = r
     return r
 
@@ -1129,6 +1166,9 @@ def kensa(inp, awanai_path=None, kouho_path=None):
         if b.n_link:
             c["文に替えた記述"] += 1
             c["文に替えた並び"] += b.n_link
+        if b.link_matometa:
+            c["もとの資料のページへの文が続いたので1つにした記述"] += 1
+            c["もとの資料のページへの文が続いたので減らした文"] += b.link_matometa
         sh = [t for t in b.hyo if t.get("kind") == "sou"]
         if sh:
             c["層の表を表組にした記述"] += 1
@@ -1198,6 +1238,7 @@ def kensa(inp, awanai_path=None, kouho_path=None):
 
 
 KENSA_KOMOKU = ("記述", "替えた記述", "表組にした記述", "出した表", "表組にした並び", "文に替えた記述", "文に替えた並び",
+                "もとの資料のページへの文が続いたので1つにした記述", "もとの資料のページへの文が続いたので減らした文",
                 "層のあるページの記述", "層の表を表組にした記述", "層の表を表組にした表", "層の表：表組にした表（重ねずに）",
                 "層の表：表", "層の表：グラフ", "層の表：数の無い表", "層の表：ai2", "層の表：hito", "層の表：照合済みのデータとも一致",
                 "層の表：未確定の欄のある表", "層の表：続きの表", "層の表：合わなくて文にした表", "層の表：未確定の欄が多くて文にした表",

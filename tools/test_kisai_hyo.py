@@ -378,10 +378,12 @@ class TestNyuryoku(unittest.TestCase):
         self.assertTrue(all(g == ("link", ()) for p in found.paras for g in p if isinstance(g, tuple)))
 
     def test_suido42(self):
-        # 数だけの行の続き（SCHEMA.md 7.13。2026-12-03）：第2次日野町水道ビジョン42ページは層のファイルが無く、照合の済んだ計画の表も
-        # 無いので、グラフの目盛りと年の字は、もとの資料のページへの文になる。「。」のある文の行は残る
+        # 数だけの行の続き（SCHEMA.md 7.13。2026-12-03）：第2次日野町水道ビジョン42ページのグラフ2つは、層にあるが、グラフの中に数が
+        # 無いので欄を持たない（shiga-hino-plans 4d7a3c3 で層に足した）。グラフの目盛りと年の字は、もとの資料のページへの文になり、
+        # 凡例の表は表組になる。「。」のある文の行は残る
         src = "pt:suido2/honpen/42"
-        self.assertIsNone(kh.sou_hyo_of(self.inp, src))
+        sou = kh.sou_hyo_of(self.inp, src)
+        self.assertEqual([(t["shurui"], bool(t["masu"])) for t in sou], [("graph", False), ("graph", False), ("hyo", True)])
         xs = [self.by[(src, h, j)] for h, j in (("6", "b27-03"), ("1-7", "b27-37"), ("1-12", "kokyo43"), ("1-12", "kokyo99"))]
         # 段落6（グラフ）を含まない記述は替わらない
         for k, v in self.by.items():
@@ -389,13 +391,19 @@ class TestNyuryoku(unittest.TestCase):
                 self.assertEqual(kh.bunkatsu(self.inp, v).sudake, 0, k)
         for x in xs:
             b = kh.bunkatsu(self.inp, x)
-            self.assertEqual((b.sudake, b.n_link, b.hyo), (1, 1, []))
+            self.assertEqual((b.sudake, b.n_link, len(b.hyo)), (1, 2, 1))
             self.assertTrue(b.kawatta)
             nokori = [l for ls in b.nokori for l in ls]
             self.assertEqual(kh.sudake_tsuzuki(nokori), [])
             self.assertNotIn("2018", nokori)
             self.assertNotIn("資産の健全度（管路を除く構築物及び設備）", nokori)
+            # もとの資料のページへの文が、あいだに字も表も置かずに2つ続くので、1つだけ出す（SCHEMA.md 7.13。2026-12-03）。
+            # 替えた並びの数（n_link）は2のまま
             self.assertEqual(sum(1 for p in b.paras for g in p if g == ("link", ())), 1)
+            self.assertEqual(b.link_matometa, 1)
+            self.assertEqual(b.paras[[i for i, p in enumerate(b.paras) if p and p[0] == ("hyo", 0, True)][0]][:3],
+                             [("hyo", 0, True), ("link", ()), "管路の健全度老朽化管路 経年化管路 健全管路健全施設（青色の棒グラフ）が"
+                              "一気に減ることから、一度に多額の更新費用が必要になる。"])
         x = self.by[(src, "1-12", "kokyo43")]
         b = kh.bunkatsu(self.inp, x)
         ji = "".join(g for p in b.paras for g in p if isinstance(g, str))
@@ -420,8 +428,22 @@ class TestNyuryoku(unittest.TestCase):
         sd = [r for r in bad if r[3].startswith("数だけの行の続き：")]
         self.assertEqual(sorted(r[2] for r in sd if r[0] == src), ["b27-03", "b27-37", "kokyo43", "kokyo99"])
         self.assertEqual(c["数だけの行の続きが残る記述"], 4)
-        self.assertEqual(c["数だけの行の続きが残るページ（層のファイルが無い）"], 1)
-        self.assertTrue(sd[0][3].startswith("数だけの行の続き：0 / 500 / 1,000"))
+        self.assertEqual(c["数だけの行の続きが残るページ（層のファイルがある）"], 1)
+        self.assertTrue(any(r[3].startswith("数だけの行の続き：0 / 50") for r in sd), sd[0][3])
+
+    def test_link_matome(self):
+        # もとの資料のページを示す文が続く所（SCHEMA.md 7.13。2026-12-03）：あいだに字も表も置かずに続く文は1つにする。
+        # 段落の区切りをまたいでも続くとみる。あいだに字か表がある所は、まとめない
+        g1, g2 = dict(key=("a", 1)), dict(key=("a", 2))
+        L = lambda *g: ("link", tuple(g))
+        self.assertEqual(kh.link_matome([[L(), L()]]), [[L()]])
+        self.assertEqual(kh.link_matome([["字", L(g1)], [L(g2), "字"]]), [["字", L(g1, g2)], ["字"]])
+        self.assertEqual(kh.link_matome([[L(g1), L(g1)]]), [[L(g1)]])
+        self.assertEqual(kh.link_matome([[L(), "字", L()]]), [[L(), "字", L()]])
+        self.assertEqual(kh.link_matome([[L(), ("hyo", 0, True), L()]]), [[L(), ("hyo", 0, True), L()]])
+        self.assertEqual(kh.link_matome([[L()], ["字"], [L()]]), [[L()], ["字"], [L()]])
+        self.assertEqual(kh.link_matome([[L(), "", L()]]), [[L(), ""]])
+        self.assertEqual(kh.link_tsuzuki([[L(), L()], [L()], ["字", L()]]), 2)
 
     def test_shihyo_kawaranai(self):
         # 指標の表の記述（hyo が 1）は替えない
