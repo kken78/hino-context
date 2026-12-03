@@ -5,6 +5,7 @@ gazo	1	01-top		1280	index.html	fill:#q=待機児童はいつ解消するのか	.
 gyo	1	01-top	1				#q			検索の欄	言葉でも、質問の文でも検索できます。例：「待機児童はいつ解消するのか」
 gyo	1	01-top	2				.ln-irei	migi		例	押すと、その言葉で検索します
 gyo	1	01-top	3				#s-bunya-h			「総合計画の分野」	分野を選ぶと、基本施策ごとに論点が並びます
+gyo	1									論点の ID	論点の ID（例：hoiku02）でも探せます。ID は、論点のページの題の下にあります
 setsu	2									検索結果から選ぶ
 gazo	2	02-kekka		1280	sagasu.html?q=待機児童はいつ解消するのか	wait:#view .ln-rows .ln-hb	.ln-page；#view .ln-kz；#view .ln-rows > li:first-child；#side .ln-sideb
 gyo	2	02-kekka	1				#narabi			並び	検索した言葉との関連が強い順です。議論の量や重要さの順ではありません
