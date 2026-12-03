@@ -15,6 +15,9 @@
    4.5 未満の地に、クリック前と同じ色にする指定があること（リンクを置かない地は名前を挙げて外す）。
 5. 使い方のページ（docs/design.md 4節。2026-12-02）：番号の印が画像からはみ出さず、重ならないこと（印刷の形でも）。後半の節は
    初めはたたみ、# で指すとその節だけが開くこと。
+7. 分野の表示の基本施策の中の順（docs/design.md 4節の「基本施策の中の順」。2026-12-03）：全部の分野の全部の基本施策（そのほかを
+   含む）を開き、見出しの無い行（基本施策そのもの）、開け閉めの見出しの字と件数、中の論点（初めに見える行）の並びが、
+   tools/gamen_kensa.py の kihon_narabi と同じこと。計画の見出しの中の論点の名前に、計画の名前を添えていないこと。
 4. 共通の枠（docs/design.md 4節。2026-12-01）：左のメニューが下へ進めても残ること（幅 1280px）、幅の狭いとき（390px）に
    たたんだ欄が開くことと、虫めがねで検索の欄が開くこと、論点のページの上の帯の検索の欄から検索結果に移れること、
    検索結果の左のメニューで分野を選ぶと絞り込めること、印刷の形で上の帯と左のメニューが出ないこと。
@@ -289,6 +292,65 @@ def tsukai_kakunin(b, d, habas):
     return out
 
 
+JS_NARABI = """()=>{const v=document.querySelector('#view section.ln-box');const out=[];
+  const ids=el=>[...el.querySelectorAll(':scope > li > a.namae')].map(a=>[decodeURIComponent(a.getAttribute('href').replace(/^ronten-|\\.html$/g,'')),a.textContent]);
+  for(const el of v.children){
+    if(el.matches('ul.ln-jishin'))out.push(['j','',ids(el),'']);
+    else if(el.matches('ol.ln-rows'))out.push(['p','',ids(el),'']);
+    else if(el.matches('details.ln-grp'))out.push(['d',el.querySelector('summary .namae').textContent,ids(el.querySelector('ol.ln-rows')),
+      el.querySelector('summary .ln-hosoku').textContent]);}
+  return out;}"""
+
+
+def narabi_kakunin(b, d):
+    """分野の表示の基本施策の中の順（上の 7）。→ 問題の並び。"""
+    import gamen_kensa as gk
+    G = gamen.Data()
+    K = G.K
+    with open(os.path.join(d, "sagasu.html"), encoding="utf-8") as f:
+        D = gk.sagasu_data(f.read())
+    N = gk.kihon_narabi(D)
+    out = []
+    pg = b.new_page(viewport={"width": 1280, "height": 900})
+    errs = []
+    pg.on("pageerror", lambda e: errs.append(str(e)))
+    pg.goto("file://" + os.path.join(d, "sagasu.html"))
+    pg.wait_for_timeout(200)
+    n_bloc = n_kihon = 0
+    for (no, code), x in N.items():
+        if not x["ids"]:
+            continue
+        n_kihon += 1
+        pg.evaluate("h=>{location.hash=h;}", "#b=" + quote(no) + "&k=" + quote(code))
+        pg.wait_for_timeout(20)
+        got = pg.evaluate(JS_NARABI)
+        bloc = x["bloc"]
+        guru = [t for t in bloc if t[0] != "j"]
+        exp = []
+        for t, n, v in bloc:
+            if t == "j":
+                exp.append(("j", "", v, ""))
+            elif len(guru) == 1 and t == "s":
+                exp.append(("p", "", v, ""))
+            else:
+                name = {"k": lambda: K.bun("sagasu-keikaku-ronten", keikaku=n), "g": lambda: D["M"][n]["n"],
+                        "s": lambda: K.bun("sagasu-sonota")}[t]()
+                exp.append(("d", name, v, K.bun("gamen-kazu", n=f"{len(v):,}")))
+        n_bloc += len(exp)
+        gk_ = [(a, n, [i for i, _ in v], c) for a, n, v, c in got]
+        ex_ = [(a, n, v[:len(g[2])] if g else v, c) for (a, n, v, c), g in zip(exp, gk_ + [None] * len(exp))]
+        if [(a, n, c) for a, n, _, c in gk_] != [(a, n, c) for a, n, _, c in ex_] or any(g[2] != e[2] for g, e in zip(gk_, ex_)) \
+                or any(len(g[2]) < min(len(e[2]), 12) for g, e in zip(gk_, exp)):
+            out.append(f"分野の表示 {no} {code}：並びが kihon_narabi と違う（表示 {[(a, n, len(v)) for a, n, v, _ in gk_]}、"
+                       f"決まり {[(a, n, len(v)) for a, n, v, _ in exp]}）")
+        for (a, _n, v, c), (t, n, _v) in zip(got, bloc):
+            if t == "k" and any(nm.endswith(K.bun("ronten-keikaku", keikaku=n)) for _, nm in v):
+                out.append(f"分野の表示 {no} {code}：計画の見出し「{n}」の中の論点の名前に、計画の名前を添えている")
+    pg.close()
+    print(f"分野の表示の基本施策の中の順：基本施策 {n_kihon}、見出しと行のまとまり {n_bloc}、違うもの {len(out)}、エラー {len(errs)}")
+    return out + [f"分野の表示：{e}" for e in errs]
+
+
 def waku_kakunin(b, d):
     """共通の枠の動き（docs/design.md 4節の「共通の枠」「上の帯と検索の欄」）→ 問題の並び。"""
     out = []
@@ -394,7 +456,7 @@ def waku_kakunin(b, d):
     pg.wait_for_timeout(300)
     t0 = pg.evaluate("[document.querySelector('#dai').textContent, document.title, document.querySelector('#ichiran').hidden, document.querySelector('#howto').hidden, document.querySelector('#f').hidden, document.querySelector('.ln-bbtn').hidden]")
     print(f"検索のしかた：初め 開いている {h0[0]}、開いた中身 {h1[0]}項目・{h1[1]}字。何も選んでいない検索のページ：{t0}")
-    if h0 != [False, False] or h1[0] != 5 or h1[1] > 300 or t0[2] or not t0[3] or t0[4] or not t0[5] or "論点を探す" in t0[0] + t0[1]:
+    if h0 != [False, False] or h1[0] != 6 or h1[1] > 300 or t0[2] or not t0[3] or t0[4] or not t0[5] or "論点を探す" in t0[0] + t0[1]:
         out.append(f"検索のしかたか、何も選んでいない検索のページが違う {h0} {h1} {t0}")
     pg.close()
     return out
@@ -551,6 +613,7 @@ def main(argv=None):
                     [f"sagasu.html{unquote(frag)} 幅{w}：はみ出し {ov['over']}"] if ov["n"] else [])
                 pg.close()
         mondai += waku_kakunin(b, d)
+        mondai += narabi_kakunin(b, d)
         mondai += tsukai_kakunin(b, d, habas)
         # 論点を探す：検索の例と時間、# の状態
         pg = b.new_page(viewport={"width": 1280, "height": 900})

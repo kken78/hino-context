@@ -71,6 +71,7 @@ details.ln-grp>summary h3{display:inline}
 .ln-rows .ln-hosoku{margin-left:var(--ln-sp1)}
 .ln-rows .nw{white-space:nowrap}
 .ln-rows.plain{margin-left:0}
+.ln-rows.ln-jishin{border-left:0;padding-left:0}
 .ln-more{font-family:inherit;font-size:var(--ln-fs-sub);background:none;border:0;color:var(--ln-ai);text-decoration:underline;cursor:pointer;padding:4px 6px}
 .ln-kanren{margin-top:var(--ln-sp3)}
 .ln-kchips{display:flex;flex-wrap:wrap;gap:4px var(--ln-sp1);list-style:none;margin:0;padding:0}
@@ -132,13 +133,16 @@ const SHU={r:K["sagasu-kz-shu-r"],g:K["sagasu-kz-shu-g"],f:K["sagasu-kz-shu-f"],
 const $=s=>document.querySelector(s);
 const esc=s=>String(s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
 const fmt=(t,o)=>t.replace(/\{(\w+)\}/g,(m,k)=>(k in o)?o[k]:m);
-const nm=id=>D.R[id].n+(D.R[id].an?K["an"]:"")+(D.R[id].k?fmt(K["keikaku"],{keikaku:D.R[id].k}):"");
+const nm=(id,nokei)=>D.R[id].n+(D.R[id].an?K["an"]:"")+(D.R[id].k&&!nokei?fmt(K["keikaku"],{keikaku:D.R[id].k}):"");
 const num=n=>n.toLocaleString("en-US");
 const SP="\u3000",JN="\u3001";
 const PG=id=>D.R[id]&&D.R[id].pg;
 /* ---- the plan: fields and sections. Only the issues with a page are listed and counted (docs/design.md 4: the count of the
    issues). The sections of the issues without a basic measure (x, t: issues of the themes, h: topics of other fields) are put
-   together into one section "x" (the rest). In a section, the issues without a group come last. ---- */
+   together into one section "x" (the rest). In a section (docs/design.md 4: the order in a basic measure, 2026-12-03), the issues
+   without a group are put in three parts: the issue of the basic measure itself (b.j, marked by the Python side; first, one row without
+   a heading and a number), the issues in the chapters of a plan (D.R[id].k, the name of the plan given by the Python side; a heading for
+   each plan, before the groups; the plan with more issues first, then by the name), and the rest (last, "the rest"). ---- */
 const SONOTA=["x","t","h"];
 const kc=c=>SONOTA.includes(c)?"x":c;
 const BL=[],BI={};
@@ -146,18 +150,29 @@ D.taikei.forEach((h,hi)=>h.b.forEach(b=>{
   const o={no:b.no,n:b.n,s:b.s,hi,secs:[],ids:[],pos:{}};const SX=new Map();
   for(const [code0,label,segs] of b.sec){
     const code=kc(code0);let s=o.secs.find(x=>x.code===code);
-    if(!s){s={code,label:code==="x"?K["sagasu-sonota"]:label,short:code==="x"?K["sagasu-sonota"]:label,groups:new Map(),ids:[]};o.secs.push(s);}
+    if(!s){s={code,label:code==="x"?K["sagasu-sonota"]:label,short:code==="x"?K["sagasu-sonota"]:label,groups:new Map(),ids:[],jishin:[]};o.secs.push(s);}
+    const jid=(b.j||{})[code0];
     for(const [mk,xs] of segs){const key=mk||"-";if(!s.groups.has(key))s.groups.set(key,{mk:key,ids:[],y:{}});const g=s.groups.get(key);
-      for(const [id,y] of xs){if(!PG(id))continue;if(!g.ids.includes(id)){g.ids.push(id);g.y[id]=y;}if(!s.ids.includes(id))s.ids.push(id);
+      for(const [id,y] of xs){if(!PG(id))continue;
+        if(!mk&&(id===jid||s.jishin.includes(id))){if(!s.jishin.includes(id))s.jishin.push(id);}
+        else if(!g.ids.includes(id)){g.ids.push(id);g.y[id]=y;}
+        if(!s.ids.includes(id))s.ids.push(id);
         if(!(id in o.pos)){o.pos[id]=o.ids.length;o.ids.push(id);}}}}
-  for(const s of o.secs){if(s.groups.has("-")){const x=s.groups.get("-");s.groups.delete("-");if(x.ids.length)s.groups.set("-",x);}
-    for(const [k,g] of [...s.groups])if(!g.ids.length)s.groups.delete(k);}
+  for(const s of o.secs){
+    const rest=s.groups.get("-");s.groups.delete("-");
+    for(const [k,g] of [...s.groups])if(!g.ids.length)s.groups.delete(k);
+    const kei=new Map(),nokori={mk:"-",ids:[],y:{}};
+    if(rest)for(const id of rest.ids){const k=D.R[id].k;let g=nokori;
+      if(k){if(!kei.has(k))kei.set(k,{mk:"@"+k,kei:k,ids:[],y:{}});g=kei.get(k);}
+      g.ids.push(id);g.y[id]=rest.y[id];}
+    const ks=[...kei.values()].sort((a,b)=>b.ids.length-a.ids.length||(a.kei<b.kei?-1:a.kei>b.kei?1:0));
+    s.groups=new Map([...ks.map(g=>[g.mk,g]),...s.groups,...(nokori.ids.length?[["-",nokori]]:[])]);}
   /* the section of the rest comes last */
   o.secs.sort((a,b)=>(a.code==="x")-(b.code==="x"));
   BI[b.no]=BL.length;BL.push(o);}));
 const bobj=no=>BL[BI[no]];
 const secOf=(no,code)=>bobj(no).secs.find(s=>s.code===kc(code));
-const groupName=mk=>mk==="-"?K["sagasu-sonota"]:D.M[mk].n;
+const groupName=mk=>mk==="-"?K["sagasu-sonota"]:mk[0]==="@"?fmt(K["sagasu-keikaku-ronten"],{keikaku:mk.slice(1)}):D.M[mk].n;
 const ORD={};Object.keys(D.R).forEach((id,k)=>{const p=D.R[id].p;ORD[id]=(p.length?BI[p[0][0]]:99)*1e5+k;});
 const NPAGE=Object.keys(D.R).filter(PG).length;
 /* ---- state in the # of the URL: q (words), b (field), k (basic measure), g (an open group: section.group). The h (pillar) and
@@ -224,13 +239,13 @@ function sideQ(all){
   const yame=S.b?`<a class="ln-sidel" href="${esc(H({q:S.q}))}">${esc(K["sagasu-shibori-yame"])}</a>`:"";
   sideSet(K["sagasu-shibori-h"],cur?cur[0].no+" "+cur[0].n+" "+fmt(K["gamen-kazu"],{n:num(cur[1])}):"",[[K["sagasu-shibori-h"],`<ul>${li}</ul>${yame}`]]);}
 /* ---- rows of issues: the name (a link to the page of the issue), the counts, the mark of one of the two readings ---- */
-function row(id,no,y,hit){
+function row(id,no,y,hit,nokei){
   const k=kazuOf(id);
-  return `<li>${no?`<span class="bango">${no}</span>`:""}<a class="namae" href="${esc(pageOf(id))}">${esc(nm(id))}</a>${k?`<span class="ln-hosoku">${k}</span>`:""}${yomiTag(y)}${hit?whyText(hit):""}</li>`;}
+  return `<li>${no?`<span class="bango">${no}</span>`:""}<a class="namae" href="${esc(pageOf(id))}">${esc(nm(id,nokei))}</a>${k?`<span class="ln-hosoku">${k}</span>`:""}${yomiTag(y)}${hit?whyText(hit):""}</li>`;}
 const GMAX=12;let OPENROWS=new Set();
 function rowsHtml(g,key,plain){
   const all=OPENROWS.has(key);const sh=all?g.ids:g.ids.slice(0,GMAX);
-  let h=`<ol class="ln-rows${plain?" plain":""}">${sh.map((id,i)=>row(id,i+1,g.y[id],null)).join("")}</ol>`;
+  let h=`<ol class="ln-rows${plain?" plain":""}">${sh.map((id,i)=>row(id,i+1,g.y[id],null,!!g.kei)).join("")}</ol>`;
   if(g.ids.length>sh.length)h+=`<button type="button" class="ln-more" data-rows="${esc(key)}">${esc(fmt(K["sagasu-motto"],{n:g.ids.length-sh.length}))}</button>`;
   return h;}
 /* ---- the field: the basic measures on the left, the issues of the chosen basic measure on the right ---- */
@@ -255,10 +270,11 @@ function renderBunya(out){
   sideBunya(b,sel);
   let r=`<section class="ln-box" aria-labelledby="kihon-h"><h2 id="kihon-h" tabindex="-1">${esc(sel.label)}</h2><p class="ln-hosoku">${esc(fmt(K["gamen-kazu"],{n:num(sel.ids.length)}))}</p>`;
   if(!sel.ids.length)r+=`<p>${esc(K["sagasu-kihon-kara"])}</p>`;
+  if(sel.jishin.length)r+=`<ul class="ln-rows plain ln-jishin">${sel.jishin.map(id=>row(id,0,0,null)).join("")}</ul>`;
   const gs=[...sel.groups.values()];
   if(gs.length===1&&gs[0].mk==="-")r+=rowsHtml(gs[0],sel.code+".-",true);
   else for(const g of gs){const key=sel.code+"."+g.mk;const open=S.g===key;
-    r+=`<details class="ln-grp" id="g-${esc(key)}"${open?" open":""}><summary><h3><span class="namae">${esc(groupName(g.mk))}</span><span class="ln-hosoku">${esc(fmt(K["gamen-kazu"],{n:num(g.ids.length)}))}</span></h3></summary><div class="in">${g.mk!=="-"?ghoka(b,g.mk):""}${rowsHtml(g,key,false)}</div></details>`;}
+    r+=`<details class="ln-grp" id="g-${esc(key)}"${open?" open":""}><summary><h3><span class="namae">${esc(groupName(g.mk))}</span><span class="ln-hosoku">${esc(fmt(K["gamen-kazu"],{n:num(g.ids.length)}))}</span></h3></summary><div class="in">${g.mk!=="-"&&!g.kei?ghoka(b,g.mk):""}${rowsHtml(g,key,false)}</div></details>`;}
   r+=`</section>`;
   out.innerHTML=r+kanrenHtml(b);}
 /* ---- search (2026-11-30). The input is cut into words that the notebook has as names of things (issues, groups, facilities, plans
