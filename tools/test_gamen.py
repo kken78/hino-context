@@ -90,6 +90,18 @@ class TestDesign(unittest.TestCase):
         G = gamen.Data()
         self.assertEqual(bg.design_problems(G), [])
 
+    def test_kihon_mei(self):
+        # 基本施策を特定していない論点の節（x・t・h）の字は sagasu-sonota-bunya で、基本施策の中の「そのほか」（sagasu-sonota）と
+        # 違う字（docs/design.md 4節。2026-12-03）。基本施策の節は、基本施策の名前
+        G = gamen.Data()
+        sb = G.K.bun("sagasu-sonota-bunya")
+        self.assertEqual(sb, "この分野のそのほかの論点")
+        self.assertNotEqual(sb, G.K.bun("sagasu-sonota"))
+        for k in gamen.SONOTA:
+            self.assertEqual(gamen.kihon_mei({"k": k, "kn": ""}, G.K), sb)
+            self.assertIn(">" + gamen.E(sb) + "<", gamen.bunya_lis({"b": "①", "bn": "分野", "k": k, "kn": "", "hi": 0, "y": 1}, G.K, None))
+        self.assertEqual(gamen.kihon_mei({"k": "3", "kn": "基本施策"}, G.K), "基本施策")
+
     def test_gamen_moji(self):
         # 画面のツールで探すのは、説明の文と注を除いた文字列だけ
         src = '"""論点のページ"""\nx = 1  # 論点のページ\ny = "質問項目のページ"\n'

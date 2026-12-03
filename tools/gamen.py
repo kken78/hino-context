@@ -1241,7 +1241,8 @@ def bloc_g(bloc):
 
 
 def kihon_mei(pl, K):
-    return K.bun("sagasu-sonota") if pl["k"] in SONOTA else pl["kn"]
+    """基本施策の所の字。基本施策を特定していない論点の節は sagasu-sonota-bunya（docs/design.md 4節）。"""
+    return K.bun("sagasu-sonota-bunya") if pl["k"] in SONOTA else pl["kn"]
 
 
 def bunya_lis(pl, K, F):
