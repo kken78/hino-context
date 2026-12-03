@@ -663,6 +663,7 @@
 | gamen-mada | 議会での質問と町の資料は、まだ掲載していません |
 | gamen-sonota-shou | そのほか（計画の章立てに無い論点） |
 | gamen-foot-url | https://github.com/kken78/hino-context |
+| gamen-kokai-url | https://kken78.github.io/hino-context/ |
 | gamen-foot-sakusei | 論点ノートは、滋賀県日野町 政策参与の東健二郎が、個人として作成した非公式のページです。日野町および日野町議会の公式のものではありません。 |
 | gamen-foot-portal | 日野町データポータル（非公式） |
 | gamen-foot-portal-url | https://kken78.github.io/hino-portal/ |
@@ -1332,7 +1333,7 @@ MCP サーバーの形（ツール、引数、続き、JSON の形）は docs/mc
 - 「印刷する」：窓を閉じ、印刷の準備（下の「準備」）をしてから、ブラウザの印刷の画面を開く（window.print）。PDF は、ブラウザの印刷の画面で「PDF に保存」を選んで作る。
 - 準備（tools/gamen.py の INSATSU_SCRIPT の junbi。「印刷する」と、ブラウザの印刷の前〔beforeprint〕の両方で行い、印刷のあと〔afterprint〕に戻す）：チェックを外した領域に ln-pr-off を付ける。「一般質問だけ」を選んだときは body に ln-pr-ippan を付け、議案への質疑のカード（data-shitsugi）と、経過の表の議案への質疑の列と、議案への質疑だけの年の行と年の帯を出さない。開け閉めは、すべて表示（ln-yzen）を除いて開く。表ごとの幅を下の「幅の広い表」の決まりで決める。ボタンを使わずにブラウザの印刷をしても、チェックの状態（初めは全部）で同じ準備をする。確認のツールは window.print を呼ばずに、window.LN_INSATSU.junbi を呼ぶ。
 - 印刷に出さないもの：上の帯、左のメニュー（幅の狭いときのたたんだ欄を含む）、パンくずのリンクの下線、すべて開く・閉じる、ボタンと窓、件数の行と論点の ID の行（1ページめの欄に同じものがあるため）、新しいタブの印、フッター、このページについて、開け閉めの「残りの…を表示」「この資料の…か所を表示」の字。
-- 1ページめの頭（印刷だけの欄 ln-prhead）：分野の色の帯（パンくずの政策の柱の色。分類の無い論点は --ln-cat5）、パンくず（字だけ）、題、断りの1行（gamen-hikoshiki-ronten）、件数の3つの枠（議会での質問と答弁〔gamen-kazu と、補足に一般質問と議案への質疑の内訳〕、町の資料に書かれていること〔gamen-kazu-kijutsu〕、予算の事業〔gamen-kazu〕。無いものは gamen-insatsu-nashi）、「項目｜内容」の行（gamen-insatsu-id、gamen-insatsu-url、gamen-insatsu-moto、gamen-insatsu-hi）、先に表示している文だけを印刷していることの1行（gamen-yo-insatsu。前は議会での質問と答弁の領域の頭にあった）、非公式であることと作成者の1行（gamen-foot-sakusei。フッターは印刷しないため。gamen-hikoshiki はトップページのほかに置かない決まりなので使わない）。gamen-insatsu-url の内容は、ツールが公開の場所の URL を持っていないので、ページのファイルの名前（ronten-<ID>.html）にし、ページが http か https で開かれているときは、スクリプトが開いている URL（# の前まで）に替える。作成日は、論点ノートを作った日（フッターの gamen-foot-han の {hi} と同じ）。
+- 1ページめの頭（印刷だけの欄 ln-prhead）：分野の色の帯（パンくずの政策の柱の色。分類の無い論点は --ln-cat5）、パンくず（字だけ）、題、断りの1行（gamen-hikoshiki-ronten）、件数の3つの枠（議会での質問と答弁〔gamen-kazu と、補足に一般質問と議案への質疑の内訳〕、町の資料に書かれていること〔gamen-kazu-kijutsu〕、予算の事業〔gamen-kazu〕。無いものは gamen-insatsu-nashi）、「項目｜内容」の行（gamen-insatsu-id、gamen-insatsu-url、gamen-insatsu-moto、gamen-insatsu-hi）、先に表示している文だけを印刷していることの1行（gamen-yo-insatsu。前は議会での質問と答弁の領域の頭にあった）、非公式であることと作成者の1行（gamen-foot-sakusei。フッターは印刷しないため。gamen-hikoshiki はトップページのほかに置かない決まりなので使わない）。gamen-insatsu-url の内容は、公開の場所の URL（3節の gamen-kokai-url。公開の場所を替えるときは、この行を直す）のあとに、ページのファイルの名前（ronten-<ID>.html）をつないだものにし、ページが http か https で開かれているときは、スクリプトが開いている URL（# の前まで）に替える。作成日は、論点ノートを作った日（フッターの gamen-foot-han の {hi} と同じ）。
 - これまでの経過（印刷だけの領域 s-keika）：議会での質問と答弁の領域の前に置く。年ごとの行（新しい順。議会での質問と答弁と同じ並び）に、一般質問の列（月日、質問項目、議員の氏名。質問のカードの字と同じ）と、議案への質疑の列（議案の名前と、gamen-kazu-shitsumon の質問の数）。列の見出しは gamen-insatsu-nen、mcp-issue-ippan、mcp-issue-shitsugi。ツールが、議会での質問と答弁の質問の一覧と同じデータ（応答の質問の行）から作る。議員ごとに数えたり並べたりしない（CLAUDE.md 守ることの5）。
 - 議会での質問と答弁：画面と同じカード（新しい順）。年が変わるカードの前に、年の帯（印刷だけ。年の字は質問の日付の字）を置く。たたんでいるカード（残りの質問）と、再質問と答弁（gamen-yo-sai）は開いた形で出す。すべて表示の中身は出さない。カードの頭は、最初の問いと分けない。
 - ほかの領域：画面と同じ中身を開いた形で出す。予算の事業の欄は、線で区切った表の形にする。関連する論点は、一覧ごとに10件まで（初めに見える5件と、開け閉めの中の初めの5件。tools/gamen_ronten.py の SHOW と合わせる）。
