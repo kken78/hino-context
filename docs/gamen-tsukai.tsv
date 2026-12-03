@@ -14,7 +14,7 @@ gyo	2	02-kekka	3				#view .ln-rows > li:first-child > .ln-hosoku	migi		件数	�
 gyo	2	02-kekka	4				#view .ln-rows > li:first-child > p.where			「該当箇所」	検索した言葉が、どこに出てくるかを表示します
 gyo	2	02-kekka	5				#side .ln-sideh			「総合計画の分野で絞り込む」	分野を選ぶと、その分野の論点だけになります
 setsu	3									論点のページを読む
-gazo	3	03-ronten		1280	ronten-hoiku02.html		.ln-page；details.ln-side；#s-gikai .ln-sech
+gazo	3	03-ronten		1280	ronten-hoiku02.html		.ln-page；details.ln-side；#s-keika .ln-sech
 gyo	3	03-ronten	1				.ln-crumb li:nth-child(2) a	ue		いまの場所	総合計画の分野と基本施策です。押すと、その分野の表示に移ります
 gyo	3	03-ronten	2				.ln-page .ln-kazu			件数	このページに掲載している質問、町の資料、予算の事業の数です
 gyo	3	03-ronten	3				details.ln-side .ln-sideb:nth-child(1) .ln-sideh			左のメニュー「このページ」	ページの中の領域に移ります
