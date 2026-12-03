@@ -3,7 +3,7 @@
   python3 -B tools/gamen_tsukai.py [--dir build/gamen]
 
 表 docs/gamen-tsukai.tsv の撮影の行（shu が gazo）ごとに、作った画面（build/gamen/）を Playwright（Chrome）で開き、決まった幅で、
-決まった操作のあとに、決まった領域を撮って、build/gamen/tsukai/<画像の名前>.png に書く。番号の印は画像に焼き込まず、
+決まった操作（字を入れる、開く、待つ、押す）のあとに、決まった領域を撮って、build/gamen/tsukai/<画像の名前>.png に書く。番号の印は画像に焼き込まず、
 印を付ける要素（説明の行 gyo の sel）の左上の位置を、画像の幅と高さに対する割合にして build/gamen/tsukai/ichi.json に書く
 （ページを作るとき tools/build_gamen.py が読み、画像の上に重ねる）。撮った領域に見えている字（入力欄の字を含む）も ichi.json に
 書く（tools/gamen_kensa.py が、説明の中の「」の字が、撮った画面にあることを確認する）。
@@ -28,7 +28,7 @@ ICHI_KOUHO = ("hidari", "migi", "ue")   # 印の位置の候補（要素の左�
 SHU = ("hajime", "setsu", "gazo", "gyo")
 KUGIRI = "；"           # 領域の要素と操作の区切り
 YOHAKU = 12             # 領域のまわりの余白（px）
-TAKASA = 900            # 開く画面の高さ（px）
+TAKASA = 900            # 開く画面の高さ（px。操作 takasa で変えられる）
 SHIRUSHI_MAX = 5        # 1枚の印の数の上限
 # 印の大きさと、いちばん狭い本文の幅（px）。印どうしが重ならないように、画像の上での間を、この比で求める（docs/design.md 4節）
 SHIRUSHI_SEMAI = 22     # 狭い幅（599px 以下）のときの印の大きさ（tools/gamen.css の .ln-tm。16px の 1.3 倍に縁 2px）
@@ -188,28 +188,41 @@ JS_JI = """(s) => {const e=[...document.querySelectorAll(s)].find(e=>{const r=e.
  if(!rs.length)rs.push(e.getBoundingClientRect());
  return [Math.min(...rs.map(r=>r.left))+scrollX, Math.min(...rs.map(r=>r.top))+scrollY, Math.max(...rs.map(r=>r.right))+scrollX, Math.max(...rs.map(r=>r.bottom))+scrollY];}"""
 # 領域の中の、字（読み上げだけの字を除く。行ごとの範囲）と、字の無い部品（画像、入力欄、ボタン、外部リンクの印、開け閉めの三角）の範囲
+# 開いている窓（dialog）があるときは、窓の外で窓に重なる字と部品は、窓に隠れて見えないので除く（使い方の印刷の節の画像。2026-12-04）
 JS_SHOGAI = """(c) => {const out=[];const ok=r=>r.width>0&&r.height>0&&r.left+scrollX<c[2]&&r.right+scrollX>c[0]&&r.top+scrollY<c[3]&&r.bottom+scrollY>c[1];
+ const dg=document.querySelector('dialog[open]'),dr=dg&&dg.getBoundingClientRect();
+ const kakure=(e,r)=>dg&&!dg.contains(e)&&r.left<dr.right&&r.right>dr.left&&r.top<dr.bottom&&r.bottom>dr.top;
  const add=r=>out.push([r.left+scrollX,r.top+scrollY,r.right+scrollX,r.bottom+scrollY]);
  const w=document.createTreeWalker(document.body,NodeFilter.SHOW_TEXT);let n;
  while((n=w.nextNode())){if(!n.textContent.trim())continue;const p=n.parentElement;if(!p||p.closest('.ln-sr')||!p.checkVisibility({visibilityProperty:true}))continue;
-  const rg=document.createRange();rg.selectNodeContents(n);for(const r of rg.getClientRects())if(ok(r))add(r);}
- document.querySelectorAll('img,input,button,svg,select,textarea,.ln-nt').forEach(e=>{if(!e.checkVisibility({visibilityProperty:true}))return;const r=e.getBoundingClientRect();if(ok(r))add(r);});
+  const rg=document.createRange();rg.selectNodeContents(n);for(const r of rg.getClientRects())if(ok(r)&&!kakure(p,r))add(r);}
+ document.querySelectorAll('img,input,button,svg,select,textarea,.ln-nt').forEach(e=>{if(!e.checkVisibility({visibilityProperty:true}))return;const r=e.getBoundingClientRect();if(ok(r)&&!kakure(e,r))add(r);});
  document.querySelectorAll('summary').forEach(e=>{if(!e.checkVisibility({visibilityProperty:true}))return;const r=e.getBoundingClientRect();const lh=parseFloat(getComputedStyle(e).lineHeight)||20;
-  const m={left:r.left,top:r.top,right:r.left+18,bottom:r.top+lh,width:18,height:lh};if(ok(m))add(m);});
+  const m={left:r.left,top:r.top,right:r.left+18,bottom:r.top+lh,width:18,height:lh};if(ok(m)&&!kakure(e,m))add(m);});
  return out;}"""
 # 領域の中に見えている字（文字の節の範囲が領域に重なるもの。閉じた details の中の字は除く）と、入力欄の字
 JS_MOJI = """(c) => {const out=[];const w=document.createTreeWalker(document.body,NodeFilter.SHOW_TEXT);let n;
+ const dg=document.querySelector('dialog[open]'),dr=dg&&dg.getBoundingClientRect();
  while((n=w.nextNode())){const t=n.textContent;if(!t.trim())continue;const p=n.parentElement;if(!p||!p.checkVisibility({visibilityProperty:true,opacityProperty:true}))continue;
   const rg=document.createRange();rg.selectNodeContents(n);for(const r of rg.getClientRects()){const x=r.left+scrollX,y=r.top+scrollY;
+   if(dg&&!dg.contains(p)&&r.left<dr.right&&r.right>dr.left&&r.top<dr.bottom&&r.bottom>dr.top)continue;
    if(r.width>0&&x<c[2]&&x+r.width>c[0]&&y<c[3]&&y+r.height>c[1]){out.push(t);break;}}}
  document.querySelectorAll('input').forEach(e=>{const r=e.getBoundingClientRect();if(r.width>0&&e.value)out.push(e.value)});
  return out.join('\\n');}"""
 
 
 def sousa(pg, s):
-    """操作の1つ：fill:<sel>=<字>、open:<sel>（details を開く）、wait:<sel>（見えるまで待つ）。"""
+    """操作の1つ：fill:<sel>=<字>、open:<sel>（details を開く）、wait:<sel>（見えるまで待つ）、click:<sel>（押す。印刷の窓を開くときなど）、
+    takasa:<px>（開く画面の高さを変える。画面の中央に開く窓を、ほかの要素に重ならない位置にするとき）。"""
     kind, _, arg = s.partition(":")
-    if kind == "fill":
+    if kind == "takasa":
+        if not arg.isdigit():
+            raise SystemExit(f"止めた：画面の高さが数でない：{s}")
+        pg.set_viewport_size({"width": pg.viewport_size["width"], "height": int(arg)})
+        pg.wait_for_timeout(100)
+    elif kind == "click":
+        pg.click(arg, timeout=20000)
+    elif kind == "fill":
         sel, _, val = arg.partition("=")
         pg.fill(sel, val)
     elif kind == "open":
@@ -293,7 +306,12 @@ def satsuei(d, hyo=None):
                         raise SystemExit(f"止めた：{g} の印 {maru(r['n'])} の要素が、領域の中に見つからない：{r['sel']}")
                     pts.append((q[0] - x0, q[1] - y0, q[2] - x0, q[3] - y0))
                 fn = f"{g}.png"
-                pg.screenshot(path=os.path.join(out, fn), full_page=True,
+                # 開いている窓（dialog。画面に固定）があるときは、ページ全体に広げて撮ると窓の位置が変わるので、画面に見えている所を
+                # 撮る（領域が画面の中に収まり、下へ進めていないときだけ。収まらなければ止める）
+                mado = pg.evaluate("!!document.querySelector('dialog[open]')")
+                if mado and (pg.evaluate("[scrollX,scrollY]") != [0, 0] or x1 > w or y1 > pg.viewport_size["height"]):
+                    raise SystemExit(f"止めた：{g} は窓が開いているが、領域が画面の中に収まらない（{clip}）")
+                pg.screenshot(path=os.path.join(out, fn), full_page=not mado,
                               clip={"x": x0, "y": y0, "width": x1 - x0, "height": y1 - y0})
                 if pg.evaluate(JS_RECT, sels) != rects:
                     raise SystemExit(f"止めた：{g} の領域の位置が、撮る間に動いた")

@@ -33,6 +33,8 @@
 9. 分野の表示の印刷（docs/design.md 4節の「分野の表示の印刷」。2026-12-03）：分野①、論点のいちばん多い分野、いちばん少ない分野で、
    リンクと窓（幅 390・1280px）、印刷の中身の行の並び（kihon_narabi の延べと同じ）、いま表示している基本施策だけの印刷、印刷で見えない
    もの、紙の幅からのはみ出し、PDF のページの数、検索結果の表示にリンクが出ないこと、戻したあとの画面。8 と同じに --insatsu で行う。
+10. トップページの印刷（docs/design.md 4節の「トップページの印刷」。2026-12-04）：リンク（幅 390・1280px。押すと印刷の画面を開く）、
+   印刷で見えないものと見えるもの、紙の幅からのはみ出し、PDF が1ページであること、戻したあとの画面。8 と同じに --insatsu で行う。
 抜き取りの選び方：例の論点（teiin、b33-07、b06-k2、hoiku03、kaigo01、kokyo03、hiyo、b02-k6、hoiku28、hoiku11、b34-k1）と、
 グループの論点がいちばん多い論点、質問と答弁の無い論点、
 町の資料の記述だけの論点、資料が12を超える論点、質問項目が100を超える論点、名前に記号がある論点、案の論点、
@@ -863,6 +865,72 @@ def bunya_insatsu_kakunin(b, d, pdf_dir=""):
     return mondai
 
 
+# トップページの印刷（docs/design.md 4節の「トップページの印刷」。2026-12-04）：印刷のメディアで見えないもの、見えるもの、画面の状態
+JS_TOP_MIENAI = """() => ['.ln-bar','.ln-notice','form[role=search]','.ln-irei','.ln-irei-id','.ln-itsukai','.ln-iview','.ln-idx','#ln-itopbtn',
+ '.ln-foot','.ln-totop'].map(s=>{const e=document.querySelector(s);return [s,!e||getComputedStyle(e).display==='none'||!e.getClientRects().length]})"""
+JS_TOP_MIERU = """() => ['h1.ln-title','.ln-ibun','#ln-ipr','#ln-ipr .ln-dl','#ln-ipr .ln-iprc'].map(s=>{const e=document.querySelector(s);
+ return [s,!!e&&getComputedStyle(e).display!=='none'&&e.getClientRects().length>0]})"""
+JS_TOP_GAMEN = """() => [document.body.innerHTML,document.body.className,document.title]"""
+
+
+def top_insatsu_kakunin(b, d, pdf_dir=""):
+    """トップページの印刷の確認 → 問題の並び。(1) 幅 390・1280px でリンクが見えて（高さ 40px 以上、画面の幅の中）、押すと window.print が
+    1回呼ばれる（確認では window.print を数えるだけの関数に替える）。(2) 印刷のメディアで、上の帯、断りの1行、検索の欄、例、
+    「はじめての方へ」、画面の分野の一覧、論点ノートについての入口、リンク、フッター、ページの上へ戻るが見えず、題、論点ノートが何かの文、
+    印刷の欄が見えて、紙の幅からはみ出す要素が無い。(3) PDF が1ページ。(4) 準備（junbi）のあとに戻す（modosu）と、画面が前と同じ。"""
+    import io
+    try:
+        import pypdf
+    except ImportError:
+        pypdf = None
+    url = "file://" + os.path.join(d, "index.html")
+    tate = (gamen.PAPER["tate"] - 2 * gamen.PAPER["hidari"]) * MM
+    yoko = (gamen.PAPER["yoko"] - 2 * gamen.PAPER["hidari"]) * MM
+    mondai = []
+    for w in (390, 1280):
+        pg = b.new_page(viewport={"width": w, "height": 900})
+        errs = []
+        pg.on("pageerror", lambda e: errs.append(str(e)))
+        pg.goto(url)
+        pg.wait_for_timeout(200)
+        r0 = pg.evaluate("""() => {const b=document.getElementById('ln-itopbtn'),r=b.getBoundingClientRect();
+          return [!b.hidden&&r.width>0, Math.round(r.height), Math.round(r.right), document.documentElement.clientWidth]}""")
+        # 式の値が関数だと Playwright がそれを呼ぶので、終わりに 0 を置く
+        pg.evaluate("window.LN_P=0;window.print=function(){window.LN_P++};0")
+        pg.click("#ln-itopbtn")
+        n_print = pg.evaluate("window.LN_P")
+        print(f"トップページの印刷 幅{w}：リンク（見える {r0[0]}、高さ {r0[1]}px、右の端 {r0[2]}px／{r0[3]}px）、押して印刷の画面を開いた回数 {n_print}、"
+              f"エラー {len(errs)}")
+        if not r0[0] or r0[1] < 40 or r0[2] > r0[3] or n_print != 1 or errs:
+            mondai.append(f"トップページの印刷のリンク 幅{w}：{r0} 印刷 {n_print} {errs[:2]}")
+        pg.close()
+    pg = b.new_page(viewport={"width": round(tate), "height": 900})
+    errs = []
+    pg.on("pageerror", lambda e: errs.append(str(e)))
+    pg.goto(url)
+    pg.wait_for_timeout(200)
+    mae = pg.evaluate(JS_TOP_GAMEN)
+    nb = pg.evaluate("document.querySelectorAll('.ln-ibunya li').length")
+    n = pg.evaluate("window.LN_INSATSU.junbi()")
+    pg.emulate_media(media="print")
+    bad = [s for s, ok in pg.evaluate(JS_TOP_MIENAI) if not ok] + [s for s, ok in pg.evaluate(JS_TOP_MIERU) if not ok]
+    ov = pg.evaluate(JS_PR_OVER, [tate, yoko])
+    pdf = pg.pdf(prefer_css_page_size=True, print_background=True)
+    if pdf_dir:
+        with open(os.path.join(pdf_dir, "top-insatsu.pdf"), "wb") as f:
+            f.write(pdf)
+    np = len(pypdf.PdfReader(io.BytesIO(pdf)).pages) if pypdf else len(re.findall(rb"/Type\s*/Page[^s]", pdf))
+    pg.emulate_media(media="screen")
+    pg.evaluate("window.LN_INSATSU.modosu()")
+    ato = pg.evaluate(JS_TOP_GAMEN)
+    print(f"トップページの印刷：準備の結果 {n}（画面の分野 {nb}）、PDF {np} ページ、紙の幅からのはみ出し {ov['n']}、印刷で見え方が違うもの {bad}、"
+          f"戻したあと画面が前と同じ {mae == ato}、エラー {len(errs)}")
+    if bad or ov["n"] or np != 1 or mae != ato or errs or not n or n.get("bunya") != nb:
+        mondai.append(f"トップページの印刷の形：見え方 {bad}、はみ出し {ov['over']}、PDF {np} ページ、準備 {n}、戻したあと同じ {mae == ato}、{errs[:2]}")
+    pg.close()
+    return mondai
+
+
 def main(argv=None):
     import argparse
     from playwright.sync_api import sync_playwright
@@ -894,6 +962,7 @@ def main(argv=None):
             b = p.chromium.launch(executable_path=CHROME, args=["--no-sandbox"])
             mondai = insatsu_kakunin(b, d, a.pdf)
             mondai += bunya_insatsu_kakunin(b, d, a.pdf)
+            mondai += top_insatsu_kakunin(b, d, a.pdf)
             b.close()
         print(f"時間 {time.time() - t0:.0f}秒")
         for x in mondai:
@@ -977,6 +1046,7 @@ def main(argv=None):
         mondai += tsukai_kakunin(b, d, habas)
         mondai += insatsu_kakunin(b, d, a.pdf)
         mondai += bunya_insatsu_kakunin(b, d, a.pdf)
+        mondai += top_insatsu_kakunin(b, d, a.pdf)
         # 論点を探す：検索の例と時間、# の状態
         pg = b.new_page(viewport={"width": 1280, "height": 900})
         pg.goto("file://" + os.path.join(d, "sagasu.html"))

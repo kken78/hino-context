@@ -489,3 +489,31 @@ details.ln-abd>.in .ln-h3{margin-top:var(--ln-sp2)}
  .ln-rp #s-kanren details.ln-more>ul.ln-list>li:nth-child(n+6){display:none}
  .ln-rp .ln-list li{padding:2pt 0}
 }
+/* トップページの印刷（docs/design.md 4節の「トップページの印刷」。2026-12-04）：画面では、「総合計画の分野」の見出しの行の右の端の
+   リンクだけを出す。印刷だけの欄（.ln-ipr）は画面に出さない。印刷の形は body.ln-ip（トップページ）だけに効かせ、A4 縦の1枚にする。
+   用紙と余白と上の欄は、ページの head の style（tools/gamen.py の top_hako_css。PAPER の値）。文字の大きさは5節の「印刷の文字の大きさ」 */
+.ln-ibh{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:0 var(--ln-sp2);margin:0 0 var(--ln-sp1)}
+.ln-iview .ln-ibh h2{margin:0}
+@media (max-width:599px){.ln-ibh{display:block}.ln-ibh .ln-plink{display:flex}.ln-ibh .ln-plink[hidden]{display:none}}
+@media print{
+ body.ln-ip{page:ln-ip;background:#fff;font-size:var(--ln-pfs);line-height:1.6;letter-spacing:0}
+ .ln-ip .ln-bar,.ln-ip .ln-notice,.ln-ip .ln-wrapmain>:not(.ln-ibun):not(.ln-ipr),.ln-ip .ln-totop,.ln-ip .ln-foot{display:none!important}
+ .ln-ip .ln-shell{padding:0;max-width:none;display:block}
+ .ln-ip .ln-page{padding:4pt 0 0;margin:0;border-top:12pt solid var(--ln-ai-ink)}
+ .ln-ip .ln-page .ln-title{font-size:var(--ln-pfs-dai);line-height:1.35;margin:0}
+ .ln-ip .ln-wrapmain{padding:0}
+ .ln-ip .ln-ibun{max-width:none;margin:2pt 0 8pt;font-size:var(--ln-pfs)}
+ .ln-ip .ln-ipr{display:block}
+ .ln-ip .ln-ipr .ln-dl{max-width:none;margin:0 0 10pt;padding:5pt 8pt;gap:1pt 8pt;grid-template-columns:8em minmax(0,1fr);background:#F6F8FB;border-radius:3pt}
+ .ln-ip .ln-ipr .ln-dl dt,.ln-ip .ln-ipr .ln-dl dd{font-size:var(--ln-pfs-sub);margin:0;padding:0}
+ .ln-ip .ln-ipr h2{font-size:var(--ln-pfs-ryoiki);line-height:1.4;margin:0 0 2pt;padding:3pt 8pt;background:var(--ln-ai-ink);color:#fff;border-radius:3pt}
+ .ln-ip .ln-iprl{font-size:var(--ln-pfs-sub);color:var(--ln-muted);margin:0 0 4pt}
+ .ln-ip .ln-iprc{columns:2;column-gap:8mm}
+ .ln-ip .ln-iprp{break-inside:avoid;margin:0 0 7pt}
+ .ln-ip .ln-iprp h3{font-size:var(--ln-pfs-ko);line-height:1.4;margin:0 0 2pt;padding-left:5pt;border-left:4pt solid var(--pc)}
+ .ln-ip .ln-iprp h3 .no{font-size:var(--ln-pfs-sub);font-weight:400;color:var(--ln-muted);margin-right:5pt}
+ .ln-ip .ln-iprp ul{list-style:none;margin:0;padding:0}
+ .ln-ip .ln-iprp li{display:flex;justify-content:space-between;gap:6pt;padding:1pt 2pt 1pt 9pt;border-bottom:1px solid var(--ln-line);font-size:var(--ln-pfs)}
+ .ln-ip .ln-iprp li .k{font-size:var(--ln-pfs-sub);color:var(--ln-muted);white-space:nowrap}
+ .ln-ip .ln-iprf{font-size:var(--ln-pfs-sub);color:var(--ln-muted);margin:8pt 0 0}
+}
