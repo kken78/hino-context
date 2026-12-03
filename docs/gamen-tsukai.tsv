@@ -18,7 +18,7 @@ gazo	3	03-ronten		1280	ronten-hoiku02.html		.ln-page；details.ln-side；#s-gika
 gyo	3	03-ronten	1				.ln-crumb li:nth-child(2) a	ue		いまの場所	総合計画の分野と基本施策です。押すと、その分野の表示に移ります
 gyo	3	03-ronten	2				.ln-page .ln-kazu			件数	このページに掲載している質問、町の資料、予算の事業の数です
 gyo	3	03-ronten	3				details.ln-side .ln-sideb:nth-child(1) .ln-sideh			左のメニュー「このページ」	ページの中の領域に移ります
-gyo	3	03-ronten	4				details.ln-side .ln-sideb:nth-child(2) .ln-sideh			左のメニュー「同じ基本施策の論点」	同じ基本施策の、ほかの論点のページに移ります
+gyo	3	03-ronten	4				details.ln-side .ln-sideb:nth-child(2) .ln-sideh			左のメニュー「同じグループの論点」	同じグループか、同じ計画の章立ての、ほかの論点のページに移ります
 setsu	4				ronten-hoiku02.html					議会での質問と答弁を読む
 gazo	4	04-shitsumon		1280	ronten-hoiku02.html		#s-gikai article.ln-qa:has(details.ln-ysai)
 gyo	4	04-shitsumon	1				#s-gikai article.ln-qa:has(details.ln-ysai) h3			質問項目	質問項目の名前と、会議の日、質問の種類、議員の氏名です
