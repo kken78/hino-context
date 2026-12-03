@@ -371,9 +371,10 @@ details.ln-abd>.in .ln-h3{margin-top:var(--ln-sp2)}
 .ln-pr{display:none}
 .ln-idrow{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:0 var(--ln-sp2)}
 .ln-idrow .ln-idgyo{margin:0}
+@media (max-width:599px){.ln-idrow{display:block}.ln-idrow .ln-plink{display:flex}.ln-idrow .ln-plink[hidden]{display:none}}
+/* LN-MADO-KARA：印刷のリンクと窓（ここから LN-MADO-MADE までを、分野の表示〔論点を探す〕にも写す。tools/gamen.py の mado_css） */
 .ln-plink{display:inline-flex;align-items:center;min-height:40px;padding:0;font-family:inherit;font-size:var(--ln-fs-sub);font-weight:400;line-height:1.6;background:none;border:0;color:var(--ln-ai);text-decoration:underline;cursor:pointer}
 .ln-plink[hidden]{display:none}
-@media (max-width:599px){.ln-idrow{display:block}.ln-idrow .ln-plink{display:flex}.ln-idrow .ln-plink[hidden]{display:none}}
 .ln-pbtn{display:inline-flex;align-items:center;min-height:44px;padding:0 var(--ln-sp2);font-family:inherit;font-size:var(--ln-fs);font-weight:400;line-height:1.4;background:var(--ln-card);color:var(--ln-ai);border:1px solid var(--ln-ai);border-radius:4px;cursor:pointer}
 .ln-pbtn:hover{background:#E4ECF7}
 .ln-pbtn-shu{background:var(--ln-ai);color:#fff}
@@ -390,6 +391,7 @@ details.ln-abd>.in .ln-h3{margin-top:var(--ln-sp2)}
 .ln-insl input{width:20px;height:20px;margin:0;flex:none;accent-color:var(--ln-ai)}
 .ln-insb{display:flex;flex-wrap:wrap;gap:var(--ln-sp1);margin:var(--ln-sp2) 0 var(--ln-sp1)}
 .ln-insp p.ln-hosoku{margin:0}
+/* LN-MADO-MADE */
 /* 「印刷する」を押したときに表の幅を測る間（スクリプトが html に .ln-sokutei を付け、測ったら外す。画面には描かれない）と、印刷のときの表 */
 .ln-sokutei .ln-pr{display:block!important}
 .ln-sokutei .ln-rp table{overflow-wrap:normal;word-break:normal}

@@ -1508,16 +1508,62 @@ WAKU_SCRIPT = """
 # 表ごとの幅の調整（そのまま、(a) 欄の余白を詰めて字を下げる、(b) A4 の横のページ、(c) はみ出しを許す）を、「印刷する」を押したときと
 # beforeprint で行い（junbi）、afterprint で戻す（modosu）。確認では window.print を呼ばずに window.LN_INSATSU.junbi を呼ぶ
 PAPER = dict(tate=210, yoko=297, ue=16, hidari=15)  # A4 の幅と高さ（mm）、上下の余白と左右の余白（mm）
+def insatsu_btn(K):
+    """「印刷・PDF に保存」のリンクの形のボタン（gamen-insatsu-btn。スクリプトが動くときだけ出すので、初めは hidden）。
+    論点のページと分野の表示で同じもの（docs/design.md 4節の「論点のページの印刷」と「分野の表示の印刷」）。"""
+    return (f'<button type="button" class="ln-plink" id="ln-insbtn" aria-haspopup="dialog" aria-controls="ln-insp" hidden>'
+            f'{E(K.bun("gamen-insatsu-btn"))}</button>')
+
+
+def insatsu_data(K, shita):
+    """窓の data 属性：各ページの上と下の欄の字（上の左 gamen-app、上の右 gamen-insatsu-ue-hi、下の左 shita、下の右 gamen-insatsu-page
+    を、ページの番号の前と間とあとの字に分けたもの）。lnHako（HAKO_SCRIPT）が読む。"""
+    pa, rest = K.bun("gamen-insatsu-page", p="\x01", n="\x02").split("\x01")
+    pb, pc = rest.split("\x02")
+    return (f' data-ue="{E(K.bun("gamen-app"))}" data-hi="{E(K.bun("gamen-insatsu-ue-hi", hi=han()["hi"]))}"'
+            f' data-shita="{E(shita)}" data-pa="{E(pa)}" data-pb="{E(pb)}" data-pc="{E(pc)}"')
+
+
+def insatsu_mado(K, midashi, li, data):
+    """印刷する範囲を選ぶ窓（dialog）：題 gamen-insatsu-btn、補足の字の midashi、選ぶ行 li（ul の中身）、「印刷する」「閉じる」、説明の1行。"""
+    return (f'<dialog class="ln-insp" id="ln-insp" aria-labelledby="ln-insp-h"{data}><h2 id="ln-insp-h">{E(K.bun("gamen-insatsu-btn"))}</h2>'
+            f'<fieldset><legend class="ln-hosoku">{E(midashi)}</legend><ul class="ln-insl">{li}</ul></fieldset>'
+            f'<div class="ln-insb"><button type="button" class="ln-pbtn ln-pbtn-shu" data-ins="suru">{E(K.bun("gamen-insatsu-suru"))}</button>'
+            f'<button type="button" class="ln-pbtn" data-ins="tojiru">{E(K.bun("gamen-insatsu-tojiru"))}</button></div>'
+            f'<p class="ln-hosoku">{E(K.bun("gamen-insatsu-setsumei"))}</p></dialog>')
+
+
+MADO_CSS_KARA = "/* LN-MADO-KARA"   # tools/gamen.css の、窓とリンクの CSS の始まりと終わりの印（分野の表示に写す）
+MADO_CSS_MADE = "/* LN-MADO-MADE */"
+
+
+def mado_css():
+    """tools/gamen.css のうち、印刷のリンクと窓の CSS（LN-MADO-KARA から LN-MADO-MADE まで）。分野の表示（論点を探す）はページの
+    CSS を読まないので、この部分を写す（同じ部品を使う。docs/design.md 4節の「分野の表示の印刷」）。"""
+    with open(CSS_PATH, encoding="utf-8") as f:
+        t = f.read()
+    if t.count(MADO_CSS_KARA) != 1 or t.count(MADO_CSS_MADE) != 1:
+        raise SystemExit("止めた：tools/gamen.css の窓の CSS の印（LN-MADO-KARA、LN-MADO-MADE）が1つずつでない")
+    i = t.index(MADO_CSS_KARA)
+    return t[t.index("*/", i) + 2:t.index(MADO_CSS_MADE)].strip() + "\n"
+
+
 HYO_DAN = 5  # 表の字を下げる段階の数（1 は欄の余白を詰めるだけ、2〜5 は --ln-pfs-hyo-1〜4）
+# 各ページの上と下の欄（@page の余白の欄）の規則を作る関数 lnHako(窓の dataset, 下の左の字)。論点のページの印刷と、分野の表示の印刷
+# （tools/gamen_sagasu.html。docs/design.md 4節の「分野の表示の印刷」）で同じものを使う。字は窓の data 属性（insatsu_data）から取る
+HAKO_SCRIPT = """
+function lnHako(d,shita){var cs=getComputedStyle(document.documentElement);
+ function v(n){return cs.getPropertyValue(n).trim()}
+ function q(s){return '"'+String(s||'').replace(/\\\\/g,'\\\\\\\\').replace(/"/g,'\\\\"').replace(/[\\r\\n]/g,' ')+'"'}
+ var fs=';font-family:'+v('--ln-font')+';font-size:'+v('--ln-pfs-sub')+';color:'+v('--ln-muted');
+ return '@top-left{content:'+q(d.ue)+fs+'}@top-right{content:'+q(d.hi)+fs+'}@bottom-left{content:'+q(shita)+fs+'}'
+  +'@bottom-right{content:'+q(d.pa)+' counter(page) '+q(d.pb)+' counter(pages) '+q(d.pc)+fs+'}';}
+"""
 INSATSU_SCRIPT = """
 (function(){
  var P=document.getElementById('ln-insp'),B=document.getElementById('ln-insbtn');if(!P||!B)return;
- var R=document.body,H=document.documentElement,MM=96/25.4,cs=getComputedStyle(H);
- function v(n){return cs.getPropertyValue(n).trim()}
- function q(s){return '"'+String(s||'').replace(/\\\\/g,'\\\\\\\\').replace(/"/g,'\\\\"').replace(/[\\r\\n]/g,' ')+'"'}
- var d=P.dataset,fs=';font-family:'+v('--ln-font')+';font-size:'+v('--ln-pfs-sub')+';color:'+v('--ln-muted');
- var mb='@top-left{content:'+q(d.ue)+fs+'}@top-right{content:'+q(d.hi)+fs+'}@bottom-left{content:'+q(d.shita)+fs+'}'
-  +'@bottom-right{content:'+q(d.pa)+' counter(page) '+q(d.pb)+' counter(pages) '+q(d.pc)+fs+'}';
+ var R=document.body,H=document.documentElement,MM=96/25.4;
+ var d=P.dataset,mb=lnHako(d,d.shita);
  var st=document.createElement('style');st.textContent='@page ln-rp{'+mb+'}@page ln-yoko{'+mb+'}';document.head.appendChild(st);
  var u=document.querySelector('.ln-prurl');if(u&&/^https?:$/.test(location.protocol))u.textContent=location.href.split('#')[0];
  var cb=[].slice.call(P.querySelectorAll('input[data-ryoiki]')),ip=P.querySelector('input[data-ippan]');
@@ -1590,7 +1636,7 @@ SCRIPT = WAKU_SCRIPT + """
   zload().then(function(){c.removeAttribute('data-err');c.innerHTML=zd[+d.getAttribute('data-zen')];},
    function(){zw=null;c.setAttribute('data-err','1');c.textContent=document.body.getAttribute('data-zen-err');});});});
 })();
-""" + INSATSU_SCRIPT
+""" + HAKO_SCRIPT + INSATSU_SCRIPT
 
 
 def page_css(inline=False):

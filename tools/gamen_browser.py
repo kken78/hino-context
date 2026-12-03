@@ -30,6 +30,9 @@
 8. 論点のページの印刷（docs/design.md 4節の「論点のページの印刷」。2026-12-03）：hoiku02、kokyo43、b34-k1 と、印刷する領域の行が
    いちばん少ない論点で、ボタンと窓（幅 390・1280px）、領域の選択、印刷で見えないもの、全部を選んだ PDF のページの数、表ごとの扱いの
    数、紙の幅からのはみ出し。--insatsu でこの確認だけを行い、--pdf DIR で PDF を残す。
+9. 分野の表示の印刷（docs/design.md 4節の「分野の表示の印刷」。2026-12-03）：分野①、論点のいちばん多い分野、いちばん少ない分野で、
+   リンクと窓（幅 390・1280px）、印刷の中身の行の並び（kihon_narabi の延べと同じ）、いま表示している基本施策だけの印刷、印刷で見えない
+   もの、紙の幅からのはみ出し、PDF のページの数、検索結果の表示にリンクが出ないこと、戻したあとの画面。8 と同じに --insatsu で行う。
 抜き取りの選び方：例の論点（teiin、b33-07、b06-k2、hoiku03、kaigo01、kokyo03、hiyo、b02-k6、hoiku28、hoiku11、b34-k1）と、
 グループの論点がいちばん多い論点、質問と答弁の無い論点、
 町の資料の記述だけの論点、資料が12を超える論点、質問項目が100を超える論点、名前に記号がある論点、案の論点、
@@ -234,14 +237,35 @@ def moji_ookisa(d, files):
             if u not in css:
                 with open(os.path.join(d, u), encoding="utf-8") as f:
                     css[u] = f.read()
+        # ページの中の <style> も、@media print の中では印刷の文字の大きさ（--ln-pfs…）を使ってよい（分野の表示の印刷。2026-12-03）
         for x in texts:
-            out += [f"{fn}：font-size:{v}" for v in FS.findall(x) if not ok_fs(v, atai)]
+            gamen_bu, insatsu_bu = print_wakeru(x)
+            out += [f"{fn}：font-size:{v}" for v in FS.findall(gamen_bu) if not ok_fs(v, atai)]
+            out += [f"{fn}：font-size:{v}" for v in FS.findall(insatsu_bu) if not ok_fs(v, atai, insatsu=True)]
     for u, x in css.items():
         out += [f"{u}：font-size:{v}" for v in FS.findall(x) if not ok_fs(v, atai, insatsu=True)]
         # 印刷の文字の大きさ（--ln-pfs…）は、@media print の中か、表の幅を測る間（.ln-sokutei）だけに使う
         out += [f"{u}：印刷の文字の大きさを画面で使っている {sel}" for sel, body in css_kisoku(x)
                 if "--ln-pfs" in body and ".ln-sokutei" not in sel]
     return out
+
+
+def print_wakeru(text):
+    """CSS の字 → (@media print の外の字, @media print の中の字)。注は除く。"""
+    text = re.sub(r"/\*.*?\*/", "", text, flags=re.S)
+    soto, naka, i = [], [], 0
+    for m in re.finditer(r"@media[^{]*print[^{]*\{", text):
+        if m.start() < i:
+            continue
+        dep, k = 1, m.end()
+        while dep and k < len(text):
+            dep += {"{": 1, "}": -1}.get(text[k], 0)
+            k += 1
+        soto.append(text[i:m.start()])
+        naka.append(text[m.end():k - 1])
+        i = k
+    soto.append(text[i:])
+    return "".join(soto), "".join(naka)
 
 
 PFS_MIN = 7  # 印刷の文字の大きさの下限（pt。docs/design.md 5節の「印刷の文字の大きさ」）
@@ -698,6 +722,147 @@ def insatsu_kakunin(b, d, pdf_dir=""):
     return mondai
 
 
+# 分野の表示の印刷（docs/design.md 4節の「分野の表示の印刷」。2026-12-03）
+BUNYA_MIHON = {"①": 9}  # 見本の PDF のページの数（2026-12-03。比較のために表示する）
+# 印刷の中身の本文：基本施策ごとの節の記号と、その中の論点の行（論点の ID）の並び
+JS_BP_GYO = """() => [...document.querySelectorAll('#ln-prb section.ln-prk')].map(s=>[s.dataset.k,
+ [...s.querySelectorAll('li > a.namae')].map(a=>decodeURIComponent(a.getAttribute('href').replace(/^ronten-|\\.html$/g,''))),
+ [...s.querySelectorAll('li .ln-prid')].length])"""
+JS_BP_MIENAI = """() => ['.ln-bar','.ln-side','#ln-insbtn','#ln-insp','.ln-foot','#about','#view','.ln-kanren','.ln-soan','.ln-kazurow',
+ '.ln-totop'].map(s=>{const e=document.querySelector(s);return [s,!e||getComputedStyle(e).display==='none'||!e.getClientRects().length]})"""
+JS_BP_GAMEN = """() => [document.getElementById('view').innerHTML,document.getElementById('sidenav').innerHTML,document.body.className,
+ document.getElementById('ln-prb').innerHTML,document.getElementById('ln-prhead').innerHTML,document.title,document.getElementById('dai').textContent,
+ getComputedStyle(document.getElementById('view')).display]"""
+
+
+def bunya_insatsu_kakunin(b, d, pdf_dir=""):
+    """分野の表示の印刷の確認 → 問題の並び。分野①、論点のいちばん多い分野、いちばん少ない分野で、(1) 幅 390・1280px でリンクが見えて
+    （高さ 40px 以上、画面の幅の中）、押すと窓が開き、窓の中にフォーカスが移り、窓が画面の幅に収まり、Esc で閉じてリンクに戻る。
+    (2) 「この分野の全部」の準備（junbi）のあと、印刷の中身の基本施策の節の並びと、節ごとの論点の行の並びが、tools/gamen.py の
+    kihon_narabi（基本施策ごとの延べ）と同じで、どの行にも論点の ID がある。(3) 「いま表示している基本施策だけ」で、その基本施策の行だけ。
+    (4) 印刷のメディアで、上の帯・左のメニュー・リンク・窓・フッター・このページについて・画面の分野の表示・関連するほかの分野・素案の
+    案内・件数の行が見えず、紙の幅からはみ出す要素が無い。(5) PDF のページの数を表示する。(6) 検索結果の表示にはリンクが出ず、
+    準備をしても何もしない。(7) 準備のあとに戻す（modosu）と、画面（分野の表示、左のメニュー、body の class、印刷だけの欄、題）が前と同じ。
+    1つのファイルに収めた形（sagasu-hitotsu.html）でも、分野①の行の並びが同じ。window.print は呼ばない。"""
+    import io
+    import gamen_kensa as gk
+    try:
+        import pypdf
+    except ImportError:
+        pypdf = None
+    with open(os.path.join(d, "sagasu.html"), encoding="utf-8") as f:
+        D = gk.sagasu_data(f.read())
+    N = gk.kihon_narabi(D)
+    tate = (gamen.PAPER["tate"] - 2 * gamen.PAPER["hidari"]) * MM
+    yoko = (gamen.PAPER["yoko"] - 2 * gamen.PAPER["hidari"]) * MM
+    kazu = {}
+    for (no, code), x in N.items():
+        kazu.setdefault(no, set()).update(x["ids"])
+    oi = max(kazu, key=lambda n: (len(kazu[n]), n))
+    sukunai = min(kazu, key=lambda n: (len(kazu[n]), n))
+    mondai = []
+
+    def kitai(no, codes=None):
+        secs = [(c, [i for _, _, v in x["bloc"] for i in v]) for (n, c), x in N.items() if n == no and (c != "x" or x["ids"])]
+        secs = [s for s in secs if s[0] != "x"] + [s for s in secs if s[0] == "x"]
+        return [s for s in secs if codes is None or s[0] in codes]
+
+    for no in dict.fromkeys(["①", oi, sukunai]):
+        url = "file://" + os.path.join(d, "sagasu.html") + "#b=" + quote(no)
+        for w in (390, 1280):
+            pg = b.new_page(viewport={"width": w, "height": 900})
+            errs = []
+            pg.on("pageerror", lambda e: errs.append(str(e)))
+            pg.goto(url)
+            pg.wait_for_timeout(200)
+            r0 = pg.evaluate("""() => {const b=document.getElementById('ln-insbtn'),r=b.getBoundingClientRect();
+              return [!b.hidden&&r.width>0, Math.round(r.height), Math.round(r.right), document.documentElement.clientWidth]}""")
+            pg.click("#ln-insbtn")
+            r1 = pg.evaluate("""() => {const p=document.getElementById('ln-insp'),r=p.getBoundingClientRect();
+              return [p.open, p.contains(document.activeElement), Math.round(r.left), Math.round(r.right), document.documentElement.clientWidth,
+               [...p.querySelectorAll('button')].map(x=>Math.round(x.getBoundingClientRect().height)),
+               document.getElementById('ln-hani-zen').textContent, document.getElementById('ln-hani-kihon').textContent]}""")
+            pg.keyboard.press("Escape")
+            r2 = pg.evaluate("[document.getElementById('ln-insp').open, document.activeElement && document.activeElement.id]")
+            print(f"分野の表示の印刷 {no} 幅{w}：リンク（見える {r0[0]}、高さ {r0[1]}px）、窓（開いた {r1[0]}、中にフォーカス {r1[1]}、"
+                  f"左右 {r1[2]}〜{r1[3]}px／{r1[4]}px、ボタンの高さ {r1[5]}、範囲の補足「{r1[6]}」「{r1[7]}」）、"
+                  f"Esc（閉じた {not r2[0]}、戻った先 {r2[1]}）、エラー {len(errs)}")
+            if not r0[0] or r0[1] < 40 or r0[2] > r0[3] or not r1[0] or not r1[1] or r1[2] < 0 or r1[3] > r1[4] \
+                    or min(r1[5]) < 40 or r2[0] or r2[1] != "ln-insbtn" or errs or not r1[6] or not r1[7]:
+                mondai.append(f"分野の表示の印刷のリンクと窓 {no} 幅{w}：{r0} {r1} {r2} {errs[:2]}")
+            pg.close()
+        # (2)(4)(5)(7)：この分野の全部
+        pg = b.new_page(viewport={"width": round(tate), "height": 900})
+        errs = []
+        pg.on("pageerror", lambda e: errs.append(str(e)))
+        pg.goto(url)
+        pg.wait_for_timeout(200)
+        mae = pg.evaluate(JS_BP_GAMEN)
+        n = pg.evaluate("window.LN_INSATSU.junbi()")
+        got = pg.evaluate(JS_BP_GYO)
+        exp = kitai(no)
+        nobe = sum(len(v) for _, v in exp)
+        if [(c, v) for c, v, _ in got] != exp or any(len(v) != m for _, v, m in got):
+            mondai.append(f"分野の表示の印刷 {no}：印刷の中身の行が kihon_narabi と違う（印刷 {[(c, len(v)) for c, v, _ in got]}、"
+                          f"決まり {[(c, len(v)) for c, v in exp]}）")
+        ids = {i for _, v, _ in got for i in v}
+        if ids != kazu[no]:
+            mondai.append(f"分野の表示の印刷 {no}：印刷の中身の論点の集まりが、分野の論点と違う（{len(ids)} と {len(kazu[no])}）")
+        pg.emulate_media(media="print")
+        mienai = pg.evaluate(JS_BP_MIENAI)
+        bad = [s for s, ok in mienai if not ok]
+        ov = pg.evaluate(JS_PR_OVER, [tate, yoko])
+        pdf = pg.pdf(prefer_css_page_size=True, print_background=True)
+        if pdf_dir:
+            with open(os.path.join(pdf_dir, f"bunya-insatsu-{no}.pdf"), "wb") as f:
+                f.write(pdf)
+        np = len(pypdf.PdfReader(io.BytesIO(pdf)).pages) if pypdf else len(re.findall(rb"/Type\s*/Page[^s]", pdf))
+        pg.emulate_media(media="screen")
+        pg.evaluate("window.LN_INSATSU.modosu()")
+        ato = pg.evaluate(JS_BP_GAMEN)
+        mh = BUNYA_MIHON.get(no)
+        print(f"分野の表示の印刷 {no}（論点 {len(kazu[no])}）：この分野の全部 基本施策 {n and n['kihon']}・行 {n and n['gyo']}"
+              f"（決まりの延べ {nobe}）、PDF {np} ページ" + (f"（見本 {mh}）" if mh else "")
+              + f"、紙の幅からのはみ出し {ov['n']}、印刷で見えるもの {bad}、戻したあと画面が前と同じ {mae == ato}、エラー {len(errs)}")
+        if bad or ov["n"] or mae != ato or errs or not n or n["gyo"] != nobe:
+            mondai.append(f"分野の表示の印刷の形 {no}：見えるもの {bad}、はみ出し {ov['over']}、戻したあとの違い "
+                          f"{[i for i, (x, y) in enumerate(zip(mae, ato)) if x != y]}、行 {n}、{errs[:2]}")
+        # (3) いま表示している基本施策だけ（行のいちばん多い基本施策）
+        code = max(exp, key=lambda s: len(s[1]))[0]
+        pg.goto("about:blank")
+        pg.goto(url + "&k=" + quote(code))
+        pg.wait_for_timeout(200)
+        pg.click("#ln-insbtn")
+        pg.check('#ln-insp input[value="kihon"]')
+        pg.keyboard.press("Escape")
+        n = pg.evaluate("window.LN_INSATSU.junbi()")
+        got = pg.evaluate(JS_BP_GYO)
+        print(f"分野の表示の印刷 {no}：いま表示している基本施策だけ（{code}）行 {n and n['gyo']}")
+        if [(c, v) for c, v, _ in got] != kitai(no, {code}):
+            mondai.append(f"分野の表示の印刷 {no}：基本施策 {code} だけの印刷の中身が違う {[(c, len(v)) for c, v, _ in got]}")
+        pg.close()
+    # 1つのファイルに収めた形
+    pg = b.new_page(viewport={"width": 1280, "height": 900})
+    pg.goto("file://" + os.path.join(d, "sagasu-hitotsu.html") + "#b=" + quote("①"))
+    pg.wait_for_timeout(200)
+    pg.evaluate("window.LN_INSATSU.junbi()")
+    got = pg.evaluate(JS_BP_GYO)
+    print(f"分野の表示の印刷 sagasu-hitotsu.html ①：行 {sum(len(v) for _, v, _ in got)}")
+    if [(c, v) for c, v, _ in got] != kitai("①"):
+        mondai.append("分野の表示の印刷：sagasu-hitotsu.html の分野①の印刷の中身が、kihon_narabi と違う")
+    # (6) 検索結果の表示
+    pg.goto("about:blank")
+    pg.goto("file://" + os.path.join(d, "sagasu.html") + "#q=" + quote("公民館"))
+    pg.wait_for_timeout(300)
+    r = pg.evaluate("""() => {const b=document.getElementById('ln-insbtn');return [b.hidden||!b.getClientRects().length,
+      window.LN_INSATSU.junbi(), document.getElementById('ln-prb').innerHTML, document.body.classList.contains('ln-bp')]}""")
+    print(f"分野の表示の印刷：検索結果の表示でリンクが見えない {r[0]}、準備の結果 {r[1]}")
+    if not r[0] or r[1] is not None or r[2] or r[3]:
+        mondai.append(f"分野の表示の印刷：検索結果の表示で、リンクが見えるか、準備で印刷の中身を作った {r}")
+    pg.close()
+    return mondai
+
+
 def main(argv=None):
     import argparse
     from playwright.sync_api import sync_playwright
@@ -728,6 +893,7 @@ def main(argv=None):
         with sync_playwright() as p:
             b = p.chromium.launch(executable_path=CHROME, args=["--no-sandbox"])
             mondai = insatsu_kakunin(b, d, a.pdf)
+            mondai += bunya_insatsu_kakunin(b, d, a.pdf)
             b.close()
         print(f"時間 {time.time() - t0:.0f}秒")
         for x in mondai:
@@ -810,6 +976,7 @@ def main(argv=None):
         mondai += narabi_kakunin(b, d)
         mondai += tsukai_kakunin(b, d, habas)
         mondai += insatsu_kakunin(b, d, a.pdf)
+        mondai += bunya_insatsu_kakunin(b, d, a.pdf)
         # 論点を探す：検索の例と時間、# の状態
         pg = b.new_page(viewport={"width": 1280, "height": 900})
         pg.goto("file://" + os.path.join(d, "sagasu.html"))

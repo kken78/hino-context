@@ -663,6 +663,81 @@ class TestSideMei(unittest.TestCase):
         self.assertIn(gamen.E(G.kei_soe_ji(ids[2])), h)
 
 
+class TestBunyaInsatsu(unittest.TestCase):
+    """分野の表示の印刷（docs/design.md 4節の「分野の表示の印刷」。2026-12-03）。"""
+
+    def test_onaji_buhin(self):
+        # 窓とリンクの CSS は tools/gamen.css の LN-MADO の間で、論点のページの ID の行の CSS は入れない
+        c = gamen.mado_css()
+        for x in (".ln-plink{", ".ln-pbtn{", ".ln-insp{", ".ln-insl,", ".ln-insb{"):
+            self.assertIn(x, c)
+        self.assertNotIn("ln-idrow", c)
+        self.assertNotIn("ln-rp", c)
+        with open(gamen.CSS_PATH, encoding="utf-8") as f:
+            self.assertEqual(f.read().count(c.strip()), 1)
+        # 上と下の欄の規則を作る関数は1つで、論点のページのスクリプトは、それを使う
+        self.assertIn("function lnHako(d,shita)", gamen.HAKO_SCRIPT)
+        self.assertLess(gamen.SCRIPT.index(gamen.HAKO_SCRIPT), gamen.SCRIPT.index(gamen.INSATSU_SCRIPT))
+        self.assertIn("mb=lnHako(d,d.shita)", gamen.INSATSU_SCRIPT)
+        self.assertNotIn("@top-left", gamen.INSATSU_SCRIPT)
+
+    def test_kata(self):
+        # 型：画面と印刷は、同じ関数（kihonNaka）で基本施策の中を作り、並びの決まり（計画の見出しの並べ替え）は1か所
+        import gamen_sagasu as gs
+        with open(gs.TEMPLATE, encoding="utf-8") as f:
+            t = f.read()
+        self.assertEqual(t.count("function kihonNaka(b,sel,pr)"), 1)
+        self.assertEqual(t.count("kihonNaka(b,sel,false)"), 1)
+        self.assertEqual(t.count("kihonNaka(b,s,true)"), 1)
+        self.assertEqual(t.count("b.ids.length-a.ids.length"), 1)
+        for x in ("<!--LN-INSBTN-->", "<!--LN-INSP-->", "<!--LN-INSATSU-CSS-->", "/*LN-HAKO-SCRIPT*/",
+                  '<div class="ln-pr ln-prhead" id="ln-prhead"></div>', '<div class="ln-pr" id="ln-prb"></div>'):
+            self.assertEqual(t.count(x), 1, x)
+        # 用紙と余白は PAPER から作る
+        P = gamen.PAPER
+        self.assertIn(f"@page ln-bp{{size:A4 portrait;margin:{P['ue']}mm {P['hidari']}mm}}", gs.insatsu_css())
+
+    def test_kensa(self):
+        import gamen_sagasu as gs
+        import json
+        G = gamen.Data()
+        K = G.K
+        hi = gamen.han()["hi"]
+        KD = {k: K.h2[k] for k in gk.BUNYA_INSATSU_K}
+
+        def page(mado, kd=KD, hi=hi, btn=None):
+            btn = gamen.insatsu_btn(K) if btn is None else btn
+            return (f'<html><head><style>x</style>{gs.insatsu_css()}</head><body>'
+                    f'<div class="ln-kazurow" id="kazurow"><p class="ln-hosoku" id="hosoku"></p>{btn}</div>'
+                    '<div class="ln-pr ln-prhead" id="ln-prhead"></div><div class="ln-pr" id="ln-prb"></div>'
+                    f'{mado}<script>{gamen.HAKO_SCRIPT}</script><script>\nconst D=' + json.dumps(dict(K=kd, hi=hi), ensure_ascii=False)
+                    + ';\n</script></body></html>')
+        m = gs.insatsu_mado(G)
+        self.assertEqual(gk.bunya_insatsu_kensa(page(m), K), [])
+        # リンクが無い、範囲の行が1つ、言葉の字が違う、作成日が違う
+        self.assertTrue(gk.bunya_insatsu_kensa(page(m, btn=""), K))
+        m1 = m.replace('<input type="radio" name="ln-hani" value="kihon">', '<input type="checkbox" name="ln-hani" value="kihon">')
+        self.assertTrue(any("範囲の行" in x for x in gk.bunya_insatsu_kensa(page(m1), K)))
+        kd = dict(KD, **{"sagasu-insatsu-id": "ID {id}"})
+        self.assertTrue(any("sagasu-insatsu-id" in x for x in gk.bunya_insatsu_kensa(page(m, kd=kd), K)))
+        self.assertTrue(any("作成日" in x for x in gk.bunya_insatsu_kensa(page(m, hi="2000年1月1日"), K)))
+
+    def test_print_wakeru(self):
+        # ページの中の <style> では、@media print の中だけ印刷の文字の大きさを使ってよい
+        import gamen_browser as gb
+        x = ".a{font-size:var(--ln-fs)}@media print{.b{font-size:var(--ln-pfs)}.c{font-size:var(--ln-pfs-sub)}}.d{color:red}"
+        soto, naka = gb.print_wakeru(x)
+        self.assertNotIn("--ln-pfs", soto)
+        self.assertIn(".d{color:red}", soto)
+        self.assertEqual(naka.count("--ln-pfs"), 2)
+        with tempfile.TemporaryDirectory() as d:
+            with open(os.path.join(d, "a.html"), "w", encoding="utf-8") as f:
+                f.write("<style>.a{font-size:var(--ln-pfs)}@media print{.b{font-size:var(--ln-pfs)}}</style>")
+            out = gb.moji_ookisa(d, ["a.html"])
+        self.assertEqual(len(out), 1)
+        self.assertIn("var(--ln-pfs)", out[0])
+
+
 if __name__ == "__main__":
     unittest.main()
 

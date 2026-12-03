@@ -550,6 +550,24 @@ def soan_of(C):
     return out
 
 
+def insatsu_mado(G):
+    """分野の表示の印刷の窓（docs/design.md 4節の「分野の表示の印刷」）：印刷する範囲を2つのうち1つ選ぶ行（この分野の全部、いま表示して
+    いる基本施策だけ）。補足の件数と基本施策の名前は、窓を開くときにスクリプトが入れる。下の左の欄の字（分野の名前）も、スクリプトが入れる。"""
+    K = G.K
+    E = html.escape
+    li = "".join(f'<li><label><input type="radio" name="ln-hani" value="{v}"{" checked" if v == "zen" else ""}><span>{E(t)}</span>'
+                 f'<span class="ln-hosoku" id="ln-hani-{v}"></span></label></li>'
+                 for v, t in (("zen", K.bun("sagasu-insatsu-zenbu")), ("kihon", K.bun("sagasu-insatsu-kihon"))))
+    return gamen.insatsu_mado(K, K.bun("sagasu-insatsu-midashi"), li, gamen.insatsu_data(K, ""))
+
+
+def insatsu_css():
+    """分野の表示の印刷の CSS のうち、論点のページと同じ部品の所：窓とリンクの CSS（tools/gamen.css の LN-MADO の間）と、用紙と余白
+    （tools/gamen.py の PAPER。名前付きのページ ln-bp）。"""
+    P = gamen.PAPER
+    return (f"<style>\n{gamen.mado_css()}@page ln-bp{{size:A4 portrait;margin:{P['ue']}mm {P['hidari']}mm}}\n</style>")
+
+
 def kaku(C, out, page_dir):
     """sagasu.html を書く。page_dir にページがある論点だけ、論点のページへリンクする。"""
     G = C["G"]
@@ -602,7 +620,7 @@ def kaku(C, out, page_dir):
     data = dict(A=C["kanren"], R=R, M=matome_d, T=titles, taikei=taikei, kei=kei_name, kg=gamen.KEI_G, K=KT, pbase="", pname=PAGE_NAME,
                 J=dict(v=C["inp"].read_json(inputs.HS, "dict/variants.json"),
                        s=C["inp"].read_json(inputs.HS, "dict/synonyms.json")),
-                stats=stats, DS=KZ["DS"], Y=KZ["Y"], Z=KZ["Z"],
+                stats=stats, DS=KZ["DS"], Y=KZ["Y"], Z=KZ["Z"], hi=gamen.han()["hi"],
                 hb=dict(f=HONBUN_NAME, h=HB["h"], n=len(HB["H"]), u=COUNCIL_SEARCH))
 
     # ---- 型と共通の部品 ----
@@ -616,7 +634,11 @@ def kaku(C, out, page_dir):
     # ページの枠は、論点のページと同じ部品（gamen.py。docs/design.md 4節の「ページの枠」。hino-portal の共通の部品は使わない）
     waku = {"<!--LN-ROBOTS-->": gamen.ROBOTS, "<!--LN-KIHON-CSS-->": gamen.kihon_css(), "<!--LN-FOOT-->": gamen.footer(G.K),
             "<!--LN-BAR-->": gamen.bar(G.K, gamen.SAGASU), "<!--LN-NOTICE-->": "",
-            "/*LN-WAKU-SCRIPT*/": gamen.WAKU_SCRIPT, "<!--LN-KFORM-->": gamen.kensaku_form(G.K, "q", form_id="f"), "<!--LN-HOWTO-->": howto_html(G), "<!--LN-REI-->": gamen.rei_buttons(G.K), "<!--LN-ABOUT-->": about_html(G, len(R) - len(page_ari))}
+            "/*LN-WAKU-SCRIPT*/": gamen.WAKU_SCRIPT, "<!--LN-KFORM-->": gamen.kensaku_form(G.K, "q", form_id="f"), "<!--LN-HOWTO-->": howto_html(G), "<!--LN-REI-->": gamen.rei_buttons(G.K), "<!--LN-ABOUT-->": about_html(G, len(R) - len(page_ari)),
+            # 分野の表示の印刷（docs/design.md 4節の「分野の表示の印刷」。2026-12-03）：リンクと窓と、上と下の欄の規則を作る関数は、
+            # 論点のページと同じ部品（tools/gamen.py）。窓の CSS は tools/gamen.css の LN-MADO の間を写す。用紙は PAPER から作る
+            "<!--LN-INSBTN-->": gamen.insatsu_btn(G.K), "<!--LN-INSP-->": insatsu_mado(G), "<!--LN-INSATSU-CSS-->": insatsu_css(),
+            "/*LN-HAKO-SCRIPT*/": gamen.HAKO_SCRIPT}
     for k in waku:
         if tpl.count(k) != 1:
             raise SystemExit(f"止めた：gamen_sagasu.html の {k} が1か所でない")

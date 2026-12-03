@@ -101,7 +101,52 @@ details.ln-grp>summary h3{display:inline}
 .ln-about summary h2{display:inline;font-size:var(--ln-fs-ryoiki);margin:0;line-height:1.4}
 .ln-about .in{padding:0 var(--ln-sp2) var(--ln-sp2);border-top:1px solid var(--ln-line)}
 .ln-about p{margin:var(--ln-sp1) 0 0}
+/* printing the field view (docs/design.md 4: printing the field view, 2026-12-03). The link sits at the right end of the line of the
+   count (below it when narrow); the window is the same part as on the issue pages (its CSS is copied from tools/gamen.css). The print-only
+   parts (.ln-pr: the head of the first page and the list) are made by the script when printing, and the body has the class ln-bp only
+   while printing. The sizes are the print sizes (--ln-pfs...). The paper is the named page ln-bp (made from PAPER of tools/gamen.py) */
+.ln-pr{display:none}
+.ln-kazurow{display:block}
+.bunya .ln-kazurow{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:0 var(--ln-sp2)}
+@media (max-width:599px){.bunya .ln-kazurow{display:block}.ln-kazurow .ln-plink{display:flex}.ln-kazurow .ln-plink[hidden]{display:none}}
+@media print{
+ body.ln-bp{page:ln-bp;background:#fff;font-size:var(--ln-pfs);line-height:1.5;letter-spacing:0}
+ .ln-bp .ln-shell{padding:0;max-width:none;display:block}
+ .ln-bp :is(.ln-kazurow,#narabi,#howto,#ichiran,#view,#about,.ln-totop,.ln-foot,.ln-insp){display:none!important}
+ .ln-bp .ln-pr{display:block}
+ .ln-bp .ln-wrapmain{padding:0}
+ .ln-bp .ln-page{padding:6pt 0 0;border-top:8pt solid var(--ln-cat5)}
+ .ln-bp .ln-page:has(.ln-crumb .p1){border-top-color:var(--ln-pillar1)}
+ .ln-bp .ln-page:has(.ln-crumb .p2){border-top-color:var(--ln-pillar2)}
+ .ln-bp .ln-page:has(.ln-crumb .p3){border-top-color:var(--ln-pillar3)}
+ .ln-bp .ln-page:has(.ln-crumb .p4){border-top-color:var(--ln-pillar4)}
+ .ln-bp .ln-page:has(.ln-crumb .p5){border-top-color:var(--ln-pillar5)}
+ .ln-bp .ln-crumb ol{font-size:var(--ln-pfs-sub);margin:0}
+ .ln-bp .ln-crumb a,.ln-bp .ln-crumb a:visited{color:var(--ln-ink);text-decoration:none}
+ .ln-bp .ln-page .ln-title{font-size:var(--ln-pfs-dai);line-height:1.35;margin:2pt 0 2pt}
+ .ln-bp .ln-hosoku,.ln-bp .ln-j,.ln-bp .ln-rows .bango,.ln-bp .ln-dl dt,.ln-bp .ln-dl dd{font-size:var(--ln-pfs-sub)}
+ .ln-bp .ln-prhead{margin:0 0 2pt}
+ .ln-bp .ln-prichiran{margin:0;font-size:var(--ln-pfs-ko);font-weight:700;line-height:1.4}
+ .ln-bp .ln-prichiran .ln-hosoku{margin-left:6pt}
+ .ln-bp .ln-prhead .ln-dl{max-width:none;margin:2pt 0 0;gap:1pt 8pt;grid-template-columns:7em minmax(0,1fr)}
+ .ln-bp .ln-prhead p.ln-hosoku{margin:1pt 0 0}
+ .ln-bp .ln-prk{margin:9pt 0 0}
+ .ln-bp .ln-prkh{display:flex;flex-wrap:wrap;align-items:baseline;gap:0 8pt;border:1px solid var(--ln-line);border-top:4pt solid var(--ln-ai-ink);border-radius:3pt;padding:2pt 8pt;background:#F6F8FB;break-after:avoid;break-inside:avoid}
+ .ln-bp .ln-prkh h2{font-size:var(--ln-pfs-ryoiki);margin:0;line-height:1.4}
+ .ln-bp .ln-prk>p{margin:3pt 0 0}
+ .ln-bp details.ln-grp{border:0;margin:0}
+ .ln-bp details.ln-grp>summary{list-style:none;margin:5pt 0 1pt;padding:0 0 1pt;border-bottom:1pt solid var(--ln-ai-ink);break-after:avoid;break-inside:avoid}
+ .ln-bp details.ln-grp>summary::-webkit-details-marker{display:none}
+ .ln-bp details.ln-grp h3{font-size:var(--ln-pfs-ko);line-height:1.4}
+ .ln-bp .ln-grp .in{padding:0}
+ .ln-bp .ln-ghoka{margin:0 0 1pt var(--ln-sp1);break-after:avoid}
+ .ln-bp .ln-rows{margin-top:0;margin-bottom:0}
+ .ln-bp .ln-rows>li{padding:1pt 0;line-height:1.45;break-inside:avoid}
+ .ln-bp .ln-jishin{margin-top:3pt}
+ .ln-bp a,.ln-bp a:visited{color:var(--ln-ai);text-decoration:none}
+}
 </style>
+<!--LN-INSATSU-CSS-->
 </head>
 <body id="top">
 <!--LN-BAR-->
@@ -110,9 +155,10 @@ details.ln-grp>summary h3{display:inline}
 <nav class="ln-crumb" aria-label="{{gamen-crumb-aria}}"><ol id="crumb"></ol></nav>
 <!--LN-KFORM-->
 <h1 class="ln-title" id="dai" tabindex="-1">{{sagasu-title}}</h1>
-<p class="ln-hosoku" id="hosoku"></p>
+<div class="ln-kazurow" id="kazurow"><p class="ln-hosoku" id="hosoku"></p><!--LN-INSBTN--></div>
 <p class="ln-hosoku" id="narabi" hidden>{{sagasu-kz-narabi}}</p>
 <!--LN-NOTICE-->
+<div class="ln-pr ln-prhead" id="ln-prhead"></div>
 </div>
 <details class="ln-side" id="side" open data-keep="1" hidden><summary id="sidesum"></summary><nav aria-label="{{gamen-mokuji-aria}}" id="sidenav"></nav></details>
 <main class="ln-wrapmain">
@@ -120,13 +166,16 @@ details.ln-grp>summary h3{display:inline}
 <div id="ichiran" class="ln-view ln-box" hidden><p>{{sagasu-annai}}</p>
 <p class="ln-ex"><span>{{sagasu-rei}}</span><!--LN-REI--></p><p class="ln-hosoku ln-irei-id">{{sagasu-rei-id}}</p></div>
 <div id="view" class="ln-view"></div>
+<div class="ln-pr" id="ln-prb"></div>
 <details class="ln-about" id="about"><summary><h2>{{gamen-about}}</h2></summary><div class="in"><!--LN-ABOUT--></div></details>
 </main>
 </div>
+<!--LN-INSP-->
 <a class="ln-totop" href="#top" hidden>{{gamen-totop}}</a>
 <!--LN-FOOT-->
 <script>
 /*LN-WAKU-SCRIPT*/
+/*LN-HAKO-SCRIPT*/
 </script>
 <script>
 const D=/*__DATA__*/null;
@@ -212,6 +261,7 @@ function head(){
   $("#f").hidden=!!b;const bb=document.querySelector(".ln-bbtn"),bp=$("#ln-bpanel");
   if(bb){bb.hidden=!b;if(!b&&bp&&!bp.hidden){bp.hidden=true;bb.setAttribute("aria-expanded","false");}}
   document.body.classList.toggle("bunya",!!b);
+  if(PR.B)PR.B.hidden=!(b&&PR.ok);
   $("#hosoku").textContent=b?fmt(K["gamen-kazu"],{n:num(b.ids.length)}):"";}
 /* ---- the menu on the left (docs/design.md 4: the common frame). The field: the basic measures and the other fields. The result of a
    search: the fields where issues are found, to narrow the result. When narrow, it is a folded box below the title. ---- */
@@ -241,13 +291,14 @@ function sideQ(all){
   const yame=S.b?`<a class="ln-sidel" href="${esc(H({q:S.q}))}">${esc(K["sagasu-shibori-yame"])}</a>`:"";
   sideSet(K["sagasu-shibori-h"],cur?cur[0].no+" "+cur[0].n+" "+fmt(K["gamen-kazu"],{n:num(cur[1])}):"",[[K["sagasu-shibori-h"],`<ul>${li}</ul>${yame}`]]);}
 /* ---- rows of issues: the name (a link to the page of the issue), the counts, the mark of one of the two readings ---- */
-function row(id,no,y,hit,nokei){
+function row(id,no,y,hit,nokei,pr){
   const k=kazuOf(id);
-  return `<li>${no?`<span class="bango">${no}</span>`:""}<a class="namae" href="${esc(pageOf(id))}">${esc(nm(id,nokei))}</a>${k?`<span class="ln-hosoku">${k}</span>`:""}${yomiTag(y)}${hit?whyText(hit):""}</li>`;}
+  return `<li>${no?`<span class="bango">${no}</span>`:""}<a class="namae" href="${esc(pageOf(id))}">${esc(nm(id,nokei))}</a>${pr?`<span class="ln-hosoku ln-prid">${esc(fmt(K["sagasu-insatsu-id"],{id}))}</span>`:""}${k?`<span class="ln-hosoku">${k}</span>`:""}${yomiTag(y)}${hit?whyText(hit):""}</li>`;}
 const GMAX=12;let OPENROWS=new Set();
-function rowsHtml(g,key,plain){
-  const all=OPENROWS.has(key);const sh=all?g.ids:g.ids.slice(0,GMAX);
-  let h=`<ol class="ln-rows${plain?" plain":""}">${sh.map((id,i)=>row(id,i+1,g.y[id],null,!!g.kei)).join("")}</ol>`;
+/* pr: for printing (all the rows, the ID after the name) */
+function rowsHtml(g,key,plain,pr){
+  const all=pr||OPENROWS.has(key);const sh=all?g.ids:g.ids.slice(0,GMAX);
+  let h=`<ol class="ln-rows${plain?" plain":""}">${sh.map((id,i)=>row(id,i+1,g.y[id],null,!!g.kei,pr)).join("")}</ol>`;
   if(g.ids.length>sh.length)h+=`<button type="button" class="ln-more" data-rows="${esc(key)}">${esc(fmt(K["sagasu-motto"],{n:g.ids.length-sh.length}))}</button>`;
   return h;}
 /* ---- the field: the basic measures on the left, the issues of the chosen basic measure on the right ---- */
@@ -267,16 +318,22 @@ function kanrenHtml(b){const A=(D.A[b.no]||{}).f;if(!A||!A.length)return "";
   if(cur){const o=bobj(cur[0]);const bn=o.no+o.n;
     h+=`<div class="ln-kpanel" id="kpanel"><ul>${cur[3].map(([shu,name,here,there,ik,sk])=>`<li><a href="${esc(H(sk))}">${esc(fmt((shu==="group"?K["sagasu-kanren-group"]:K["sagasu-kanren-taikei"]),{name,keikaku:name,n:num(here),bunya:bn,m:num(there)}))}</a>${ik?yomiTag(2):""}</li>`).join("")}</ul></div>`;}
   return h+`</section>`;}
+/* the inside of a basic measure: the issue of the basic measure itself, the plans, the groups and the rest, in the order made above.
+   The screen and the printing (pr: all the groups open, all the rows, the ID after the name, no id attributes) use this one function */
+function kihonNaka(b,sel,pr){
+  let r="";
+  if(!sel.ids.length)r+=`<p>${esc(K["sagasu-kihon-kara"])}</p>`;
+  if(sel.jishin.length)r+=`<ul class="ln-rows plain ln-jishin">${sel.jishin.map(id=>row(id,0,0,null,false,pr)).join("")}</ul>`;
+  const gs=[...sel.groups.values()];
+  if(gs.length===1&&gs[0].mk==="-")r+=rowsHtml(gs[0],sel.code+".-",true,pr);
+  else for(const g of gs){const key=sel.code+"."+g.mk;const open=pr||S.g===key;
+    r+=`<details class="ln-grp"${pr?"":` id="g-${esc(key)}"`}${open?" open":""}><summary><h3><span class="namae">${esc(groupName(g.mk))}</span><span class="ln-hosoku">${esc(fmt(K["gamen-kazu"],{n:num(g.ids.length)}))}</span></h3></summary><div class="in">${g.mk!=="-"&&!g.kei?ghoka(b,g.mk):""}${rowsHtml(g,key,false,pr)}</div></details>`;}
+  return r;}
 function renderBunya(out){
   const b=bobj(S.b);const sel=kSel(b);
   sideBunya(b,sel);
   let r=`<section class="ln-box" aria-labelledby="kihon-h"><h2 id="kihon-h" tabindex="-1">${esc(sel.label)}</h2><p class="ln-hosoku">${esc(fmt(K["gamen-kazu"],{n:num(sel.ids.length)}))}</p>`;
-  if(!sel.ids.length)r+=`<p>${esc(K["sagasu-kihon-kara"])}</p>`;
-  if(sel.jishin.length)r+=`<ul class="ln-rows plain ln-jishin">${sel.jishin.map(id=>row(id,0,0,null)).join("")}</ul>`;
-  const gs=[...sel.groups.values()];
-  if(gs.length===1&&gs[0].mk==="-")r+=rowsHtml(gs[0],sel.code+".-",true);
-  else for(const g of gs){const key=sel.code+"."+g.mk;const open=S.g===key;
-    r+=`<details class="ln-grp" id="g-${esc(key)}"${open?" open":""}><summary><h3><span class="namae">${esc(groupName(g.mk))}</span><span class="ln-hosoku">${esc(fmt(K["gamen-kazu"],{n:num(g.ids.length)}))}</span></h3></summary><div class="in">${g.mk!=="-"&&!g.kei?ghoka(b,g.mk):""}${rowsHtml(g,key,false)}</div></details>`;}
+  r+=kihonNaka(b,sel,false);
   r+=`</section>`;
   /* the guide to the pages of the draft of the next plan (made by the tool, the same as the MCP field) comes last, after the related fields
      (2026-12-03: the draft is shown only for reference) */
@@ -574,6 +631,39 @@ $("#view").addEventListener("click",e=>{
   const ka=e.target.closest("[data-kall]");if(ka){KALL=S.b;render();return;}
   const rr=e.target.closest("[data-rows]");if(rr){OPENROWS.add(rr.dataset.rows);const d=rr.closest("details");render();if(d){const x=document.getElementById(d.id);if(x)x.open=true;}return;}
 });
+/* ---- printing the field view (docs/design.md 4: printing the field view, 2026-12-03). The link and the window are the same parts as
+   on the issue pages (tools/gamen.py: insatsu_btn, insatsu_mado, lnHako). The print-only parts are made from the same data and the same
+   function as the field view (kihonNaka), when "print" is pushed and before printing (beforeprint), and removed after printing
+   (afterprint). Only for the field view. The tools call window.LN_INSATSU.junbi instead of window.print. ---- */
+const PR={P:$("#ln-insp"),B:$("#ln-insbtn"),st:null,on:false,ok:false};
+function prHani(){const b=bobj(S.b),sel=kSel(b);
+  $("#ln-hani-zen").textContent=fmt(K["gamen-kazu"],{n:num(b.ids.length)});
+  $("#ln-hani-kihon").textContent=sel.label+" "+fmt(K["gamen-kazu"],{n:num(sel.ids.length)});}
+function prSec(b,s){return `<section class="ln-prk" data-k="${esc(s.code)}"><div class="ln-prkh"><h2>${esc(s.label)}</h2><span class="ln-hosoku">${esc(fmt(K["gamen-kazu"],{n:num(s.ids.length)}))}</span></div>${kihonNaka(b,s,true)}</section>`;}
+function prGyo(t){const i=t.indexOf("\uFF5C");return `<dt>${esc(t.slice(0,i))}</dt><dd>${esc(t.slice(i+1))}</dd>`;}
+function prJunbi(){
+  if(!S.b||S.q||!PR.P)return null;
+  const b=bobj(S.b);const kihon=PR.P.querySelector('input[value="kihon"]').checked;
+  const secs=kihon?[kSel(b)]:b.secs.filter(s=>s.code!=="x"||s.ids.length);
+  const n=kihon?secs[0].ids.length:b.ids.length;
+  const url=(/^https?:$/.test(location.protocol)?location.href.split("#")[0]:K["gamen-kokai-url"]+"sagasu.html")+decodeURIComponent(H(kihon?{b:b.no,k:secs[0].code}:{b:b.no}));
+  $("#ln-prhead").innerHTML=`<p class="ln-prichiran">${esc(K["sagasu-insatsu-ichiran"])}<span class="ln-hosoku">${esc(fmt(K["gamen-kazu"],{n:num(n)}))}</span></p>`
+    +`<dl class="ln-dl">${prGyo(fmt(K["sagasu-insatsu-url"],{url}))}${prGyo(fmt(K["gamen-insatsu-hi"],{hi:D.hi}))}</dl>`
+    +`<p class="ln-hosoku">${esc(K["sagasu-insatsu-id-tsukai"])}</p><p class="ln-hosoku">${esc(K["gamen-foot-sakusei"])}</p>`;
+  $("#ln-prb").innerHTML=secs.map(s=>prSec(b,s)).join("");
+  if(!PR.st){PR.st=document.createElement("style");document.head.appendChild(PR.st);}
+  PR.st.textContent="@page ln-bp{"+lnHako(PR.P.dataset,fmt(K["sagasu-insatsu-shita"],{bunya:b.no+" "+b.n}))+"}";
+  document.body.classList.add("ln-bp");PR.on=true;
+  const kekka={kihon:secs.length,gyo:$("#ln-prb").querySelectorAll("li").length};window.LN_INSATSU.kekka=kekka;return kekka;}
+function prModosu(){if(!PR.on)return;$("#ln-prhead").innerHTML="";$("#ln-prb").innerHTML="";document.body.classList.remove("ln-bp");PR.on=false;}
+window.LN_INSATSU={junbi:prJunbi,modosu:prModosu,kekka:null};
+if(PR.P&&PR.B&&typeof PR.P.showModal==="function"){
+  PR.ok=true;
+  PR.B.addEventListener("click",()=>{prHani();if(!PR.P.open)PR.P.showModal();const f=PR.P.querySelector("input");if(f)f.focus();});
+  PR.P.addEventListener("close",()=>PR.B.focus());
+  PR.P.querySelector('[data-ins="tojiru"]').addEventListener("click",()=>PR.P.close());
+  PR.P.querySelector('[data-ins="suru"]').addEventListener("click",()=>{PR.P.close();prJunbi();window.print();});
+  window.addEventListener("beforeprint",prJunbi);window.addEventListener("afterprint",prModosu);}
 /* ---- apply the state ---- */
 let FOCUS=null;
 function apply(){
