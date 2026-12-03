@@ -1429,6 +1429,7 @@ class Tsukuru:
             items.append(f"{E(D.kotoba('資料の一覧の表 namae と、shiryo のページ'))}：{self.bunsho_kagi(kk['id'])}"
                          f"　{E(D.bun('page', n=pp))}　{E(keys.source_url(inp, t[0]))}")
             blocks.append(([f"## {S(x['midashi'])}", E(D.bun("sogo-gazou", keikaku=S(kk["name"])))], items))
+            blocks += self.field_soan(fid)
             blocks += self.field_kanren(fid)
             blocks += self.field_ronten(fid)
             blocks += self.kensho_bunya(fid)
@@ -1441,6 +1442,12 @@ class Tsukuru:
         blocks.append(([f"## {E(D.bun('bunya-midashi-dai', n=len(dai)))}", E(D.bun("bunya-dai-setsumei"))],
                        [self.field_dai(fid, k) for k in dai]))
         return Outou(title, intro, blocks)
+
+    def field_soan(self, fid):
+        """field に分野の番号：後期基本計画（素案）の案内のブロック（SCHEMA.md 7.18、docs/design.md 4節の field の2。2026-12-03）。
+        行は「- 項目：内容」。リンクの先は、内容のあとに全角の空白で添える。中身は tools/build_bunya.py の soan_gyo（画面と同じ）。"""
+        return [([f"## {midashi}"], [f"- {a}：{z}" + (f"　{E(u)}" if u else "") for a, z, u in gyo])
+                for midashi, gyo in bb.soan_gyo(self.D, self.bu, fid)]
 
     def field_kanren(self, fid):
         """field に分野の番号：関連する個別計画と、指標の表のブロックの並び（SCHEMA.md 7.15、docs/design.md 4節の field の2。
