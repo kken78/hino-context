@@ -811,7 +811,12 @@ class TestTsukai(unittest.TestCase):
     def test_hyo(self):
         hyo = gt.Hyo()
         self.assertTrue(hyo.hajime)
-        self.assertEqual(sorted(hyo.setsu, key=int), [str(i) for i in range(1, 11)])
+        self.assertEqual(sorted(hyo.setsu, key=int), [str(i) for i in range(1, 12)])
+        # 節 10 は印刷（2026-12-04）。前の節 10「そのほか」は 11 で、印刷の1行は無い
+        self.assertEqual(hyo.setsu["10"]["koumoku"], "印刷する・PDF に保存する")
+        self.assertEqual(hyo.setsu["11"]["koumoku"], "そのほか")
+        self.assertNotIn("印刷", [r["koumoku"] for r in hyo.gyo if r["setsu"] == "11"])
+        self.assertEqual([r["n"] for r in hyo.gyo if r["setsu"] == "10" and r["n"]], ["1", "2", "3", "4"])
         for g, r in hyo.gazo.items():
             self.assertLessEqual(len([x for x in hyo.gyo if x["gazo"] == g]), gt.SHIRUSHI_MAX)
             self.assertIn(r["haba"], ("1280", "390"))
