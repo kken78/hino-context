@@ -292,7 +292,7 @@ def tsukai_kakunin(b, d, habas):
     return out
 
 
-JS_NARABI = """()=>{const v=document.querySelector('#view section.ln-box');const out=[];
+JS_NARABI = """()=>{const v=document.querySelector('#view section.ln-box:not(.ln-soan)');const out=[];
   const ids=el=>[...el.querySelectorAll(':scope > li > a.namae')].map(a=>[decodeURIComponent(a.getAttribute('href').replace(/^ronten-|\\.html$/g,'')),a.textContent]);
   for(const el of v.children){
     if(el.matches('ul.ln-jishin'))out.push(['j','',ids(el),'']);

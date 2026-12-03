@@ -527,6 +527,29 @@ def about_html(G, n_nashi):
                            gamen.gyo(K, "gamen-sx-bango"), gamen.gyo(K, "gamen-sx-kensu-s"), gamen.gyo(K, "gamen-sx-narabi")], sonota)
 
 
+def soan_of(C):
+    """分野の番号 → 後期基本計画（素案）の案内の HTML（docs/design.md 4節の「分野の表示」。SCHEMA.md 7.18。2026-12-03）。
+    中身は MCP の field と同じ関数（tools/build_bunya.py の soan_gyo）で作る。リンクは新しいタブで開く。使わない言葉が
+    あれば止まる。資料からの文の印は、検査のあとで外す。"""
+    G = C["G"]
+    nt = G.K.bun("gamen-shintab")
+    ng, ok = bn.read_kotoba()
+    out = {}
+    for no in C["bjun"]:
+        h = []
+        for midashi, gyo in bb.soan_gyo(G.design, C["bmat"], no):
+            rows = [(a, (f'<a href="{html.escape(u)}" target="_blank" rel="noopener">{z}<span class="ln-nt" aria-hidden="true"></span>'
+                         f'<span class="ln-sr">{html.escape(nt)}</span></a>') if u else z) for a, z, u in gyo]
+            h.append(f'<section class="ln-box ln-soan" aria-labelledby="soan-h"><h2 id="soan-h">{midashi}</h2>{gamen.dl(rows)}</section>')
+        if h:
+            x = "".join(h)
+            probs = bn.kotoba_problems(x, ng, ok)
+            if probs:
+                raise SystemExit(f"止めた：{no} の素案の案内に、使わない言葉がある（{[p[1] for p in probs]}）")
+            out[no] = x.replace(bn.A, "").replace(bn.B, "")
+    return out
+
+
 def kaku(C, out, page_dir):
     """sagasu.html を書く。page_dir にページがある論点だけ、論点のページへリンクする。"""
     G = C["G"]
@@ -565,11 +588,13 @@ def kaku(C, out, page_dir):
     masu = sum(len(R[i]["p"]) for i in R)
     # 分野ごとの論点の数は、ページのある論点を重ねずに数える（docs/design.md 4節の「論点の数の数え方」。入口と同じ）
     per = {no: len({x[0] for _, _, sec in tree[no] for g in sec for x in g[1] if x[0] in page_ari}) for no in bjun}
+    SO = soan_of(C)
     taikei = []
     for h in kk["hashira"]:
         taikei.append(dict(no=h["no"], n=h["name"],
                            b=[dict(no=x["no"], n=x["name"], s=x["seisaku"][1], sec=[[c, s, gs] for c, s, gs in tree[x["no"]]],
-                                   j=C["jishin"][x["no"]]) for x in h["bunya"]]))
+                                   j=C["jishin"][x["no"]],
+                                   **({"so": SO[x["no"]]} if x["no"] in SO else {})) for x in h["bunya"]]))
     stats = dict(ronten=len(R), matome=len(matome_d), matome_all=len({mt for v in gnames.values() for mt in v}),
                  masu=masu, nashi=len(nashi), titles=len(titles), pairs=n_pairs, ichi=ip_moto,
                  ichi_ronten=len({x["jiko"] for x in bmat["ichi"]}), page=len(page_ari), kotoba=len(KT),

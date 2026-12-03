@@ -46,6 +46,7 @@ import konkyo  # noqa: E402
 import yomi  # noqa: E402
 import yosan  # noqa: E402
 import ronten  # noqa: E402
+import soan  # noqa: E402
 import suji as sj  # noqa: E402
 
 OUT_DIR = os.path.join(inputs.ROOT, "build", "suji")
@@ -87,7 +88,7 @@ HYO_COLUMNS = (("項目の表", sj.SUJI_COLUMNS), ("数値と内容の表", sj.A
                ("施策検証シートの検収の台帳", kensho.AUDIT_COLS),
                ("施策検証の取り組みと分野の対応の表", kensho.BUNYA_COLS),
                ("施策検証の欄の表", kensho.RAN_COLS), ("検証結果の説明の表", kensho.KEKKA_COLS),
-               ("テーマの論点と分野の対応の表", ichi.COLS))
+               ("テーマの論点と分野の対応の表", ichi.COLS), ("計画の案の表", soan.COLS))
 # データの側の言葉（SCHEMA.md の表の名前と、入力の文字の呼び方）。ツールの説明の文に書いてよい（design_problems）
 DATA_GO = tuple(h for h, _ in HYO_COLUMNS) + ("もとの資料から取り出した文字",)
 # 表の名前と、そのあとの列（「、」で区切って2つ以上書ける）。長い名前から当てる（「資料の中の場所の表」を「資料の一覧の表」より先に）
@@ -105,7 +106,10 @@ KATACHI = {"shiryo が発言": (("数値と内容の表", "shiryo"),),
            "同じ項目の数値がある、ほかの資料": (("数値と内容の表", "suji"), ("数値と内容の表", "shiryo")),
            "会議録の発言者の役職が「数字＋番」": (),
            "会議録の発言者の役職が、議長でも「数字＋番」でもない": (),
-           "一般質問の台帳と質疑の台帳の member": ()}
+           "一般質問の台帳と質疑の台帳の member": (),
+           # 計画の案の表の、素案の文字から、ツールが求めるもの（SCHEMA.md 7.18。2026-12-03）
+           "計画の案の分野のページ": (("計画の案の表", "shiryo"),),
+           "計画の案の分野の名前が、いまの計画の分野の名前と違う": (("計画の案の表", "shiryo"),)}
 # docs/design.md 3節の表を引く、ページを作るツール。表の行は、このどれかが引いていればよい
 PAGE_TOOLS = ("build_suji.py", "build_hyo.py", "build_theme.py", "build_mcp.py", "build_note.py", "build_bunya.py",
               "keikaku_kankei.py", "gamen.py", "gamen_ronten.py", "gamen_yoten.py", "gamen_tsukoku.py", "gamen_sagasu.py",
