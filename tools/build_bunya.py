@@ -29,6 +29,7 @@ import kensho as ks  # noqa: E402
 import inputs  # noqa: E402
 import jiko  # noqa: E402
 import keys  # noqa: E402
+import soan  # noqa: E402
 import sogo_kanren as sk  # noqa: E402
 import suji as sj  # noqa: E402
 
@@ -58,7 +59,61 @@ def yomu(inp):
     m["bunsho_namae"] = {r["bunsho"]: r["namae"] for r in bunsho}
     # テーマの論点と分野の対応の表（SCHEMA.md 7.17。2026-11-29）。表が無いあいだは None（docs/design.md 4節の field の8 の現行の形）
     m["ichi"] = ichi.read() if os.path.exists(ichi.PATH) else None
+    # 計画の案の表と、素案の分野のページ（SCHEMA.md 7.18。2026-12-03）
+    try:
+        m["soan"] = soan.matome(inp, kk)
+    except soan.SoanError as e:
+        return None, [str(e)]
+    more = soan.kensa(inp, kk, m["soan"])
+    if more:
+        return None, more
+    for x in m["soan"]:
+        for no, y in x["bunya"].items():
+            y["url"] = soan.page_url(inp, x, no)
     return m, []
+
+
+def soan_gyo(D, m, fid):
+    """分野の番号 → 後期基本計画（素案）の案内の並び（docs/design.md 4節の field の2。SCHEMA.md 7.18）。案内ごとに
+    (見出しの字, 行の並び)。行は (項目の字, 内容の字, リンクの先の url か空)。字は資料からの文に印を付けたもの（S）。
+    MCP の応答、分野の試作のページ、論点ノートの画面の分野の表示が、この関数で同じ中身を作る。"""
+    D.dasanai("計画の案の表 shiryo")
+    D.dasanai("計画の案の表 keikaku")
+    D.dasanai("計画の案の表 boshu")
+    D.dasanai("計画の案の表 chu")
+    D.dasanai("計画の案の分野のページ")
+    D.dasanai("計画の案の分野の名前が、いまの計画の分野の名前と違う")
+    out = []
+    for x in m.get("soan") or []:
+        y = x["bunya"].get(fid)
+        if not y:
+            continue
+        pp = str(y["hajime"]) if y["hajime"] == y["owari"] else D.bun("kikan", a=y["hajime"], z=y["owari"])
+        rows = [D.bun("soan-soan"), D.bun("soan-boshu", boshu=S(x["boshu"])), D.bun("soan-page", page=E(D.bun("page", n=pp)))]
+        urls = ["", "", y["url"]]
+        if y["kawaru"]:
+            ima = m["bunya"][fid]
+            rows.append(D.bun("soan-namae", soan=S(y["namae"]), ima=S(ima["no"] + ima["name"])))
+            urls.append("")
+        rows += [D.bun("soan-keisai"), D.bun("soan-nai")]
+        urls += [x["page_url"], ""]
+        gyo = []
+        for t, u in zip(rows, urls):
+            a, sep, z = t.partition("｜")
+            if not sep:
+                raise Stop([("(e) デザインシステムとの対応", f"定型文が「項目｜内容」の形でない：{t}")])
+            gyo.append((a, z, u))
+        out.append((D.bun("soan-midashi", shiryo=S(x["namae"])), gyo))
+    return out
+
+
+def soan_html(D, m, fid):
+    """分野の試作のページの、後期基本計画（素案）の案内（docs/design.md 4節の field の2）。"""
+    out = []
+    for midashi, gyo in soan_gyo(D, m, fid):
+        li = "".join(f"<li>{a}：" + (f"<a href='{E(u)}' target='_blank'>{z}</a>" if u else z) + "</li>" for a, z, u in gyo)
+        out.append(f"<h2>{midashi}</h2><ul>{li}</ul>")
+    return "".join(out)
 
 
 def giin_ji(D, inp, r):
@@ -607,6 +662,7 @@ def render(D, m, ronten, today, notes=None):
                         + "".join(f"<li>{S(no + name)}</li>" for no, name in x["shisaku"]) + "</ul>")
             body.append(f"<p class='m'>{E(D.kotoba('資料の一覧の表 namae と、shiryo のページ'))}："
                         f"<a href='{E(keys.source_url(m['inp'], t[0]))}' target='_blank'>{kei}　{E(D.bun('page', n=pp))}</a></p>")
+            body.append(soan_html(D, m, fid))
             body.append(kanren_html(D, m, fid, notes))
             body.append(ronten_html(D, m, fid, notes, ronten))
             body.append(kensho_html(D, m, fid))
