@@ -20,6 +20,8 @@
    tools/gamen_kensa.py の kihon_narabi と同じこと。計画の見出しの中の論点の名前に、計画の名前を添えていないこと。
    基本施策を特定していない論点の節（x）を選んだときは、右の h2 と左のメニューの選んでいる行の字が sagasu-sonota-bunya、
    たたんだ欄の見出しの字が sagasu-sonota-bunya-tatami で、ほかの基本施策では sagasu-sonota-bunya でないこと（2026-12-03）。
+   右の本文の領域が、基本施策、関連するほかの分野（ある分野だけ）、後期基本計画（素案）の案内の順で、そのあとに「このページについて」が
+   あること（2026-12-03）。
 4. 共通の枠（docs/design.md 4節。2026-12-01）：左のメニューが下へ進めても残ること（幅 1280px）、幅の狭いとき（390px）に
    たたんだ欄が開くことと、虫めがねで検索の欄が開くこと、論点のページの上の帯の検索の欄から検索結果に移れること、
    検索結果の左のメニューで分野を選ぶと絞り込めること、印刷の形で上の帯と左のメニューが出ないこと。
@@ -306,6 +308,12 @@ JS_NARABI = """()=>{const v=document.querySelector('#view section.ln-box:not(.ln
   return out;}"""
 
 
+# 分野の表示の右の本文の領域の並び（素案の案内の位置。docs/design.md 4節の「分野の表示」。2026-12-03）
+JS_RYOIKI = """()=>{const v=document.querySelector('#view');const ab=document.querySelector('#about');
+  return [[...v.children].map(e=>e.classList.contains('ln-soan')?'soan':e.classList.contains('ln-kanren')?'kanren':e.querySelector('#kihon-h')?'kihon':e.tagName),
+    !!(v.compareDocumentPosition(ab)&Node.DOCUMENT_POSITION_FOLLOWING)];}"""
+
+
 JS_SONOTA = """()=>{const t=el=>el?el.firstChild.textContent:null;
   return [t(document.querySelector('#kihon-h')),t(document.querySelector('#sidenav a[data-kihon][aria-current]')),
     (t(document.querySelector('#sidesum .ln-side-ima'))||'').replace(/ \\S+$/,'')];}"""
@@ -325,7 +333,7 @@ def narabi_kakunin(b, d):
     pg.on("pageerror", lambda e: errs.append(str(e)))
     pg.goto("file://" + os.path.join(d, "sagasu.html"))
     pg.wait_for_timeout(200)
-    n_bloc = n_kihon = 0
+    n_bloc = n_kihon = n_soan = 0
     for (no, code), x in N.items():
         if not x["ids"]:
             continue
@@ -334,6 +342,12 @@ def narabi_kakunin(b, d):
         pg.wait_for_timeout(20)
         got = pg.evaluate(JS_NARABI)
         ji = pg.evaluate(JS_SONOTA)
+        ry, ab_ato = pg.evaluate(JS_RYOIKI)
+        soan_ari = "so" in next(y for h in D["taikei"] for y in h["b"] if y["no"] == no)
+        want = ["kihon"] + (["kanren"] if "kanren" in ry else []) + (["soan"] if soan_ari else [])
+        if ry != want or not ab_ato:
+            out.append(f"分野の表示 {no} {code}：右の本文の領域の並びが {ry}（{want} でない）か、「このページについて」が後ろに無い")
+        n_soan += soan_ari
         sb = K.bun("sagasu-sonota-bunya")
         if code == "x":
             st = K.bun("sagasu-sonota-bunya-tatami")
@@ -364,7 +378,8 @@ def narabi_kakunin(b, d):
             if t == "k" and any(nm.endswith(K.bun("ronten-keikaku", keikaku=n)) for _, nm in v):
                 out.append(f"分野の表示 {no} {code}：計画の見出し「{n}」の中の論点の名前に、計画の名前を添えている")
     pg.close()
-    print(f"分野の表示の基本施策の中の順：基本施策 {n_kihon}、見出しと行のまとまり {n_bloc}、違うもの {len(out)}、エラー {len(errs)}")
+    print(f"分野の表示の基本施策の中の順：基本施策 {n_kihon}、見出しと行のまとまり {n_bloc}、違うもの {len(out)}、エラー {len(errs)}。"
+          f"素案の案内を、関連するほかの分野の下で確認した表示 {n_soan}")
     return out + [f"分野の表示：{e}" for e in errs]
 
 
