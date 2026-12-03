@@ -365,3 +365,125 @@ details.ln-abd>summary{cursor:pointer;padding:var(--ln-sp1) 0}
 details.ln-abd>summary .ln-h3{display:inline-flex;margin:0;border-bottom:0;padding-bottom:0}
 details.ln-abd>.in{padding:0 0 var(--ln-sp2)}
 details.ln-abd>.in .ln-h3{margin-top:var(--ln-sp2)}
+/* 論点のページの印刷（docs/design.md 4節の「論点のページの印刷」。2026-12-03）。画面では、題の下の「印刷・PDF に保存」のボタンと、
+   印刷する領域を選ぶ欄だけを出す。印刷だけの中身（.ln-pr：1ページめの欄、これまでの経過、年の帯）は画面に出さない。印刷の形は
+   body.ln-rp（論点のページ）だけに効かせる。文字の大きさは5節の「印刷の文字の大きさ」（--ln-pfs…）。用紙と余白は tools/gamen.py の PAPER */
+.ln-pr{display:none}
+.ln-idrow{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:0 var(--ln-sp2)}
+.ln-idrow .ln-idgyo{margin:0}
+.ln-plink{display:inline-flex;align-items:center;min-height:40px;padding:0;font-family:inherit;font-size:var(--ln-fs-sub);font-weight:400;line-height:1.6;background:none;border:0;color:var(--ln-ai);text-decoration:underline;cursor:pointer}
+.ln-plink[hidden]{display:none}
+@media (max-width:599px){.ln-idrow{display:block}.ln-idrow .ln-plink{display:flex}.ln-idrow .ln-plink[hidden]{display:none}}
+.ln-pbtn{display:inline-flex;align-items:center;min-height:44px;padding:0 var(--ln-sp2);font-family:inherit;font-size:var(--ln-fs);font-weight:400;line-height:1.4;background:var(--ln-card);color:var(--ln-ai);border:1px solid var(--ln-ai);border-radius:4px;cursor:pointer}
+.ln-pbtn:hover{background:#E4ECF7}
+.ln-pbtn-shu{background:var(--ln-ai);color:#fff}
+.ln-pbtn-shu:hover{background:var(--ln-ai-ink)}
+.ln-pbtn:disabled{background:var(--ln-card);color:var(--ln-muted);border-color:var(--ln-line);cursor:not-allowed}
+.ln-insp{width:min(36em,calc(100vw - 32px));max-width:none;max-height:calc(100vh - 32px);overflow:auto;background:var(--ln-card);color:var(--ln-ink);border:1px solid var(--ln-line);border-radius:6px;padding:12px var(--ln-sp2) var(--ln-sp2);font-family:var(--ln-font);font-size:var(--ln-fs);line-height:1.7}
+.ln-insp::backdrop{background:rgba(12,37,71,.5)}
+.ln-insp fieldset{border:0;margin:0;padding:0;min-width:0}
+.ln-insp h2{font-size:var(--ln-fs-ryoiki);line-height:1.4;margin:0 0 4px}
+.ln-insp legend{padding:0;margin:0 0 4px}
+.ln-insl,.ln-insl ul{list-style:none;margin:0;padding:0}
+.ln-insl ul{padding-left:var(--ln-sp3)}
+.ln-insl label{display:inline-flex;flex-wrap:wrap;align-items:center;gap:0 var(--ln-sp1);min-height:40px;cursor:pointer}
+.ln-insl input{width:20px;height:20px;margin:0;flex:none;accent-color:var(--ln-ai)}
+.ln-insb{display:flex;flex-wrap:wrap;gap:var(--ln-sp1);margin:var(--ln-sp2) 0 var(--ln-sp1)}
+.ln-insp p.ln-hosoku{margin:0}
+/* 「印刷する」を押したときに表の幅を測る間（スクリプトが html に .ln-sokutei を付け、測ったら外す。画面には描かれない）と、印刷のときの表 */
+.ln-sokutei .ln-pr{display:block!important}
+.ln-sokutei .ln-rp table{overflow-wrap:normal;word-break:normal}
+.ln-sokutei .ln-rp th,.ln-sokutei .ln-rp td{font-size:var(--ln-pfs);padding:2px 5px;min-width:4em}
+.ln-sokutei .ln-rp th{font-size:var(--ln-pfs-sub)}
+ .ln-rp .ln-hyo th[scope=row]{min-width:4em}
+ .ln-rp .ln-hyo :is(.ln-dan1,.ln-dan2,.ln-dan3,.ln-dan4,.ln-dan5) th[scope=row]{padding:1px 2px}
+.ln-sokutei .ln-rp .ln-hyo th[scope=row]{min-width:4em}
+.ln-sokutei .ln-rp .ln-hyo :is(.ln-dan1,.ln-dan2,.ln-dan3,.ln-dan4,.ln-dan5) th[scope=row]{padding:1px 2px}
+.ln-sokutei .ln-rp :is(.ln-dan1,.ln-dan2,.ln-dan3,.ln-dan4,.ln-dan5) :is(th,td){padding:1px 2px}
+.ln-sokutei .ln-rp .ln-dan2 :is(th,td){font-size:var(--ln-pfs-hyo-1)}
+.ln-sokutei .ln-rp .ln-dan3 :is(th,td){font-size:var(--ln-pfs-hyo-2)}
+.ln-sokutei .ln-rp .ln-dan4 :is(th,td){font-size:var(--ln-pfs-hyo-3)}
+.ln-sokutei .ln-rp .ln-dan5 :is(th,td){font-size:var(--ln-pfs-hyo-4)}
+@page ln-rp{size:A4 portrait;margin:16mm 15mm}
+@page ln-yoko{size:A4 landscape;margin:16mm 15mm}
+@media print{
+ body.ln-rp{page:ln-rp;background:#fff;font-size:var(--ln-pfs);line-height:1.6;letter-spacing:0}
+ .ln-rp .ln-shell{padding:0;max-width:none}
+ .ln-rp .ln-foot,.ln-rp #s-about,.ln-rp .ln-plink,.ln-rp .ln-insp,.ln-rp .ln-tools-s,.ln-rp .ln-totop,.ln-rp .ln-kazu,.ln-rp .ln-idgyo,.ln-rp .ln-nt,.ln-rp .ln-pr-off{display:none!important}
+ .ln-rp.ln-pr-ippan [data-shitsugi],.ln-rp.ln-pr-ippan .ln-k-shitsugi{display:none!important}
+ .ln-rp .ln-pr{display:block}
+ .ln-rp a,.ln-rp a:visited{color:var(--ln-ai)}
+ /* 1ページめの頭：分野の色の帯、パンくず（字だけ）、題、件数の3つの枠と欄 */
+ .ln-rp .ln-page{padding:0 0 8pt;border-top:8pt solid var(--ln-cat5);padding-top:6pt}
+ .ln-rp .ln-page:has(.ln-crumb .p1){border-top-color:var(--ln-pillar1)}
+ .ln-rp .ln-page:has(.ln-crumb .p2){border-top-color:var(--ln-pillar2)}
+ .ln-rp .ln-page:has(.ln-crumb .p3){border-top-color:var(--ln-pillar3)}
+ .ln-rp .ln-page:has(.ln-crumb .p4){border-top-color:var(--ln-pillar4)}
+ .ln-rp .ln-page:has(.ln-crumb .p5){border-top-color:var(--ln-pillar5)}
+ .ln-rp .ln-crumb ol{font-size:var(--ln-pfs-sub)}
+ .ln-rp .ln-crumb a,.ln-rp .ln-crumb a:visited{color:var(--ln-ink);text-decoration:none}
+ .ln-rp .ln-page .ln-title{font-size:var(--ln-pfs-dai);line-height:1.35;margin:2pt 0 4pt}
+ .ln-rp .ln-notice,.ln-rp .ln-hosoku,.ln-rp .ln-src,.ln-rp .ln-srcx,.ln-rp .ln-j,.ln-rp .ln-ynote,.ln-rp .ln-turn .spk,.ln-rp .ln-dl dt,.ln-rp .ln-dl dd,.ln-rp .ln-hyo-chu,.ln-rp .ln-gazo figcaption,.ln-rp .ln-yshu,.ln-rp .ln-y dt,.ln-rp .ln-ychu,.ln-rp .ln-yiro,.ln-rp .ln-qlbl{font-size:var(--ln-pfs-sub)}
+ .ln-rp .ln-prhead{margin:6pt 0 0}
+ .ln-rp .ln-prwaku{display:grid;grid-template-columns:repeat(3,1fr);gap:6pt;list-style:none;margin:0 0 6pt;padding:0}
+ .ln-rp .ln-prwaku li{border:1px solid var(--ln-line);border-top:3pt solid var(--ln-ai-ink);border-radius:3pt;padding:4pt 8pt;background:#F6F8FB;break-inside:avoid}
+ .ln-rp .ln-prwaku .l{display:block;font-size:var(--ln-pfs-sub);color:var(--ln-muted)}
+ .ln-rp .ln-prwaku .v{display:block;font-size:var(--ln-pfs-ko);font-weight:700}
+ .ln-rp .ln-prwaku .s{display:block;font-size:var(--ln-pfs-sub);color:var(--ln-muted)}
+ .ln-rp .ln-prhead .ln-dl{max-width:none;margin:0;gap:1pt 8pt;grid-template-columns:7em minmax(0,1fr)}
+ .ln-rp .ln-prhead p{margin:2pt 0 0;font-size:var(--ln-pfs-sub);color:var(--ln-muted)}
+ /* 領域と見出し */
+ .ln-rp .ln-sec{margin:14pt 0 0}
+ .ln-rp .ln-wrapmain>.ln-sec:first-child{margin-top:8pt}
+ .ln-rp .ln-sech{padding:4pt 8pt;border-top-width:4pt;break-after:avoid}
+ .ln-rp .ln-sech h2,.ln-rp h2{font-size:var(--ln-pfs-ryoiki)}
+ .ln-rp h3,.ln-rp .ln-h3,.ln-rp .ln-qa h3,.ln-rp .ln-y h3{font-size:var(--ln-pfs-ko);break-after:avoid}
+ .ln-rp .ln-secb{padding:6pt 0 0;border:0}
+ .ln-rp .ln-h3{margin:10pt 0 4pt}
+ .ln-rp .ln-q blockquote,.ln-rp .ln-turn blockquote,.ln-rp .ln-yo .ln-yq{max-width:none;line-height:1.7}
+ .ln-rp .ln-q{margin:0 0 8pt}
+ /* 議会での質問と答弁：年の帯、カード（頭と最初の問いを分けない） */
+ .ln-rp .ln-prnen{background:var(--ln-ai-ink);color:#fff;font-weight:700;padding:1pt 8pt;margin:10pt 0 6pt;break-after:avoid}
+ .ln-rp .ln-qa{margin:0 0 8pt;break-inside:auto}
+ .ln-rp .ln-qa>header{padding:4pt 8pt;break-inside:avoid;break-after:avoid}
+ .ln-rp .ln-qa .body{padding:6pt 8pt;break-before:avoid}
+ .ln-rp .ln-turn{margin:0 0 6pt}
+ .ln-rp details>summary{list-style:none}
+ .ln-rp details>summary::-webkit-details-marker{display:none}
+ .ln-rp details.ln-more:not(.ln-narabi):not(.ln-ysai)>summary,.ln-rp details.ln-docfold>summary{display:none}
+ .ln-rp details.ln-more{margin:0}
+ .ln-rp details:not(.ln-yzen):not(.ln-side)::details-content{content-visibility:visible}
+ .ln-rp details.ln-narabi>summary,.ln-rp details.ln-ysai>summary{color:var(--ln-muted);text-decoration:none;font-size:var(--ln-pfs-sub)}
+ /* これまでの経過の表 */
+ .ln-rp .ln-keika{width:100%;border-collapse:collapse}
+ .ln-rp .ln-keika th,.ln-rp .ln-keika td{border:1px solid var(--ln-line);padding:3pt 5pt;vertical-align:top;text-align:left;min-width:0}
+ .ln-rp .ln-keika thead th{background:#E4ECF7;font-weight:700}
+ .ln-rp .ln-keika tbody th{white-space:nowrap;background:#F6F8FB}
+ .ln-rp .ln-keika ul{list-style:none;margin:0;padding:0}
+ .ln-rp .ln-keika li+li{border-top:1px dotted var(--ln-line);margin-top:2pt;padding-top:2pt}
+ /* 表（町の資料の表、経過の表）：行の途中で切らない、見出しの行をページごとにくり返す、幅の広い表は欄を詰めて字を下げるか横のページ */
+ .ln-rp table{overflow-wrap:normal;word-break:normal}
+ .ln-rp thead{display:table-header-group}
+ .ln-rp tr{break-inside:avoid}
+ .ln-rp .ln-hyo-w{overflow:visible}
+ .ln-rp .ln-hyo{max-width:none}
+ .ln-rp .ln-hyo figcaption{break-after:avoid}
+ .ln-rp th,.ln-rp td{font-size:var(--ln-pfs);padding:2px 5px;min-width:4em}
+ .ln-rp th{font-size:var(--ln-pfs-sub)}
+ .ln-rp .ln-hyo th[scope=row]{min-width:4em}
+ .ln-rp .ln-hyo :is(.ln-dan1,.ln-dan2,.ln-dan3,.ln-dan4,.ln-dan5) th[scope=row]{padding:1px 2px}
+ .ln-rp :is(.ln-dan1,.ln-dan2,.ln-dan3,.ln-dan4,.ln-dan5) :is(th,td){padding:1px 2px}
+ .ln-rp .ln-dan2 :is(th,td){font-size:var(--ln-pfs-hyo-1)}
+ .ln-rp .ln-dan3 :is(th,td){font-size:var(--ln-pfs-hyo-2)}
+ .ln-rp .ln-dan4 :is(th,td){font-size:var(--ln-pfs-hyo-3)}
+ .ln-rp .ln-dan5 :is(th,td){font-size:var(--ln-pfs-hyo-4)}
+ .ln-rp .ln-yoko{page:ln-yoko}
+ /* 予算の事業（欄を表の形に） */
+ .ln-rp .ln-y{padding:6pt 8pt;margin:0 0 8pt}
+ .ln-rp .ln-y dl{gap:0;border:1px solid var(--ln-line);border-bottom:0}
+ .ln-rp .ln-y dt,.ln-rp .ln-y dd{border-bottom:1px solid var(--ln-line);padding:2pt 6pt;margin:0}
+ .ln-rp .ln-y dt{background:#F6F8FB}
+ /* 関連する論点は10件まで（初めに見える5件と、開け閉めの中の初めの5件。tools/gamen_ronten.py の SHOW と合わせる） */
+ .ln-rp #s-kanren details.ln-more>ul.ln-list>li:nth-child(n+6){display:none}
+ .ln-rp .ln-list li{padding:2pt 0}
+}

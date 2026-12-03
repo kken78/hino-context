@@ -983,3 +983,95 @@ class TestKihonNarabi(unittest.TestCase):
         x = [r for r in hyo.gyo if r["setsu"] == "1" and not r["gazo"]]
         self.assertEqual([(r["koumoku"], r["naiyo"]) for r in x],
                          [("論点の ID", "論点の ID（例：hoiku02）でも探せます。ID は、論点のページの題の下にあります")])
+
+
+class TestInsatsu(unittest.TestCase):
+    """論点のページの印刷（docs/design.md 4節の「論点のページの印刷」。2026-12-03）。"""
+
+    def test_paper(self):
+        # 用紙と余白は、tools/gamen.py の PAPER と gamen.css の @page で同じ
+        with open(gamen.CSS_PATH, encoding="utf-8") as f:
+            css = f.read()
+        P = gamen.PAPER
+        self.assertIn(f"@page ln-rp{{size:A4 portrait;margin:{P['ue']}mm {P['hidari']}mm}}", css)
+        self.assertIn(f"@page ln-yoko{{size:A4 landscape;margin:{P['ue']}mm {P['hidari']}mm}}", css)
+        self.assertIn(gamen.INSATSU_SCRIPT, gamen.SCRIPT)
+        self.assertIn(f"TATE=({P['tate']}-2*{P['hidari']})*MM,YOKO=({P['yoko']}-2*{P['hidari']})*MM", gamen.INSATSU_SCRIPT)
+        # 表の字の段階は、5節の --ln-pfs-hyo-1〜4 と、余白を詰めるだけの1段階
+        A = dict(gamen.atai())
+        self.assertEqual(gamen.HYO_DAN, 1 + len([k for k in A if k.startswith("--ln-pfs-hyo-")]))
+        self.assertEqual(A["--ln-pfs-hyo-4"], "7pt")
+        for i in range(2, gamen.HYO_DAN + 1):
+            self.assertIn(f".ln-dan{i} :is(th,td){{font-size:var(--ln-pfs-hyo-{i - 1})}}", css)
+
+    def test_kanren_10(self):
+        # 関連する論点は10件まで：初めに見える SHOW 件と、開け閉めの中の初めの 10 - SHOW 件
+        import gamen_ronten as mr
+        with open(gamen.CSS_PATH, encoding="utf-8") as f:
+            css = f.read()
+        self.assertEqual(mr.SHOW["matome"], mr.SHOW["issho"])
+        self.assertIn(f"#s-kanren details.ln-more>ul.ln-list>li:nth-child(n+{10 - mr.SHOW['matome'] + 1}){{display:none}}", css)
+
+    def test_nen(self):
+        import gamen_ronten as mr
+        self.assertEqual(mr.nen_of("2025年6月13日"), "2025年")
+        self.assertEqual(mr.tsukihi_of("2025年6月13日"), "6月13日")
+        with self.assertRaises(SystemExit):
+            mr.nen_of("令和7年6月13日")
+
+    def ronten(self, G, gyo):
+        """質問の行の並び gyo から、議会での質問と答弁だけを持つ論点のページの部品（Ronten の関数を使う）。"""
+        import types
+        import gamen_ronten as mr
+        S = types.SimpleNamespace(groups={"": types.SimpleNamespace(items=[types.SimpleNamespace(text=t, kids=[]) for t in gyo])})
+        R = types.SimpleNamespace(D=G, iid="x1", title="論点の名前", K=gamen.Kesu(G), N=mr.section_names(G))
+        R.sec = lambda k: S if k == "gikai" else None
+        for f in ("q_parts", "is_shitsugi", "gikai_kinds", "name", "keika_rows", "keika_html", "insatsu_html", "count"):
+            setattr(R, f, getattr(mr.Ronten, f).__get__(R))
+        return R
+
+    def test_keika(self):
+        G = gamen.Data()
+        T, K = G.teikei, G.K
+        ip, sg = T["mcp-issue-ippan"], T["mcp-issue-shitsugi"]
+        gyo = [f"2025年6月13日　{ip}　「題A」　山田議員", f"2025年3月8日　{sg}　議第1号 予算　山田議員",
+               f"2025年3月8日　{sg}　議第1号 予算　川田議員", f"2024年9月1日　{sg}　議第9号 条例　川田議員",
+               f"2024年6月1日　{ip}　「題B」　川田議員"]
+        R = self.ronten(G, gyo)
+        rows = R.keika_rows()
+        self.assertEqual(rows, [("2025年", [("6月13日", "「題A」", "山田議員")], {"議第1号 予算": 2}),
+                                ("2024年", [("6月1日", "「題B」", "川田議員")], {"議第9号 条例": 1})])
+        nm = R.N["gikai"]
+        cards = "".join(f'<article class="ln-qa"{" data-shitsugi=\"1\"" if sg in t else ""}><header></header></article>' for t in gyo)
+        btn, dlg = R.insatsu_html([("s-keika", K.bun("gamen-insatsu-keika"), ""), ("s-gikai", nm, K.bun("gamen-kazu", n=5))])
+        h = R.keika_html() + gamen.sec("s-gikai", nm, "", cards) + btn + dlg
+        mondai, n = gk.insatsu_kensa(h, K, T)
+        self.assertEqual(mondai, [])
+        self.assertEqual(n, 2)
+        self.assertIn('data-ippan="1"', dlg)
+        # 経過の表の行を1つ消すと、数が合わない
+        h2 = h.replace(gamen.E(K.bun("gamen-kazu-shitsumon", n=2)), gamen.E(K.bun("gamen-kazu-shitsumon", n=1)))
+        self.assertTrue(any("経過の表の数" in x for x in gk.insatsu_kensa(h2, K, T)[0]))
+        # 領域の行が、中身のある領域と違う
+        btn, dlg = R.insatsu_html([("s-gikai", nm, "")])
+        self.assertTrue(any("印刷する領域の行" in x for x in gk.insatsu_kensa(R.keika_html() + gamen.sec("s-gikai", nm, "", cards) + btn + dlg, K, T)[0]))
+        # 議案への質疑だけの論点には「一般質問だけ」の行を出さない
+        R2 = self.ronten(G, gyo[1:4])
+        self.assertNotIn("data-ippan", R2.insatsu_html([("s-gikai", nm, "")])[1])
+        self.assertNotIn(f'<th scope="col">{gamen.E(ip)}</th>', R2.keika_html())
+
+    def test_moji_ookisa(self):
+        # 印刷の文字の大きさの変数は、@media print の中と .ln-sokutei の間だけ
+        import gamen_browser as gb
+        A = dict(gamen.atai())
+        self.assertTrue(gb.ok_fs("var(--ln-pfs)", A, insatsu=True))
+        self.assertFalse(gb.ok_fs("var(--ln-pfs)", A))
+        self.assertFalse(gb.ok_fs("9pt", A, insatsu=True))
+        with tempfile.TemporaryDirectory() as d:
+            with open(os.path.join(d, "a.html"), "w", encoding="utf-8") as f:
+                f.write('<link rel="stylesheet" href="x.css">')
+            with open(os.path.join(d, "x.css"), "w", encoding="utf-8") as f:
+                f.write(".a{font-size:var(--ln-pfs)}@media print{.b{font-size:var(--ln-pfs)}}.ln-sokutei .c{font-size:var(--ln-pfs-sub)}")
+            out = gb.moji_ookisa(d, ["a.html"])
+        self.assertEqual(len(out), 1)
+        self.assertIn(".a", out[0])

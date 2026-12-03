@@ -27,6 +27,9 @@
    検索結果の左のメニューで分野を選ぶと絞り込めること、印刷の形で上の帯と左のメニューが出ないこと。
    トップページと検索のページの初めの表示で、例の行の最後の論点の ID（sagasu-rei-4）を押すと、その論点が結果の先頭に出て、
    該当箇所が sagasu-fukumu-id の字になること。例の行の下に、例の字と同じ大きさの sagasu-rei-id の1行があること（2026-12-03）。
+8. 論点のページの印刷（docs/design.md 4節の「論点のページの印刷」。2026-12-03）：hoiku02、kokyo43、b34-k1 と、印刷する領域の行が
+   いちばん少ない論点で、ボタンと窓（幅 390・1280px）、領域の選択、印刷で見えないもの、全部を選んだ PDF のページの数、表ごとの扱いの
+   数、紙の幅からのはみ出し。--insatsu でこの確認だけを行い、--pdf DIR で PDF を残す。
 抜き取りの選び方：例の論点（teiin、b33-07、b06-k2、hoiku03、kaigo01、kokyo03、hiyo、b02-k6、hoiku28、hoiku11、b34-k1）と、
 グループの論点がいちばん多い論点、質問と答弁の無い論点、
 町の資料の記述だけの論点、資料が12を超える論点、質問項目が100を超える論点、名前に記号がある論点、案の論点、
@@ -113,7 +116,8 @@ FS = re.compile(r"font-size\s*:\s*([^;}\"]+)")
 
 
 # クリック済みのリンクの色（docs/design.md 5節。2026-12-02）：リンクを置かない地（名前を挙げて外す）
-HOUMON_NOZOKU = {".ln-turn.kotae .role": "答弁の札（字だけ）", ".ln-kgo": "検索のボタン（button。リンクではない）"}
+HOUMON_NOZOKU = {".ln-turn.kotae .role": "答弁の札（字だけ）", ".ln-kgo": "検索のボタン（button。リンクではない）",
+                 ".ln-pbtn-shu": "印刷の窓の「印刷する」のボタン（button。リンクではない）"}
 HOUMON_MIN = 4.5
 
 
@@ -217,6 +221,10 @@ def moji_ookisa(d, files):
             m = re.fullmatch(r"(\d+)px", v)
             if not m or int(m.group(1)) < 14:
                 out.append(f"docs/design.md 5節の {k} の値が 14px 以上の px でない：{v}")
+        if k.startswith("--ln-pfs"):
+            m = re.fullmatch(r"(\d+(?:\.\d+)?)pt", v)
+            if not m or float(m.group(1)) < PFS_MIN:
+                out.append(f"docs/design.md 5節の {k} の値が {PFS_MIN}pt 以上の pt でない：{v}")
     css = {}
     for fn in files:
         with open(os.path.join(d, fn), encoding="utf-8") as f:
@@ -229,15 +237,22 @@ def moji_ookisa(d, files):
         for x in texts:
             out += [f"{fn}：font-size:{v}" for v in FS.findall(x) if not ok_fs(v, atai)]
     for u, x in css.items():
-        out += [f"{u}：font-size:{v}" for v in FS.findall(x) if not ok_fs(v, atai)]
+        out += [f"{u}：font-size:{v}" for v in FS.findall(x) if not ok_fs(v, atai, insatsu=True)]
+        # 印刷の文字の大きさ（--ln-pfs…）は、@media print の中か、表の幅を測る間（.ln-sokutei）だけに使う
+        out += [f"{u}：印刷の文字の大きさを画面で使っている {sel}" for sel, body in css_kisoku(x)
+                if "--ln-pfs" in body and ".ln-sokutei" not in sel]
     return out
 
 
-def ok_fs(v, atai):
+PFS_MIN = 7  # 印刷の文字の大きさの下限（pt。docs/design.md 5節の「印刷の文字の大きさ」）
+
+
+def ok_fs(v, atai, insatsu=False):
+    """font-size の値が、5節の文字の大きさの変数（--ln-fs…。insatsu のときは印刷の --ln-pfs… も）か inherit か。"""
     v = re.sub(r"\s*!important$", "", v.strip())
     if v == "inherit":
         return True
-    m = re.fullmatch(r"var\((--ln-fs[a-z0-9-]*)\)", v)
+    m = re.fullmatch(r"var\((--ln-p?fs[a-z0-9-]*)\)" if insatsu else r"var\((--ln-fs[a-z0-9-]*)\)", v)
     return bool(m) and m.group(1) in atai
 
 
@@ -568,6 +583,121 @@ def erabu(d):
     return out
 
 
+# 論点のページの印刷（docs/design.md 4節の「論点のページの印刷」。2026-12-03）
+INSATSU_REI = ["hoiku02", "kokyo43", "b34-k1"]
+INSATSU_MIHON = {"hoiku02": 22, "kokyo43": 73, "b34-k1": 59}  # 見本の PDF のページの数（2026-12-03。比較のために表示する）
+MM = 96 / 25.4
+# 印刷の形で、紙の幅（縦のページの本文の幅）からはみ出している要素（横のページの表と、はみ出しを許した表の中は除く）と、
+# 横のページの表で、横の本文の幅からはみ出しているもの
+JS_PR_OVER = """([tate,yoko]) => {const o=[],oy=[];const l0=document.querySelector('main').getBoundingClientRect().left;
+ document.querySelectorAll('body *').forEach(e=>{const r=e.getBoundingClientRect();if(!r.width)return;
+  if(e.closest('.ln-yoko,[data-ln-fit=c]')){if(e.closest('[data-ln-fit=b]')&&r.right-l0>yoko+1)oy.push(e.tagName);return;}
+  if(r.right-l0>tate+1)o.push(e.tagName+'.'+e.className+' '+Math.round(r.right-l0));});
+ return {n:o.length,over:o.slice(0,3),yoko:oy.length};}"""
+JS_PR_MIENAI = """() => ['.ln-bar','.ln-side','#ln-insbtn','#ln-insp','.ln-foot','#s-about'].map(s=>{const e=document.querySelector(s);
+ return [s,!e||getComputedStyle(e).display==='none'||!e.getClientRects().length]})"""
+
+
+def insatsu_erabu(d):
+    """印刷を確認する論点：INSATSU_REI と、印刷する領域の行がいちばん少ない論点（名前の順で最初）。"""
+    best = None
+    for p in sorted(glob.glob(os.path.join(d, "ronten-*.html"))):
+        with open(p, encoding="utf-8") as f:
+            n = f.read().count("data-ryoiki=")
+        if best is None or n < best[0]:
+            best = (n, os.path.basename(p)[len("ronten-"):-len(".html")])
+    return INSATSU_REI + ([best[1]] if best and best[1] not in INSATSU_REI else [])
+
+
+def insatsu_kakunin(b, d, pdf_dir=""):
+    """印刷の確認 → 問題の並び。論点ごとに、(1) ボタンを押すと窓が開き、窓の中にフォーカスが移り、Esc で閉じてボタンに戻る。
+    チェックを外した領域（最後の領域。「一般質問だけ」があれば、それも）が、印刷のメディアで見えない。(2) 印刷のメディアで、
+    上の帯・左のメニュー・ボタン・窓・フッター・このページについてが見えない。(3) 全部を選んで「印刷する」を押したあとの形（junbi）で
+    PDF を作り、ページの数を表示する（見本の数と並べる）。(4) 表ごとの扱いの数（そのまま、(a)、(b)、(c)）を表示する（(c) は止めない）。
+    (5) 印刷のメディアで、紙の幅からはみ出している要素が無い（(b)(c) の表を除く。(b) の表は横の紙の幅で見る）。
+    幅 390px と 1280px で、窓が画面の幅に収まること。window.print は呼ばない。pdf_dir があれば、PDF をそこに残す。"""
+    import io
+    mondai = []
+    try:
+        import pypdf
+    except ImportError:
+        pypdf = None
+    tate = (gamen.PAPER["tate"] - 2 * gamen.PAPER["hidari"]) * MM
+    yoko = (gamen.PAPER["yoko"] - 2 * gamen.PAPER["hidari"]) * MM
+    for iid in insatsu_erabu(d):
+        fn = f"ronten-{iid}.html"
+        for w in (390, 1280):
+            pg = b.new_page(viewport={"width": w, "height": 900})
+            errs = []
+            pg.on("pageerror", lambda e: errs.append(str(e)))
+            pg.goto("file://" + os.path.join(d, fn))
+            pg.wait_for_timeout(100)
+            r0 = pg.evaluate("""() => {const b=document.getElementById('ln-insbtn'),r=b.getBoundingClientRect();
+              return [!b.hidden&&r.width>0, Math.round(r.height), Math.round(r.right), document.documentElement.clientWidth]}""")
+            pg.click("#ln-insbtn")
+            r1 = pg.evaluate("""() => {const p=document.getElementById('ln-insp'),r=p.getBoundingClientRect();
+              return [p.open, p.contains(document.activeElement), Math.round(r.left), Math.round(r.right), document.documentElement.clientWidth,
+               [...p.querySelectorAll('button')].map(x=>Math.round(x.getBoundingClientRect().height))]}""")
+            pg.keyboard.press("Escape")
+            r2 = pg.evaluate("[document.getElementById('ln-insp').open, document.activeElement && document.activeElement.id]")
+            print(f"印刷 {fn} 幅{w}：ボタン（見える {r0[0]}、高さ {r0[1]}px）、窓（開いた {r1[0]}、中にフォーカス {r1[1]}、"
+                  f"左右 {r1[2]}〜{r1[3]}px／{r1[4]}px、ボタンの高さ {r1[5]}）、Esc（閉じた {not r2[0]}、戻った先 {r2[1]}）、エラー {len(errs)}")
+            if not r0[0] or r0[1] < 40 or r0[2] > r0[3] or not r1[0] or not r1[1] or r1[2] < 0 or r1[3] > r1[4] \
+                    or min(r1[5]) < 40 or r2[0] or r2[1] != "ln-insbtn" or errs:
+                mondai.append(f"印刷のボタンと窓 {fn} 幅{w}：{r0} {r1} {r2} {errs[:2]}")
+            if w == 390:
+                pg.close()
+                continue
+            # (1) チェックを外した領域が、印刷で見えない
+            pg.click("#ln-insbtn")
+            ids = pg.evaluate("[...document.querySelectorAll('#ln-insp input[data-ryoiki]')].map(x=>x.dataset.ryoiki)")
+            off = ids[-1]
+            pg.uncheck(f'#ln-insp input[data-ryoiki="{off}"]')
+            ippan = pg.locator("#ln-insp input[data-ippan]").count() > 0
+            if ippan:
+                pg.check("#ln-insp input[data-ippan]")
+            dis = pg.evaluate("document.querySelector('#ln-insp [data-ins=suru]').disabled")
+            pg.evaluate("window.LN_INSATSU.junbi()")
+            pg.emulate_media(media="print")
+            x = pg.evaluate("""([off]) => {const s=document.getElementById(off);
+              const vis=e=>e&&getComputedStyle(e).display!=='none'&&e.getClientRects().length>0;
+              return [vis(s), [...document.querySelectorAll('article.ln-qa[data-shitsugi]')].filter(vis).length,
+                [...document.querySelectorAll('.ln-keika .ln-k-shitsugi')].filter(vis).length]}""", [off])
+            print(f"印刷 {fn}：{off} を外す（見える {x[0]}）、一般質問だけ {ippan}（議案への質疑のカードで見えるもの {x[1]}、"
+                  f"経過の表の議案への質疑の欄で見えるもの {x[2]}）、「印刷する」を押せない {dis}")
+            if x[0] or (ippan and (x[1] or x[2])) or dis:
+                mondai.append(f"印刷する領域の選択 {fn}：{x} {dis}")
+            # 全部を外すと「印刷する」を押せない
+            pg.emulate_media(media="screen")
+            pg.evaluate("window.LN_INSATSU.modosu()")
+            pg.evaluate("document.querySelectorAll('#ln-insp input[data-ryoiki]').forEach(c=>{c.checked=false;c.dispatchEvent(new Event('change'))})")
+            dis0 = pg.evaluate("document.querySelector('#ln-insp [data-ins=suru]').disabled")
+            if not dis0:
+                mondai.append(f"印刷 {fn}：チェックが無いのに「印刷する」を押せる")
+            pg.close()
+        # (2)〜(5)：全部を選んだ形
+        pg = b.new_page(viewport={"width": round(tate), "height": 900})
+        pg.goto("file://" + os.path.join(d, fn))
+        pg.wait_for_timeout(100)
+        n = pg.evaluate("window.LN_INSATSU.junbi()")
+        pg.emulate_media(media="print")
+        mienai = pg.evaluate(JS_PR_MIENAI)
+        bad = [s for s, ok in mienai if not ok]
+        ov = pg.evaluate(JS_PR_OVER, [tate, yoko])
+        pdf = pg.pdf(prefer_css_page_size=True, print_background=True)
+        if pdf_dir:
+            with open(os.path.join(pdf_dir, f"insatsu-{iid}.pdf"), "wb") as f:
+                f.write(pdf)
+        np = len(pypdf.PdfReader(io.BytesIO(pdf)).pages) if pypdf else len(re.findall(rb"/Type\s*/Page[^s]", pdf))
+        mh = INSATSU_MIHON.get(iid)
+        print(f"印刷 {fn}：PDF {np} ページ" + (f"（見本 {mh}）" if mh else "") + f"、表 そのまま {n['sonomama']}・(a) {n['a']}・(b) {n['b']}・(c) {n['c']}、"
+              f"紙の幅からのはみ出し {ov['n']}（横のページの表 {ov['yoko']}）、印刷で見えるもの {bad}")
+        if bad or ov["n"] or ov["yoko"]:
+            mondai.append(f"印刷の形 {fn}：見えるもの {bad}、はみ出し {ov['over']}、横のページの表 {ov['yoko']}")
+        pg.close()
+    return mondai
+
+
 def main(argv=None):
     import argparse
     from playwright.sync_api import sync_playwright
@@ -576,6 +706,8 @@ def main(argv=None):
     ap.add_argument("--shot", default="")
     ap.add_argument("--pages", default="", help="開くページ（build/gamen/ の中のファイルの名前を「,」で区切る）。既定は抜き取り")
     ap.add_argument("--haba", default="360,390,768,1280", help="開く幅（px を「,」で区切る）")
+    ap.add_argument("--pdf", default="", help="印刷の確認で作った PDF を残す場所")
+    ap.add_argument("--insatsu", action="store_true", help="印刷の確認だけを行う")
     a = ap.parse_args(argv)
     d = os.path.abspath(a.dir)
     habas = [int(x) for x in a.haba.split(",") if x]
@@ -592,6 +724,15 @@ def main(argv=None):
     mondai = []
     kumi = {}
     t0 = time.time()
+    if a.insatsu:
+        with sync_playwright() as p:
+            b = p.chromium.launch(executable_path=CHROME, args=["--no-sandbox"])
+            mondai = insatsu_kakunin(b, d, a.pdf)
+            b.close()
+        print(f"時間 {time.time() - t0:.0f}秒")
+        for x in mondai:
+            print("  ", x)
+        return 1 if mondai else 0
     with sync_playwright() as p:
         b = p.chromium.launch(executable_path=CHROME, args=["--no-sandbox"])
         for fn in files:
@@ -668,6 +809,7 @@ def main(argv=None):
         mondai += waku_kakunin(b, d)
         mondai += narabi_kakunin(b, d)
         mondai += tsukai_kakunin(b, d, habas)
+        mondai += insatsu_kakunin(b, d, a.pdf)
         # 論点を探す：検索の例と時間、# の状態
         pg = b.new_page(viewport={"width": 1280, "height": 900})
         pg.goto("file://" + os.path.join(d, "sagasu.html"))

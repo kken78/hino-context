@@ -1503,6 +1503,69 @@ WAKU_SCRIPT = """
 })();
 """
 
+# 論点のページの印刷（docs/design.md 4節の「論点のページの印刷」。2026-12-03）。用紙と余白は PAPER（gamen.css の @page と同じ値。
+# tools/test_gamen.py が照合する）。欄（#ln-insp）の無いページでは何もしない。印刷する領域の選択、開け閉めを開くこと（LN_PR）、
+# 表ごとの幅の調整（そのまま、(a) 欄の余白を詰めて字を下げる、(b) A4 の横のページ、(c) はみ出しを許す）を、「印刷する」を押したときと
+# beforeprint で行い（junbi）、afterprint で戻す（modosu）。確認では window.print を呼ばずに window.LN_INSATSU.junbi を呼ぶ
+PAPER = dict(tate=210, yoko=297, ue=16, hidari=15)  # A4 の幅と高さ（mm）、上下の余白と左右の余白（mm）
+HYO_DAN = 5  # 表の字を下げる段階の数（1 は欄の余白を詰めるだけ、2〜5 は --ln-pfs-hyo-1〜4）
+INSATSU_SCRIPT = """
+(function(){
+ var P=document.getElementById('ln-insp'),B=document.getElementById('ln-insbtn');if(!P||!B)return;
+ var R=document.body,H=document.documentElement,MM=96/25.4,cs=getComputedStyle(H);
+ function v(n){return cs.getPropertyValue(n).trim()}
+ function q(s){return '"'+String(s||'').replace(/\\\\/g,'\\\\\\\\').replace(/"/g,'\\\\"').replace(/[\\r\\n]/g,' ')+'"'}
+ var d=P.dataset,fs=';font-family:'+v('--ln-font')+';font-size:'+v('--ln-pfs-sub')+';color:'+v('--ln-muted');
+ var mb='@top-left{content:'+q(d.ue)+fs+'}@top-right{content:'+q(d.hi)+fs+'}@bottom-left{content:'+q(d.shita)+fs+'}'
+  +'@bottom-right{content:'+q(d.pa)+' counter(page) '+q(d.pb)+' counter(pages) '+q(d.pc)+fs+'}';
+ var st=document.createElement('style');st.textContent='@page ln-rp{'+mb+'}@page ln-yoko{'+mb+'}';document.head.appendChild(st);
+ var u=document.querySelector('.ln-prurl');if(u&&/^https?:$/.test(location.protocol))u.textContent=location.href.split('#')[0];
+ var cb=[].slice.call(P.querySelectorAll('input[data-ryoiki]')),ip=P.querySelector('input[data-ippan]');
+ var S=P.querySelector('[data-ins="suru"]'),T=P.querySelector('[data-ins="tojiru"]');
+ function chk(){S.disabled=!cb.some(function(c){return c.checked})}
+ cb.forEach(function(c){c.addEventListener('change',chk)});chk();
+ if(typeof P.showModal!=='function')return;
+ function hiraku(o){if(o){if(!P.open)P.showModal();var f=P.querySelector('input');if(f)f.focus()}else if(P.open)P.close()}
+ P.addEventListener('close',function(){B.focus()});
+ B.hidden=false;
+ B.addEventListener('click',function(){hiraku(true)});
+ T.addEventListener('click',function(){hiraku(false)});
+ var DAN=""" + str(HYO_DAN) + """,TATE=(""" + str(PAPER["tate"]) + """-2*""" + str(PAPER["hidari"]) + """)*MM,YOKO=(""" + str(PAPER["yoko"]) + """-2*""" + str(PAPER["hidari"]) + """)*MM;
+ function dan(t,n){for(var i=1;i<=DAN;i++)t.classList.toggle('ln-dan'+i,i===n)}
+ function haba(t){t.style.width='min-content';var w=t.getBoundingClientRect().width;t.style.width='';return w}
+ function awase(){
+  var n={sonomama:0,a:0,b:0,c:0},main=document.querySelector('main');if(!main)return n;
+  var ts=[].slice.call(main.querySelectorAll('table'));
+  H.classList.add('ln-sokutei');
+  var ml=main.getBoundingClientRect().left;
+  ts.forEach(function(t){
+   var box=t.closest('figure')||t,i,w;dan(t,0);box.classList.remove('ln-yoko');t.removeAttribute('data-ln-fit');
+   if(t.closest('.ln-pr-off')||(R.classList.contains('ln-pr-ippan')&&t.closest('[data-shitsugi]')))return;
+   var sb=t.closest('.ln-secb'),adj=0;if(sb){var c=getComputedStyle(sb);adj=parseFloat(c.paddingLeft)+parseFloat(c.borderLeftWidth)}
+   var ind=Math.max(0,(t.closest('.ln-hyo-w')||t).getBoundingClientRect().left-ml-adj)+2;
+   for(i=0;i<=DAN;i++){dan(t,i);w=haba(t);if(w<=TATE-ind)break}
+   if(i<=DAN){t.setAttribute('data-ln-fit',i?'a':'sonomama');n[i?'a':'sonomama']++;return}
+   box.classList.add('ln-yoko');
+   for(i=0;i<=DAN;i++){dan(t,i);w=haba(t);if(w<=YOKO-ind)break}
+   if(i<=DAN){t.setAttribute('data-ln-fit','b');n.b++;return}
+   dan(t,DAN);t.setAttribute('data-ln-fit','c');n.c++;});
+  H.classList.remove('ln-sokutei');
+  return n;}
+ function junbi(){
+  if(window.LN_PR)window.LN_PR.hiraku();
+  cb.forEach(function(c){var s=document.getElementById(c.getAttribute('data-ryoiki'));if(s)s.classList.toggle('ln-pr-off',!c.checked)});
+  R.classList.toggle('ln-pr-ippan',!!(ip&&ip.checked));
+  var n=awase();window.LN_INSATSU.kekka=n;return n;}
+ function modosu(){
+  [].slice.call(document.querySelectorAll('.ln-pr-off')).forEach(function(s){s.classList.remove('ln-pr-off')});R.classList.remove('ln-pr-ippan');
+  [].slice.call(document.querySelectorAll('main table')).forEach(function(t){dan(t,0);t.removeAttribute('data-ln-fit');(t.closest('figure')||t).classList.remove('ln-yoko')});
+  if(window.LN_PR)window.LN_PR.modosu();}
+ S.addEventListener('click',function(){if(S.disabled)return;hiraku(false);junbi();window.print()});
+ window.LN_INSATSU={junbi:junbi,modosu:modosu,kekka:null};
+ window.addEventListener('beforeprint',junbi);window.addEventListener('afterprint',modosu);
+})();
+"""
+
 SCRIPT = WAKU_SCRIPT + """
 (function(){
  var ds=function(){return document.querySelectorAll('details')};
@@ -1511,9 +1574,11 @@ SCRIPT = WAKU_SCRIPT + """
  document.querySelectorAll('a[href^="#"]').forEach(function(a){a.addEventListener('click',function(){hiraku(decodeURIComponent(a.getAttribute('href').slice(1)));});});
  if(location.hash)hiraku(decodeURIComponent(location.hash.slice(1)));
  var tt=document.querySelector('.ln-totop');if(tt)window.addEventListener('scroll',function(){tt.hidden=window.scrollY<window.innerHeight});
- var before=[];
- window.addEventListener('beforeprint',function(){before=[];ds().forEach(function(d){before.push(d.open);if(!d.classList.contains('ln-yzen'))d.open=true})});
- window.addEventListener('afterprint',function(){ds().forEach(function(d,i){if(i<before.length)d.open=before[i]})});
+ var before=null;
+ function phiraku(){if(before)return;before=[];ds().forEach(function(d){before.push(d.open);if(!d.classList.contains('ln-yzen'))d.open=true})}
+ function pmodosu(){if(!before)return;ds().forEach(function(d,i){if(i<before.length)d.open=before[i]});before=null}
+ window.LN_PR={hiraku:phiraku,modosu:pmodosu};
+ window.addEventListener('beforeprint',phiraku);window.addEventListener('afterprint',pmodosu);
  var zb=document.body.getAttribute('data-zen'),zd=null,zw=null;
  function zload(){if(zw)return zw;zw=new Promise(function(res,rej){var Z=window.LN_ZEN;if(Z&&Z[zb])return res();
   var s=document.createElement('script');s.src='""" + ZEN_DIR + """/ronten-'+encodeURIComponent(zb)+'.js';s.onload=function(){(window.LN_ZEN&&window.LN_ZEN[zb])?res():rej()};s.onerror=rej;document.head.appendChild(s);})
@@ -1525,7 +1590,7 @@ SCRIPT = WAKU_SCRIPT + """
   zload().then(function(){c.removeAttribute('data-err');c.innerHTML=zd[+d.getAttribute('data-zen')];},
    function(){zw=null;c.setAttribute('data-err','1');c.textContent=document.body.getAttribute('data-zen-err');});});});
 })();
-"""
+""" + INSATSU_SCRIPT
 
 
 def page_css(inline=False):
@@ -1537,25 +1602,27 @@ def page_css(inline=False):
 
 
 def page(K, title, area, h1, body, current="", lead="", crumb="", h1extra="", inline_css=False, zen=None, side="",
-         notice=None, kensaku=True):
+         notice=None, kensaku=True, body_cls=""):
     """ページ全体（docs/design.md 4節の「共通の枠」）：上の帯、左のメニュー（side。無いページは1列）、右の本文（パンくず、題、
     h1extra、lead、断り、本文）。title は <title> の初めの部分。notice は題の下の断り（無ければ置かない。トップページは hikoshiki、
     論点のページは hikoshiki_ronten を渡す。docs/design.md 4節。2026-12-02）。
     inline_css のときは、ページの CSS とスクリプトもページの中に写す（質問項目のページ。1つのファイルで開けるように）。
     そうでないときは、ページの CSS（CSS_NAME）とスクリプト（JS_NAME）を外のファイルから読む。zen は、「掲載している部分を
-    すべて表示」の中身を別のファイルに置いた論点の ID（body の data-zen。読めなかったときの文は data-zen-err）。"""
+    すべて表示」の中身を別のファイルに置いた論点の ID（body の data-zen。読めなかったときの文は data-zen-err）。body_cls は body の
+    class（論点のページは ln-rp。印刷の CSS を論点のページだけに効かせるため。docs/design.md 4節の「論点のページの印刷」）。"""
     lead_h = f'<p class="ln-plead">{lead}</p>' if lead else ""
     area_h = f'<p class="ln-area">{E(area)}</p>' if area else ""
     notice_h = notice or ""   # 題の下の断りの1行は、トップページ（gamen-hikoshiki）と論点のページ（gamen-hikoshiki-ronten）だけ（docs/design.md 4節。2026-12-02）
     ato = K.bun("gamen-title-ato")
     totop = K.bun("gamen-totop")
     zen_a = f' data-zen="{E(zen)}" data-zen-err="{E(K.bun("gamen-yo-zenbun-yomenai"))}"' if zen else ""
+    cls_a = f' class="{E(body_cls)}"' if body_cls else ""
     script = f"<script>{SCRIPT}</script>" if inline_css else f'<script src="{JS_NAME}"></script>'
     shell = "ln-shell ln-has-side" if side else "ln-shell"
     return ("<!DOCTYPE html>\n<html lang=\"ja\">\n<head>\n<meta charset=\"utf-8\">\n"
             "<meta name=\"viewport\" content=\"width=device-width,initial-scale=1\">\n"
             f"{ROBOTS}\n<title>{E(title)}｜{E(ato)}</title>\n"
-            f"{kihon_css()}\n{page_css(inline_css)}\n</head>\n<body id=\"top\"{zen_a}>\n"
+            f"{kihon_css()}\n{page_css(inline_css)}\n</head>\n<body id=\"top\"{cls_a}{zen_a}>\n"
             f"{bar(K, current, kensaku)}\n"
             f'<div class="{shell}">\n<div class="ln-page">\n{crumb}{area_h}\n'
             f'<h1 class="ln-title">{h1}</h1>\n{h1extra}{lead_h}{notice_h}\n</div>\n{side}'
