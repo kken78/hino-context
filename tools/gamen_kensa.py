@@ -27,6 +27,11 @@ build/gamen/ の全部のページ（論点のページ、質問項目のペー�
      ichi.json と表 docs/gamen-tsukai.tsv の一致、番号の印の数と位置、説明の中の「」の字が撮った画面にあること、トップページの1行
  10. どの論点のページにも、トップページから検索か分野の表示でたどり着ける（トップページに検索の欄があり、論点を探すの
      データに全部の論点のページがあり、分野に分類されている論点は、その分野と基本施策の表示のデータに入っている）
+ 14. 分野の表示の基本施策の中の順（docs/design.md 4節の「基本施策の中の順」。2026-12-03）：論点を探すのデータから、表示の並び
+     （kihon_narabi。型の JavaScript と同じ決まり）を作り、基本施策そのものの論点が最初、計画の見出しがグループより前（論点の多い
+     計画が先、同じ数なら計画の名前の順）、そのほかが最後であること。基本施策そのものの論点の印（データの j）が、事項の ID の形
+     （b<分野>-k<番号>）と、その基本施策の、グループに入っていない論点に合うこと。並べ替えの前と後で、基本施策ごとの論点の集まりが
+     同じであること。ブラウザでの表示が kihon_narabi と同じかは、tools/gamen_browser.py が見る
 フッターも、ほかの部分と同じに検査する（docs/design.md 4節。2026-12-01）。
 --tsukoku DIR を指定すると、DIR の質問項目のページ（build/tsukoku/。公開する画面とは別の場所）にも、1・3・5・6・7・9 を行い、
 論点のページへのリンクの先が、公開する画面にあることを確認する。
@@ -198,6 +203,92 @@ def todoku(names, index_h, D):
             if i not in bunya.get((p[0], p[1]), ()):
                 out.append(f"{n}：分野 {p[0]} の基本施策 {p[1]} の表示のデータに無い")
     return out, nashi
+
+
+def kihon_narabi(D):
+    """分野の表示の、基本施策ごとの表示の並び（docs/design.md 4節の「基本施策の中の順」。tools/gamen_sagasu.html の分野の表示を
+    作る所と同じ決まり）。ページのある論点だけを使い、基本施策を特定していない節（x・t・h）は x にまとめる。
+    → {(分野, 節の記号): dict(ids=[論点], bloc=[(種類, 名前, [論点])])}。種類は j＝基本施策そのもの（名前は空）、k＝計画（名前は
+    計画の名前）、g＝グループ（名前はグループの ID）、s＝そのほか（名前は空）。"""
+    R = D["R"]
+    out = {}
+    for hs in D["taikei"]:
+        for b in hs["b"]:
+            j = b.get("j", {})
+            for code0, _, segs in b["sec"]:
+                code = gamen.kihon_code(code0)
+                x = out.setdefault((b["no"], code), dict(ids=[], jishin=[], groups={}))
+                for mk, xs in segs:
+                    g = x["groups"].setdefault(mk or "-", [])
+                    for i, _y in xs:
+                        if not R[i].get("pg"):
+                            continue
+                        if not mk and (i == j.get(code0) or i in x["jishin"]):
+                            if i not in x["jishin"]:
+                                x["jishin"].append(i)
+                        elif i not in g:
+                            g.append(i)
+                        if i not in x["ids"]:
+                            x["ids"].append(i)
+    for k, x in out.items():
+        rest = x["groups"].pop("-", [])
+        kei = collections.OrderedDict()
+        nokori = []
+        for i in rest:
+            if R[i].get("k"):
+                kei.setdefault(R[i]["k"], []).append(i)
+            else:
+                nokori.append(i)
+        bloc = [("j", "", x["jishin"])] if x["jishin"] else []
+        bloc += [("k", n, v) for n, v in sorted(kei.items(), key=lambda t: (-len(t[1]), t[0]))]
+        bloc += [("g", mk, v) for mk, v in x["groups"].items() if v]
+        bloc += [("s", "", nokori)] if nokori else []
+        out[k] = dict(ids=x["ids"], bloc=bloc)
+    return out
+
+
+def narabi_kensa(D):
+    """基本施策の中の順の検査（上の 14）。→ (問題の並び, 数 dict)。"""
+    out = []
+    N = kihon_narabi(D)
+    R = D["R"]
+    re_j = re.compile(r"b(\d{2})-k(\d+)")
+    for (no, code), x in N.items():
+        kinds = "".join(t[0] for t in x["bloc"])
+        if not re.fullmatch(r"j?k*g*s?", kinds):
+            out.append(f"{no} {code}：並びが、基本施策そのもの・計画・グループ・そのほかの順でない（{kinds}）")
+        ks = [(len(v), n) for t, n, v in x["bloc"] if t == "k"]
+        if ks != sorted(ks, key=lambda t: (-t[0], t[1])):
+            out.append(f"{no} {code}：計画の見出しが、論点の多い順・名前の順でない（{ks}）")
+        if sum(len(v) for t, _, v in x["bloc"] if t == "j") > 1:
+            out.append(f"{no} {code}：基本施策そのものの論点が2つ以上ある")
+        shown = {i for _, _, v in x["bloc"] for i in v}
+        if shown != set(x["ids"]):
+            out.append(f"{no} {code}：並べ替えたあとの論点の集まりが、基本施策の論点と違う（{len(shown)} と {len(x['ids'])}）")
+        for t, n, v in x["bloc"]:
+            if t == "k" and any(R[i].get("k") != n for i in v):
+                out.append(f"{no} {code}：計画の見出し「{n}」に、ほかの計画の論点がある")
+            for i in v:
+                m = re_j.fullmatch(i)
+                own = bool(m) and jiko_bunya(no) == int(m.group(1)) and m.group(2) == code
+                if (t == "j") != own:
+                    if t == "j" or t in "ks":
+                        out.append(f"{no} {code}：{i} の置き場所（{t}）が、事項の ID の形と合わない")
+    kazu = dict(
+        jishin=sum(len(v) for x in N.values() for t, _, v in x["bloc"] if t == "j"),
+        kei=sum(len(v) for x in N.values() for t, _, v in x["bloc"] if t == "k"),
+        kei_basho=sum(1 for x in N.values() if any(t == "k" for t, _, _ in x["bloc"])),
+        kei_midashi=sum(1 for x in N.values() for t, _, _ in x["bloc"] if t == "k"),
+        sonota=sum(len(v) for x in N.values() for t, _, v in x["bloc"] if t == "s"),
+        sonota_basho=sum(1 for x in N.values() if any(t == "s" for t, _, _ in x["bloc"])),
+        kihon=sum(1 for x in N.values() if x["ids"]), nobe=sum(len(x["ids"]) for x in N.values()))
+    return out, kazu
+
+
+def jiko_bunya(no):
+    """分野の番号（①〜㉞）→ 数（事項の ID の b<分野> の数）。"""
+    import unicodedata
+    return int(unicodedata.numeric(no))
 
 
 def kazu_kensa(names, index_h, D, K):
@@ -856,6 +947,11 @@ def main(argv=None):
             mondai["論点の数"] += bad
         print(f"論点の数：入口・論点を探す・基本施策を合わせた数を、{sum(len(hs['b']) for hs in SD['taikei'])} の分野で照合した"
               f"（基本施策ごとの数の和が分野の数と違う分野 {len(wa)}：{wa}）")
+        bad, nk = narabi_kensa(SD)
+        if bad:
+            mondai["基本施策の中の順"] += bad
+        print(f"基本施策の中の順：基本施策 {nk['kihon']}（論点 延べ {nk['nobe']}）。グループに入っていない論点のうち、基本施策そのもの {nk['jishin']}、"
+              f"計画の章立て 延べ {nk['kei']}・{nk['kei_basho']} か所（見出し {nk['kei_midashi']}）、そのほか 延べ {nk['sonota']}・{nk['sonota_basho']} か所")
     except (OSError, ValueError) as e:
         mondai["入口からたどり着けない論点のページ"].append(str(e))
     # 質問項目のページ（公開する画面とは別の場所）

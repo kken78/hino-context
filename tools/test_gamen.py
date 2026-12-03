@@ -814,3 +814,78 @@ class TestTsukai(unittest.TestCase):
         # トップページの検索の例の下に、使い方への1行
         G = gamen.Data()
         self.assertIn(f'class="ln-babout" href="{gamen.ABOUT}">{gamen.E(G.K.bun("gamen-nav-tsukai"))}</a>', gamen.bar(G.K, "index.html"))
+
+
+class TestKihonNarabi(unittest.TestCase):
+    """分野の表示の基本施策の中の順（docs/design.md 4節の「基本施策の中の順」。2026-12-03）と、検索のしかたの論点の ID の行。"""
+
+    @staticmethod
+    def data(j):
+        R = {i: {"pg": True} for i in ("b01-k3", "p1", "p2", "p3", "p4", "q", "a", "r", "s")}
+        for i, k in (("p1", "計画B"), ("p2", "計画B"), ("p3", "計画A"), ("p4", "計画C"), ("r", "計画A")):
+            R[i]["k"] = k
+        R["s"]["pg"] = False
+        return {"R": R, "taikei": [{"b": [{"no": "①", "j": j, "sec": [
+            ["3", "", [[None, [["b01-k3", 0]]], ["g1", [["a", 0], ["p1", 0]]],
+                       [None, [["p1", 0], ["p3", 0], ["q", 0], ["p2", 0], ["p4", 0], ["s", 0]]]]],
+            ["x", "", [[None, [["q", 0]]]]], ["t", "", [[None, [["r", 0]]]]]]}]}]}
+
+    def test_narabi(self):
+        D = self.data({"3": "b01-k3"})
+        N = gk.kihon_narabi(D)
+        # 基本施策そのもの、計画（多い順、同じ数なら名前の順。中の並びは前のまま）、グループ、そのほか
+        self.assertEqual(N[("①", "3")]["bloc"], [("j", "", ["b01-k3"]), ("k", "計画B", ["p1", "p2"]), ("k", "計画A", ["p3"]),
+                                                ("k", "計画C", ["p4"]), ("g", "g1", ["a", "p1"]), ("s", "", ["q"])])
+        # 基本施策を特定していない節（x・t）は1つにまとめ、同じ順にする
+        self.assertEqual(N[("①", "x")]["bloc"], [("k", "計画A", ["r"]), ("s", "", ["q"])])
+        out, kazu = gk.narabi_kensa(D)
+        self.assertEqual(out, [])
+        self.assertEqual((kazu["jishin"], kazu["kei"], kazu["kei_basho"], kazu["sonota"], kazu["sonota_basho"]), (1, 5, 2, 2, 2))
+
+    def test_kensa(self):
+        # 基本施策そのものの印が無い（事項の ID の形の論点が「そのほか」に入る）、ほかの論点に印がある
+        self.assertTrue(any("b01-k3" in x for x in gk.narabi_kensa(self.data({}))[0]))
+        self.assertTrue(any("：q の置き場所（j）" in x for x in gk.narabi_kensa(self.data({"3": "q"}))[0]))
+
+    def test_jitsubutsu(self):
+        # いまのデータの数と例（docs/design.md 4節の「基本施策の中の順」。数の数え方は、ページのある論点を、x・t・h をまとめた節で数える）
+        import contextlib
+        import io
+        import json
+        import gamen_sagasu as gs
+        C = gs.keisan()
+        with tempfile.TemporaryDirectory() as d:
+            for r in C["R0"]:
+                if f"issue={r['id']}" in C["O"]:
+                    open(os.path.join(d, gs.PAGE_NAME.format(id=r["id"])), "w").close()
+            with contextlib.redirect_stdout(io.StringIO()):
+                gs.kaku(C, os.path.join(d, gamen.SAGASU), d)
+            with open(os.path.join(d, gamen.SAGASU), encoding="utf-8") as f:
+                D = gk.sagasu_data(f.read())
+        out, kazu = gk.narabi_kensa(D)
+        self.assertEqual(out, [])
+        self.assertEqual((kazu["jishin"], kazu["kei"], kazu["kei_basho"], kazu["sonota"], kazu["sonota_basho"]), (57, 137, 27, 164, 46))
+        N = gk.kihon_narabi(D)
+        b = N[("①", "3")]["bloc"]
+        self.assertEqual([(t, n, len(v)) for t, n, v in b[:2]],
+                         [("k", "日野町幼児教育保育施設再編整備計画", 20), ("k", "日野町公共施設等総合管理計画", 1)])
+        self.assertEqual([t for t, _, _ in b[2:]], ["g"] * 16)
+        b = N[("㉓", "1")]["bloc"]
+        self.assertEqual(b[0], ("j", "", ["b23-k1"]))
+        self.assertEqual(D["R"]["b23-k1"]["n"], "災害に強いまちづくりの推進")
+        self.assertEqual([(t, len(v)) for t, _, v in b[1:3]], [("k", 1), ("k", 1)])
+        self.assertEqual(b[3][0], "g")
+
+    def test_howto(self):
+        import gamen_sagasu as gs
+        G = gamen.Data()
+        h = gs.howto_html(G)
+        ji = [gamen.E(G.K.bun(k).partition("｜")[0]) for k in ("sagasu-howto-hyoki", "sagasu-howto-id", "sagasu-rei")]
+        self.assertTrue(0 <= h.index(ji[0]) < h.index(ji[1]) < h.index(ji[2]))
+
+    def test_tsukai_id(self):
+        # 使い方の節 1 の、印の無い論点の ID の行
+        hyo = gt.Hyo()
+        x = [r for r in hyo.gyo if r["setsu"] == "1" and not r["gazo"]]
+        self.assertEqual([(r["koumoku"], r["naiyo"]) for r in x],
+                         [("論点の ID", "論点の ID（例：hoiku02）でも探せます。ID は、論点のページの題の下にあります")])
