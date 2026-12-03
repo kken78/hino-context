@@ -19,6 +19,7 @@ gyo	3	03-ronten	1				.ln-crumb li:nth-child(2) a	ue		いまの場所	総合計�
 gyo	3	03-ronten	2				.ln-page .ln-kazu			件数	このページに掲載している質問、町の資料、予算の事業の数です
 gyo	3	03-ronten	3				details.ln-side .ln-sideb:nth-child(1) .ln-sideh			左のメニュー「このページ」	ページの中の領域に移ります
 gyo	3	03-ronten	4				details.ln-side .ln-sideb:nth-child(2) .ln-sideh			左のメニュー「同じグループの論点」	同じグループか、同じ計画の、ほかの論点のページに移ります
+gyo	3	03-ronten	5				.ln-idgyo			論点の ID	検索の欄に入力すると、このページを探せます。ほかの人に伝えるときや、印刷した紙から戻るときに使います
 setsu	4				ronten-hoiku02.html					議会での質問と答弁を読む
 gazo	4	04-shitsumon		1280	ronten-hoiku02.html		#s-gikai article.ln-qa:has(details.ln-ysai)
 gyo	4	04-shitsumon	1				#s-gikai article.ln-qa:has(details.ln-ysai) h3			質問項目	質問項目の名前と、会議の日、質問の種類、議員の氏名です
@@ -57,12 +58,26 @@ gyo	8	08-bunya	2				#view details > summary			グループ	関連する論点を
 gyo	8	08-bunya	3				details.ln-side .ln-sideb:last-child .ln-sideh			「ほかの分野」	前と次の分野と、分野の一覧に移ります
 gazo	8	09-group		1280	sagasu.html#b=①&k=3	open:#view details:last-of-type	#view details:last-of-type
 gyo	8	09-group	4				#view details[open] li .bango			番号	グループの中の並びの順です。重要さの順ではありません
+gyo	8									並び	基本施策の名前の論点、〇〇計画の論点、グループ、そのほかの順です
+gyo	8									「この分野のそのほかの論点」	基本施策に分けていない論点です。左のメニューの最後にあります
+gyo	8									関連するほかの分野	同じグループか、同じ計画の論点がある、ほかの分野に移ります
+gyo	8									後期基本計画（素案）	意見を募集している素案の、その分野のページを開きます。決まった計画ではありません
 setsu	9									場面ごとの使い方
-gyo	9									答弁の準備	通告の質問の文で検索する → 論点のページで、これまでの質問と答弁を読む → これまでの説明と答弁を確認する → 町の資料の記述と数値を、もとの資料で確認する
+gyo	9									答弁の準備	通告の質問の文で検索する → 論点のページで、これまでの質問と答弁を読む → これまでの説明と答弁を確認する → 町の資料の記述と数値を、もとの資料で確認する → 要る領域を印刷する
 gyo	9									質問の準備	言葉か分野で論点を探す → これまでに何が問われ、どう答えられたかを読む → 関連する論点と、町の資料の記述を読む
-gyo	9									引き継ぎ・住民への説明	分野から論点の一覧を見る → 論点のページで経過を読む → もとの資料へのリンクを控える
-setsu	10									そのほか
-gyo	10									印刷	論点のページを印刷すると、たたんだ欄も開いて印刷します。議会での発言は、先に表示している文だけです
-gazo	10	10-sumaho		390	ronten-hoiku02.html		.ln-bar；.ln-page；details.ln-side > summary
-gyo	10	10-sumaho	1				details.ln-side > summary			スマホ	左のメニューは、題の下にたたまれます。表は横に動かせます
-gyo	10								#s-toha	生成AIから使う	同じ内容を、生成AIから MCP で引けます
+gyo	9									引き継ぎ・住民への説明	分野から論点の一覧を見る → 論点のページで経過を読む → もとの資料へのリンクを控える → 分野の論点の一覧を印刷する
+setsu	10				ronten-hoiku02.html					印刷する・PDF に保存する
+gazo	10	10-insatsu		1280	ronten-hoiku02.html	takasa:1000；click:#ln-insbtn	.ln-page .ln-notice；.ln-idrow；#ln-insp
+gyo	10	10-insatsu	1				#ln-insbtn			「印刷・PDF に保存」	論点のページでは、論点の ID の行の右にあります
+gyo	10	10-insatsu	2				#ln-insp .ln-insl label			印刷する領域	要る領域だけを選べます。「一般質問だけ」にすると、議案への質疑を除きます
+gyo	10	10-insatsu	3				#ln-insp [data-ins="suru"]			「印刷する」	ブラウザの印刷の画面が開きます。PDF にするときは、送信先で「PDF に保存」を選びます
+gazo	10	11-insatsu-bunya		1280	sagasu.html#b=①&k=3	wait:#ln-insbtn	.ln-page
+gyo	10	11-insatsu-bunya	4				#ln-insbtn			分野の論点の一覧	分野の表示でも印刷できます。論点を1行ずつ、ID を付けて出します
+gyo	10									印刷に出るもの	1ページめに、論点の ID とページの URL が入ります。年ごとの質問の表「これまでの経過」が付きます
+gyo	10									質問と答弁	先に表示している文と、再質問と答弁を出します。「すべて表示」の中は出ません
+gyo	10									トップページ	分野の一覧と探し方を、1枚に印刷できます
+gyo	10									ブラウザ	幅の広い表の横向きのページと、ページの番号は、Chrome と Edge で出ます
+setsu	11									そのほか
+gazo	11	12-sumaho		390	ronten-hoiku02.html		.ln-bar；.ln-page；details.ln-side > summary
+gyo	11	12-sumaho	1				details.ln-side > summary			スマホ	左のメニューは、題の下にたたまれます。表は横に動かせます
+gyo	11								#s-toha	生成AIから使う	同じ内容を、生成AIから MCP で引けます
