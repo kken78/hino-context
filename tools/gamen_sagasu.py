@@ -540,7 +540,8 @@ def soan_of(C):
         for midashi, gyo in bb.soan_gyo(G.design, C["bmat"], no):
             rows = [(a, (f'<a href="{html.escape(u)}" target="_blank" rel="noopener">{z}<span class="ln-nt" aria-hidden="true"></span>'
                          f'<span class="ln-sr">{html.escape(nt)}</span></a>') if u else z) for a, z, u in gyo]
-            h.append(f'<section class="ln-box ln-soan" aria-labelledby="soan-h"><h2 id="soan-h">{midashi}</h2>{gamen.dl(rows)}</section>')
+            h.append(f'<section class="ln-box ln-soan ln-sec" aria-labelledby="soan-h"><div class="ln-sech"><h2 id="soan-h">{midashi}</h2></div>'
+                     f'<div class="ln-secb">{gamen.dl(rows)}</div></section>')
         if h:
             x = "".join(h)
             probs = bn.kotoba_problems(x, ng, ok)
@@ -638,6 +639,7 @@ def kaku(C, out, page_dir):
             # 分野の表示の印刷（docs/design.md 4節の「分野の表示の印刷」。2026-12-03）：リンクと窓と、上と下の欄の規則を作る関数は、
             # 論点のページと同じ部品（tools/gamen.py）。窓の CSS は tools/gamen.css の LN-MADO の間を写す。用紙は PAPER から作る
             "<!--LN-INSBTN-->": gamen.insatsu_btn(G.K), "<!--LN-INSP-->": insatsu_mado(G), "<!--LN-INSATSU-CSS-->": insatsu_css(),
+            "<!--LN-DS-CSS-->": f"<style>\n{gamen.ds_css()}</style>",
             "/*LN-HAKO-SCRIPT*/": gamen.HAKO_SCRIPT}
     for k in waku:
         if tpl.count(k) != 1:
