@@ -163,7 +163,7 @@ D.taikei.forEach((h,hi)=>h.b.forEach(b=>{
     for(const [k,g] of [...s.groups])if(!g.ids.length)s.groups.delete(k);
     const kei=new Map(),nokori={mk:"-",ids:[],y:{}};
     if(rest)for(const id of rest.ids){const k=D.R[id].k;let g=nokori;
-      if(k){if(!kei.has(k))kei.set(k,{mk:"@"+k,kei:k,ids:[],y:{}});g=kei.get(k);}
+      if(k){if(!kei.has(k))kei.set(k,{mk:D.kg+k,kei:k,ids:[],y:{}});g=kei.get(k);}
       g.ids.push(id);g.y[id]=rest.y[id];}
     const ks=[...kei.values()].sort((a,b)=>b.ids.length-a.ids.length||(a.kei<b.kei?-1:a.kei>b.kei?1:0));
     s.groups=new Map([...ks.map(g=>[g.mk,g]),...s.groups,...(nokori.ids.length?[["-",nokori]]:[])]);}
@@ -172,7 +172,7 @@ D.taikei.forEach((h,hi)=>h.b.forEach(b=>{
   BI[b.no]=BL.length;BL.push(o);}));
 const bobj=no=>BL[BI[no]];
 const secOf=(no,code)=>bobj(no).secs.find(s=>s.code===kc(code));
-const groupName=mk=>mk==="-"?K["sagasu-sonota"]:mk[0]==="@"?fmt(K["sagasu-keikaku-ronten"],{keikaku:mk.slice(1)}):D.M[mk].n;
+const groupName=mk=>mk==="-"?K["sagasu-sonota"]:mk.startsWith(D.kg)?fmt(K["sagasu-keikaku-ronten"],{keikaku:mk.slice(D.kg.length)}):D.M[mk].n;
 const ORD={};Object.keys(D.R).forEach((id,k)=>{const p=D.R[id].p;ORD[id]=(p.length?BI[p[0][0]]:99)*1e5+k;});
 const NPAGE=Object.keys(D.R).filter(PG).length;
 /* ---- state in the # of the URL: q (words), b (field), k (basic measure), g (an open group: section.group). The h (pillar) and
