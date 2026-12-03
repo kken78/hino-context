@@ -831,6 +831,23 @@ class TestTsukai(unittest.TestCase):
         G = gamen.Data()
         self.assertIn(f'class="ln-babout" href="{gamen.ABOUT}">{gamen.E(G.K.bun("gamen-nav-tsukai"))}</a>', gamen.bar(G.K, "index.html"))
 
+    def test_rei(self):
+        # 検索の例の最後の論点の ID と、その下の補足の1行（docs/design.md 4節。2026-12-03）
+        import gamen_sagasu as gs
+        G = gamen.Data()
+        K = G.K
+        rei = gamen.rei(K)
+        self.assertEqual(rei[-1], (K.bun("sagasu-rei-4"), K.bun("sagasu-rei-4-q")))
+        self.assertEqual(len(rei), 4)
+        ido = f'<p class="ln-hosoku ln-irei-id">{gamen.E(K.bun("sagasu-rei-id"))}</p>'
+        idx = f'<p class="ln-irei"><a href="{gamen.SAGASU}?q={K.bun("sagasu-rei-4-q")}">{gamen.E(K.bun("sagasu-rei-4"))}</a></p>' + ido
+        sg = (f'<details class="ln-howto" id="howto">{gs.howto_html(G)}</details>'
+              f'<div id="ichiran"><p class="ln-ex">{gamen.rei_buttons(K)}</p>{ido}</div>')
+        self.assertEqual(gk.rei_kensa(idx, sg, K), [])
+        x = gk.rei_kensa(idx.replace(ido, ""), sg.replace(ido, ""), K)
+        self.assertEqual(len(x), 2)
+        self.assertTrue(any("トップページ" in y for y in x) and any("初めの表示" in y for y in x))
+
 
 class TestKihonNarabi(unittest.TestCase):
     """分野の表示の基本施策の中の順（docs/design.md 4節の「基本施策の中の順」。2026-12-03）と、検索のしかたの論点の ID の行。"""

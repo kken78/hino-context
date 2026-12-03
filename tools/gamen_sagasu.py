@@ -505,7 +505,7 @@ def howto_html(G):
     """検索のしかた（docs/design.md 4節の検索結果の表示）：「項目｜内容」の行と、例。"""
     K = G.K
     E = html.escape
-    rei = "".join(f'<button type="button" class="ln-lbtn">{E(w)}</button>' for w in (K.bun("sagasu-rei-1"), K.bun("sagasu-rei-2"), K.bun("sagasu-rei-3")))
+    rei = gamen.rei_buttons(K)
     nb = K.bun("sagasu-howto-narabi2").partition("｜")[2]
     return gamen.dl([gamen.gyo(K, "sagasu-howto-nyuryoku"), gamen.gyo(K, "sagasu-howto-hani"), gamen.gyo(K, "sagasu-howto-hyoki"),
                      gamen.gyo(K, "sagasu-howto-id"),
@@ -616,7 +616,7 @@ def kaku(C, out, page_dir):
     # ページの枠は、論点のページと同じ部品（gamen.py。docs/design.md 4節の「ページの枠」。hino-portal の共通の部品は使わない）
     waku = {"<!--LN-ROBOTS-->": gamen.ROBOTS, "<!--LN-KIHON-CSS-->": gamen.kihon_css(), "<!--LN-FOOT-->": gamen.footer(G.K),
             "<!--LN-BAR-->": gamen.bar(G.K, gamen.SAGASU), "<!--LN-NOTICE-->": "",
-            "/*LN-WAKU-SCRIPT*/": gamen.WAKU_SCRIPT, "<!--LN-KFORM-->": gamen.kensaku_form(G.K, "q", form_id="f"), "<!--LN-HOWTO-->": howto_html(G), "<!--LN-ABOUT-->": about_html(G, len(R) - len(page_ari))}
+            "/*LN-WAKU-SCRIPT*/": gamen.WAKU_SCRIPT, "<!--LN-KFORM-->": gamen.kensaku_form(G.K, "q", form_id="f"), "<!--LN-HOWTO-->": howto_html(G), "<!--LN-REI-->": gamen.rei_buttons(G.K), "<!--LN-ABOUT-->": about_html(G, len(R) - len(page_ari))}
     for k in waku:
         if tpl.count(k) != 1:
             raise SystemExit(f"止めた：gamen_sagasu.html の {k} が1か所でない")

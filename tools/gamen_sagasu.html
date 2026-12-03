@@ -118,7 +118,7 @@ details.ln-grp>summary h3{display:inline}
 <main class="ln-wrapmain">
 <details class="ln-howto" id="howto" hidden><summary>{{sagasu-q-setsumei-sum}}</summary><!--LN-HOWTO--></details>
 <div id="ichiran" class="ln-view ln-box" hidden><p>{{sagasu-annai}}</p>
-<p class="ln-ex"><span>{{sagasu-rei}}</span><button type="button" class="ln-lbtn">{{sagasu-rei-1}}</button><button type="button" class="ln-lbtn">{{sagasu-rei-2}}</button><button type="button" class="ln-lbtn">{{sagasu-rei-3}}</button></p></div>
+<p class="ln-ex"><span>{{sagasu-rei}}</span><!--LN-REI--></p><p class="ln-hosoku ln-irei-id">{{sagasu-rei-id}}</p></div>
 <div id="view" class="ln-view"></div>
 <details class="ln-about" id="about"><summary><h2>{{gamen-about}}</h2></summary><div class="in"><!--LN-ABOUT--></div></details>
 </main>
@@ -598,7 +598,7 @@ $("#q").addEventListener("input",()=>{clearTimeout(st);st=setTimeout(()=>setQ($(
 /* the search box of the bar: on this page, the # of the URL is changed (the page is not opened again) */
 $("#f").addEventListener("submit",e=>{e.preventDefault();clearTimeout(st);const q=$("#q").value.trim();if(q===(S.q||""))return;setQ(q,true);});
 {const bf=$("#ln-bform");if(bf)bf.addEventListener("submit",e=>{e.preventDefault();const q=$("#bq").value.trim();if(!q)return;$("#q").value=q;setQ(q,true);});}
-document.querySelectorAll(".ln-ex button").forEach(b=>b.addEventListener("click",()=>{$("#q").value=b.textContent;setQ(b.textContent,true);}));
+document.querySelectorAll(".ln-ex button").forEach(b=>b.addEventListener("click",()=>{const q=b.dataset.q||b.textContent;$("#q").value=q;setQ(q,true);}));
 const tt=document.querySelector(".ln-totop");window.addEventListener("scroll",()=>{tt.hidden=window.scrollY<window.innerHeight;},{passive:true});
 /* the search box of the bar of the other pages opens this page with ?q=…; move it into the # of the URL */
 {const u=new URLSearchParams(location.search).get("q");if(u&&u.trim()&&!location.hash){history.replaceState(null,"",location.pathname+"#"+new URLSearchParams({q:u.trim()}).toString());$("#q").value=u.trim();}}

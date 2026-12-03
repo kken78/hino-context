@@ -23,6 +23,8 @@
 4. 共通の枠（docs/design.md 4節。2026-12-01）：左のメニューが下へ進めても残ること（幅 1280px）、幅の狭いとき（390px）に
    たたんだ欄が開くことと、虫めがねで検索の欄が開くこと、論点のページの上の帯の検索の欄から検索結果に移れること、
    検索結果の左のメニューで分野を選ぶと絞り込めること、印刷の形で上の帯と左のメニューが出ないこと。
+   トップページと検索のページの初めの表示で、例の行の最後の論点の ID（sagasu-rei-4）を押すと、その論点が結果の先頭に出て、
+   該当箇所が sagasu-fukumu-id の字になること。例の行の下に、例の字と同じ大きさの sagasu-rei-id の1行があること（2026-12-03）。
 抜き取りの選び方：例の論点（teiin、b33-07、b06-k2、hoiku03、kaigo01、kokyo03、hiyo、b02-k6、hoiku28、hoiku11、b34-k1）と、
 グループの論点がいちばん多い論点、質問と答弁の無い論点、
 町の資料の記述だけの論点、資料が12を超える論点、質問項目が100を超える論点、名前に記号がある論点、案の論点、
@@ -444,6 +446,27 @@ def waku_kakunin(b, d):
     if t0[0] or t1[0] != "#q=学童保育" or not t1[1]:
         out.append(f"トップページの検索が違う {t0} {t1}")
     pg.close()
+    # 例の論点の ID（sagasu-rei-4。2026-12-03 の依頼者の決定）：トップページの例と、検索のページの初めの表示の例を押すと、
+    # その ID の論点が結果の先頭に出て、該当箇所が sagasu-fukumu-id の字になる。例の行の下に sagasu-rei-id の1行がある
+    Kd = gamen.bs.read_design()
+    rid_q, rid_t = Kd.bun("sagasu-rei-4-q"), Kd.bun("sagasu-rei-4")
+    rei_id, fukumu_id = Kd.bun("sagasu-rei-id"), Kd.bun("sagasu-fukumu", why=Kd.bun("sagasu-fukumu-id"))
+    for where, url, sel in (("トップページ", F("index.html"), ".ln-irei a"), ("検索のページの初めの表示", F("sagasu.html"), "#ichiran .ln-ex button")):
+        pg = b.new_page(viewport={"width": 1280, "height": 900})
+        pg.goto(url)
+        pg.wait_for_timeout(300)
+        e0 = pg.evaluate("""([sel])=>{const xs=[...document.querySelectorAll(sel)];const n=document.querySelector(sel).closest('p').nextElementSibling;
+          return [xs.map(x=>x.textContent), n?n.textContent:'', n?getComputedStyle(n).fontSize:'', n?getComputedStyle(n).color:'',
+            getComputedStyle(document.querySelector(sel)).fontSize]}""", [sel])
+        pg.click(f"{sel}:last-of-type")
+        pg.wait_for_timeout(1500)
+        e1 = pg.evaluate("""()=>{const li=document.querySelector('#view .ln-rows>li');
+          return [decodeURIComponent(location.hash), li?li.querySelector('a.namae').getAttribute('href'):'', li&&li.querySelector('.where')?li.querySelector('.where').textContent:'']}""")
+        print(f"例の論点の ID（{where}）：例 {e0[0]}、下の行「{e0[1]}」（{e0[2]}・{e0[3]}。例の字 {e0[4]}）、押した先 {e1}")
+        if e0[0][-1:] != [rid_t] or e0[1] != rei_id or e0[2] != e0[4] or e1[0] != "#q=" + rid_q \
+                or e1[1] != f"ronten-{rid_q}.html" or e1[2] != fukumu_id:
+            out.append(f"{where}の例の論点の ID が違う {e0} {e1}")
+        pg.close()
     # 狭い幅：たたんだ欄が開く。上の帯に「検索」の字と「使い方」が見える
     for w in (360, 390):
         pg = b.new_page(viewport={"width": w, "height": 900})

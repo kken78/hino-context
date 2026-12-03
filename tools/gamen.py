@@ -1428,6 +1428,18 @@ MUSHI = ('<svg viewBox="0 0 20 20" width="18" height="18" aria-hidden="true" foc
          '<path d="M12.6 12.6 17.5 17.5" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg>')
 
 
+def rei(K):
+    """検索の例（docs/design.md 4節のトップページと検索のページの初めの表示）の [(表示の字, 検索する字)]。
+    sagasu-rei-4 は論点の ID の例で、表示の字と検索する字が違う（2026-12-03 の依頼者の決定）。"""
+    r1, r2, r3 = K.bun("sagasu-rei-1"), K.bun("sagasu-rei-2"), K.bun("sagasu-rei-3")
+    return [(r1, r1), (r2, r2), (r3, r3), (K.bun("sagasu-rei-4"), K.bun("sagasu-rei-4-q"))]
+
+
+def rei_buttons(K):
+    """検索のページの中の例のボタン（押すとページを移らずに検索する。検索する字は data-q）。"""
+    return "".join(f'<button type="button" class="ln-lbtn" data-q="{E(q)}">{E(t)}</button>' for t, q in rei(K))
+
+
 def kensaku_form(K, id_, q="", form_id=""):
     """検索の欄（docs/design.md 4節の「上の帯と検索の欄」）：欄（欄の中の薄い字と、見えない形の label）と「検索」のボタン
     （虫めがねの絵と字）。sagasu.html?q=… に移る。"""
