@@ -507,7 +507,7 @@ class Ronten:
         li = "".join(f'<li><span class="l">{E(a)}</span><span class="v">{E(b)}</span>'
                      + (f'<span class="s">{E(c)}</span>' if c else "") + "</li>" for a, b, c in waku)
         rows = [gamen.gyo(K, "gamen-insatsu-id", id=self.iid),
-                gamen.gyo(K, "gamen-insatsu-url", url="\0", naiyo=f'<span class="ln-prurl">{E(file_name(self.iid))}</span>'),
+                gamen.gyo(K, "gamen-insatsu-url", url="\0", naiyo=f'<span class="ln-prurl">{E(K.bun("gamen-kokai-url") + file_name(self.iid))}</span>'),
                 gamen.gyo(K, "gamen-insatsu-moto"),
                 gamen.gyo(K, "gamen-insatsu-hi", hi=gamen.han()["hi"])]
         ps = ""
