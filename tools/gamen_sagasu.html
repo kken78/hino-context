@@ -152,7 +152,7 @@ D.taikei.forEach((h,hi)=>h.b.forEach(b=>{
   const o={no:b.no,n:b.n,s:b.s,so:b.so||"",hi,secs:[],ids:[],pos:{}};const SX=new Map();
   for(const [code0,label,segs] of b.sec){
     const code=kc(code0);let s=o.secs.find(x=>x.code===code);
-    if(!s){s={code,label:code==="x"?K["sagasu-sonota"]:label,short:code==="x"?K["sagasu-sonota"]:label,groups:new Map(),ids:[],jishin:[]};o.secs.push(s);}
+    if(!s){s={code,label:code==="x"?K["sagasu-sonota-bunya"]:label,short:code==="x"?K["sagasu-sonota-bunya"]:label,groups:new Map(),ids:[],jishin:[]};o.secs.push(s);}
     const jid=(b.j||{})[code0];
     for(const [mk,xs] of segs){const key=mk||"-";if(!s.groups.has(key))s.groups.set(key,{mk:key,ids:[],y:{}});const g=s.groups.get(key);
       for(const [id,y] of xs){if(!PG(id))continue;
