@@ -36,6 +36,10 @@ build/gamen/ の全部のページ（論点のページ、質問項目のペー�
      # の b・k・g が指す、分野の表示の見出し（kihon_narabi の見出しで、gamen.bloc_g が g と同じもの）があり、その中にそのページの
      論点があり、欄の中の論点の並びがその見出しの中の並びと同じ。欄の無いページは、論点が基本施策そのものの論点か、どの分野にも
      分類していない論点であること
+ 16. 論点のページの印刷（docs/design.md 4節の「論点のページの印刷」。2026-12-03）：ボタンと窓があり、窓の字と各ページの上と下の欄の
+     字が言葉の表の文から作ったもの。印刷する領域の行が、そのページの中身のある領域と同じ並びで、名前が見出しの字と同じ。「一般質問
+     だけ」の行は、一般質問と議案への質疑の両方があるページだけ。印刷だけの経過の表の一般質問の行の数と、議案への質疑の質問の数の和が、
+     質問のカードの数と同じ
 フッターも、ほかの部分と同じに検査する（docs/design.md 4節。2026-12-01）。
 --tsukoku DIR を指定すると、DIR の質問項目のページ（build/tsukoku/。公開する画面とは別の場所）にも、1・3・5・6・7・9 を行い、
 論点のページへのリンクの先が、公開する画面にあることを確認する。
@@ -420,7 +424,7 @@ def setsumei_katachi(name, h):
 
 
 NAGAI_MAX = 200  # 初めから見えている説明の段落の字の数の上限（docs/design.md 4節の「検査」。2026-12-01）
-KAKUSU = {"inyo", "ln-yq", "namae", "ln-printonly", "ln-side-about", "ln-src", "ln-sr"}
+KAKUSU = {"inyo", "ln-yq", "namae", "ln-printonly", "ln-pr", "ln-side-about", "ln-src", "ln-sr"}
 
 
 def nagai_setsumei(h, mx=NAGAI_MAX):
@@ -512,6 +516,81 @@ def waku_kyotsu(name, h, K):
     if 'class="ln-toc"' in b and not name.startswith("tsukoku-"):
         out.append("ページの中の目次の行（ln-toc）がある")
     return out
+
+
+# 論点のページの印刷（docs/design.md 4節の「論点のページの印刷」。2026-12-03）
+INSATSU_JUN = ("s-gikai", "s-setsumei", "s-kongo", "s-shiryo", "s-mokuteki", "s-yosan", "s-kanren")
+
+
+def insatsu_kensa(h, K, T):
+    """論点のページの印刷のボタンと窓、印刷する領域の行、印刷だけの経過の表 → (問題の並び, 経過の表の行の数)。
+    (1) ボタン（gamen-insatsu-btn）と窓（題、gamen-insatsu-midashi、印刷する・閉じる、gamen-insatsu-setsumei）がある。
+    (2) 印刷する領域の行（data-ryoiki）が、そのページの中身のある領域と同じ並び（経過は議会での質問と答弁があるときだけ、先頭）で、
+        行の名前が領域の見出しの字と同じ。「一般質問だけ」の行は、一般質問と議案への質疑の両方があるページだけ。
+    (3) 経過の表の一般質問の行の数が、一般質問のカードの数と同じで、議案への質疑の質問の数の和が、議案への質疑のカードの数と同じ。
+    (4) 各ページの上と下の欄の字（data-ue など）が、言葉の表の文から作ったもの。"""
+    b = body(h)
+    out = []
+    if not re.search(r'<button type="button" class="ln-plink" id="ln-insbtn"[^>]*hidden>' + re.escape(E(K.bun("gamen-insatsu-btn"))) + "</button>", b):
+        out.append("印刷のボタン（gamen-insatsu-btn）が無い")
+    dlg = re.search(r'<dialog class="ln-insp" id="ln-insp"([^>]*)>(.*?)</dialog>', b, re.S)
+    if not dlg:
+        return out + ["印刷する領域を選ぶ窓（dialog）が無い"], 0
+    a, d = dlg.group(1), dlg.group(2)
+    for k in ("gamen-insatsu-btn", "gamen-insatsu-midashi", "gamen-insatsu-suru", "gamen-insatsu-tojiru", "gamen-insatsu-setsumei"):
+        if E(K.bun(k)) not in d:
+            out.append(f"印刷の窓に {k} の字が無い")
+    if f'data-ue="{E(K.bun("gamen-app"))}"' not in a or not re.search(r'data-hi="' + ".+?".join(re.escape(E(x)) for x in K.bun("gamen-insatsu-ue-hi", hi="\0").split("\0")) + '"', a):
+        out.append("各ページの上の欄の字が、言葉の表の文と違う")
+    pg = K.bun("gamen-insatsu-page", p="\x01", n="\x02")
+    pa, rest = pg.split("\x01")
+    pb, pc = rest.split("\x02")
+    if f'data-pa="{E(pa)}" data-pb="{E(pb)}" data-pc="{E(pc)}"' not in a:
+        out.append("ページの番号の字が、言葉の表の文（gamen-insatsu-page）と違う")
+    # (2) 領域の行
+    gyo = re.findall(r'<input type="checkbox" checked data-ryoiki="([^"]+)"><span>(.*?)</span>', d)
+    secs = re.findall(r'<section class="ln-sec[^"]*" id="(s-[a-z]+)" aria-labelledby="[^"]+"><div class="ln-sech"><h2 id="[^"]+">(.*?)</h2>', b)
+    want = [(i, n) for i, n in secs if i in INSATSU_JUN]
+    cards = re.findall(r'<article class="ln-qa"( data-shitsugi="1")?>', b)
+    if cards:
+        want.insert(0, ("s-keika", E(K.bun("gamen-insatsu-keika"))))
+    if gyo != want:
+        out.append(f"印刷する領域の行が、中身のある領域と違う：行 {gyo}、領域 {want}")
+    n_sg = sum(1 for c in cards if c)
+    n_ip = len(cards) - n_sg
+    ippan = 'data-ippan="1"' in d
+    if ippan != bool(n_ip and n_sg):
+        out.append(f"「一般質問だけ」の行の有無が違う（一般質問 {n_ip}、議案への質疑 {n_sg}）")
+    # (3) 経過の表
+    kt = re.search(r'<table class="ln-keika">(.*?)</table>', b, re.S)
+    n_rows = 0
+    if bool(kt) != bool(cards):
+        out.append(f"経過の表の有無が、質問のカードの有無と違う（カード {len(cards)}）")
+    if kt:
+        n_rows = len(re.findall(r"<tr\b", kt.group(1))) - 1
+        sk = re.compile(tmpl_re_bun(K.bun("gamen-kazu-shitsumon", n="\0")))
+        i_li = s_n = 0
+        for row in re.findall(r"<tr[^>]*>(.*?)</tr>", kt.group(1), re.S)[1:]:
+            for cls, cell in re.findall(r'<td( class="ln-k-shitsugi")?>(.*?)</td>', row, re.S):
+                lis = re.findall(r"<li>(.*?)</li>", cell, re.S)
+                if cls:
+                    for x in lis:
+                        m = sk.search(re.sub(r"<[^>]+>", "", x))
+                        if not m:
+                            out.append(f"経過の表の議案への質疑の行に、質問の数が無い：{x[:40]}")
+                        else:
+                            s_n += int(m.group(1))
+                else:
+                    i_li += len(lis)
+        if (i_li, s_n) != (n_ip, n_sg):
+            out.append(f"経過の表の数が、質問の一覧と違う：表 一般質問 {i_li}・議案への質疑 {s_n}、カード {n_ip}・{n_sg}")
+    return out, n_rows
+
+
+def tmpl_re_bun(t):
+    """言葉の表の文（数の所を \\0 にしたもの）→ 数を取り出す正規表現。"""
+    a, _, z = t.partition("\0")
+    return re.escape(html.unescape(a)) + r"(\d+)" + re.escape(html.unescape(z))
 
 
 # ---- MCP の応答の文から ----
@@ -837,7 +916,7 @@ def main(argv=None):
     kagi = gamen.Kesu(G).kagi
     mondai = collections.defaultdict(list)
     cache = {}
-    n_yo = n_zen = n_sagyo = n_robots = n_waku = n_hyo = 0
+    n_yo = n_zen = n_sagyo = n_robots = n_waku = n_hyo = n_ins = n_keika = 0
     gazo_used = set()
     atama = T["mcp-atama"]
     # 画面の定型文（論点を探すのスクリプトが表示する文を含む）
@@ -892,7 +971,7 @@ def main(argv=None):
     for name in names:
         with open(os.path.join(d, name), encoding="utf-8") as f:
             h = f.read()
-        m = re.search(r'<body id="top" data-zen="([^"]+)"', h)
+        m = re.search(r'<body id="top"(?: class="[^"]*")? data-zen="([^"]+)"', h)
         if m:
             iid = html.unescape(m.group(1))
             zn = f"ronten-{iid}.js"
@@ -948,6 +1027,11 @@ def main(argv=None):
             for x in hyo_shogo(h, resp):
                 mondai["表組の欄"].append(f"{name}：{x}")
             n_hyo += len(re.findall(r'<figure class="ln-hyo">', h))
+            x, nr = insatsu_kensa(h, G.K, T)
+            n_ins += 1
+            n_keika += nr
+            for y in x:
+                mondai["印刷"].append(f"{name}：{y}")
             gazo_used.update(html.unescape(u) for u in re.findall(r'<img [^>]*src="(hyo/[^"]+)"', h))
         if name.startswith(("ronten-", "tsukoku-")):
             n, bad = yoten(h)
@@ -963,6 +1047,7 @@ def main(argv=None):
     for i, v in enumerate(G.d["bun"]):
         if isinstance(v, str) and ("data/hyo_gazo" in v or re.search(r"\.png\b", v)):
             mondai["表の画像"].append(f"MCP の応答の文（{i}）に画像のファイルの名前がある")
+    print(f"印刷：ボタンと窓を調べた論点のページ {n_ins}、経過の表の行 {n_keika}")
     print(f"表組 {n_hyo}（論点のページ）、表の画像 {len(gazo_used)}（build/gamen/hyo/ に {len(ari)}）")
     # 使い方のページ（docs/design.md 4節。2026-12-02）
     if gamen.ABOUT in names:

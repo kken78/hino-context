@@ -30,6 +30,11 @@ def kazu_bun(K, k, n):
     return K.bun("gamen-kazu", n=n)
 
 
+def ryoiki_kazu(K, k, n):
+    """印刷する領域の欄の件数の字（左のメニューの件数と同じ字：町の資料は「Nか所」、ほかは「N件」）。"""
+    return K.bun("gamen-kazu-kijutsu", n=n) if k == "shiryo" else K.bun("gamen-kazu", n=n)
+
+
 def nokori_bun(K, k, n):
     """開け閉めの「残りの…を表示」の文。"""
     if k == "yosan":
@@ -320,8 +325,21 @@ class Ronten:
                     f'<ul class="ln-list">' + "".join(li(i) for i in items[show:]) + "</ul></details>")
         return out
 
+    def q_parts(self, q):
+        """質問の行（応答の mcp-issue-shitsumon の文と shitsumon-giin の文）→ (日付, 種類, 質問項目, 議員の氏名か空)。"""
+        parts = q.text.split("　")
+        if len(parts) < 3:
+            raise SystemExit(f"止めた：質問の行の形が違う：{q.text}")
+        giin_t = self.D.K.bun("shitsumon-giin", shimei="\0").split("\0")
+        has_giin = parts[-1].endswith(giin_t[1]) if giin_t[1] else False
+        return (parts[0], parts[1], "　".join(parts[2:-1] if has_giin else parts[2:]), parts[-1] if has_giin else "")
+
+    def is_shitsugi(self, kind):
+        return kind == self.D.teikei["mcp-issue-shitsugi"]
+
     def qa_html(self, q, s, bubun_re, zentai):
-        """質問1つのカード。見出し h3：質問項目の名前。補足：日付・種類・議員の氏名・人が確認した印、部分の数・会議録へのリンク。"""
+        """質問1つのカード。見出し h3：質問項目の名前。補足：日付・種類・議員の氏名・人が確認した印、部分の数・会議録へのリンク。
+        議案への質疑のカードには data-shitsugi（印刷で「一般質問だけ」を選んだときに出さないため。docs/design.md 4節の「論点のページの印刷」）。"""
         bubun = [c for c in q.kids if bubun_re.match(c.text)]
         if len(bubun) != 1:
             raise SystemExit(f"止めた：質問の部分の数の行が1つでない：{q.text}")
@@ -331,14 +349,7 @@ class Ronten:
         g = s.groups[key]
         marks = [c for c in q.kids if c.text in self.F.words]
         other = [c for c in q.kids if c not in marks and c not in bubun]
-        parts = q.text.split("　")
-        if len(parts) < 3:
-            raise SystemExit(f"止めた：質問の行の形が違う：{q.text}")
-        giin_t = self.D.K.bun("shitsumon-giin", shimei="\0").split("\0")
-        has_giin = parts[-1].endswith(giin_t[1]) if giin_t[1] else False
-        date, kind = parts[0], parts[1]
-        title = "　".join(parts[2:-1] if has_giin else parts[2:])
-        giin = parts[-1] if has_giin else ""
+        date, kind, title, giin = self.q_parts(q)
         # 部分の数は表示しない（docs/design.md 4節の論点のページの6。2026-12-01）。会議録へのリンクだけ
         whole = "　".join(gamen.inline(c.text, self.F) for c in other)
         mk = "".join(self.F.mark(c.text) for c in marks)
@@ -353,7 +364,8 @@ class Ronten:
         else:
             body += "".join(self.KJ.html(it) for it in g.items)
         body += gamen.p_html(g.post, self.F)
-        return key, f'<article class="ln-qa">{head}<div class="body">{body}</div></article>'
+        sg = ' data-shitsugi="1"' if self.is_shitsugi(kind) else ""
+        return key, f'<article class="ln-qa"{sg}>{head}<div class="body">{body}</div></article>'
 
     def gikai(self, s):
         T, K = self.D.teikei, self.D.K
@@ -364,12 +376,21 @@ class Ronten:
         self.about_add("gikai", gamen.p_html(g0.pre, self.F, ""))
         self.about_add("gikai", g0.post)
         out = []
-        if self.yoten is not None:
-            out.append(f'<p class="ln-printonly">{E(K.bun("gamen-yo-insatsu"))}</p>')
-        used, cards = set(), []
+        # 年の帯（印刷だけ。docs/design.md 4節の「論点のページの印刷」）：年が変わるカードの前に置く。その年のカードが議案への質疑
+        # だけのときは、「一般質問だけ」を選んだ印刷で出さない（data-shitsugi）
+        nen_ippan = collections.defaultdict(bool)
+        for q in g0.items:
+            date, kind, _, _ = self.q_parts(q)
+            nen_ippan[nen_of(date)] |= not self.is_shitsugi(kind)
+        used, cards, mae = set(), [], None
         for q in g0.items:
             key, h = self.qa_html(q, s, bubun_re, zentai)
             used.add(key)
+            nen = nen_of(self.q_parts(q)[0])
+            if nen != mae:
+                sg = "" if nen_ippan[nen] else ' data-shitsugi="1"'
+                h = f'<p class="ln-pr ln-prnen"{sg}>{E(nen)}</p>' + h
+                mae = nen
             cards.append(h)
         out += cards[:OPEN_Q]
         if len(cards) > OPEN_Q:
@@ -379,6 +400,121 @@ class Ronten:
         if left:
             raise SystemExit(f"止めた：一覧に無い質問の部分がある：{left}")
         return "".join(out)
+
+    # ---- 印刷（docs/design.md 4節の「論点のページの印刷」。2026-12-03） ----
+
+    def keika_rows(self):
+        """これまでの経過の表の行（議会での質問と答弁の質問の一覧と同じデータ。新しい順）→ [(年, [(月日, 質問項目, 議員)],
+        {議案の名前: 質問の数})]。"""
+        s = self.sec("gikai")
+        if s is None:
+            return []
+        rows = collections.OrderedDict()
+        for q in s.groups[""].items:
+            date, kind, title, giin = self.q_parts(q)
+            r = rows.setdefault(nen_of(date), ([], collections.OrderedDict()))
+            if self.is_shitsugi(kind):
+                r[1][title] = r[1].get(title, 0) + 1
+            else:
+                r[0].append((tsukihi_of(date), title, giin))
+        return [(n, a, b) for n, (a, b) in rows.items()]
+
+    def keika_html(self):
+        """これまでの経過（印刷だけの領域。年ごとの、一般質問の質問項目と議員、議案への質疑の議案の名前と質問の数の表）。無ければ空。
+        議員の氏名は、質問のカードの字と同じ。議員ごとに数えない（CLAUDE.md 守ることの5）。"""
+        rows = self.keika_rows()
+        if not rows:
+            return ""
+        K, T = self.D.K, self.D.teikei
+        ippan = any(a for _, a, _ in rows)
+        shitsugi = any(b for _, _, b in rows)
+        sq = ' class="ln-k-shitsugi"'
+        head = f'<th scope="col">{E(K.bun("gamen-insatsu-nen"))}</th>'
+        if ippan:
+            head += f'<th scope="col">{E(T["mcp-issue-ippan"])}</th>'
+        if shitsugi:
+            head += f'<th scope="col"{sq}>{E(T["mcp-issue-shitsugi"])}</th>'
+        body = []
+        for nen, a, b in rows:
+            tr = ' class="ln-k-shitsugi"' if not a else ""
+            cells = f'<th scope="row">{E(nen)}</th>'
+            if ippan:
+                cells += "<td><ul>" + "".join(
+                    f'<li>{E(md)}　<span class="namae">{E(ti)}</span>' + (f'　<span class="namae">{E(gi)}</span>' if gi else "") + "</li>"
+                    for md, ti, gi in a) + "</ul></td>" if a else "<td></td>"
+            if shitsugi:
+                cells += (f"<td{sq}><ul>" + "".join(f'<li><span class="namae">{E(nm)}</span>　{E(K.bun("gamen-kazu-shitsumon", n=c))}</li>'
+                                                    for nm, c in b.items()) + "</ul></td>") if b else f"<td{sq}></td>"
+            body.append(f"<tr{tr}>{cells}</tr>")
+        tbl = f'<table class="ln-keika"><thead><tr>{head}</tr></thead><tbody>{"".join(body)}</tbody></table>'
+        return (f'<section class="ln-sec ln-pr" id="s-keika" aria-labelledby="s-keika-h"><div class="ln-sech"><h2 id="s-keika-h">'
+                f'{E(K.bun("gamen-insatsu-keika"))}</h2><span class="ln-hosoku">{E(K.bun("gamen-insatsu-keika-hyo"))}</span></div>'
+                f'<div class="ln-secb">{tbl}</div></section>')
+
+    def insatsu_html(self, ryoiki):
+        """「印刷・PDF に保存」のボタン（補足の字のリンクの形）と、印刷する領域を選ぶ窓（dialog。画面だけ。スクリプトが動くときだけ
+        ボタンを出す）→ (ボタンの HTML, 窓の HTML)。置き場所は insatsu_basho の1か所で決める。ryoiki は [(領域の id, 名前, 件数の字)]
+        （画面の順。中身のある領域だけ）。"""
+        K = self.D.K
+        kinds = self.gikai_kinds()
+        n_ippan = kinds.get(self.D.teikei["mcp-issue-ippan"], 0)
+        n_shitsugi = kinds.get(self.D.teikei["mcp-issue-shitsugi"], 0)
+        li = []
+        for rid, nm, cnt in ryoiki:
+            c = f'<span class="ln-hosoku">{E(cnt)}</span>' if cnt else ""
+            sub = ""
+            if rid == "s-gikai" and n_ippan and n_shitsugi:
+                sub = (f'<ul><li><label><input type="checkbox" data-ippan="1"><span>{E(K.bun("gamen-insatsu-ippan"))}</span>'
+                       f'<span class="ln-hosoku">{E(K.bun("gamen-kazu", n=n_ippan))}</span></label></li></ul>')
+            li.append(f'<li><label><input type="checkbox" checked data-ryoiki="{rid}"><span>{E(nm)}</span>{c}</label>{sub}</li>')
+        name = self.name()
+        pg = K.bun("gamen-insatsu-page", p="\x01", n="\x02")
+        pa, rest = pg.split("\x01")
+        pb, pc = rest.split("\x02")
+        data = (f' data-ue="{E(K.bun("gamen-app"))}" data-hi="{E(K.bun("gamen-insatsu-ue-hi", hi=gamen.han()["hi"]))}"'
+                f' data-shita="{E(K.bun("gamen-insatsu-shita", name=name, id=self.iid))}" data-pa="{E(pa)}" data-pb="{E(pb)}" data-pc="{E(pc)}"')
+        btn = (f'<button type="button" class="ln-plink" id="ln-insbtn" aria-haspopup="dialog" aria-controls="ln-insp" hidden>'
+               f'{E(K.bun("gamen-insatsu-btn"))}</button>')
+        dlg = (f'<dialog class="ln-insp" id="ln-insp" aria-labelledby="ln-insp-h"{data}><h2 id="ln-insp-h">{E(K.bun("gamen-insatsu-btn"))}</h2>'
+               f'<fieldset><legend class="ln-hosoku">{E(K.bun("gamen-insatsu-midashi"))}</legend><ul class="ln-insl">{"".join(li)}</ul></fieldset>'
+               f'<div class="ln-insb"><button type="button" class="ln-pbtn ln-pbtn-shu" data-ins="suru">{E(K.bun("gamen-insatsu-suru"))}</button>'
+               f'<button type="button" class="ln-pbtn" data-ins="tojiru">{E(K.bun("gamen-insatsu-tojiru"))}</button></div>'
+               f'<p class="ln-hosoku">{E(K.bun("gamen-insatsu-setsumei"))}</p></dialog>')
+        return btn, dlg
+
+    @staticmethod
+    def insatsu_basho(idgyo, btn, dlg):
+        """ボタンの置き場所（docs/design.md 4節の「論点のページの印刷」。2026-12-03 の依頼者の指摘（目立ちすぎる）により、論点の ID の
+        行の右の端。幅が狭いときは、その行の下。依頼者の返事を待っている）。置き場所を替えるときは、ここだけを直す。"""
+        return f'<div class="ln-idrow">{idgyo}{btn}</div>{dlg}'
+
+    def prhead_html(self):
+        """印刷の1ページめの頭の欄（印刷だけ）：件数の3つの枠（議会での質問と答弁、町の資料に書かれていること、予算の事業。無いものは
+        gamen-insatsu-nashi）と、論点の ID、論点のページ、もとの資料、先に表示している文の断り、非公式であることと作成者、作成日。"""
+        K = self.D.K
+        nashi = K.bun("gamen-insatsu-nashi")
+        waku = []
+        s = self.sec("gikai")
+        n = self.count("gikai", s) if s else 0
+        uchi = "、".join(K.bun("gamen-kazu-shurui", shu=k, n=v) for k, v in self.gikai_kinds().items() if v) if n else ""
+        waku.append((self.N["gikai"], K.bun("gamen-kazu", n=n) if n else nashi, uchi))
+        s = self.sec("shiryo")
+        n = s.count() if s else 0
+        waku.append((K.bun("gamen-r-shiryo"), K.bun("gamen-kazu-kijutsu", n=n) if n else nashi, ""))
+        s = self.sec("yosan")
+        n = self.count("yosan", s) if s else 0
+        waku.append((self.N["yosan"], K.bun("gamen-kazu", n=n) if n else nashi, ""))
+        li = "".join(f'<li><span class="l">{E(a)}</span><span class="v">{E(b)}</span>'
+                     + (f'<span class="s">{E(c)}</span>' if c else "") + "</li>" for a, b, c in waku)
+        rows = [gamen.gyo(K, "gamen-insatsu-id", id=self.iid),
+                gamen.gyo(K, "gamen-insatsu-url", url="\0", naiyo=f'<span class="ln-prurl">{E(K.bun("gamen-kokai-url") + file_name(self.iid))}</span>'),
+                gamen.gyo(K, "gamen-insatsu-moto"),
+                gamen.gyo(K, "gamen-insatsu-hi", hi=gamen.han()["hi"])]
+        ps = ""
+        if self.sec("gikai") is not None and self.yoten is not None:
+            ps += f'<p>{E(K.bun("gamen-yo-insatsu"))}</p>'
+        ps += f'<p>{E(K.bun("gamen-foot-sakusei"))}</p>'
+        return f'<div class="ln-pr ln-prhead"><ul class="ln-prwaku">{li}</ul>{gamen.dl(rows)}{ps}</div>'
 
     # ---- 関連する論点 ----
 
@@ -686,8 +822,15 @@ class Ronten:
         if betsu:
             h1extra += f'<p class="ln-hosoku">{E(K.bun("gamen-betsumei", b="、".join(betsu)))}</p>'
         # 題の下の1行の下に、論点の ID の行（gamen-id-gyo。docs/design.md 4節の論点のページの4。2026-12-03）
-        notice = gamen.hikoshiki_ronten(K) + f'<p class="ln-hosoku ln-idgyo">{E(K.bun("gamen-id-gyo", id=self.iid))}</p>'
+        notice = gamen.hikoshiki_ronten(K)
+        idgyo = f'<p class="ln-hosoku ln-idgyo">{E(K.bun("gamen-id-gyo", id=self.iid))}</p>'
         regions, body, menu = [], [], []
+        # 印刷する領域の欄の行（画面の順。中身のある領域だけ。名前と件数は、領域の見出しと左のメニューの字。docs/design.md 4節）
+        ryoiki = []
+        keika = self.keika_html()
+        if keika:
+            body.append(keika)
+            ryoiki.append(("s-keika", K.bun("gamen-insatsu-keika"), K.bun("gamen-insatsu-keika-hyo")))
         for k in REGION:
             s = self.sec(k)
             if s is None:
@@ -715,11 +858,14 @@ class Ronten:
             regions.append((k, nm))
             menu.append((f"s-{k}", mt))
             body.append(gamen.sec(f"s-{k}", nm, cnt, inner, migi=migi))
+            ryoiki.append((f"s-{k}", nm, ryoiki_kazu(K, k, self.count(k, s))))
         kh = self.kanren_html(P)
         if kh:
             regions.append(("kanren", K.bun("gamen-r-kanren")))
             menu.append(("s-kanren", K.bun("gamen-r-kanren")))
             body.append(gamen.sec("s-kanren", K.bun("gamen-r-kanren"), "", kh))
+            ryoiki.append(("s-kanren", K.bun("gamen-r-kanren"), ""))
+        notice += self.insatsu_basho(idgyo, *self.insatsu_html(ryoiki)) + self.prhead_html()
         menu.append(("s-about", K.bun("gamen-about")))
         body_text = re.sub(r"<[^>]+>", " ", "".join(body))
         self._body_html = "".join(body)
@@ -727,13 +873,32 @@ class Ronten:
         crumb = gamen.crumb_html(self.bas, self.iid, K, self.F)
         zen = self.iid if self.yoten is not None and self.yoten.soto else None
         return gamen.page(K, name, "", f'<span class="namae">{E(name)}</span>', "".join(body) + about,
-                          crumb=crumb, h1extra=h1extra, zen=zen, side=self.side_html(menu), notice=notice)
+                          crumb=crumb, h1extra=h1extra, zen=zen, side=self.side_html(menu), notice=notice, body_cls="ln-rp")
 
     def zen_js(self):
         """「掲載している部分をすべて表示」の中身のファイル（gamen.zen_js）。中身が無い論点は None。"""
         if self.yoten is None or not self.yoten.soto:
             return None
         return gamen.zen_js(self.iid, self.yoten.soto)
+
+
+NEN_RE = re.compile(r"^(\d{4}年)(.+)$")
+
+
+def nen_of(date):
+    """質問の日付（「2025年6月13日」）→ 年の字（「2025年」）。形が違えば止める。"""
+    m = NEN_RE.match(date)
+    if not m:
+        raise SystemExit(f"止めた：質問の日付の形が違う：{date}")
+    return m.group(1)
+
+
+def tsukihi_of(date):
+    """質問の日付 → 月日の字（「6月13日」）。"""
+    m = NEN_RE.match(date)
+    if not m:
+        raise SystemExit(f"止めた：質問の日付の形が違う：{date}")
+    return m.group(2)
 
 
 DATE_RE = re.compile(r"^(.*)（([^（）]*)）$")
