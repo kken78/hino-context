@@ -511,9 +511,10 @@ class TestSide(unittest.TestCase):
         G = gamen.Data()
         ids = sorted(G.jiko)[:15]
         files = {i: f"ronten-{i}.html" for i in ids}
-        C = {"tree": {"①": [["1", "", [["g1", [[i, 0] for i in ids]]]]]}, "matome_d": {"g1": {"n": "グループの名前"}}}
+        C = {"tree": {"①": [["1", "", [["g1", [[i, 0] for i in ids]]]]]}, "matome_d": {"g1": {"n": "グループの名前"}}, "jishin": {}}
         pl = {"b": "①", "k": "1", "g": "g1"}
         R = types.SimpleNamespace(C=C, D=G, files=files, iid=ids[7], SIDE_MAX=12, SIDE_MADO=10)
+        R.narabi = lambda: mr.Ronten.narabi(R)
         midashi, h = mr.Ronten.group_side(R, pl)
         self.assertEqual(midashi, G.K.bun("gamen-side-group"))
         self.assertIn("グループの名前", h)
@@ -524,8 +525,10 @@ class TestSide(unittest.TestCase):
         self.assertEqual(mado.count("<li>"), 10)
         self.assertIn(gamen.E(G.K.bun("gamen-nokori-ronten", n=5)), h)
         # グループに入っていない論点は、同じ基本施策の「そのほか」
-        C2 = {"tree": {"①": [["1", "", [[None, [[i, 0] for i in ids[:3]]]]]]}, "matome_d": {}}
+        ids = [i for i in ids if i not in G.kei]
+        C2 = {"tree": {"①": [["1", "", [[None, [[i, 0] for i in ids[:3]]]]]]}, "matome_d": {}, "jishin": {}}
         R2 = types.SimpleNamespace(C=C2, D=G, files=files, iid=ids[0], SIDE_MAX=12, SIDE_MADO=10)
+        R2.narabi = lambda: mr.Ronten.narabi(R2)
         midashi, h = mr.Ronten.group_side(R2, {"b": "①", "k": "1", "g": ""})
         self.assertEqual(midashi, G.K.bun("gamen-side-kihon"))
         self.assertIn("g=1.-", h)
@@ -637,8 +640,9 @@ class TestSideMei(unittest.TestCase):
         G = gamen.Data()
         ids = [i for i in sorted(G.jiko) if i in G.kei][:3]
         files = {i: f"ronten-{i}.html" for i in ids}
-        C = {"tree": {"①": [["1", "", [["g1", [[i, 0] for i in ids]]]]]}, "matome_d": {"g1": {"n": "グループ"}}}
+        C = {"tree": {"①": [["1", "", [["g1", [[i, 0] for i in ids]]]]]}, "matome_d": {"g1": {"n": "グループ"}}, "jishin": {}}
         R = types.SimpleNamespace(C=C, D=G, files=files, iid=ids[0], SIDE_MAX=12, SIDE_MADO=10)
+        R.narabi = lambda: mr.Ronten.narabi(R)
         _, h = mr.Ronten.group_side(R, {"b": "①", "k": "1", "g": "g1"})
         self.assertNotIn(gamen.E(G.kei_soe_ji(ids[1])), h)
         # 同じ名前の論点が2つあるときは、その行に計画の名前を添える
@@ -814,3 +818,139 @@ class TestTsukai(unittest.TestCase):
         # トップページの検索の例の下に、使い方への1行
         G = gamen.Data()
         self.assertIn(f'class="ln-babout" href="{gamen.ABOUT}">{gamen.E(G.K.bun("gamen-nav-tsukai"))}</a>', gamen.bar(G.K, "index.html"))
+
+
+class TestKihonNarabi(unittest.TestCase):
+    """分野の表示の基本施策の中の順（docs/design.md 4節の「基本施策の中の順」。2026-12-03）と、検索のしかたの論点の ID の行。"""
+
+    @staticmethod
+    def data(j):
+        R = {i: {"pg": True} for i in ("b01-k3", "p1", "p2", "p3", "p4", "q", "a", "r", "s")}
+        for i, k in (("p1", "計画B"), ("p2", "計画B"), ("p3", "計画A"), ("p4", "計画C"), ("r", "計画A")):
+            R[i]["k"] = k
+        R["s"]["pg"] = False
+        return {"R": R, "taikei": [{"b": [{"no": "①", "j": j, "sec": [
+            ["3", "", [[None, [["b01-k3", 0]]], ["g1", [["a", 0], ["p1", 0]]],
+                       [None, [["p1", 0], ["p3", 0], ["q", 0], ["p2", 0], ["p4", 0], ["s", 0]]]]],
+            ["x", "", [[None, [["q", 0]]]]], ["t", "", [[None, [["r", 0]]]]]]}]}]}
+
+    def test_narabi(self):
+        D = self.data({"3": "b01-k3"})
+        N = gk.kihon_narabi(D)
+        # 基本施策そのもの、計画（多い順、同じ数なら名前の順。中の並びは前のまま）、グループ、そのほか
+        self.assertEqual(N[("①", "3")]["bloc"], [("j", "", ["b01-k3"]), ("k", "計画B", ["p1", "p2"]), ("k", "計画A", ["p3"]),
+                                                ("k", "計画C", ["p4"]), ("g", "g1", ["a", "p1"]), ("s", "", ["q"])])
+        # 基本施策を特定していない節（x・t）は1つにまとめ、同じ順にする
+        self.assertEqual(N[("①", "x")]["bloc"], [("k", "計画A", ["r"]), ("s", "", ["q"])])
+        out, kazu = gk.narabi_kensa(D)
+        self.assertEqual(out, [])
+        self.assertEqual((kazu["jishin"], kazu["kei"], kazu["kei_basho"], kazu["sonota"], kazu["sonota_basho"]), (1, 5, 2, 2, 2))
+
+    def test_kensa(self):
+        # 基本施策そのものの印が無い（事項の ID の形の論点が「そのほか」に入る）、ほかの論点に印がある
+        self.assertTrue(any("b01-k3" in x for x in gk.narabi_kensa(self.data({}))[0]))
+        self.assertTrue(any("：q の置き場所（j）" in x for x in gk.narabi_kensa(self.data({"3": "q"}))[0]))
+
+    def test_jitsubutsu(self):
+        # いまのデータの数と例（docs/design.md 4節の「基本施策の中の順」。数の数え方は、ページのある論点を、x・t・h をまとめた節で数える）
+        import contextlib
+        import io
+        import json
+        import gamen_sagasu as gs
+        C = gs.keisan()
+        with tempfile.TemporaryDirectory() as d:
+            for r in C["R0"]:
+                if f"issue={r['id']}" in C["O"]:
+                    open(os.path.join(d, gs.PAGE_NAME.format(id=r["id"])), "w").close()
+            with contextlib.redirect_stdout(io.StringIO()):
+                gs.kaku(C, os.path.join(d, gamen.SAGASU), d)
+            with open(os.path.join(d, gamen.SAGASU), encoding="utf-8") as f:
+                D = gk.sagasu_data(f.read())
+        out, kazu = gk.narabi_kensa(D)
+        self.assertEqual(out, [])
+        self.assertEqual((kazu["jishin"], kazu["kei"], kazu["kei_basho"], kazu["sonota"], kazu["sonota_basho"]), (57, 137, 27, 164, 46))
+        N = gk.kihon_narabi(D)
+        b = N[("①", "3")]["bloc"]
+        self.assertEqual([(t, n, len(v)) for t, n, v in b[:2]],
+                         [("k", "日野町幼児教育保育施設再編整備計画", 20), ("k", "日野町公共施設等総合管理計画", 1)])
+        self.assertEqual([t for t, _, _ in b[2:]], ["g"] * 16)
+        b = N[("㉓", "1")]["bloc"]
+        self.assertEqual(b[0], ("j", "", ["b23-k1"]))
+        self.assertEqual(D["R"]["b23-k1"]["n"], "災害に強いまちづくりの推進")
+        self.assertEqual([(t, len(v)) for t, _, v in b[1:3]], [("k", 1), ("k", 1)])
+        self.assertEqual(b[3][0], "g")
+        # 論点のページの左のメニュー（docs/design.md 4節の論点のページの5）：計画の章立ての論点は同じ計画の見出し、基本施策そのものの
+        # 論点は欄を出さない、どちらでもない論点は「そのほか」
+        import gamen_ronten as mr
+        from urllib.parse import quote
+        G = C["G"]
+        files = {r["id"]: gs.PAGE_NAME.format(id=r["id"]) for r in C["R0"] if f"issue={r['id']}" in C["O"]}
+
+        def side(i):
+            return mr.Ronten(G, i, files, C["basho"], C=C).group_side(C["basho"][i]["p"][0])
+        h, x = side("hoiku02")
+        self.assertEqual(h, G.K.bun("gamen-side-group"))
+        self.assertIn("g=3." + quote(gamen.kei_g("日野町幼児教育保育施設再編整備計画"), safe=""), x)
+        self.assertIn(gamen.E(G.K.bun("sagasu-keikaku-ronten", keikaku="日野町幼児教育保育施設再編整備計画")) + "</a>", x)
+        self.assertIsNone(side("b23-k1"))
+        s_ = next(i for t, _, v in N[("②", "3")]["bloc"] if t == "s" for i in v)
+        h, x = side(s_)
+        self.assertEqual(h, G.K.bun("gamen-side-kihon"))
+        self.assertIn("g=3.-", x)
+
+    def test_bloc_g(self):
+        # 計画の見出しの g の値は1か所（gamen.kei_g）で決め、論点を探すの型はデータの kg を使う
+        self.assertEqual(gamen.bloc_g(("k", "計画A", ["a"])), gamen.KEI_G + "計画A")
+        self.assertEqual(gamen.bloc_g(("s", "", ["a"])), "-")
+        self.assertEqual(gamen.bloc_g(("g", "t:g1", ["a"])), "t:g1")
+        self.assertIsNone(gamen.bloc_g(("j", "", ["a"])))
+        with open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "gamen_sagasu.html"), encoding="utf-8") as f:
+            t = f.read()
+        self.assertIn("D.kg+k", t)
+        self.assertNotIn('"@"', t)
+
+    def test_side_kensa(self):
+        G = gamen.Data()
+        K = G.K
+        D = self.data({"3": "b01-k3"})
+        for i, r in D["R"].items():
+            r["p"] = [["①", "3"]] if i != "r" else [["①", "t"]]
+        side_h = (lambda h, href, name, lis: f'<div class="ln-sideb"><p class="ln-sideh">{gamen.E(K.bun(h))}</p>'
+                  f'<a class="ln-sidel" href="sagasu.html#{href}">{name}</a><div class="ln-sidein"><ul>{lis}</ul></div></div>')
+
+        def page(blocks):
+            return (f'<details class="ln-side" open><summary>x</summary><nav aria-label="{gamen.E(K.bun("gamen-mokuji-aria"))}">'
+                    + "".join(blocks) + "</nav></details>")
+        kg = gamen.kei_g("計画B")
+        ok = side_h("gamen-side-group", "b=%E2%91%A0&k=3&g=3." + kg, "x",
+                    '<li><span aria-current="page">p1</span></li><li><a href="ronten-p2.html">p2</a></li>')
+        with tempfile.TemporaryDirectory() as d:
+            for n, h in (("ronten-p1.html", page([ok])), ("ronten-b01-k3.html", page([])),
+                         ("ronten-q.html", page([side_h("gamen-side-kihon", "b=%E2%91%A0&k=3&g=3.-", "x",
+                                                        '<li><a href="ronten-q.html">q</a></li>')]))):
+                with open(os.path.join(d, n), "w", encoding="utf-8") as f:
+                    f.write(h)
+            out, c = gk.side_kensa(d, ["ronten-p1.html", "ronten-b01-k3.html", "ronten-q.html"], D, K)
+            # q のページは aria-current が無い（欄の並びが違う）
+            self.assertEqual(c, {"計画": 1, "基本施策そのもの": 1, "そのほか": 1})
+            self.assertEqual(len(out), 1)
+            self.assertIn("ronten-q.html", out[0])
+            # 見出しが分野の表示に無い（g がほかの計画）
+            with open(os.path.join(d, "ronten-p1.html"), "w", encoding="utf-8") as f:
+                f.write(page([ok.replace(kg, gamen.kei_g("計画Z"))]))
+            out, _ = gk.side_kensa(d, ["ronten-p1.html"], D, K)
+            self.assertTrue(any("見出しが、分野の表示に無い" in x for x in out))
+
+    def test_howto(self):
+        import gamen_sagasu as gs
+        G = gamen.Data()
+        h = gs.howto_html(G)
+        ji = [gamen.E(G.K.bun(k).partition("｜")[0]) for k in ("sagasu-howto-hyoki", "sagasu-howto-id", "sagasu-rei")]
+        self.assertTrue(0 <= h.index(ji[0]) < h.index(ji[1]) < h.index(ji[2]))
+
+    def test_tsukai_id(self):
+        # 使い方の節 1 の、印の無い論点の ID の行
+        hyo = gt.Hyo()
+        x = [r for r in hyo.gyo if r["setsu"] == "1" and not r["gazo"]]
+        self.assertEqual([(r["koumoku"], r["naiyo"]) for r in x],
+                         [("論点の ID", "論点の ID（例：hoiku02）でも探せます。ID は、論点のページの題の下にあります")])

@@ -611,6 +611,14 @@ class Ronten:
     SIDE_MAX = 12   # 同じグループの論点を、全部並べる数の上限
     SIDE_MADO = 10  # 上限を超えるときに、いまの論点の前後あわせて並べる数
 
+    def narabi(self):
+        """分野の表示の、基本施策ごとの表示の並び（gamen.kihon_narabi。ページのある論点だけ）。全部の論点のページで同じなので、C に持つ。"""
+        if "_narabi" not in self.C:
+            fields = [dict(no=no, sec=secs, j=self.C["jishin"].get(no, {})) for no, secs in self.C["tree"].items()]
+            files, kei = self.files, self.D.kei
+            self.C["_narabi"] = gamen.kihon_narabi(fields, lambda i: i in files, kei.get)
+        return self.C["_narabi"]
+
     def group_side(self, pl):
         """左のメニューの「同じグループの論点」（主なグループ。分野の表示と同じ並び）。グループに入っていない論点は、同じ基本施策の
         「そのほか」の論点（gamen-side-kihon）。→ (見出し, HTML) か None。"""
@@ -618,19 +626,17 @@ class Ronten:
             return None
         D, K = self.D, self.D.K
         kc = gamen.kihon_code(pl["k"])
-        mk = pl["g"] or "-"
-        ids = []
-        for code, _, segs in self.C["tree"][pl["b"]]:
-            if gamen.kihon_code(code) != kc:
-                continue
-            for m, xs in segs:
-                if (m or "-") != mk:
-                    continue
-                for x in xs:
-                    if x[0] in self.files and x[0] not in ids:
-                        ids.append(x[0])
-        if not ids:
+        # グループに入っていない論点は、分野の表示の基本施策の中の順の分け方に合わせる（docs/design.md 4節の論点のページの5。
+        # 2026-12-03）：計画の章立ての論点は同じ計画の見出し、基本施策そのものの論点は欄を出さない、どちらでもなければ「そのほか」
+        bl = None
+        for t in self.narabi().get((pl["b"], kc), {}).get("bloc", []):
+            if (t[0] == "g" and t[1] == pl["g"]) or (not pl["g"] and t[0] != "g" and self.iid in t[2]):
+                bl = t
+                break
+        if bl is None or bl[0] == "j" or not bl[2]:
             return None
+        ids = bl[2]
+        mk = gamen.bloc_g(bl)
         an = D.taio["事項の表 jotai が「案」"]
         # 左のメニューでは、計画の名前を添えない。添えないと同じ名前になる論点が2つ以上あるときだけ添える（docs/design.md 4節）
         moto = {i: D.jiko_row(i)["name"] + (an if D.jiko_row(i)["jotai"] == "案" else "") for i in ids}
@@ -652,8 +658,10 @@ class Ronten:
                    f'<ul>{"".join(li(i) for i in nokori)}</ul></details>')
         else:
             lst = f'<ul>{"".join(li(i) for i in ids)}</ul>'
-        if mk == "-":
+        if bl[0] == "s":
             namae, midashi = K.bun("sagasu-sonota"), K.bun("gamen-side-kihon")
+        elif bl[0] == "k":
+            namae, midashi = K.bun("sagasu-keikaku-ronten", keikaku=bl[1]), K.bun("gamen-side-group")
         else:
             namae, midashi = K.bun("mcp-matome-mei", matome=self.C["matome_d"][mk]["n"]), K.bun("gamen-side-group")
         link = f'<a class="ln-sidel" href="{E(gamen._q(b=pl["b"], k=kc, g=kc + "." + mk))}">{E(namae)}</a>'

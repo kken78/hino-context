@@ -229,6 +229,7 @@ def keisan(G=None):
 
     # ---- 分野ごとの論点の並び（field と同じ） ----
     tree = collections.OrderedDict()
+    jishin_all = {}                           # 分野 → {節の記号: 基本施策そのものの論点の ID}
     place = collections.defaultdict(list)     # id → [分野, 節, グループの名前, 読み（0 か 1・2）]
     for no in bjun:
         th = jiko.bunya_theme(no)
@@ -250,15 +251,15 @@ def keisan(G=None):
             if code_of.setdefault(sec, c) != c:
                 raise SystemExit(f"{no}：節 {sec} の記号が2つになった（{code_of[sec]} と {c}）")
 
-        jishin_of = {}
+        jishin_of = {}     # 節の記号 → 基本施策そのものの論点の ID（docs/design.md 4節の「基本施策の中の順」の1）
         for kind, mi, rs in secs:
             if kind == "kihon":
                 sec = f"{mi[0]}{mi[1]}"
                 setcode(sec, kcode(mi[0]))
                 out.setdefault(sec, [])
                 jishin = rs[0]
-                jishin_of[sec] = jishin
                 if jishin is not None:
+                    jishin_of[code_of[sec]] = jishin["id"]
                     add(sec, None, [(jishin, 0)])
                 for mt, xs in rs[1:]:
                     mk = mref(th, mt, jiko.matome_id(bb.kihon_midashi_id(th, jishin, mi[0]), mt)) if mt else None
@@ -286,6 +287,7 @@ def keisan(G=None):
             else:
                 raise SystemExit(f"{no}：知らない節の種類 {kind}")
         tree[no] = [(code_of[s], s, gs) for s, gs in out.items()]
+        jishin_all[no] = jishin_of
 
     # ---- 一般質問の質問項目と論点 ----
     ip = inp.ippan()
@@ -303,7 +305,7 @@ def keisan(G=None):
             rt[j].append(len(titles) - 1)
     n_pairs = len({tuple(sorted(p)) for js in dai.values() for p in __import__("itertools").combinations(sorted(set(js)), 2)})
 
-    C = dict(R0=jrows, place=place, bjun=bjun, tree=tree, matome_d=matome_d, gnames=gnames, kazu=kazu, setsumei=setsumei,
+    C = dict(R0=jrows, place=place, bjun=bjun, tree=tree, jishin=jishin_all, matome_d=matome_d, gnames=gnames, kazu=kazu, setsumei=setsumei,
              O=O, SHURUI=SHURUI, rt=rt, titles=titles, n_pairs=n_pairs, kk=kk, kei_name=kei_name, G=G, MJ=MJ,
              ip_moto=ip_moto, bmat=bmat, bunya_info=bunya_info, bunya_hashira=bunya_hashira, BUN=BUN, pages=pages, FA=d["outou"]["facility"], inp=inp)
     C["basho"] = basho_of(C)
@@ -506,6 +508,7 @@ def howto_html(G):
     rei = "".join(f'<button type="button" class="ln-lbtn">{E(w)}</button>' for w in (K.bun("sagasu-rei-1"), K.bun("sagasu-rei-2"), K.bun("sagasu-rei-3")))
     nb = K.bun("sagasu-howto-narabi2").partition("｜")[2]
     return gamen.dl([gamen.gyo(K, "sagasu-howto-nyuryoku"), gamen.gyo(K, "sagasu-howto-hani"), gamen.gyo(K, "sagasu-howto-hyoki"),
+                     gamen.gyo(K, "sagasu-howto-id"),
                      (K.bun("sagasu-rei"), f'<span class="ln-ex">{rei}</span>'),
                      gamen.gyo(K, "sagasu-howto-narabi2", naiyo=f'<a href="{gamen.ABOUT}#s-kensaku">{E(nb)}</a>')])
 
@@ -552,7 +555,9 @@ def kaku(C, out, page_dir):
         if KZ["ys"].get(i):
             R[i]["y"] = KZ["ys"][i]
         # 添える計画の名前（docs/design.md 4節の「論点の名前に添える計画の名前」）。表示だけに使い、検索で
-        # 名前に該当したかを決める字（n）には含めない（計画の名前は、計画・資料の名前の言葉として検索する）
+        # 名前に該当したかを決める字（n）には含めない（計画の名前は、計画・資料の名前の言葉として検索する）。
+        # 分野の表示では、k のある論点を「計画の章立てに入る論点」とし、グループに入っていなければ k の計画ごとの見出しに
+        # まとめる（docs/design.md 4節の「基本施策の中の順」の2。計画の名前は、添える名前と同じもの）
         if i in G.kei:
             R[i]["k"] = G.kei[i]
 
@@ -563,12 +568,13 @@ def kaku(C, out, page_dir):
     taikei = []
     for h in kk["hashira"]:
         taikei.append(dict(no=h["no"], n=h["name"],
-                           b=[dict(no=x["no"], n=x["name"], s=x["seisaku"][1], sec=[[c, s, gs] for c, s, gs in tree[x["no"]]]) for x in h["bunya"]]))
+                           b=[dict(no=x["no"], n=x["name"], s=x["seisaku"][1], sec=[[c, s, gs] for c, s, gs in tree[x["no"]]],
+                                   j=C["jishin"][x["no"]]) for x in h["bunya"]]))
     stats = dict(ronten=len(R), matome=len(matome_d), matome_all=len({mt for v in gnames.values() for mt in v}),
                  masu=masu, nashi=len(nashi), titles=len(titles), pairs=n_pairs, ichi=ip_moto,
                  ichi_ronten=len({x["jiko"] for x in bmat["ichi"]}), page=len(page_ari), kotoba=len(KT),
                  per_max=max(per.values()), per_min=min(per.values()))
-    data = dict(A=C["kanren"], R=R, M=matome_d, T=titles, taikei=taikei, kei=kei_name, K=KT, pbase="", pname=PAGE_NAME,
+    data = dict(A=C["kanren"], R=R, M=matome_d, T=titles, taikei=taikei, kei=kei_name, kg=gamen.KEI_G, K=KT, pbase="", pname=PAGE_NAME,
                 J=dict(v=C["inp"].read_json(inputs.HS, "dict/variants.json"),
                        s=C["inp"].read_json(inputs.HS, "dict/synonyms.json")),
                 stats=stats, DS=KZ["DS"], Y=KZ["Y"], Z=KZ["Z"],
