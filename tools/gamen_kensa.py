@@ -581,6 +581,14 @@ def insatsu_kensa(h, K, T):
                     i_li += len(lis)
         if (i_li, s_n) != (n_ip, n_sg):
             out.append(f"経過の表の数が、質問の一覧と違う：表 一般質問 {i_li}・議案への質疑 {s_n}、カード {n_ip}・{n_sg}")
+        # 経過の表の質問項目と議案の名前は、その質問のカードの頭（id q-<番号>）へのリンクで、リンクの字がカードの題と同じ
+        # （docs/design.md 4節の「画面の組み方の見直し」。2026-12-04 の案）
+        dai = dict(re.findall(r'<header id="(q-\d+)"><h3><span class="namae">(.*?)</span></h3>', b))
+        if len(dai) != len(cards):
+            out.append(f"質問のカードの頭の id の数（{len(dai)}）が、カードの数（{len(cards)}）と違う")
+        for q, x in re.findall(r'<a href="#(q-\d+)"><span class="namae">(.*?)</span></a>', kt.group(1)):
+            if dai.get(q) != x:
+                out.append(f"経過の表のリンクの先のカードの題が違う：{q} {x[:30]} / {(dai.get(q) or '（カードが無い）')[:30]}")
     return out, n_rows
 
 

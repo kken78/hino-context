@@ -663,6 +663,38 @@ class TestSideMei(unittest.TestCase):
         self.assertIn(gamen.E(G.kei_soe_ji(ids[2])), h)
 
 
+class TestKumikata(unittest.TestCase):
+    """画面の組み方（docs/design.md 4節の「画面の組み方の見直し」と5節の「画面の組み方」。2026-12-04 の依頼者の指摘による見直しの案）。"""
+
+    def test_gamen_dake(self):
+        # tools/gamen.css の LN-DS の間の規則は、どれも @media screen の中（印刷の形を変えない）
+        c = gamen.ds_css()
+        d, top = 0, []
+        i = 0
+        while i < len(c):
+            if c.startswith("/*", i):
+                i = c.index("*/", i) + 2
+                continue
+            ch = c[i]
+            if ch == "{":
+                if d == 0:
+                    top.append(c[:i].rsplit("}", 1)[-1].split("*/")[-1].strip())
+                d += 1
+            elif ch == "}":
+                d -= 1
+            i += 1
+        self.assertEqual(d, 0)
+        self.assertTrue(top)
+        self.assertTrue(all(x.startswith("@media screen") for x in top), top)
+        # 幅の値は5節の値の表から入る（--ln-honbun、--ln-honbun-1retsu）
+        A = dict(gamen.atai())
+        self.assertEqual((A["--ln-honbun"], A["--ln-honbun-1retsu"]), ("760px", "1050px"))
+        self.assertIn("var(--ln-honbun)", c)
+        # 分野の表示と検索結果の型に、写す所が1つある
+        with open(gamen.SAGASU_TPL, encoding="utf-8") as f:
+            self.assertEqual(f.read().count("<!--LN-DS-CSS-->"), 1)
+
+
 class TestBunyaInsatsu(unittest.TestCase):
     """分野の表示の印刷（docs/design.md 4節の「分野の表示の印刷」。2026-12-03）。"""
 
@@ -1162,10 +1194,12 @@ class TestInsatsu(unittest.TestCase):
                f"2024年6月1日　{ip}　「題B」　川田議員"]
         R = self.ronten(G, gyo)
         rows = R.keika_rows()
-        self.assertEqual(rows, [("2025年", [("6月13日", "「題A」", "山田議員")], {"議第1号 予算": 2}),
-                                ("2024年", [("6月1日", "「題B」", "川田議員")], {"議第9号 条例": 1})])
+        # 行の終わりの数は、質問のカードの番号（質問の一覧の順。カードの頭の id q-<番号>。議案への質疑は最初のカード）
+        self.assertEqual(rows, [("2025年", [("6月13日", "「題A」", "山田議員", 1)], {"議第1号 予算": (2, 2)}),
+                                ("2024年", [("6月1日", "「題B」", "川田議員", 5)], {"議第9号 条例": (1, 4)})])
         nm = R.N["gikai"]
-        cards = "".join(f'<article class="ln-qa"{" data-shitsugi=\"1\"" if sg in t else ""}><header></header></article>' for t in gyo)
+        cards = "".join(f'<article class="ln-qa"{" data-shitsugi=\"1\"" if sg in t else ""}><header id="q-{i}"><h3><span class="namae">'
+                        f'{gamen.E(t.split("　")[2])}</span></h3></header></article>' for i, t in enumerate(gyo, 1))
         btn, dlg = R.insatsu_html([("s-keika", K.bun("gamen-insatsu-keika"), ""), ("s-gikai", nm, K.bun("gamen-kazu", n=5))])
         h = R.keika_html() + gamen.sec("s-gikai", nm, "", cards) + btn + dlg
         mondai, n = gk.insatsu_kensa(h, K, T)
@@ -1175,6 +1209,12 @@ class TestInsatsu(unittest.TestCase):
         # 経過の表の行を1つ消すと、数が合わない
         h2 = h.replace(gamen.E(K.bun("gamen-kazu-shitsumon", n=2)), gamen.E(K.bun("gamen-kazu-shitsumon", n=1)))
         self.assertTrue(any("経過の表の数" in x for x in gk.insatsu_kensa(h2, K, T)[0]))
+        # 経過の表のリンク（2026-12-04 の案）：先のカードの題が違うと止まる
+        self.assertIn('<a href="#q-5">', h)
+        h3 = h.replace('<a href="#q-5">', '<a href="#q-1">')
+        self.assertTrue(any("リンクの先のカードの題" in x for x in gk.insatsu_kensa(h3, K, T)[0]))
+        # 画面だけの部品：幅の狭いときのたたんだ欄の見出し（年の範囲と質問の数）
+        self.assertIn(gamen.E(K.bun("gamen-keika-tatami", kara="2024年", made="2025年", n=5)), h)
         # 領域の行が、中身のある領域と違う
         btn, dlg = R.insatsu_html([("s-gikai", nm, "")])
         self.assertTrue(any("印刷する領域の行" in x for x in gk.insatsu_kensa(R.keika_html() + gamen.sec("s-gikai", nm, "", cards) + btn + dlg, K, T)[0]))

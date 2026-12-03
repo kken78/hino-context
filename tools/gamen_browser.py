@@ -339,7 +339,8 @@ def tsukai_kakunin(b, d, habas):
     return out
 
 
-JS_NARABI = """()=>{const v=document.querySelector('#view section.ln-box:not(.ln-soan)');const out=[];
+# 基本施策の領域の中身は、帯の見出し（.ln-sech）の下の枠（.ln-secb）の中（docs/design.md 4節の「画面の組み方の見直し」。2026-12-04 の案）
+JS_NARABI = """()=>{const v=document.querySelector('#view section.ln-box:not(.ln-soan) > .ln-secb');const out=[];
   const ids=el=>[...el.querySelectorAll(':scope > li > a.namae')].map(a=>[decodeURIComponent(a.getAttribute('href').replace(/^ronten-|\\.html$/g,'')),a.textContent]);
   for(const el of v.children){
     if(el.matches('ul.ln-jishin'))out.push(['j','',ids(el),'']);
@@ -931,6 +932,51 @@ def top_insatsu_kakunin(b, d, pdf_dir=""):
     return mondai
 
 
+# 画面の組み方（docs/design.md 4節の「画面の組み方の見直し」。2026-12-04 の依頼者の指摘による見直しの案）：領域の見出し（h2）の形が
+# 1つ（濃い色の帯。「このページについて」のたたんだ欄と、印刷の窓を除く）で、帯の外に h2 が無いこと、枠（帯の下の枠、検索結果の枠、
+# 「このページについて」）の幅が1つ、本文の1行の字の数（字下げと余白を除いた幅を、字の大きさ×1.02〔字の間 .02em〕で割ったもの）
+KUMIKATA_PAGES = ("index.html", "sagasu.html#q=" + quote("待機児童"), "sagasu.html#b=" + quote("②"), "ronten-hoiku02.html",
+                  "ronten-kokyo43.html", "ronten-b34-k1.html", gamen.ABOUT)
+KUMIKATA_JI = {1280: (40, 46), 390: (21, None), 360: (19, None)}
+JS_KUMIKATA = """()=>{const vis=e=>{const r=e.getBoundingClientRect();const s=getComputedStyle(e);return r.width>0&&r.height>0&&s.display!='none'&&s.visibility!='hidden'};
+ const forms=new Set(),soto=[];
+ document.querySelectorAll('h2').forEach(h=>{if(!vis(h)||h.closest('dialog,.ln-pr,.ln-about'))return;const band=h.closest('.ln-sech,.ln-ibh');
+  if(!band){soto.push(h.textContent.trim().slice(0,20));return}const c=getComputedStyle(band),hc=getComputedStyle(h);
+  forms.add(c.backgroundColor+' '+hc.color+' '+hc.fontSize+' '+c.paddingTop+' '+c.paddingLeft);});
+ const ws=new Set();document.querySelectorAll('.ln-secb,.ln-res,.ln-about').forEach(e=>{if(vis(e)&&!e.closest('dialog,.ln-pr'))ws.add(Math.round(e.getBoundingClientRect().width))});
+ const ji=[];document.querySelectorAll('.ln-q:not(.ln-qsub) > blockquote,.ln-turn > blockquote,.ln-qa .ln-yq,#view .ln-rows > li,.ln-ibun').forEach(e=>{
+  if(!vis(e)||e.closest('details:not([open]),dialog,.ln-pr,.ln-srcx'))return;const c=getComputedStyle(e);const f=parseFloat(c.fontSize);if(f!==16||e.innerText.length<=60)return;
+  const w=e.getBoundingClientRect().width-parseFloat(c.paddingLeft)-parseFloat(c.paddingRight)-parseFloat(c.borderLeftWidth)-parseFloat(c.borderRightWidth);
+  ji.push(Math.floor(w/(f*1.02)));});
+ ji.sort((a,b)=>a-b);return {forms:[...forms],soto,ws:[...ws].sort((a,b)=>a-b),ji:ji.length?[ji.length,ji[0],ji[ji.length-1]]:[0,null,null]};}"""
+
+
+def kumikata_kakunin(b, d):
+    """画面の組み方の確認（上の JS_KUMIKATA）。→ 問題の並び。"""
+    mondai, forms = [], set()
+    for w, (lo, hi) in KUMIKATA_JI.items():
+        for fn in KUMIKATA_PAGES:
+            pg = b.new_page(viewport={"width": w, "height": 900})
+            pg.goto("file://" + os.path.join(d, fn.split("#")[0]) + ("#" + fn.split("#", 1)[1] if "#" in fn else ""))
+            pg.wait_for_timeout(400)
+            x = pg.evaluate(JS_KUMIKATA)
+            pg.close()
+            forms.update(x["forms"])
+            n, mn, mx = x["ji"]
+            print(f"画面の組み方 {unquote(fn)} 幅{w}：見出しの帯の形 {len(x['forms'])}、帯の外の h2 {len(x['soto'])}、枠の幅 {x['ws']}、"
+                  f"本文の1行の字の数 {mn}〜{mx}（{n}か所）")
+            if x["soto"]:
+                mondai.append(f"画面の組み方 {unquote(fn)} 幅{w}：帯の外の h2 {x['soto'][:3]}")
+            if len(x["ws"]) > 1:
+                mondai.append(f"画面の組み方 {unquote(fn)} 幅{w}：枠の幅が1つでない {x['ws']}")
+            if n and (mn < lo or (hi is not None and mx > hi)):
+                mondai.append(f"画面の組み方 {unquote(fn)} 幅{w}：本文の1行の字の数 {mn}〜{mx}（決まり {lo}〜{hi or ''}）")
+    print(f"画面の組み方：領域の見出しの帯の形（全部のページと幅）{len(forms)} {sorted(forms)}")
+    if len(forms) != 1:
+        mondai.append(f"画面の組み方：領域の見出しの帯の形が1つでない {sorted(forms)}")
+    return mondai
+
+
 def main(argv=None):
     import argparse
     from playwright.sync_api import sync_playwright
@@ -1043,6 +1089,7 @@ def main(argv=None):
                 pg.close()
         mondai += waku_kakunin(b, d)
         mondai += narabi_kakunin(b, d)
+        mondai += kumikata_kakunin(b, d)
         mondai += tsukai_kakunin(b, d, habas)
         mondai += insatsu_kakunin(b, d, a.pdf)
         mondai += bunya_insatsu_kakunin(b, d, a.pdf)
