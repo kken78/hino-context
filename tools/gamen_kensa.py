@@ -559,7 +559,12 @@ def insatsu_kensa(h, K, T):
     if ippan != bool(n_ip and n_sg):
         out.append(f"「一般質問だけ」の行の有無が違う（一般質問 {n_ip}、議案への質疑 {n_sg}）")
     # (3) 経過の表
-    kts = re.findall(r'<table class="ln-keika( ln-keika-maet)?">(.*?)</table>', b, re.S)
+    kts3 = re.findall(r'<table class="ln-keika( ln-keika-maet)?( ln-k-nosg)?">(.*?)</table>', b, re.S)
+    kts = [(m, x) for m, _, x in kts3]
+    # 議案への質疑の列を出さない印（ln-k-nosg）は、列があって、その表に議案への質疑が無い表にだけ付く（2026-12-04）
+    for m, ns, x in kts3:
+        if bool(ns) != ('<th scope="col" class="ln-k-shitsugi">' in x and not re.search(r'<td class="ln-k-shitsugi"><span', x)):
+            out.append(f"経過の表の議案への質疑の列を出さない印が違う（印 {bool(ns)}）")
     kt = "".join(x for _, x in kts)
     n_rows = 0
     if bool(kts) != bool(cards):
@@ -603,7 +608,7 @@ def keika_mae_kensa(b, kts, K):
     out = []
     miseru = gamen_ronten.KEIKA_MISERU
     nen = [[re.sub(r"<[^>]+>", "", n) for n in re.findall(r'<th scope="row">(.*?)</th>', x)] for _, x in kts]
-    mae = re.findall(r'<details class="ln-keika-mae"><summary>(.*?)</summary><table class="ln-keika ln-keika-maet">', b)
+    mae = re.findall(r'<details class="ln-keika-mae"><summary>(.*?)</summary><table class="ln-keika ln-keika-maet(?: ln-k-nosg)?">', b)
     if not kts[0][0] == "" or any(not m for m, _ in kts[1:]) or len(kts) > 2:
         return [f"経過の表の並びが違う（上の表 1つと、たたんだ欄の表 0か1つ）：{[m for m, _ in kts]}"]
     sk = re.compile(tmpl_re_bun(K.bun("gamen-kazu-shitsumon", n="\0")))

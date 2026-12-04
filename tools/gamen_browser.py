@@ -986,12 +986,14 @@ JS_KEIKA = """()=>{const vis=e=>!!e&&e.checkVisibility()&&e.getClientRects().len
  const s=km&&km.querySelector('summary');
  return {n:ts.length,mieru:ts.filter(vis).length,rows:ts.map(t=>rs(t).length),gyo:ts.map(t=>rs(t).reduce((a,r)=>a+r.querySelectorAll('li').length,0)),
   zen:ts.reduce((a,t)=>a+t.querySelectorAll('li').length,0),nen:nen.length,nen1:new Set(nen).size,
-  km:!!km,open:km?km.open:null,sum:s?[vis(s),Math.round(s.getBoundingClientRect().height)]:null,haba:ts.filter(vis).map(w)}}"""
+  km:!!km,open:km?km.open:null,sum:s?[vis(s),Math.round(s.getBoundingClientRect().height)]:null,haba:ts.filter(vis).map(w),
+  nosg:ts.filter(vis).map(t=>[t.classList.contains('ln-k-nosg'),[...t.querySelectorAll('.ln-k-shitsugi')].some(vis)])}}"""
 
 
 def keika_kakunin(b, d):
     """経過の以前の質問のたたみの確認（docs/design.md 4節。2026-12-04）→ 問題の並び。幅 1280px で、質問の行が KEIKA_MISERU を超える論点は、
-    上の表の質問の行が KEIKA_MISERU で、たたんだ欄が初めは閉じていて、見出しが見えて高さ 40px 以上で、押すと開き、2つの表の列の幅が同じ。
+    上の表の質問の行が KEIKA_MISERU で、たたんだ欄が初めは閉じていて、見出しが見えて高さ 40px 以上で、押すと開き、2つの表の年度の列の幅が同じ
+    （どちらの表にも議案への質疑の列があるときは、全部の列の幅が同じ）。
     印刷の準備（junbi）のあとは、見える表が1つで、年の行が1回ずつ、質問の行が全部出て、戻す（modosu）と前の形になる。超えない論点は、
     たたんだ欄が無い。"""
     import gamen_ronten
@@ -1021,13 +1023,42 @@ def keika_kakunin(b, d):
               f"年の行 {x2['nen']}・違う年 {x2['nen1']}、質問の行 {x2['gyo']}）、戻したあと（見える質問の行 {x3['gyo']}、開いている {x3['open']}）")
         if x0["zen"] > miseru:
             ok = (x0["km"] and x0["open"] is False and x0["sum"][0] and x0["sum"][1] >= 40 and x0["gyo"][0] == miseru and x0["mieru"] == 1
-                  and x1["open"] and x1["gyo"] == [miseru, x0["zen"] - miseru] and len(x1["haba"]) == 2 and x1["haba"][0] == x1["haba"][1]
+                  and x1["open"] and x1["gyo"] == [miseru, x0["zen"] - miseru] and len(x1["haba"]) == 2 and x1["haba"][0][0] == x1["haba"][1][0]
+                  and (any(n for n, _ in x1["nosg"]) or x1["haba"][0] == x1["haba"][1])
                   and x2["mieru"] == 1 and x2["gyo"][0] == x0["zen"] and x2["nen"] == x2["nen1"] and x3["gyo"] == x1["gyo"]
                   and x3["rows"] == x1["rows"] and x3["open"])
         else:
             ok = not x0["km"] and x0["n"] == 1 and x0["gyo"] == [x0["zen"]] and x2["gyo"] == [x0["zen"]]
+        # 議案への質疑の無い表（ln-k-nosg）は、画面でその列が見えず、印刷では1つの表の全部の列が出る（2026-12-04）
+        print(f"経過 {fn}：議案への質疑の列を出さない表（印、列が見える） 画面 {x1['nosg']}、印刷 {x2['nosg']}")
+        if any(n and v for n, v in x1["nosg"]) or (x2["nosg"] and any(n for n, _ in x2["nosg"]) and not all(v for _, v in x2["nosg"])):
+            ok = False
         if not ok:
             mondai.append(f"経過の以前の質問のたたみ {fn}：{x0} {x1} {x2} {x3}")
+    return mondai
+
+
+CHUO_PAGES = ["index.html", "sagasu.html?q=" + quote("待機児童"), "sagasu.html#b=" + quote("②"), "ronten-hoiku02.html", "about.html"]
+JS_CHUO = """()=>{const W=document.documentElement.clientWidth;
+ const naka=e=>{const r=e.getBoundingClientRect(),c=getComputedStyle(e);return [r.left+parseFloat(c.paddingLeft),r.right-parseFloat(c.paddingRight)]};
+ const s=document.querySelector('.ln-shell'),[l,r]=naka(s),b=document.querySelector('.ln-barin'),f=document.querySelector('.ln-foot .ln-wrap');
+ return {W,hidari:Math.round(l),migi:Math.round(W-r),haba:Math.round(r-l),bar:b?Math.round(naka(b)[0]):null,foot:f?Math.round(naka(f)[0]):null}}"""
+
+
+def chuo_kakunin(b, d):
+    """画面の中央に置くことの確認（docs/design.md 4節。2026-12-04）→ 問題の並び。幅 1280・1440・1920px で、5種類のページの中身の列の左右の
+    空きの差が 1px 以内で、上の帯の中身とフッターの中身の左の端が、中身の列の左の端と同じ（差 1px 以内）。"""
+    mondai = []
+    for w in (1280, 1440, 1920):
+        for fn in CHUO_PAGES:
+            pg = b.new_page(viewport={"width": w, "height": 900})
+            pg.goto("file://" + os.path.join(d, fn.split("#")[0]) + ("#" + fn.split("#", 1)[1] if "#" in fn else ""))
+            pg.wait_for_timeout(300)
+            x = pg.evaluate(JS_CHUO)
+            pg.close()
+            print(f"中央 {unquote(fn)} 幅{w}：左の空き {x['hidari']}px、右の空き {x['migi']}px、中身の列 {x['haba']}px、上の帯の中身の左 {x['bar']}px、フッターの中身の左 {x['foot']}px")
+            if abs(x["hidari"] - x["migi"]) > 1 or (x["bar"] is not None and abs(x["bar"] - x["hidari"]) > 1) or (x["foot"] is not None and abs(x["foot"] - x["hidari"]) > 1):
+                mondai.append(f"中央に置くこと {unquote(fn)} 幅{w}：{x}")
     return mondai
 
 
@@ -1145,6 +1176,7 @@ def main(argv=None):
         mondai += narabi_kakunin(b, d)
         mondai += kumikata_kakunin(b, d)
         mondai += keika_kakunin(b, d)
+        mondai += chuo_kakunin(b, d)
         mondai += tsukai_kakunin(b, d, habas)
         mondai += insatsu_kakunin(b, d, a.pdf)
         mondai += bunya_insatsu_kakunin(b, d, a.pdf)

@@ -1295,6 +1295,34 @@ class TestInsatsu(unittest.TestCase):
         self.assertIn("html:not(.ln-sokutei) table.ln-keika{table-layout:fixed}", css)
         self.assertIn(".ln-rp .ln-keika-mae>summary", css)
 
+    def test_tatami_kazu(self):
+        # たたむ決まり（2026-12-04 の依頼者の決定）：初めに見せる質問 3、資料ごとの記述 1、予算の事業 5
+        import gamen_ronten as mr
+        self.assertEqual((mr.OPEN_Q, mr.SHIRYO_MISERU, mr.SHOW["yosan"]), (3, 1, 5))
+
+    def test_keika_nosg(self):
+        # 経過の表で、その表に議案への質疑が無いときは ln-k-nosg（幅の広い画面で列を出さない。2026-12-04）
+        G = gamen.Data()
+        T, K = G.teikei, G.K
+        ip, sg = T["mcp-issue-ippan"], T["mcp-issue-shitsugi"]
+        gyo = [f"2025年6月13日　{ip}　「題A」　山田議員", f"2025年5月1日　{ip}　「題B」　川田議員", f"2024年9月1日　{ip}　「題C」　川田議員",
+               f"2024年6月1日　{ip}　「題D」　山田議員", f"2024年5月1日　{sg}　議第9号 条例　川田議員"]
+        R = self.ronten(G, gyo)
+        h = R.keika_html()
+        self.assertIn('<table class="ln-keika ln-k-nosg">', h)
+        self.assertIn('<table class="ln-keika ln-keika-maet">', h)
+        nm = R.N["gikai"]
+        cards = "".join(f'<article class="ln-qa"{" data-shitsugi=\"1\"" if sg in t else ""}><header id="q-{i}"><h3><span class="namae">'
+                        f'{gamen.E(t.split("　")[2])}</span></h3></header></article>' for i, t in enumerate(gyo, 1))
+        btn, dlg = R.insatsu_html([("s-keika", K.bun("gamen-insatsu-keika"), ""), ("s-gikai", nm, K.bun("gamen-kazu", n=5))])
+        x = h + gamen.sec("s-gikai", nm, "", cards) + btn + dlg
+        self.assertEqual(gk.insatsu_kensa(x, K, T)[0], [])
+        self.assertTrue(gk.insatsu_kensa(x.replace(' ln-k-nosg">', '">'), K, T)[0])
+        # 経過の全部に議案への質疑が無い論点は、列そのものが無いので印を付けない
+        self.assertNotIn("ln-k-nosg", self.ronten(G, gyo[:4]).keika_html())
+        with open(gamen.CSS_PATH, encoding="utf-8") as f:
+            self.assertIn("html:not(.ln-sokutei) table.ln-keika.ln-k-nosg .ln-k-shitsugi{display:none}", f.read())
+
     def test_moji_ookisa(self):
         # 印刷の文字の大きさの変数は、@media print の中と .ln-sokutei の間だけ
         import gamen_browser as gb

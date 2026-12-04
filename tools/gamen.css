@@ -525,6 +525,9 @@ details.ln-abd>.in .ln-h3{margin-top:var(--ln-sp2)}
    見直しの案。依頼者の承認の前）。印刷で使った形を画面の基準にする。画面だけに効かせ（@media screen）、印刷の形は変えない。
    分野の表示と検索結果（tools/gamen_sagasu.html）にも、この間を写す（tools/gamen.py の ds_css） */
 @media screen{
+ /* 画面の中央に置く（2026-12-04 の依頼者の決定）：左のメニューと本文の列を合わせた幅（--ln-honbun-1retsu。トップページの「総合計画の分野」の
+    枠の幅と同じ）に左右の余白を足した幅を、ページの枠、上の帯の中身、検索の欄、フッターの中身の最大の幅にし、画面の中央に置く */
+ .ln-shell,.ln-wrap,.ln-barin,.ln-bpanelin{max-width:calc(var(--ln-honbun-1retsu) + 2*var(--ln-sp2))}
  /* 本文の幅：引用、説明の文、「項目｜内容」の行に、別の最大の幅を持たせない（列の幅は下の grid） */
  .ln-notice,.ln-dl,.ln-lead,.ln-about,.ln-q blockquote,.ln-turn blockquote,.ln-yo .ln-yq,.ln-hyo-chu,.ln-y .gai,ul.ln-uchi,.ln-ibun,
  .ln-isearch,.ln-leadp,.ln-diff,.ln-page .ln-plead,.ln-howto,.ln-res .ln-kz,.ln-sec .ln-lead,.ln-iview .ln-lead,#s-kensaku ul,
@@ -604,6 +607,8 @@ details.ln-abd>.in .ln-h3{margin-top:var(--ln-sp2)}
  html:not(.ln-sokutei) table.ln-keika{table-layout:fixed}
  html:not(.ln-sokutei) table.ln-keika thead th:first-child{width:6em}
  html:not(.ln-sokutei) table.ln-keika thead th.ln-k-shitsugi:nth-child(3){width:36%}
+ /* その表に議案への質疑が無いときは、その列を出さず、一般質問の列を広げる（2026-12-04） */
+ html:not(.ln-sokutei) table.ln-keika.ln-k-nosg .ln-k-shitsugi{display:none}
 }
 @media screen and (max-width:599px){
  /* 幅の狭い画面：領域の枠は画面の端まで使い、枠の中の余白と引用の字下げを詰める */
