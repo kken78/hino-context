@@ -1675,8 +1675,16 @@ SCRIPT = WAKU_SCRIPT + """
  var tt=document.querySelector('.ln-totop');if(tt)window.addEventListener('scroll',function(){tt.hidden=window.scrollY<window.innerHeight});
  var before=null;
  var km=document.querySelector('details.ln-keika-mae'),kmr=null;
- function kmatome(){if(!km||kmr)return;var t=document.querySelector('#s-keika table.ln-keika:not(.ln-keika-maet)>tbody');kmr=[].slice.call(km.querySelectorAll('tbody>tr'));kmr.forEach(function(r){t.appendChild(r)});km.hidden=true}
- function kwakeru(){if(!kmr)return;var t=km.querySelector('tbody');kmr.forEach(function(r){t.appendChild(r)});kmr=null;km.hidden=false}
+ function nen(r){var h=r&&r.querySelector('th');return h?h.textContent:null}
+ function kmatome(){if(!km||kmr)return;var t=document.querySelector('#s-keika table.ln-keika:not(.ln-keika-maet)>tbody'),rs=[].slice.call(km.querySelectorAll('tbody>tr')),z=t.lastElementChild;
+  kmr={rows:[],ido:[],z:null,sg:false};
+  if(z&&rs.length&&nen(z)===nen(rs[0])){var c1=z.querySelectorAll('td'),c2=rs[0].querySelectorAll('td');kmr.z=z;kmr.sg=z.classList.contains('ln-k-shitsugi');
+   for(var i=0;i<c2.length;i++){var u2=c2[i].querySelector('ul');if(!u2)continue;var u1=c1[i].querySelector('ul'),moto=u1?u2:c2[i],ns=[].slice.call(moto.childNodes);
+    ns.forEach(function(x){(u1||c1[i]).appendChild(x)});kmr.ido.push([moto,ns]);}
+   if(kmr.sg&&z.querySelector('td:not(.ln-k-shitsugi) li'))z.removeAttribute('class');rs=rs.slice(1);}
+  rs.forEach(function(r){t.appendChild(r)});kmr.rows=rs;km.hidden=true}
+ function kwakeru(){if(!kmr)return;var t=km.querySelector('tbody');kmr.ido.forEach(function(m){m[1].forEach(function(x){m[0].appendChild(x)})});
+  if(kmr.z&&kmr.sg)kmr.z.classList.add('ln-k-shitsugi');kmr.rows.forEach(function(r){t.appendChild(r)});kmr=null;km.hidden=false}
  function phiraku(){if(before)return;before=[];ds().forEach(function(d){before.push(d.open);if(!d.classList.contains('ln-yzen'))d.open=true});kmatome()}
  function pmodosu(){if(!before)return;kwakeru();ds().forEach(function(d,i){if(i<before.length)d.open=before[i]});before=null}
  window.LN_PR={hiraku:phiraku,modosu:pmodosu};

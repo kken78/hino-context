@@ -566,7 +566,7 @@ def insatsu_kensa(h, K, T):
         out.append(f"経過の表の有無が、質問のカードの有無と違う（カード {len(cards)}）")
     if kts:
         out += keika_mae_kensa(b, kts, K)
-        n_rows = sum(len(re.findall(r"<tr\b", x)) - 1 for _, x in kts)
+        n_rows = len({re.sub(r"<[^>]+>", "", n) for _, x in kts for n in re.findall(r'<th scope="row">(.*?)</th>', x)})  # 年の行（区切った年は1つ）
         sk = re.compile(tmpl_re_bun(K.bun("gamen-kazu-shitsumon", n="\0")))
         i_li = s_n = 0
         for row in [r for _, x in kts for r in re.findall(r"<tr[^>]*>(.*?)</tr>", x, re.S)[1:]]:
@@ -595,9 +595,10 @@ def insatsu_kensa(h, K, T):
 
 
 def keika_mae_kensa(b, kts, K):
-    """経過の古い年のたたみ（docs/design.md 4節。2026-12-04）→ 問題の並び。kts は経過の表の [(たたんだ欄の表の印, 中身)]。
-    表の行（年）が KEIKA_MISERU を超える論点は、上の表の行が KEIKA_MISERU で、たたんだ欄（ln-keika-mae）が1つあってその中に2つめの表があり、
-    欄の見出しの年の範囲と質問の数が、たたんだ表の行と合う。超えない論点は、たたんだ欄も2つめの表も無い。"""
+    """経過の以前の質問のたたみ（docs/design.md 4節。2026-12-04）→ 問題の並び。kts は経過の表の [(たたんだ欄の表の印, 中身)]。
+    質問の行（一般質問の質問項目と、議案への質疑の議案）が KEIKA_MISERU を超える論点は、上の表の質問の行が KEIKA_MISERU で、たたんだ欄
+    （ln-keika-mae）が1つあってその中に2つめの表があり、欄の見出しの年の範囲と質問の数が、たたんだ表と合う。同じ年の字が2つの表に出るのは、
+    上の表の最後の行とたたんだ表の最初の行だけ。超えない論点は、たたんだ欄も2つめの表も無い。"""
     import gamen_ronten
     out = []
     miseru = gamen_ronten.KEIKA_MISERU
@@ -605,19 +606,27 @@ def keika_mae_kensa(b, kts, K):
     mae = re.findall(r'<details class="ln-keika-mae"><summary>(.*?)</summary><table class="ln-keika ln-keika-maet">', b)
     if not kts[0][0] == "" or any(not m for m, _ in kts[1:]) or len(kts) > 2:
         return [f"経過の表の並びが違う（上の表 1つと、たたんだ欄の表 0か1つ）：{[m for m, _ in kts]}"]
-    zen = sum(len(x) for x in nen)
+    sk = re.compile(tmpl_re_bun(K.bun("gamen-kazu-shitsumon", n="\0")))
+
+    def gyo(x):  # 質問の行の数と、質問の数（議案への質疑は質問の数）
+        ip = len(re.findall(r'<li>[^<]*　<a href="#q-', x))
+        sg = [sk.search(re.sub(r"<[^>]+>", "", li)) for li in re.findall(r"<li>(<a .*?)</li>", x, re.S)]
+        return ip + len(sg), ip + sum(int(m.group(1)) for m in sg if m)
+    g = [gyo(x) for _, x in kts]
+    zen = sum(x[0] for x in g)
     if zen > miseru:
-        if len(nen[0]) != miseru or len(kts) != 2 or len(mae) != 1:
-            return [f"経過の表の行が {zen} あるのに、上の表の行が {len(nen[0])}、たたんだ欄が {len(mae)}（{miseru} の行のあとをたたむ）"]
-        sk = re.compile(tmpl_re_bun(K.bun("gamen-kazu-shitsumon", n="\0")))
-        x = kts[1][1]
-        n = len(re.findall(r'<li>[^<]*　<a href="#q-', x)) + sum(int(m.group(1)) for m in (sk.search(re.sub(r"<[^>]+>", "", li)) for li in re.findall(r"<li>(<a .*?)</li>", x, re.S)) if m)
+        if g[0][0] != miseru or len(kts) != 2 or len(mae) != 1:
+            return [f"経過の質問の行が {zen} あるのに、上の表の質問の行が {g[0][0]}、たたんだ欄が {len(mae)}（{miseru} 件のあとをたたむ）"]
         kara, made = nen[1][-1], nen[1][0]
-        want = K.bun("gamen-keika-mae", kara=kara, made=made, n=n) if kara != made else K.bun("gamen-keika-mae-1", nen=kara, n=n)
+        n = g[1][1]
+        want = K.bun("gamen-keika-izen", kara=kara, made=made, n=n) if kara != made else K.bun("gamen-keika-izen-1", nen=kara, n=n)
         if mae[0] != E(want):
             out.append(f"経過のたたんだ欄の見出しが違う：{mae[0]} / {want}")
+        zenbu = nen[0] + (nen[1][1:] if nen[0][-1] == nen[1][0] else nen[1])
+        if len(set(zenbu)) != len(zenbu):
+            out.append(f"経過の表で、同じ年の行が、区切りのほかにもある：{nen}")
     elif len(kts) != 1 or mae:
-        out.append(f"経過の表の行が {zen} なのに、たたんだ欄がある")
+        out.append(f"経過の質問の行が {zen} なのに、たたんだ欄がある")
     return out
 
 

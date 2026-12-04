@@ -571,10 +571,12 @@ details.ln-abd>.in .ln-h3{margin-top:var(--ln-sp2)}
  table.ln-keika ul{list-style:none;margin:0;padding:0}
  table.ln-keika li+li{margin-top:4px}
  .ln-k-mlbl{display:none}
- /* 古い年のたたんだ欄（2026-12-04。新しいほうから3つの年のあと）と、表の中のリンクの下線（色だけでリンクと分からないように下線は残し、
+ /* 以前の質問のたたんだ欄（2026-12-04。新しいほうから5件のあと。見出しは左のメニューのたたんだ欄 .ln-side>summary と同じ形）と、表の中のリンクの下線（色だけでリンクと分からないように下線は残し、
     薄い色にする。マウスを重ねたときとフォーカスのときは字の色で太く。docs/design.md 5節の「画面の組み方」） */
  .ln-keika-mae{margin-top:var(--ln-sp1)}
- .ln-keika-mae>summary{cursor:pointer;color:var(--ln-ai);font-size:var(--ln-fs-sub);text-decoration:underline;min-height:40px;padding:8px 0}
+ .ln-keika-mae>summary{cursor:pointer;min-height:40px;box-sizing:border-box;padding:8px 12px;background:var(--ln-card);border:1px solid var(--ln-line);border-radius:4px;color:var(--ln-ai);font-size:var(--ln-fs)}
+ .ln-keika-mae[open]>summary{border-radius:4px 4px 0 0}
+ .ln-keika-mae>summary:focus-visible{outline:2px solid #000;box-shadow:0 0 0 4px #FFD43D;outline-offset:1px}
  table.ln-keika a{text-decoration-color:var(--ln-muted);text-decoration-thickness:1px;text-underline-offset:3px}
  table.ln-keika a:hover,table.ln-keika a:focus-visible{text-decoration-color:currentColor;text-decoration-thickness:2px}
  /* 質問と答弁：答弁の字下げと二重線をやめ、質問は濃い線、答弁は青い線と薄い色の地。会議録のリンクは発言者の行の右の端 */
@@ -598,7 +600,7 @@ details.ln-abd>.in .ln-h3{margin-top:var(--ln-sp2)}
 }
 @media screen and (min-width:600px){
  .ln-keikad>summary{display:none}
- /* 経過の上の表と、古い年のたたんだ欄の表の列をそろえる。印刷の準備で表の幅を測る間（.ln-sokutei）には効かせない */
+ /* 経過の上の表と、以前の質問のたたんだ欄の表の列をそろえる。印刷の準備で表の幅を測る間（.ln-sokutei）には効かせない */
  html:not(.ln-sokutei) table.ln-keika{table-layout:fixed}
  html:not(.ln-sokutei) table.ln-keika thead th:first-child{width:6em}
  html:not(.ln-sokutei) table.ln-keika thead th.ln-k-shitsugi:nth-child(3){width:36%}

@@ -12,7 +12,7 @@ from gamen import E
 # 節ごとに、初めから表示する件数（残りは開け閉め）
 SHOW = {"shiryo": 3, "setsumei": 3, "kongo": 99, "yosan": 3, "matome": 5, "issho": 5, "mokuteki": 3}
 OPEN_Q = 5  # 初めから開いておく質問のカードの数（2026-11-30 の依頼者の決定）
-KEIKA_MISERU = 3  # 幅の広い画面の「これまでの経過」で、たたまずに出す年（表の行）の数（2026-12-04 の依頼者の決定）
+KEIKA_MISERU = 5  # 「これまでの経過」で、たたまずに出す質問の行（一般質問の質問項目、議案への質疑の議案）の数（2026-12-04 の依頼者の決定）
 KANREN_MAX = 3  # 「予算の事業があります」に挙げる関連する論点の数の上限
 
 # 領域の並び（docs/design.md 4節の論点のページの6。2026-12-01）。同じグループの論点と同じ質問項目で取り上げられた論点は、
@@ -441,8 +441,8 @@ class Ronten:
         議員の氏名は、質問のカードの字と同じ。議員ごとに数えない（CLAUDE.md 守ることの5）。前は印刷だけの領域で、2026-12-04 の案
         （docs/design.md 4節の「画面の組み方の見直し」）で画面にも出す：質問項目の名前と議案の名前は、その質問のカードへのページの中の
         リンク。表は、幅の狭いときに年ごとの行の形にするたたんだ欄（ln-keikad。見出しは年の範囲と質問の数）の中に置く。幅の狭いときの
-        列の見出しの字（ln-k-mlbl）は、画面の幅の狭いときだけに出す。行（年）が KEIKA_MISERU を超えるときは、それより前の行を、表の
-        すぐ下のたたんだ欄（ln-keika-mae）の2つめの表に置く（2026-12-04）。印刷の形は前と同じ（印刷の準備で1つの表に戻す）。"""
+        列の見出しの字（ln-k-mlbl）は、画面の幅の狭いときだけに出す。質問の行が KEIKA_MISERU を超えるときは、残りの行を、表の
+        すぐ下のたたんだ欄（ln-keika-mae）の2つめの表に置く（keika_wakeru。2026-12-04）。印刷の形は前と同じ（印刷の準備で1つの表に戻す）。"""
         rows = self.keika_rows()
         if not rows:
             return ""
@@ -479,15 +479,15 @@ class Ronten:
         def hani(rs):
             return rs[-1][0], rs[0][0], kazu(rs)
 
-        # 新しいほうから KEIKA_MISERU の行（年）だけを上の表に出し、それより前の行は、表のすぐ下のたたんだ欄（ln-keika-mae）の表に置く
-        # （2026-12-04 の依頼者の決定。docs/design.md 4節の「これまでの経過の古い年のたたみ」）。印刷の準備で1つの表に戻す（gamen.py の SCRIPT）
-        naka = tbl(rows[:KEIKA_MISERU])
-        if len(rows) > KEIKA_MISERU:
-            mae = rows[KEIKA_MISERU:]
-            kara, made, n = hani(mae)
-            mi = K.bun("gamen-keika-mae", kara=kara, made=made, n=n) if kara != made else K.bun("gamen-keika-mae-1", nen=kara, n=n)
+        # 新しいほうから KEIKA_MISERU の質問の行だけを上の表に出し、残りは、表のすぐ下のたたんだ欄（ln-keika-mae）の表に置く。年の途中でも
+        # 区切る（2026-12-04 の依頼者の決定。docs/design.md 4節の「これまでの経過の以前の質問のたたみ」）。印刷の準備で1つの表に戻す（gamen.py の SCRIPT）
+        ue, shita = keika_wakeru(rows, KEIKA_MISERU)
+        naka = tbl(ue)
+        if shita:
+            kara, made, n = hani(shita)
+            mi = K.bun("gamen-keika-izen", kara=kara, made=made, n=n) if kara != made else K.bun("gamen-keika-izen-1", nen=kara, n=n)
             naka += (f'<details class="ln-keika-mae"><summary>{E(mi)}</summary>'
-                     f'{tbl(mae, "ln-keika ln-keika-maet")}</details>')
+                     f'{tbl(shita, "ln-keika ln-keika-maet")}</details>')
         kara, made, n = hani(rows)
         tatami = (K.bun("gamen-keika-tatami", kara=kara, made=made, n=n) if kara != made else K.bun("gamen-keika-tatami-1", nen=kara, n=n))
         return (f'<section class="ln-sec" id="s-keika" aria-labelledby="s-keika-h"><div class="ln-sech"><h2 id="s-keika-h">'
@@ -912,6 +912,28 @@ class Ronten:
         if self.yoten is None or not self.yoten.soto:
             return None
         return gamen.zen_js(self.iid, self.yoten.soto)
+
+
+def keika_wakeru(rows, n):
+    """経過の表の行 [(年, 一般質問の行, {議案: (質問の数, カードの番号)})]（新しい順）を、新しいほうから質問の行（一般質問の質問項目と、
+    議案への質疑の議案。どちらも1行）n 件の上の表と、残りに分ける → (上, 残り)。年の途中でも区切る。年の中の順はカードの番号の順
+    （質問の一覧の順。新しい順）で、一般質問の行と議案の行はそれぞれ番号の順に並んでいるので、上は各欄の頭の部分になる。
+    全部で n 件以下なら、残りは空。"""
+    ue, shita, nokori = [], [], n
+    for nen, a, b in rows:
+        if nokori <= 0:
+            shita.append((nen, a, b))
+            continue
+        bango = sorted([x[3] for x in a] + [v[1] for v in b.values()])
+        if len(bango) <= nokori:
+            ue.append((nen, a, b))
+            nokori -= len(bango)
+            continue
+        kiri = bango[nokori - 1]
+        ue.append((nen, [x for x in a if x[3] <= kiri], collections.OrderedDict((k, v) for k, v in b.items() if v[1] <= kiri)))
+        shita.append((nen, [x for x in a if x[3] > kiri], collections.OrderedDict((k, v) for k, v in b.items() if v[1] > kiri)))
+        nokori = 0
+    return ue, shita
 
 
 NEN_RE = re.compile(r"^(\d{4}年)(.+)$")
