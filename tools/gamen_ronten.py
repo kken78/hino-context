@@ -10,8 +10,9 @@ import gamen
 from gamen import E
 
 # 節ごとに、初めから表示する件数（残りは開け閉め）
-SHOW = {"shiryo": 3, "setsumei": 3, "kongo": 99, "yosan": 3, "matome": 5, "issho": 5, "mokuteki": 3}
-OPEN_Q = 5  # 初めから開いておく質問のカードの数（2026-11-30 の依頼者の決定）
+SHOW = {"shiryo": 3, "setsumei": 3, "kongo": 99, "yosan": 5, "matome": 5, "issho": 5, "mokuteki": 3}
+SHIRYO_MISERU = 1  # 町の資料で、資料ごとに初めから出す記述の数（2026-12-04 の依頼者の決定）
+OPEN_Q = 3  # 初めから開いておく質問のカードの数（2026-11-30 の依頼者の決定。2026-12-04 の依頼者の決定で5から3に）
 KEIKA_MISERU = 3  # 「これまでの経過」で、たたまずに出す質問の行（一般質問の質問項目、議案への質疑の議案）の数（2026-12-04 の依頼者の決定。5件から3件に）
 KANREN_MAX = 3  # 「予算の事業があります」に挙げる関連する論点の数の上限
 
@@ -305,25 +306,22 @@ class Ronten:
         return "".join(out)
 
     def shiryo_html(self, s, show, rw):
-        """町の資料に書かれていることを、資料ごとに出す。どの資料も同じ見出し（h3 と補足）にし、先頭の資料は記述を開き、
-        2つめからの資料は、見出しの下の開け閉めの中に置く（一覧のリンクから移ると開く。docs/design.md 4節の論点のページの6）。"""
+        """町の資料に書かれていることを、資料ごとに出す。どの資料も同じ見出し（h3 と補足）にし、どの資料も1か所め（SHIRYO_MISERU）の
+        記述を出して、その資料の残りの記述だけを開け閉めにする（docs/design.md 4節の論点のページの6。2026-12-04 の依頼者の決定で、
+        資料ごとの開け閉めと、その中の残りの記述の開け閉めの入れ子をやめた）。"""
         ids = self.shiryo_ids()
         g0 = s.groups[""]
         K = self.D.K
         self.about_add("shiryo", gamen.p_html(g0.pre + g0.post, self.F, ""))
         out = []
-        for i, (head, g) in enumerate([(h, g) for h, g in s.groups.items() if h]):
+        for head, g in [(h, g) for h, g in s.groups.items() if h]:
             name = self.K.kagi.sub("", head)
             nm, dt = split_date(name, self.D.taio["資料の一覧の表 hiduke が空"])
             kazu = K.bun("gamen-kazu-kijutsu", n=len(g.items))
             h = (f'<h3 class="ln-h3"><span class="namae">{E(nm)}</span></h3>'
                  f'<p class="ln-hosoku ln-dochs">{"　".join(E(x) for x in (dt, kazu) if x)}</p>')
-            body = gamen.p_html(g.pre, self.F) + gamen.items_html(g.items, self.KJ, show, rw) + gamen.p_html(g.post, self.F)
-            if i == 0:
-                out.append(f'<div class="ln-docblk" id="{ids[name]}">{h}{body}</div>')
-            else:
-                out.append(f'<div class="ln-docblk" id="{ids[name]}" data-hiraku="1">{h}<details class="ln-more ln-docfold">'
-                           f'<summary>{E(K.bun("gamen-doc-hiraku", n=len(g.items)))}</summary>{body}</details></div>')
+            body = gamen.p_html(g.pre, self.F) + gamen.items_html(g.items, self.KJ, SHIRYO_MISERU, rw) + gamen.p_html(g.post, self.F)
+            out.append(f'<div class="ln-docblk" id="{ids[name]}">{h}{body}</div>')
         return "".join(out)
 
     def ronten_list(self, items, show, k, P):
@@ -471,6 +469,10 @@ class Ronten:
             return f"<tr{tr}>{cells}</tr>"
 
         def tbl(rs, cls="ln-keika"):
+            # その表に議案への質疑が無いときは ln-k-nosg（幅の広い画面で、その表の議案への質疑の列を出さない。2026-12-04 の依頼者の決定。
+            # 列の欄は HTML に残すので、印刷の準備で1つの表に戻したときと印刷の形は前と同じ）
+            if shitsugi and not any(b for _, _, b in rs):
+                cls += " ln-k-nosg"
             return f'<table class="{cls}"><thead><tr>{head}</tr></thead><tbody>{"".join(tr_of(*r) for r in rs)}</tbody></table>'
 
         def kazu(rs):
