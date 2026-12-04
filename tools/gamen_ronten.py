@@ -389,17 +389,17 @@ class Ronten:
         self.about_add("gikai", gamen.p_html(g0.pre, self.F, ""))
         self.about_add("gikai", g0.post)
         out = []
-        # 年の帯（印刷だけ。docs/design.md 4節の「論点のページの印刷」）：年が変わるカードの前に置く。その年のカードが議案への質疑
-        # だけのときは、「一般質問だけ」を選んだ印刷で出さない（data-shitsugi）
+        # 年度の帯（印刷だけ。docs/design.md 4節の「論点のページの印刷」と「これまでの経過の年度」）：年度が変わるカードの前に置く。
+        # その年度のカードが議案への質疑だけのときは、「一般質問だけ」を選んだ印刷で出さない（data-shitsugi）
         nen_ippan = collections.defaultdict(bool)
         for q in g0.items:
             date, kind, _, _ = self.q_parts(q)
-            nen_ippan[nen_of(date)] |= not self.is_shitsugi(kind)
+            nen_ippan[nendo_of(date, K)] |= not self.is_shitsugi(kind)
         used, cards, mae = set(), [], None
         for no, q in enumerate(g0.items, 1):
             key, h = self.qa_html(q, s, bubun_re, zentai, no)
             used.add(key)
-            nen = nen_of(self.q_parts(q)[0])
+            nen = nendo_of(self.q_parts(q)[0], K)
             if nen != mae:
                 sg = "" if nen_ippan[nen] else ' data-shitsugi="1"'
                 h = f'<p class="ln-pr ln-prnen"{sg}>{E(nen)}</p>' + h
@@ -426,7 +426,7 @@ class Ronten:
         seen = []
         for q in s.groups[""].items:
             date, kind, title, giin = self.q_parts(q)
-            r = rows.setdefault(nen_of(date), ([], collections.OrderedDict()))
+            r = rows.setdefault(nendo_of(date, self.D.K), ([], collections.OrderedDict()))
             no = len(seen) + 1
             seen.append(no)
             if self.is_shitsugi(kind):
@@ -945,6 +945,21 @@ def nen_of(date):
     if not m:
         raise SystemExit(f"止めた：質問の日付の形が違う：{date}")
     return m.group(1)
+
+
+NENDO_RE = re.compile(r"^(\d{4})年(\d{1,2})月\d{1,2}日$")
+
+
+def nendo_of(date, K):
+    """質問の日付（会議の日。「2025年3月10日」）→ その日が入る年度の字（4月から翌年の3月まで。docs/design.md 3節の nendo-kikan と
+    同じ期間。字は nendo の行。例「2024年度」）。docs/design.md 4節の「これまでの経過の年度」（2026-12-04）。形が違えば止める。"""
+    m = NENDO_RE.match(date)
+    if not m:
+        raise SystemExit(f"止めた：質問の日付の形が違う：{date}")
+    nen, tsuki = int(m.group(1)), int(m.group(2))
+    if not 1 <= tsuki <= 12:
+        raise SystemExit(f"止めた：質問の日付の月が違う：{date}")
+    return K.bun("nendo", nendo=nen if tsuki >= 4 else nen - 1)
 
 
 def tsukihi_of(date):
