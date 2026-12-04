@@ -977,6 +977,55 @@ def kumikata_kakunin(b, d):
     return mondai
 
 
+KEIKA_REI = ["hoiku02", "b26-k1", "hoiku05"]  # 経過の古い年のたたみを確認する論点（年の多いもの、いちばん多いもの〔10〕、ちょうど3つのもの）
+JS_KEIKA = """()=>{const vis=e=>!!e&&e.checkVisibility()&&e.getClientRects().length>0;
+ const ts=[...document.querySelectorAll('#s-keika table.ln-keika')],km=document.querySelector('details.ln-keika-mae');
+ const rows=t=>[...t.querySelectorAll('tbody>tr')].filter(vis).length;
+ const w=t=>[...t.querySelector('tr').children].map(c=>Math.round(c.getBoundingClientRect().width));
+ return {n:ts.length,mieru:ts.filter(vis).length,rows:ts.map(rows),zen:ts.reduce((s,t)=>s+t.querySelectorAll('tbody>tr').length,0),
+  km:!!km,open:km?km.open:null,sum:km?vis(km.querySelector('summary')):null,haba:ts.filter(vis).map(w)}}"""
+
+
+def keika_kakunin(b, d):
+    """経過の古い年のたたみの確認（docs/design.md 4節。2026-12-04）→ 問題の並び。幅 1280px で、表の行が4つ以上の論点は、上の表の行が3つで、
+    たたんだ欄が初めは閉じていて、見出しを押すと開き、2つの表の列の幅が同じ。印刷の準備（junbi）のあとは、見える表が1つで全部の行が出て、
+    戻す（modosu）と前の形になる。行が3つ以下の論点は、たたんだ欄が無い。"""
+    import gamen_ronten
+    mondai, miseru = [], gamen_ronten.KEIKA_MISERU
+    for iid in KEIKA_REI:
+        fn = f"ronten-{iid}.html"
+        if not os.path.isfile(os.path.join(d, fn)):
+            mondai.append(f"経過の確認：{fn} が無い")
+            continue
+        pg = b.new_page(viewport={"width": 1280, "height": 900})
+        pg.goto("file://" + os.path.join(d, fn))
+        pg.wait_for_timeout(200)
+        x0 = pg.evaluate(JS_KEIKA)
+        if x0["km"]:
+            pg.click("details.ln-keika-mae>summary")
+            pg.wait_for_timeout(100)
+        x1 = pg.evaluate(JS_KEIKA)
+        pg.evaluate("window.LN_INSATSU.junbi()")
+        pg.emulate_media(media="print")
+        x2 = pg.evaluate(JS_KEIKA)
+        pg.emulate_media(media="screen")
+        pg.evaluate("window.LN_INSATSU.modosu()")
+        x3 = pg.evaluate(JS_KEIKA)
+        pg.close()
+        print(f"経過 {fn} 幅1280：行 {x0['zen']}、初め（表 {x0['mieru']}、見える行 {x0['rows']}、たたんだ欄 {x0['km']}・開いている {x0['open']}）、"
+              f"開いたあと（見える行 {x1['rows']}、列の幅 {x1['haba']}）、印刷の準備のあと（見える表 {x2['mieru']}、行 {x2['rows']}）、"
+              f"戻したあと（見える行 {x3['rows']}、開いている {x3['open']}）")
+        if x0["zen"] > miseru:
+            ok = (x0["km"] and x0["open"] is False and x0["sum"] and x0["rows"][0] == miseru and x0["mieru"] == 1
+                  and x1["open"] and x1["rows"] == [miseru, x0["zen"] - miseru] and len(x1["haba"]) == 2 and x1["haba"][0] == x1["haba"][1]
+                  and x2["mieru"] == 1 and x2["rows"][0] == x0["zen"] and x3["rows"] == x1["rows"] and x3["open"])
+        else:
+            ok = not x0["km"] and x0["n"] == 1 and x0["rows"] == [x0["zen"]] and x2["rows"] == [x0["zen"]]
+        if not ok:
+            mondai.append(f"経過の古い年のたたみ {fn}：{x0} {x1} {x2} {x3}")
+    return mondai
+
+
 def main(argv=None):
     import argparse
     from playwright.sync_api import sync_playwright
@@ -1090,6 +1139,7 @@ def main(argv=None):
         mondai += waku_kakunin(b, d)
         mondai += narabi_kakunin(b, d)
         mondai += kumikata_kakunin(b, d)
+        mondai += keika_kakunin(b, d)
         mondai += tsukai_kakunin(b, d, habas)
         mondai += insatsu_kakunin(b, d, a.pdf)
         mondai += bunya_insatsu_kakunin(b, d, a.pdf)

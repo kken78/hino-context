@@ -1674,8 +1674,11 @@ SCRIPT = WAKU_SCRIPT + """
  var kd=document.querySelector('details.ln-keikad');if(kd&&window.matchMedia){var km=window.matchMedia('(min-width:600px)');var kset=function(){kd.open=km.matches;};kset();if(km.addEventListener)km.addEventListener('change',kset);}
  var tt=document.querySelector('.ln-totop');if(tt)window.addEventListener('scroll',function(){tt.hidden=window.scrollY<window.innerHeight});
  var before=null;
- function phiraku(){if(before)return;before=[];ds().forEach(function(d){before.push(d.open);if(!d.classList.contains('ln-yzen'))d.open=true})}
- function pmodosu(){if(!before)return;ds().forEach(function(d,i){if(i<before.length)d.open=before[i]});before=null}
+ var km=document.querySelector('details.ln-keika-mae'),kmr=null;
+ function kmatome(){if(!km||kmr)return;var t=document.querySelector('#s-keika table.ln-keika:not(.ln-keika-maet)>tbody');kmr=[].slice.call(km.querySelectorAll('tbody>tr'));kmr.forEach(function(r){t.appendChild(r)});km.hidden=true}
+ function kwakeru(){if(!kmr)return;var t=km.querySelector('tbody');kmr.forEach(function(r){t.appendChild(r)});kmr=null;km.hidden=false}
+ function phiraku(){if(before)return;before=[];ds().forEach(function(d){before.push(d.open);if(!d.classList.contains('ln-yzen'))d.open=true});kmatome()}
+ function pmodosu(){if(!before)return;kwakeru();ds().forEach(function(d,i){if(i<before.length)d.open=before[i]});before=null}
  window.LN_PR={hiraku:phiraku,modosu:pmodosu};
  window.addEventListener('beforeprint',phiraku);window.addEventListener('afterprint',pmodosu);
  var zb=document.body.getAttribute('data-zen'),zd=null,zw=null;

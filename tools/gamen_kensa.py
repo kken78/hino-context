@@ -559,15 +559,17 @@ def insatsu_kensa(h, K, T):
     if ippan != bool(n_ip and n_sg):
         out.append(f"「一般質問だけ」の行の有無が違う（一般質問 {n_ip}、議案への質疑 {n_sg}）")
     # (3) 経過の表
-    kt = re.search(r'<table class="ln-keika">(.*?)</table>', b, re.S)
+    kts = re.findall(r'<table class="ln-keika( ln-keika-maet)?">(.*?)</table>', b, re.S)
+    kt = "".join(x for _, x in kts)
     n_rows = 0
-    if bool(kt) != bool(cards):
+    if bool(kts) != bool(cards):
         out.append(f"経過の表の有無が、質問のカードの有無と違う（カード {len(cards)}）")
-    if kt:
-        n_rows = len(re.findall(r"<tr\b", kt.group(1))) - 1
+    if kts:
+        out += keika_mae_kensa(b, kts, K)
+        n_rows = sum(len(re.findall(r"<tr\b", x)) - 1 for _, x in kts)
         sk = re.compile(tmpl_re_bun(K.bun("gamen-kazu-shitsumon", n="\0")))
         i_li = s_n = 0
-        for row in re.findall(r"<tr[^>]*>(.*?)</tr>", kt.group(1), re.S)[1:]:
+        for row in [r for _, x in kts for r in re.findall(r"<tr[^>]*>(.*?)</tr>", x, re.S)[1:]]:
             for cls, cell in re.findall(r'<td( class="ln-k-shitsugi")?>(.*?)</td>', row, re.S):
                 lis = re.findall(r"<li>(.*?)</li>", cell, re.S)
                 if cls:
@@ -586,10 +588,37 @@ def insatsu_kensa(h, K, T):
         dai = dict(re.findall(r'<header id="(q-\d+)"><h3><span class="namae">(.*?)</span></h3>', b))
         if len(dai) != len(cards):
             out.append(f"質問のカードの頭の id の数（{len(dai)}）が、カードの数（{len(cards)}）と違う")
-        for q, x in re.findall(r'<a href="#(q-\d+)"><span class="namae">(.*?)</span></a>', kt.group(1)):
+        for q, x in re.findall(r'<a href="#(q-\d+)"><span class="namae">(.*?)</span></a>', kt):
             if dai.get(q) != x:
                 out.append(f"経過の表のリンクの先のカードの題が違う：{q} {x[:30]} / {(dai.get(q) or '（カードが無い）')[:30]}")
     return out, n_rows
+
+
+def keika_mae_kensa(b, kts, K):
+    """経過の古い年のたたみ（docs/design.md 4節。2026-12-04）→ 問題の並び。kts は経過の表の [(たたんだ欄の表の印, 中身)]。
+    表の行（年）が KEIKA_MISERU を超える論点は、上の表の行が KEIKA_MISERU で、たたんだ欄（ln-keika-mae）が1つあってその中に2つめの表があり、
+    欄の見出しの年の範囲と質問の数が、たたんだ表の行と合う。超えない論点は、たたんだ欄も2つめの表も無い。"""
+    import gamen_ronten
+    out = []
+    miseru = gamen_ronten.KEIKA_MISERU
+    nen = [[re.sub(r"<[^>]+>", "", n) for n in re.findall(r'<th scope="row">(.*?)</th>', x)] for _, x in kts]
+    mae = re.findall(r'<details class="ln-keika-mae"><summary>(.*?)</summary><table class="ln-keika ln-keika-maet">', b)
+    if not kts[0][0] == "" or any(not m for m, _ in kts[1:]) or len(kts) > 2:
+        return [f"経過の表の並びが違う（上の表 1つと、たたんだ欄の表 0か1つ）：{[m for m, _ in kts]}"]
+    zen = sum(len(x) for x in nen)
+    if zen > miseru:
+        if len(nen[0]) != miseru or len(kts) != 2 or len(mae) != 1:
+            return [f"経過の表の行が {zen} あるのに、上の表の行が {len(nen[0])}、たたんだ欄が {len(mae)}（{miseru} の行のあとをたたむ）"]
+        sk = re.compile(tmpl_re_bun(K.bun("gamen-kazu-shitsumon", n="\0")))
+        x = kts[1][1]
+        n = len(re.findall(r'<li>[^<]*　<a href="#q-', x)) + sum(int(m.group(1)) for m in (sk.search(re.sub(r"<[^>]+>", "", li)) for li in re.findall(r"<li>(<a .*?)</li>", x, re.S)) if m)
+        kara, made = nen[1][-1], nen[1][0]
+        want = K.bun("gamen-keika-mae", kara=kara, made=made, n=n) if kara != made else K.bun("gamen-keika-mae-1", nen=kara, n=n)
+        if mae[0] != E(want):
+            out.append(f"経過のたたんだ欄の見出しが違う：{mae[0]} / {want}")
+    elif len(kts) != 1 or mae:
+        out.append(f"経過の表の行が {zen} なのに、たたんだ欄がある")
+    return out
 
 
 def mado_data_kensa(a, K):

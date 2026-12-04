@@ -12,6 +12,7 @@ from gamen import E
 # 節ごとに、初めから表示する件数（残りは開け閉め）
 SHOW = {"shiryo": 3, "setsumei": 3, "kongo": 99, "yosan": 3, "matome": 5, "issho": 5, "mokuteki": 3}
 OPEN_Q = 5  # 初めから開いておく質問のカードの数（2026-11-30 の依頼者の決定）
+KEIKA_MISERU = 3  # 幅の広い画面の「これまでの経過」で、たたまずに出す年（表の行）の数（2026-12-04 の依頼者の決定）
 KANREN_MAX = 3  # 「予算の事業があります」に挙げる関連する論点の数の上限
 
 # 領域の並び（docs/design.md 4節の論点のページの6。2026-12-01）。同じグループの論点と同じ質問項目で取り上げられた論点は、
@@ -440,7 +441,8 @@ class Ronten:
         議員の氏名は、質問のカードの字と同じ。議員ごとに数えない（CLAUDE.md 守ることの5）。前は印刷だけの領域で、2026-12-04 の案
         （docs/design.md 4節の「画面の組み方の見直し」）で画面にも出す：質問項目の名前と議案の名前は、その質問のカードへのページの中の
         リンク。表は、幅の狭いときに年ごとの行の形にするたたんだ欄（ln-keikad。見出しは年の範囲と質問の数）の中に置く。幅の狭いときの
-        列の見出しの字（ln-k-mlbl）は、画面の幅の狭いときだけに出す。印刷の形は前と同じ。"""
+        列の見出しの字（ln-k-mlbl）は、画面の幅の狭いときだけに出す。行（年）が KEIKA_MISERU を超えるときは、それより前の行を、表の
+        すぐ下のたたんだ欄（ln-keika-mae）の2つめの表に置く（2026-12-04）。印刷の形は前と同じ（印刷の準備で1つの表に戻す）。"""
         rows = self.keika_rows()
         if not rows:
             return ""
@@ -453,10 +455,10 @@ class Ronten:
             head += f'<th scope="col">{E(T["mcp-issue-ippan"])}</th>'
         if shitsugi:
             head += f'<th scope="col"{sq}>{E(T["mcp-issue-shitsugi"])}</th>'
-        body = []
         ml_i = f'<span class="ln-k-mlbl">{E(T["mcp-issue-ippan"])}</span>'
         ml_s = f'<span class="ln-k-mlbl">{E(T["mcp-issue-shitsugi"])}</span>'
-        for nen, a, b in rows:
+
+        def tr_of(nen, a, b):
             tr = ' class="ln-k-shitsugi"' if not a else ""
             cells = f'<th scope="row">{E(nen)}</th>'
             if ippan:
@@ -466,14 +468,31 @@ class Ronten:
             if shitsugi:
                 cells += (f"<td{sq}>" + ml_s + "<ul>" + "".join(f'<li><a href="#q-{no}"><span class="namae">{E(nm)}</span></a>　{E(K.bun("gamen-kazu-shitsumon", n=c))}</li>'
                                                               for nm, (c, no) in b.items()) + "</ul></td>") if b else f"<td{sq}></td>"
-            body.append(f"<tr{tr}>{cells}</tr>")
-        tbl = f'<table class="ln-keika"><thead><tr>{head}</tr></thead><tbody>{"".join(body)}</tbody></table>'
-        n = sum(len(a) + sum(c for c, _ in b.values()) for _, a, b in rows)
-        kara, made = rows[-1][0], rows[0][0]
+            return f"<tr{tr}>{cells}</tr>"
+
+        def tbl(rs, cls="ln-keika"):
+            return f'<table class="{cls}"><thead><tr>{head}</tr></thead><tbody>{"".join(tr_of(*r) for r in rs)}</tbody></table>'
+
+        def kazu(rs):
+            return sum(len(a) + sum(c for c, _ in b.values()) for _, a, b in rs)
+
+        def hani(rs):
+            return rs[-1][0], rs[0][0], kazu(rs)
+
+        # 新しいほうから KEIKA_MISERU の行（年）だけを上の表に出し、それより前の行は、表のすぐ下のたたんだ欄（ln-keika-mae）の表に置く
+        # （2026-12-04 の依頼者の決定。docs/design.md 4節の「これまでの経過の古い年のたたみ」）。印刷の準備で1つの表に戻す（gamen.py の SCRIPT）
+        naka = tbl(rows[:KEIKA_MISERU])
+        if len(rows) > KEIKA_MISERU:
+            mae = rows[KEIKA_MISERU:]
+            kara, made, n = hani(mae)
+            mi = K.bun("gamen-keika-mae", kara=kara, made=made, n=n) if kara != made else K.bun("gamen-keika-mae-1", nen=kara, n=n)
+            naka += (f'<details class="ln-keika-mae"><summary>{E(mi)}</summary>'
+                     f'{tbl(mae, "ln-keika ln-keika-maet")}</details>')
+        kara, made, n = hani(rows)
         tatami = (K.bun("gamen-keika-tatami", kara=kara, made=made, n=n) if kara != made else K.bun("gamen-keika-tatami-1", nen=kara, n=n))
         return (f'<section class="ln-sec" id="s-keika" aria-labelledby="s-keika-h"><div class="ln-sech"><h2 id="s-keika-h">'
                 f'{E(K.bun("gamen-insatsu-keika"))}</h2><span class="ln-hosoku">{E(K.bun("gamen-insatsu-keika-hyo"))}</span></div>'
-                f'<div class="ln-secb"><details class="ln-keikad" open><summary>{E(tatami)}</summary>{tbl}</details></div></section>')
+                f'<div class="ln-secb"><details class="ln-keikad" open><summary>{E(tatami)}</summary>{naka}</details></div></section>')
 
     def insatsu_html(self, ryoiki):
         """「印刷・PDF に保存」のボタン（補足の字のリンクの形）と、印刷する領域を選ぶ窓（dialog。画面だけ。スクリプトが動くときだけ

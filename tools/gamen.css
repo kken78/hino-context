@@ -458,7 +458,7 @@ details.ln-abd>.in .ln-h3{margin-top:var(--ln-sp2)}
  .ln-rp details.ln-narabi>summary,.ln-rp details.ln-ysai>summary{color:var(--ln-muted);text-decoration:none;font-size:var(--ln-pfs-sub)}
  /* 画面だけの部品（docs/design.md 4節の「画面の組み方の見直し」。2026-12-04 の案）は、印刷に出さず、印刷の形を前と同じにする：
     経過のたたんだ欄の見出しと、幅の狭いときの列の見出しの字、カードの種類の印。経過の表のリンクは、前の字と同じ色にする */
- .ln-rp .ln-keikad>summary,.ln-rp .ln-k-mlbl,.ln-rp .ln-qshu{display:none!important}
+ .ln-rp .ln-keikad>summary,.ln-rp .ln-keika-mae>summary,.ln-rp .ln-k-mlbl,.ln-rp .ln-qshu{display:none!important}
  .ln-rp .ln-keika a,.ln-rp .ln-keika a:visited{color:inherit;text-decoration:none}
  /* これまでの経過の表 */
  .ln-rp .ln-keika{width:100%;border-collapse:collapse}
@@ -571,6 +571,12 @@ details.ln-abd>.in .ln-h3{margin-top:var(--ln-sp2)}
  table.ln-keika ul{list-style:none;margin:0;padding:0}
  table.ln-keika li+li{margin-top:4px}
  .ln-k-mlbl{display:none}
+ /* 古い年のたたんだ欄（2026-12-04。新しいほうから3つの年のあと）と、表の中のリンクの下線（色だけでリンクと分からないように下線は残し、
+    薄い色にする。マウスを重ねたときとフォーカスのときは字の色で太く。docs/design.md 5節の「画面の組み方」） */
+ .ln-keika-mae{margin-top:var(--ln-sp1)}
+ .ln-keika-mae>summary{cursor:pointer;color:var(--ln-ai);font-size:var(--ln-fs-sub);text-decoration:underline;min-height:40px;padding:8px 0}
+ table.ln-keika a{text-decoration-color:var(--ln-muted);text-decoration-thickness:1px;text-underline-offset:3px}
+ table.ln-keika a:hover,table.ln-keika a:focus-visible{text-decoration-color:currentColor;text-decoration-thickness:2px}
  /* 質問と答弁：答弁の字下げと二重線をやめ、質問は濃い線、答弁は青い線と薄い色の地。会議録のリンクは発言者の行の右の端 */
  .ln-qa>header{padding:12px var(--ln-sp2);scroll-margin-top:64px}
  .ln-qshu{display:inline-block;margin-right:var(--ln-sp1);padding:0 6px;border:1px solid var(--ln-ink);border-radius:3px;color:var(--ln-ink);line-height:1.6;background:var(--ln-card)}
@@ -592,6 +598,10 @@ details.ln-abd>.in .ln-h3{margin-top:var(--ln-sp2)}
 }
 @media screen and (min-width:600px){
  .ln-keikad>summary{display:none}
+ /* 経過の上の表と、古い年のたたんだ欄の表の列をそろえる。印刷の準備で表の幅を測る間（.ln-sokutei）には効かせない */
+ html:not(.ln-sokutei) table.ln-keika{table-layout:fixed}
+ html:not(.ln-sokutei) table.ln-keika thead th:first-child{width:6em}
+ html:not(.ln-sokutei) table.ln-keika thead th.ln-k-shitsugi:nth-child(3){width:36%}
 }
 @media screen and (max-width:599px){
  /* 幅の狭い画面：領域の枠は画面の端まで使い、枠の中の余白と引用の字下げを詰める */
