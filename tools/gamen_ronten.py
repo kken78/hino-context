@@ -433,7 +433,7 @@ class Ronten:
                 c, mae = r[1].get(title, (0, no))
                 r[1][title] = (c + 1, mae)
             else:
-                r[0].append((tsukihi_of(date), title, giin, no))
+                r[0].append((keika_hiduke(date, self.D.K), title, giin, no))
         return [(n, a, b) for n, (a, b) in rows.items()]
 
     def keika_html(self):
@@ -936,18 +936,7 @@ def keika_wakeru(rows, n):
     return ue, shita
 
 
-NEN_RE = re.compile(r"^(\d{4}年)(.+)$")
-
-
-def nen_of(date):
-    """質問の日付（「2025年6月13日」）→ 年の字（「2025年」）。形が違えば止める。"""
-    m = NEN_RE.match(date)
-    if not m:
-        raise SystemExit(f"止めた：質問の日付の形が違う：{date}")
-    return m.group(1)
-
-
-NENDO_RE = re.compile(r"^(\d{4})年(\d{1,2})月\d{1,2}日$")
+NENDO_RE = re.compile(r"^(\d{4})年(\d{1,2})月(\d{1,2})日$")
 
 
 def nendo_of(date, K):
@@ -962,12 +951,16 @@ def nendo_of(date, K):
     return K.bun("nendo", nendo=nen if tsuki >= 4 else nen - 1)
 
 
-def tsukihi_of(date):
-    """質問の日付 → 月日の字（「6月13日」）。"""
-    m = NEN_RE.match(date)
+def keika_hiduke(date, K):
+    """経過の表の行の日付（docs/design.md 4節の「これまでの経過の年度」）：会議の日が4月〜12月なら月日の字（「12月13日」）、1月〜3月なら
+    年度の数の翌年の日付なので、年を付けた字（nengappi の行。「2025年3月10日」）。形が違えば止める。"""
+    m = NENDO_RE.match(date)
     if not m:
         raise SystemExit(f"止めた：質問の日付の形が違う：{date}")
-    return m.group(2)
+    nen, tsuki, hi = (int(x) for x in m.groups())
+    if tsuki <= 3:
+        return K.bun("nengappi", nen=nen, tsuki=tsuki, hi=hi)
+    return date[len(m.group(1)) + 1:]  # 質問のカードの日付の、年のあとの字（前と同じ）
 
 
 DATE_RE = re.compile(r"^(.*)（([^（）]*)）$")

@@ -1181,10 +1181,14 @@ class TestInsatsu(unittest.TestCase):
 
     def test_nen(self):
         import gamen_ronten as mr
-        self.assertEqual(mr.nen_of("2025年6月13日"), "2025年")
-        self.assertEqual(mr.tsukihi_of("2025年6月13日"), "6月13日")
+        # 経過の行の日付：4月〜12月は月日、1月〜3月は年を付ける（nengappi の行）
+        K = gamen.Data().K
+        self.assertEqual(mr.keika_hiduke("2025年6月13日", K), "6月13日")
+        self.assertEqual(mr.keika_hiduke("2024年12月13日", K), "12月13日")
+        self.assertEqual(mr.keika_hiduke("2025年3月10日", K), K.bun("nengappi", nen=2025, tsuki=3, hi=10))
+        self.assertEqual(mr.keika_hiduke("2025年3月10日", K), "2025年3月10日")
         with self.assertRaises(SystemExit):
-            mr.nen_of("令和7年6月13日")
+            mr.keika_hiduke("令和7年6月13日", K)
 
     def ronten(self, G, gyo):
         """質問の行の並び gyo から、議会での質問と答弁だけを持つ論点のページの部品（Ronten の関数を使う）。"""
