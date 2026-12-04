@@ -977,7 +977,7 @@ def kumikata_kakunin(b, d):
     return mondai
 
 
-KEIKA_REI = ["hoiku02", "b26-k1", "kokyo43"]  # 経過の以前の質問のたたみを確認する論点（年の途中で区切るもの、年の多いもの、5件以下のもの）
+KEIKA_REI = ["hoiku02", "b26-k1", "kokyo43"]  # 経過の以前の質問のたたみを確認する論点（年の途中で区切るもの、年の多いもの、3件以下のもの）
 JS_KEIKA = """()=>{const vis=e=>!!e&&e.checkVisibility()&&e.getClientRects().length>0;
  const ts=[...document.querySelectorAll('#s-keika table.ln-keika')],km=document.querySelector('details.ln-keika-mae');
  const rs=t=>[...t.querySelectorAll('tbody>tr')].filter(vis);

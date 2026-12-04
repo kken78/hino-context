@@ -571,7 +571,7 @@ details.ln-abd>.in .ln-h3{margin-top:var(--ln-sp2)}
  table.ln-keika ul{list-style:none;margin:0;padding:0}
  table.ln-keika li+li{margin-top:4px}
  .ln-k-mlbl{display:none}
- /* 以前の質問のたたんだ欄（2026-12-04。新しいほうから5件のあと。見出しは左のメニューのたたんだ欄 .ln-side>summary と同じ形）と、表の中のリンクの下線（色だけでリンクと分からないように下線は残し、
+ /* 以前の質問のたたんだ欄（2026-12-04。新しいほうから KEIKA_MISERU〔3〕件のあと。見出しは左のメニューのたたんだ欄 .ln-side>summary と同じ形）と、表の中のリンクの下線（色だけでリンクと分からないように下線は残し、
     薄い色にする。マウスを重ねたときとフォーカスのときは字の色で太く。docs/design.md 5節の「画面の組み方」） */
  .ln-keika-mae{margin-top:var(--ln-sp1)}
  .ln-keika-mae>summary{cursor:pointer;min-height:40px;box-sizing:border-box;padding:8px 12px;background:var(--ln-card);border:1px solid var(--ln-line);border-radius:4px;color:var(--ln-ai);font-size:var(--ln-fs)}
