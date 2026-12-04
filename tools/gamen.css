@@ -456,6 +456,10 @@ details.ln-abd>.in .ln-h3{margin-top:var(--ln-sp2)}
  .ln-rp details.ln-more{margin:0}
  .ln-rp details:not(.ln-yzen):not(.ln-side)::details-content{content-visibility:visible}
  .ln-rp details.ln-narabi>summary,.ln-rp details.ln-ysai>summary{color:var(--ln-muted);text-decoration:none;font-size:var(--ln-pfs-sub)}
+ /* 画面だけの部品（docs/design.md 4節の「画面の組み方の見直し」。2026-12-04 の案）は、印刷に出さず、印刷の形を前と同じにする：
+    経過のたたんだ欄の見出しと、幅の狭いときの列の見出しの字、カードの種類の印。経過の表のリンクは、前の字と同じ色にする */
+ .ln-rp .ln-keikad>summary,.ln-rp .ln-keika-mae>summary,.ln-rp .ln-k-mlbl,.ln-rp .ln-qshu{display:none!important}
+ .ln-rp .ln-keika a,.ln-rp .ln-keika a:visited{color:inherit;text-decoration:none}
  /* これまでの経過の表 */
  .ln-rp .ln-keika{width:100%;border-collapse:collapse}
  .ln-rp .ln-keika th,.ln-rp .ln-keika td{border:1px solid var(--ln-line);padding:3pt 5pt;vertical-align:top;text-align:left;min-width:0}
@@ -517,3 +521,117 @@ details.ln-abd>.in .ln-h3{margin-top:var(--ln-sp2)}
  .ln-ip .ln-iprp li .k{font-size:var(--ln-pfs-sub);color:var(--ln-muted);white-space:nowrap}
  .ln-ip .ln-iprf{font-size:var(--ln-pfs-sub);color:var(--ln-muted);margin:8pt 0 0}
 }
+/* LN-DS-KARA：画面の組み方（docs/design.md 4節の「画面の組み方の見直し」と5節の「画面の組み方」。2026-12-04 の依頼者の指摘による
+   見直しの案。依頼者の承認の前）。印刷で使った形を画面の基準にする。画面だけに効かせ（@media screen）、印刷の形は変えない。
+   分野の表示と検索結果（tools/gamen_sagasu.html）にも、この間を写す（tools/gamen.py の ds_css） */
+@media screen{
+ /* 本文の幅：引用、説明の文、「項目｜内容」の行に、別の最大の幅を持たせない（列の幅は下の grid） */
+ .ln-notice,.ln-dl,.ln-lead,.ln-about,.ln-q blockquote,.ln-turn blockquote,.ln-yo .ln-yq,.ln-hyo-chu,.ln-y .gai,ul.ln-uchi,.ln-ibun,
+ .ln-isearch,.ln-leadp,.ln-diff,.ln-page .ln-plead,.ln-howto,.ln-res .ln-kz,.ln-sec .ln-lead,.ln-iview .ln-lead,#s-kensaku ul,
+ .ln-shell:not(.ln-has-side) .ln-secb>p{max-width:none}
+ .ln-shell:not(.ln-has-side) .ln-page,.ln-shell:not(.ln-has-side) .ln-wrapmain>.ln-iview,.ln-shell:not(.ln-has-side) .ln-wrapmain>.ln-idx{max-width:var(--ln-honbun-1retsu)}
+ .ln-shell:not(.ln-has-side) .ln-wrapmain>:not(.ln-iview):not(.ln-idx),.ln-shell:not(.ln-has-side) .ln-page>:not(.ln-crumb){max-width:var(--ln-honbun)}
+ /* ページの頭：色の帯（分野のあるページは政策の柱の色、ほかは濃い色）、パンくず、題、数の枠、補足の行 */
+ .ln-page{margin-top:var(--ln-sp3);padding-top:var(--ln-sp2);border-top:8px solid var(--ln-ai-ink)}
+ .ln-rp .ln-page:has(.ln-crumb .p1),.bunya .ln-page:has(.ln-crumb .p1){border-top-color:var(--ln-pillar1)}
+ .ln-rp .ln-page:has(.ln-crumb .p2),.bunya .ln-page:has(.ln-crumb .p2){border-top-color:var(--ln-pillar2)}
+ .ln-rp .ln-page:has(.ln-crumb .p3),.bunya .ln-page:has(.ln-crumb .p3){border-top-color:var(--ln-pillar3)}
+ .ln-rp .ln-page:has(.ln-crumb .p4),.bunya .ln-page:has(.ln-crumb .p4){border-top-color:var(--ln-pillar4)}
+ .ln-rp .ln-page:has(.ln-crumb .p5),.bunya .ln-page:has(.ln-crumb .p5){border-top-color:var(--ln-pillar5)}
+ .ln-crumb li+li::before{content:none}
+ .ln-crumb li:not(:last-child)::after{content:"＞";color:var(--ln-muted);margin:0 6px}
+ /* 数の枠（論点のページ。その領域へのリンク） */
+ .ln-waku{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;list-style:none;margin:12px 0 var(--ln-sp1);padding:0}
+ .ln-waku a,.ln-waku a:visited{display:block;height:100%;background:var(--ln-card);border:1px solid var(--ln-line);border-radius:6px;padding:8px 12px;color:var(--ln-ink);text-decoration:none}
+ .ln-waku a:hover{border-color:var(--ln-ai)}
+ .ln-waku .l{display:block;font-size:var(--ln-fs-sub);color:var(--ln-muted);line-height:1.5}
+ .ln-waku .v{display:block;font-size:var(--ln-fs-ryoiki);font-weight:700;line-height:1.4;color:var(--ln-ink)}
+ .ln-waku .s{display:block;font-size:var(--ln-fs-sub);color:var(--ln-muted);line-height:1.5}
+ .ln-waku-m{display:none}
+ /* 領域の見出し：濃い色の帯と、その下の白い枠1つ */
+ .ln-sec{margin:var(--ln-sp3) 0 0}
+ .ln-wrapmain>.ln-sec:first-child{margin-top:var(--ln-sp2)}
+ .ln-sech,.ln-ibh{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px var(--ln-sp2);margin:0;background:var(--ln-ai-ink);color:#fff;border:0;border-radius:6px 6px 0 0;padding:8px var(--ln-sp2)}
+ .ln-sech h2,.ln-ibh h2,.ln-iview .ln-ibh h2{color:#fff;margin:0;line-height:1.4}
+ .ln-sech .ln-hosoku,.ln-sech .ln-cnt{color:var(--ln-foot-ink)}
+ .ln-sech a,.ln-sech a:visited,.ln-ibh a,.ln-ibh a:visited,.ln-sech .ln-lbtn,.ln-sech .ln-plink,.ln-ibh .ln-plink{color:#fff}
+ .ln-ibh{align-items:center;justify-content:space-between}
+ .ln-secb{background:var(--ln-card);border:1px solid var(--ln-line);border-top:0;border-radius:0 0 6px 6px;padding:var(--ln-sp2)}
+ .ln-box.ln-sec{background:none;border:0;border-radius:0;padding:0}
+ .ln-kanren.ln-sec,.ln-soan.ln-sec{margin-top:var(--ln-sp3)}
+ .ln-iview{margin-top:var(--ln-sp3)}
+ .ln-iview .ln-ibunya{grid-template-columns:repeat(3,minmax(0,1fr))}
+ .ln-about{margin-top:var(--ln-sp3)}
+ /* これまでの経過（論点のページ）：幅 600px 以上は表、599px 以下はたたんだ欄の中の年ごとの行 */
+ .ln-keikad>summary{cursor:pointer;color:var(--ln-ai);text-decoration:underline;min-height:40px;padding:8px 0}
+ table.ln-keika{width:100%;border-collapse:collapse;font-size:var(--ln-fs-sub);line-height:1.6}
+ table.ln-keika th,table.ln-keika td{border-bottom:1px solid var(--ln-line);padding:6px var(--ln-sp1);vertical-align:top;text-align:left}
+ table.ln-keika thead th{background:#F6F8FB;border-bottom:2px solid var(--ln-ai-ink);font-weight:700}
+ table.ln-keika tbody th{white-space:nowrap;font-weight:700}
+ table.ln-keika ul{list-style:none;margin:0;padding:0}
+ table.ln-keika li+li{margin-top:4px}
+ .ln-k-mlbl{display:none}
+ /* 以前の質問のたたんだ欄（2026-12-04。新しいほうから KEIKA_MISERU〔3〕件のあと。見出しは左のメニューのたたんだ欄 .ln-side>summary と同じ形）と、表の中のリンクの下線（色だけでリンクと分からないように下線は残し、
+    薄い色にする。マウスを重ねたときとフォーカスのときは字の色で太く。docs/design.md 5節の「画面の組み方」） */
+ .ln-keika-mae{margin-top:var(--ln-sp1)}
+ .ln-keika-mae>summary{cursor:pointer;min-height:40px;box-sizing:border-box;padding:8px 12px;background:var(--ln-card);border:1px solid var(--ln-line);border-radius:4px;color:var(--ln-ai);font-size:var(--ln-fs)}
+ .ln-keika-mae[open]>summary{border-radius:4px 4px 0 0}
+ .ln-keika-mae>summary:focus-visible{outline:2px solid #000;box-shadow:0 0 0 4px #FFD43D;outline-offset:1px}
+ table.ln-keika a{text-decoration-color:var(--ln-muted);text-decoration-thickness:1px;text-underline-offset:3px}
+ table.ln-keika a:hover,table.ln-keika a:focus-visible{text-decoration-color:currentColor;text-decoration-thickness:2px}
+ /* 質問と答弁：答弁の字下げと二重線をやめ、質問は濃い線、答弁は青い線と薄い色の地。会議録のリンクは発言者の行の右の端 */
+ .ln-qa>header{padding:12px var(--ln-sp2);scroll-margin-top:64px}
+ .ln-qshu{display:inline-block;margin-right:var(--ln-sp1);padding:0 6px;border:1px solid var(--ln-ink);border-radius:3px;color:var(--ln-ink);line-height:1.6;background:var(--ln-card)}
+ .ln-qshu-ji{display:none}
+ .ln-turn.kotae{margin-left:0}
+ .ln-turn blockquote,.ln-yo .ln-yq{line-height:1.75;padding:4px 0 4px 12px}
+ .ln-turn.toi blockquote,.ln-turn.toi.ln-yo .ln-yq{border-left:3px solid var(--ln-ink)}
+ .ln-turn.kotae blockquote,.ln-turn.kotae.ln-yo .ln-yq{border-left:3px solid var(--ln-ai);background:#F6F8FB}
+ .ln-turn.kotae .role{background:var(--ln-ai);border-color:var(--ln-ai)}
+ .ln-q blockquote{line-height:1.75;padding:2px 0 2px 12px;border-left:3px solid var(--ln-ink)}
+ .ln-src,.ln-turn .ln-src{margin-left:15px}
+ .ln-turn.ln-yo{display:grid;grid-template-columns:minmax(0,1fr) auto;column-gap:var(--ln-sp2);align-items:center}
+ .ln-turn.ln-yo>.spk{grid-column:1;grid-row:1}
+ .ln-turn.ln-yo>.ln-src{grid-column:2;grid-row:1;margin:0 0 4px;justify-content:flex-end}
+ .ln-turn.ln-yo>:not(.spk):not(.ln-src){grid-column:1/-1}
+}
+@media screen and (min-width:900px){
+ .ln-shell.ln-has-side{grid-template-columns:250px minmax(0,var(--ln-honbun))}
+}
+@media screen and (min-width:600px){
+ .ln-keikad>summary{display:none}
+ /* 経過の上の表と、以前の質問のたたんだ欄の表の列をそろえる。印刷の準備で表の幅を測る間（.ln-sokutei）には効かせない */
+ html:not(.ln-sokutei) table.ln-keika{table-layout:fixed}
+ html:not(.ln-sokutei) table.ln-keika thead th:first-child{width:6em}
+ html:not(.ln-sokutei) table.ln-keika thead th.ln-k-shitsugi:nth-child(3){width:36%}
+}
+@media screen and (max-width:599px){
+ /* 幅の狭い画面：領域の枠は画面の端まで使い、枠の中の余白と引用の字下げを詰める */
+ .ln-sec,.ln-iview .ln-sec{margin-left:calc(-1*var(--ln-sp2));margin-right:calc(-1*var(--ln-sp2))}
+ .ln-sech,.ln-ibh{border-radius:0}
+ .ln-secb{border-left:0;border-right:0;border-radius:0;padding:12px var(--ln-sp1)}
+ .ln-qa .body{padding:var(--ln-sp1)}
+ .ln-wrapmain>.ln-about{margin-left:calc(-1*var(--ln-sp2));margin-right:calc(-1*var(--ln-sp2));border-left:0;border-right:0;border-radius:0}
+ .ln-res.ln-box{margin-left:calc(-1*var(--ln-sp2));margin-right:calc(-1*var(--ln-sp2));border-left:0;border-right:0;border-radius:0;padding:12px var(--ln-sp1)}
+ .ln-qa>header{padding:var(--ln-sp1) 10px}
+ .ln-turn blockquote,.ln-yo .ln-yq,.ln-q blockquote{padding-left:var(--ln-sp1)}
+ .ln-src,.ln-turn .ln-src,.ln-srcx{margin-left:11px}
+ .ln-hyo,.ln-gazo{margin-left:0}
+ /* 行の終わりの全角の空白が、行の外にはみ出して見える分（1字）を、行の中に取る */
+ .ln-secb .ln-list li,.ln-secb .ln-docl li{padding-right:var(--ln-sp1)}
+ .ln-iview .ln-ibunya{grid-template-columns:1fr}
+ .ln-waku{gap:6px}
+ .ln-waku a,.ln-waku a:visited{padding:6px var(--ln-sp1)}
+ .ln-waku .v{font-size:var(--ln-fs-ko)}
+ .ln-waku .s{display:none}
+ .ln-waku-n{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+ .ln-waku-m{display:inline}
+ table.ln-keika,table.ln-keika tbody,table.ln-keika tr,table.ln-keika th,table.ln-keika td{display:block;width:auto}
+ table.ln-keika thead{display:none}
+ table.ln-keika tr{border-bottom:1px solid var(--ln-line);padding:0 0 4px}
+ table.ln-keika tbody th{background:#F6F8FB;border:0;padding:4px var(--ln-sp1)}
+ table.ln-keika td{border:0;padding:4px var(--ln-sp1) 0}
+ table.ln-keika td:empty{display:none}
+ .ln-k-mlbl{display:block;color:var(--ln-muted)}
+}
+/* LN-DS-MADE */

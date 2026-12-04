@@ -14,7 +14,7 @@ gyo	2	02-kekka	3				#view .ln-rows > li:first-child > .ln-hosoku	migi		件数	�
 gyo	2	02-kekka	4				#view .ln-rows > li:first-child > p.where			「該当箇所」	検索した言葉が、どこに出てくるかを表示します
 gyo	2	02-kekka	5				#side .ln-sideh			「総合計画の分野で絞り込む」	分野を選ぶと、その分野の論点だけになります
 setsu	3									論点のページを読む
-gazo	3	03-ronten		1280	ronten-hoiku02.html		.ln-page；details.ln-side；#s-gikai .ln-sech
+gazo	3	03-ronten		1280	ronten-hoiku02.html		.ln-page；details.ln-side；#s-keika .ln-sech
 gyo	3	03-ronten	1				.ln-crumb li:nth-child(2) a	ue		いまの場所	総合計画の分野と基本施策です。押すと、その分野の表示に移ります
 gyo	3	03-ronten	2				.ln-page .ln-kazu			件数	このページに掲載している質問、町の資料、予算の事業の数です
 gyo	3	03-ronten	3				details.ln-side .ln-sideb:nth-child(1) .ln-sideh			左のメニュー「このページ」	ページの中の領域に移ります
@@ -73,7 +73,7 @@ gyo	10	10-insatsu	2				#ln-insp .ln-insl label			印刷する領域	要る領域
 gyo	10	10-insatsu	3				#ln-insp [data-ins="suru"]			「印刷する」	ブラウザの印刷の画面が開きます。PDF にするときは、送信先で「PDF に保存」を選びます
 gazo	10	11-insatsu-bunya		1280	sagasu.html#b=①&k=3	wait:#ln-insbtn	.ln-page
 gyo	10	11-insatsu-bunya	4				#ln-insbtn			分野の論点の一覧	分野の表示でも印刷できます。論点を1行ずつ、ID を付けて出します
-gyo	10									印刷に出るもの	1ページめに、論点の ID とページの URL が入ります。年ごとの質問の表「これまでの経過」が付きます
+gyo	10									印刷に出るもの	1ページめに、論点の ID とページの URL が入ります。年度ごとの質問の表「これまでの経過」が付きます
 gyo	10									質問と答弁	先に表示している文と、再質問と答弁を出します。「すべて表示」の中は出ません
 gyo	10									トップページ	分野の一覧と探し方を、1枚に印刷できます
 gyo	10									ブラウザ	幅の広い表の横向きのページと、ページの番号は、Chrome と Edge で出ます

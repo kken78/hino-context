@@ -339,7 +339,8 @@ def tsukai_kakunin(b, d, habas):
     return out
 
 
-JS_NARABI = """()=>{const v=document.querySelector('#view section.ln-box:not(.ln-soan)');const out=[];
+# 基本施策の領域の中身は、帯の見出し（.ln-sech）の下の枠（.ln-secb）の中（docs/design.md 4節の「画面の組み方の見直し」。2026-12-04 の案）
+JS_NARABI = """()=>{const v=document.querySelector('#view section.ln-box:not(.ln-soan) > .ln-secb');const out=[];
   const ids=el=>[...el.querySelectorAll(':scope > li > a.namae')].map(a=>[decodeURIComponent(a.getAttribute('href').replace(/^ronten-|\\.html$/g,'')),a.textContent]);
   for(const el of v.children){
     if(el.matches('ul.ln-jishin'))out.push(['j','',ids(el),'']);
@@ -931,6 +932,105 @@ def top_insatsu_kakunin(b, d, pdf_dir=""):
     return mondai
 
 
+# 画面の組み方（docs/design.md 4節の「画面の組み方の見直し」。2026-12-04 の依頼者の指摘による見直しの案）：領域の見出し（h2）の形が
+# 1つ（濃い色の帯。「このページについて」のたたんだ欄と、印刷の窓を除く）で、帯の外に h2 が無いこと、枠（帯の下の枠、検索結果の枠、
+# 「このページについて」）の幅が1つ、本文の1行の字の数（字下げと余白を除いた幅を、字の大きさ×1.02〔字の間 .02em〕で割ったもの）
+KUMIKATA_PAGES = ("index.html", "sagasu.html#q=" + quote("待機児童"), "sagasu.html#b=" + quote("②"), "ronten-hoiku02.html",
+                  "ronten-kokyo43.html", "ronten-b34-k1.html", gamen.ABOUT)
+KUMIKATA_JI = {1280: (40, 46), 390: (21, None), 360: (19, None)}
+JS_KUMIKATA = """()=>{const vis=e=>{const r=e.getBoundingClientRect();const s=getComputedStyle(e);return r.width>0&&r.height>0&&s.display!='none'&&s.visibility!='hidden'};
+ const forms=new Set(),soto=[];
+ document.querySelectorAll('h2').forEach(h=>{if(!vis(h)||h.closest('dialog,.ln-pr,.ln-about'))return;const band=h.closest('.ln-sech,.ln-ibh');
+  if(!band){soto.push(h.textContent.trim().slice(0,20));return}const c=getComputedStyle(band),hc=getComputedStyle(h);
+  forms.add(c.backgroundColor+' '+hc.color+' '+hc.fontSize+' '+c.paddingTop+' '+c.paddingLeft);});
+ const ws=new Set();document.querySelectorAll('.ln-secb,.ln-res,.ln-about').forEach(e=>{if(vis(e)&&!e.closest('dialog,.ln-pr'))ws.add(Math.round(e.getBoundingClientRect().width))});
+ const ji=[];document.querySelectorAll('.ln-q:not(.ln-qsub) > blockquote,.ln-turn > blockquote,.ln-qa .ln-yq,#view .ln-rows > li,.ln-ibun').forEach(e=>{
+  if(!vis(e)||e.closest('details:not([open]),dialog,.ln-pr,.ln-srcx'))return;const c=getComputedStyle(e);const f=parseFloat(c.fontSize);if(f!==16||e.innerText.length<=60)return;
+  const w=e.getBoundingClientRect().width-parseFloat(c.paddingLeft)-parseFloat(c.paddingRight)-parseFloat(c.borderLeftWidth)-parseFloat(c.borderRightWidth);
+  ji.push(Math.floor(w/(f*1.02)));});
+ ji.sort((a,b)=>a-b);return {forms:[...forms],soto,ws:[...ws].sort((a,b)=>a-b),ji:ji.length?[ji.length,ji[0],ji[ji.length-1]]:[0,null,null]};}"""
+
+
+def kumikata_kakunin(b, d):
+    """画面の組み方の確認（上の JS_KUMIKATA）。→ 問題の並び。"""
+    mondai, forms = [], set()
+    for w, (lo, hi) in KUMIKATA_JI.items():
+        for fn in KUMIKATA_PAGES:
+            pg = b.new_page(viewport={"width": w, "height": 900})
+            pg.goto("file://" + os.path.join(d, fn.split("#")[0]) + ("#" + fn.split("#", 1)[1] if "#" in fn else ""))
+            pg.wait_for_timeout(400)
+            x = pg.evaluate(JS_KUMIKATA)
+            pg.close()
+            forms.update(x["forms"])
+            n, mn, mx = x["ji"]
+            print(f"画面の組み方 {unquote(fn)} 幅{w}：見出しの帯の形 {len(x['forms'])}、帯の外の h2 {len(x['soto'])}、枠の幅 {x['ws']}、"
+                  f"本文の1行の字の数 {mn}〜{mx}（{n}か所）")
+            if x["soto"]:
+                mondai.append(f"画面の組み方 {unquote(fn)} 幅{w}：帯の外の h2 {x['soto'][:3]}")
+            if len(x["ws"]) > 1:
+                mondai.append(f"画面の組み方 {unquote(fn)} 幅{w}：枠の幅が1つでない {x['ws']}")
+            if n and (mn < lo or (hi is not None and mx > hi)):
+                mondai.append(f"画面の組み方 {unquote(fn)} 幅{w}：本文の1行の字の数 {mn}〜{mx}（決まり {lo}〜{hi or ''}）")
+    print(f"画面の組み方：領域の見出しの帯の形（全部のページと幅）{len(forms)} {sorted(forms)}")
+    if len(forms) != 1:
+        mondai.append(f"画面の組み方：領域の見出しの帯の形が1つでない {sorted(forms)}")
+    return mondai
+
+
+KEIKA_REI = ["hoiku02", "b26-k1", "kokyo43"]  # 経過の以前の質問のたたみを確認する論点（年の途中で区切るもの、年の多いもの、3件以下のもの）
+JS_KEIKA = """()=>{const vis=e=>!!e&&e.checkVisibility()&&e.getClientRects().length>0;
+ const ts=[...document.querySelectorAll('#s-keika table.ln-keika')],km=document.querySelector('details.ln-keika-mae');
+ const rs=t=>[...t.querySelectorAll('tbody>tr')].filter(vis);
+ const w=t=>[...t.querySelector('tr').children].map(c=>Math.round(c.getBoundingClientRect().width));
+ const nen=[].concat(...ts.filter(vis).map(t=>rs(t).map(r=>r.querySelector('th').textContent)));
+ const s=km&&km.querySelector('summary');
+ return {n:ts.length,mieru:ts.filter(vis).length,rows:ts.map(t=>rs(t).length),gyo:ts.map(t=>rs(t).reduce((a,r)=>a+r.querySelectorAll('li').length,0)),
+  zen:ts.reduce((a,t)=>a+t.querySelectorAll('li').length,0),nen:nen.length,nen1:new Set(nen).size,
+  km:!!km,open:km?km.open:null,sum:s?[vis(s),Math.round(s.getBoundingClientRect().height)]:null,haba:ts.filter(vis).map(w)}}"""
+
+
+def keika_kakunin(b, d):
+    """経過の以前の質問のたたみの確認（docs/design.md 4節。2026-12-04）→ 問題の並び。幅 1280px で、質問の行が KEIKA_MISERU を超える論点は、
+    上の表の質問の行が KEIKA_MISERU で、たたんだ欄が初めは閉じていて、見出しが見えて高さ 40px 以上で、押すと開き、2つの表の列の幅が同じ。
+    印刷の準備（junbi）のあとは、見える表が1つで、年の行が1回ずつ、質問の行が全部出て、戻す（modosu）と前の形になる。超えない論点は、
+    たたんだ欄が無い。"""
+    import gamen_ronten
+    mondai, miseru = [], gamen_ronten.KEIKA_MISERU
+    for iid in KEIKA_REI:
+        fn = f"ronten-{iid}.html"
+        if not os.path.isfile(os.path.join(d, fn)):
+            mondai.append(f"経過の確認：{fn} が無い")
+            continue
+        pg = b.new_page(viewport={"width": 1280, "height": 900})
+        pg.goto("file://" + os.path.join(d, fn))
+        pg.wait_for_timeout(200)
+        x0 = pg.evaluate(JS_KEIKA)
+        if x0["km"]:
+            pg.click("details.ln-keika-mae>summary")
+            pg.wait_for_timeout(100)
+        x1 = pg.evaluate(JS_KEIKA)
+        pg.evaluate("window.LN_INSATSU.junbi()")
+        pg.emulate_media(media="print")
+        x2 = pg.evaluate(JS_KEIKA)
+        pg.emulate_media(media="screen")
+        pg.evaluate("window.LN_INSATSU.modosu()")
+        x3 = pg.evaluate(JS_KEIKA)
+        pg.close()
+        print(f"経過 {fn} 幅1280：質問の行 {x0['zen']}、初め（表 {x0['mieru']}、見える質問の行 {x0['gyo']}、たたんだ欄 {x0['km']}・開いている {x0['open']}・"
+              f"見出し {x0['sum']}）、開いたあと（見える質問の行 {x1['gyo']}、列の幅 {x1['haba']}）、印刷の準備のあと（見える表 {x2['mieru']}、"
+              f"年の行 {x2['nen']}・違う年 {x2['nen1']}、質問の行 {x2['gyo']}）、戻したあと（見える質問の行 {x3['gyo']}、開いている {x3['open']}）")
+        if x0["zen"] > miseru:
+            ok = (x0["km"] and x0["open"] is False and x0["sum"][0] and x0["sum"][1] >= 40 and x0["gyo"][0] == miseru and x0["mieru"] == 1
+                  and x1["open"] and x1["gyo"] == [miseru, x0["zen"] - miseru] and len(x1["haba"]) == 2 and x1["haba"][0] == x1["haba"][1]
+                  and x2["mieru"] == 1 and x2["gyo"][0] == x0["zen"] and x2["nen"] == x2["nen1"] and x3["gyo"] == x1["gyo"]
+                  and x3["rows"] == x1["rows"] and x3["open"])
+        else:
+            ok = not x0["km"] and x0["n"] == 1 and x0["gyo"] == [x0["zen"]] and x2["gyo"] == [x0["zen"]]
+        if not ok:
+            mondai.append(f"経過の以前の質問のたたみ {fn}：{x0} {x1} {x2} {x3}")
+    return mondai
+
+
 def main(argv=None):
     import argparse
     from playwright.sync_api import sync_playwright
@@ -1043,6 +1143,8 @@ def main(argv=None):
                 pg.close()
         mondai += waku_kakunin(b, d)
         mondai += narabi_kakunin(b, d)
+        mondai += kumikata_kakunin(b, d)
+        mondai += keika_kakunin(b, d)
         mondai += tsukai_kakunin(b, d, habas)
         mondai += insatsu_kakunin(b, d, a.pdf)
         mondai += bunya_insatsu_kakunin(b, d, a.pdf)

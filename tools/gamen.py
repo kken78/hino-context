@@ -1295,7 +1295,7 @@ def bunya_ichiran(K, kk, per):
                        f'<span class="namae">{E(h["name"])}</span></h3><ul class="ln-ibunya">{bl}</ul></div>')
     # 見出しの行の右の端に、トップページの印刷のリンク（docs/design.md 4節の「トップページの印刷」。2026-12-04）
     return (f'<section class="ln-sec" id="s-bunya" aria-labelledby="s-bunya-h"><div class="ln-ibh"><h2 id="s-bunya-h">{E(K.bun("gamen-i-bunya"))}</h2>'
-            f'{top_btn(K)}</div><p class="ln-lead">{E(K.bun("gamen-i-bunya-setsumei"))}</p>' + "".join(hashira) + "</section>")
+            f'{top_btn(K)}</div><div class="ln-secb"><p class="ln-lead">{E(K.bun("gamen-i-bunya-setsumei"))}</p>' + "".join(hashira) + "</div></section>")
 
 
 def top_btn(K):
@@ -1551,6 +1551,8 @@ def insatsu_mado(K, midashi, li, data):
             f'<p class="ln-hosoku">{E(K.bun("gamen-insatsu-setsumei"))}</p></dialog>')
 
 
+DS_CSS_KARA = "/* LN-DS-KARA"   # tools/gamen.css の、画面の組み方の CSS の始まりと終わりの印（分野の表示と検索結果に写す）
+DS_CSS_MADE = "/* LN-DS-MADE */"
 MADO_CSS_KARA = "/* LN-MADO-KARA"   # tools/gamen.css の、窓とリンクの CSS の始まりと終わりの印（分野の表示に写す）
 MADO_CSS_MADE = "/* LN-MADO-MADE */"
 
@@ -1564,6 +1566,17 @@ def mado_css():
         raise SystemExit("止めた：tools/gamen.css の窓の CSS の印（LN-MADO-KARA、LN-MADO-MADE）が1つずつでない")
     i = t.index(MADO_CSS_KARA)
     return t[t.index("*/", i) + 2:t.index(MADO_CSS_MADE)].strip() + "\n"
+
+
+def ds_css():
+    """tools/gamen.css のうち、画面の組み方の CSS（LN-DS-KARA から LN-DS-MADE まで。docs/design.md 4節の「画面の組み方の見直し」と
+    5節の「画面の組み方」。2026-12-04 の案）。論点を探す（分野の表示と検索結果）はページの CSS を読まないので、この部分を写す。"""
+    with open(CSS_PATH, encoding="utf-8") as f:
+        t = f.read()
+    if t.count(DS_CSS_KARA) != 1 or t.count(DS_CSS_MADE) != 1:
+        raise SystemExit("止めた：tools/gamen.css の画面の組み方の CSS の印（LN-DS-KARA、LN-DS-MADE）が1つずつでない")
+    i = t.index(DS_CSS_KARA)
+    return t[t.index("*/", i) + 2:t.index(DS_CSS_MADE)].strip() + "\n"
 
 
 HYO_DAN = 5  # 表の字を下げる段階の数（1 は欄の余白を詰めるだけ、2〜5 は --ln-pfs-hyo-1〜4）
@@ -1658,10 +1671,22 @@ SCRIPT = WAKU_SCRIPT + """
  function hiraku(id){var t=id&&document.getElementById(id),d=t&&t.hasAttribute('data-hiraku')&&t.querySelector('details');if(d)d.open=true;while(t){if(t.tagName==='DETAILS')t.open=true;t=t.parentElement;}}
  document.querySelectorAll('a[href^="#"]').forEach(function(a){a.addEventListener('click',function(){hiraku(decodeURIComponent(a.getAttribute('href').slice(1)));});});
  if(location.hash)hiraku(decodeURIComponent(location.hash.slice(1)));
+ var kd=document.querySelector('details.ln-keikad');if(kd&&window.matchMedia){var km=window.matchMedia('(min-width:600px)');var kset=function(){kd.open=km.matches;};kset();if(km.addEventListener)km.addEventListener('change',kset);}
  var tt=document.querySelector('.ln-totop');if(tt)window.addEventListener('scroll',function(){tt.hidden=window.scrollY<window.innerHeight});
  var before=null;
- function phiraku(){if(before)return;before=[];ds().forEach(function(d){before.push(d.open);if(!d.classList.contains('ln-yzen'))d.open=true})}
- function pmodosu(){if(!before)return;ds().forEach(function(d,i){if(i<before.length)d.open=before[i]});before=null}
+ var km=document.querySelector('details.ln-keika-mae'),kmr=null;
+ function nen(r){var h=r&&r.querySelector('th');return h?h.textContent:null}
+ function kmatome(){if(!km||kmr)return;var t=document.querySelector('#s-keika table.ln-keika:not(.ln-keika-maet)>tbody'),rs=[].slice.call(km.querySelectorAll('tbody>tr')),z=t.lastElementChild;
+  kmr={rows:[],ido:[],z:null,sg:false};
+  if(z&&rs.length&&nen(z)===nen(rs[0])){var c1=z.querySelectorAll('td'),c2=rs[0].querySelectorAll('td');kmr.z=z;kmr.sg=z.classList.contains('ln-k-shitsugi');
+   for(var i=0;i<c2.length;i++){var u2=c2[i].querySelector('ul');if(!u2)continue;var u1=c1[i].querySelector('ul'),moto=u1?u2:c2[i],ns=[].slice.call(moto.childNodes);
+    ns.forEach(function(x){(u1||c1[i]).appendChild(x)});kmr.ido.push([moto,ns]);}
+   if(kmr.sg&&z.querySelector('td:not(.ln-k-shitsugi) li'))z.removeAttribute('class');rs=rs.slice(1);}
+  rs.forEach(function(r){t.appendChild(r)});kmr.rows=rs;km.hidden=true}
+ function kwakeru(){if(!kmr)return;var t=km.querySelector('tbody');kmr.ido.forEach(function(m){m[1].forEach(function(x){m[0].appendChild(x)})});
+  if(kmr.z&&kmr.sg)kmr.z.classList.add('ln-k-shitsugi');kmr.rows.forEach(function(r){t.appendChild(r)});kmr=null;km.hidden=false}
+ function phiraku(){if(before)return;before=[];ds().forEach(function(d){before.push(d.open);if(!d.classList.contains('ln-yzen'))d.open=true});kmatome()}
+ function pmodosu(){if(!before)return;kwakeru();ds().forEach(function(d,i){if(i<before.length)d.open=before[i]});before=null}
  window.LN_PR={hiraku:phiraku,modosu:pmodosu};
  window.addEventListener('beforeprint',phiraku);window.addEventListener('afterprint',pmodosu);
  var zb=document.body.getAttribute('data-zen'),zd=null,zw=null;

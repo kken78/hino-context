@@ -1,5 +1,6 @@
 """論点ノートの画面のツール（tools/gamen*.py。docs/design.md 4節の「論点ノートの画面」）のテスト。"""
 import os
+import re
 import sys
 import tempfile
 import unittest
@@ -663,6 +664,38 @@ class TestSideMei(unittest.TestCase):
         self.assertIn(gamen.E(G.kei_soe_ji(ids[2])), h)
 
 
+class TestKumikata(unittest.TestCase):
+    """画面の組み方（docs/design.md 4節の「画面の組み方の見直し」と5節の「画面の組み方」。2026-12-04 の依頼者の指摘による見直しの案）。"""
+
+    def test_gamen_dake(self):
+        # tools/gamen.css の LN-DS の間の規則は、どれも @media screen の中（印刷の形を変えない）
+        c = gamen.ds_css()
+        d, top = 0, []
+        i = 0
+        while i < len(c):
+            if c.startswith("/*", i):
+                i = c.index("*/", i) + 2
+                continue
+            ch = c[i]
+            if ch == "{":
+                if d == 0:
+                    top.append(c[:i].rsplit("}", 1)[-1].split("*/")[-1].strip())
+                d += 1
+            elif ch == "}":
+                d -= 1
+            i += 1
+        self.assertEqual(d, 0)
+        self.assertTrue(top)
+        self.assertTrue(all(x.startswith("@media screen") for x in top), top)
+        # 幅の値は5節の値の表から入る（--ln-honbun、--ln-honbun-1retsu）
+        A = dict(gamen.atai())
+        self.assertEqual((A["--ln-honbun"], A["--ln-honbun-1retsu"]), ("760px", "1050px"))
+        self.assertIn("var(--ln-honbun)", c)
+        # 分野の表示と検索結果の型に、写す所が1つある
+        with open(gamen.SAGASU_TPL, encoding="utf-8") as f:
+            self.assertEqual(f.read().count("<!--LN-DS-CSS-->"), 1)
+
+
 class TestBunyaInsatsu(unittest.TestCase):
     """分野の表示の印刷（docs/design.md 4節の「分野の表示の印刷」。2026-12-03）。"""
 
@@ -1135,12 +1168,27 @@ class TestInsatsu(unittest.TestCase):
         self.assertEqual(mr.SHOW["matome"], mr.SHOW["issho"])
         self.assertIn(f"#s-kanren details.ln-more>ul.ln-list>li:nth-child(n+{10 - mr.SHOW['matome'] + 1}){{display:none}}", css)
 
+    def test_nendo(self):
+        # 経過の年度（docs/design.md 4節の「これまでの経過の年度」）：4月から翌年の3月まで。字は nendo の行
+        import gamen_ronten as mr
+        K = gamen.Data().K
+        self.assertEqual(mr.nendo_of("2025年3月10日", K), "2024年度")
+        self.assertEqual(mr.nendo_of("2025年3月31日", K), "2024年度")
+        self.assertEqual(mr.nendo_of("2025年4月1日", K), "2025年度")
+        self.assertEqual(mr.nendo_of("2024年12月13日", K), "2024年度")
+        with self.assertRaises(SystemExit):
+            mr.nendo_of("令和7年3月10日", K)
+
     def test_nen(self):
         import gamen_ronten as mr
-        self.assertEqual(mr.nen_of("2025年6月13日"), "2025年")
-        self.assertEqual(mr.tsukihi_of("2025年6月13日"), "6月13日")
+        # 経過の行の日付：4月〜12月は月日、1月〜3月は年を付ける（nengappi の行）
+        K = gamen.Data().K
+        self.assertEqual(mr.keika_hiduke("2025年6月13日", K), "6月13日")
+        self.assertEqual(mr.keika_hiduke("2024年12月13日", K), "12月13日")
+        self.assertEqual(mr.keika_hiduke("2025年3月10日", K), K.bun("nengappi", nen=2025, tsuki=3, hi=10))
+        self.assertEqual(mr.keika_hiduke("2025年3月10日", K), "2025年3月10日")
         with self.assertRaises(SystemExit):
-            mr.nen_of("令和7年6月13日")
+            mr.keika_hiduke("令和7年6月13日", K)
 
     def ronten(self, G, gyo):
         """質問の行の並び gyo から、議会での質問と答弁だけを持つ論点のページの部品（Ronten の関数を使う）。"""
@@ -1162,10 +1210,13 @@ class TestInsatsu(unittest.TestCase):
                f"2024年6月1日　{ip}　「題B」　川田議員"]
         R = self.ronten(G, gyo)
         rows = R.keika_rows()
-        self.assertEqual(rows, [("2025年", [("6月13日", "「題A」", "山田議員")], {"議第1号 予算": 2}),
-                                ("2024年", [("6月1日", "「題B」", "川田議員")], {"議第9号 条例": 1})])
+        # 行の終わりの数は、質問のカードの番号（質問の一覧の順。カードの頭の id q-<番号>。議案への質疑は最初のカード）
+        # 年度（2026-12-04）：2025年3月8日の議第1号は 2024年度
+        self.assertEqual(rows, [("2025年度", [("6月13日", "「題A」", "山田議員", 1)], {}),
+                                ("2024年度", [("6月1日", "「題B」", "川田議員", 5)], {"議第1号 予算": (2, 2), "議第9号 条例": (1, 4)})])
         nm = R.N["gikai"]
-        cards = "".join(f'<article class="ln-qa"{" data-shitsugi=\"1\"" if sg in t else ""}><header></header></article>' for t in gyo)
+        cards = "".join(f'<article class="ln-qa"{" data-shitsugi=\"1\"" if sg in t else ""}><header id="q-{i}"><h3><span class="namae">'
+                        f'{gamen.E(t.split("　")[2])}</span></h3></header></article>' for i, t in enumerate(gyo, 1))
         btn, dlg = R.insatsu_html([("s-keika", K.bun("gamen-insatsu-keika"), ""), ("s-gikai", nm, K.bun("gamen-kazu", n=5))])
         h = R.keika_html() + gamen.sec("s-gikai", nm, "", cards) + btn + dlg
         mondai, n = gk.insatsu_kensa(h, K, T)
@@ -1175,6 +1226,12 @@ class TestInsatsu(unittest.TestCase):
         # 経過の表の行を1つ消すと、数が合わない
         h2 = h.replace(gamen.E(K.bun("gamen-kazu-shitsumon", n=2)), gamen.E(K.bun("gamen-kazu-shitsumon", n=1)))
         self.assertTrue(any("経過の表の数" in x for x in gk.insatsu_kensa(h2, K, T)[0]))
+        # 経過の表のリンク（2026-12-04 の案）：先のカードの題が違うと止まる
+        self.assertIn('<a href="#q-5">', h)
+        h3 = h.replace('<a href="#q-5">', '<a href="#q-1">')
+        self.assertTrue(any("リンクの先のカードの題" in x for x in gk.insatsu_kensa(h3, K, T)[0]))
+        # 画面だけの部品：幅の狭いときのたたんだ欄の見出し（年の範囲と質問の数）
+        self.assertIn(gamen.E(K.bun("gamen-keika-tatami", kara="2024年度", made="2025年度", n=5)), h)
         # 領域の行が、中身のある領域と違う
         btn, dlg = R.insatsu_html([("s-gikai", nm, "")])
         self.assertTrue(any("印刷する領域の行" in x for x in gk.insatsu_kensa(R.keika_html() + gamen.sec("s-gikai", nm, "", cards) + btn + dlg, K, T)[0]))
@@ -1182,6 +1239,61 @@ class TestInsatsu(unittest.TestCase):
         R2 = self.ronten(G, gyo[1:4])
         self.assertNotIn("data-ippan", R2.insatsu_html([("s-gikai", nm, "")])[1])
         self.assertNotIn(f'<th scope="col">{gamen.E(ip)}</th>', R2.keika_html())
+
+    def test_keika_mae(self):
+        # 経過の以前の質問のたたみ（2026-12-04 の依頼者の決定）：質問の行（一般質問の質問項目、議案への質疑の議案）が6件以上なら、
+        # 新しいほうから3件を上の表に、残りをたたんだ欄の表に。年の途中でも区切る（keika_wakeru は件数を引数で受ける）
+        import gamen_ronten as mr
+        G = gamen.Data()
+        T, K = G.teikei, G.K
+        ip, sg = T["mcp-issue-ippan"], T["mcp-issue-shitsugi"]
+        gyo = [f"2025年6月13日　{ip}　「題A」　山田議員", f"2024年9月1日　{ip}　「題B」　川田議員", f"2024年6月1日　{sg}　議第1号 予算　山田議員",
+               f"2024年6月1日　{sg}　議第1号 予算　川田議員", f"2024年5月1日　{ip}　「題C」　川田議員", f"2024年5月1日　{sg}　議第2号 条例　川田議員",
+               f"2024年4月2日　{ip}　「題D」　山田議員", f"2023年9月1日　{sg}　議第9号 条例　川田議員"]
+        R = self.ronten(G, gyo)
+        self.assertEqual(mr.KEIKA_MISERU, 3)
+        # keika_wakeru：上は2025年の1件と2024年の新しい4件（題B、議第1号、題C、議第2号）、残りは2024年の題Dと2023年
+        ue, shita = mr.keika_wakeru(R.keika_rows(), 5)
+        self.assertEqual([(n, [x[1] for x in a], list(b)) for n, a, b in ue],
+                         [("2025年度", ["「題A」"], []), ("2024年度", ["「題B」", "「題C」"], ["議第1号 予算", "議第2号 条例"])])
+        self.assertEqual([(n, [x[1] for x in a], list(b)) for n, a, b in shita],
+                         [("2024年度", ["「題D」"], []), ("2023年度", [], ["議第9号 条例"])])
+        self.assertEqual(mr.keika_wakeru(R.keika_rows(), 99)[1], [])
+        h = R.keika_html()
+        # 3件：上は2025年の題Aと2024年の題B・議第1号、残りは2024年の題C・議第2号・題Dと2023年（質問の数 4）
+        self.assertEqual([(n, [x[1] for x in a], list(b)) for n, a, b in mr.keika_wakeru(R.keika_rows(), 3)[0]],
+                         [("2025年度", ["「題A」"], []), ("2024年度", ["「題B」"], ["議第1号 予算"])])
+        ue_t, mae_t = re.findall(r'<table class="ln-keika( ln-keika-maet)?">(.*?)</table>', h, re.S)
+        self.assertEqual(re.findall(r'<th scope="row">(.*?)</th>', ue_t[1]), ["2025年度", "2024年度"])
+        self.assertEqual(re.findall(r'<th scope="row">(.*?)</th>', mae_t[1]), ["2024年度", "2023年度"])
+        self.assertIn(f'<details class="ln-keika-mae"><summary>{gamen.E(K.bun("gamen-keika-izen", kara="2023年度", made="2024年度", n=4))}</summary>', h)
+        self.assertIn(gamen.E(K.bun("gamen-keika-tatami", kara="2023年度", made="2025年度", n=8)), h)
+        nm = R.N["gikai"]
+        cards = "".join(f'<article class="ln-qa"{" data-shitsugi=\"1\"" if sg in t else ""}><header id="q-{i}"><h3><span class="namae">'
+                        f'{gamen.E(t.split("　")[2])}</span></h3></header></article>' for i, t in enumerate(gyo, 1))
+        btn, dlg = R.insatsu_html([("s-keika", K.bun("gamen-insatsu-keika"), ""), ("s-gikai", nm, K.bun("gamen-kazu", n=8))])
+        x = h + gamen.sec("s-gikai", nm, "", cards) + btn + dlg
+        mondai, n = gk.insatsu_kensa(x, K, T)
+        self.assertEqual(mondai, [])
+        self.assertEqual(n, 3)
+        # たたんだ欄の見出しの数が違うと止まる。たたんだ欄が無くても止まる
+        x2 = x.replace(gamen.E(K.bun("gamen-keika-izen", kara="2023年度", made="2024年度", n=4)), gamen.E(K.bun("gamen-keika-izen", kara="2023年度", made="2024年度", n=5)))
+        self.assertTrue(any("たたんだ欄の見出し" in m for m in gk.insatsu_kensa(x2, K, T)[0]))
+        x3 = x.replace('<details class="ln-keika-mae">', '<details class="ln-keika-xx">')
+        self.assertTrue(gk.insatsu_kensa(x3, K, T)[0])
+        # たたんだ側が1つの年だけなら gamen-keika-izen-1
+        R6 = self.ronten(G, gyo[:7])
+        self.assertIn(gamen.E(K.bun("gamen-keika-izen-1", nen="2024年度", n=3)), R6.keika_html())
+        # 3件以下には、たたんだ欄を作らない（議第1号は2つの質問で1行）。4件ならたたむ
+        self.assertIn("ln-keika-mae", self.ronten(G, gyo[:5]).keika_html())
+        R5 = self.ronten(G, gyo[:4])
+        self.assertNotIn("ln-keika-mae", R5.keika_html())
+        # 印刷の準備で1つの表に戻すスクリプトと、列をそろえる規則を、表の幅を測る間に効かせないこと
+        self.assertIn("kmatome()", gamen.SCRIPT)
+        with open(gamen.CSS_PATH, encoding="utf-8") as f:
+            css = f.read()
+        self.assertIn("html:not(.ln-sokutei) table.ln-keika{table-layout:fixed}", css)
+        self.assertIn(".ln-rp .ln-keika-mae>summary", css)
 
     def test_moji_ookisa(self):
         # 印刷の文字の大きさの変数は、@media print の中と .ln-sokutei の間だけ

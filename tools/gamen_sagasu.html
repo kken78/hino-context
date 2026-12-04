@@ -147,6 +147,7 @@ details.ln-grp>summary h3{display:inline}
 }
 </style>
 <!--LN-INSATSU-CSS-->
+<!--LN-DS-CSS-->
 </head>
 <body id="top">
 <!--LN-BAR-->
@@ -309,7 +310,7 @@ function ghoka(b,mk){const g=((D.A[b.no]||{}).g||{})[mk];if(!g||!g.length)return
 let KF=null,KALL=null;
 function kanrenHtml(b){const A=(D.A[b.no]||{}).f;if(!A||!A.length)return "";
   const cap=KALL===b.no?A.length:8;const sh=A.slice(0,cap);
-  let h=`<section class="ln-kanren ln-box" aria-labelledby="kanren-h"><h2 id="kanren-h">${esc(K["sagasu-kanren-h"])}</h2><p class="ln-hosoku">${esc(K["sagasu-kanren-s"])}</p><ul class="ln-kchips">`;
+  let h=`<section class="ln-kanren ln-box ln-sec" aria-labelledby="kanren-h"><div class="ln-sech"><h2 id="kanren-h">${esc(K["sagasu-kanren-h"])}</h2></div><div class="ln-secb"><p class="ln-hosoku">${esc(K["sagasu-kanren-s"])}</p><ul class="ln-kchips">`;
   for(const [f,n,ik] of sh){const o=bobj(f);const ex=KF===b.no+"."+f;
     h+=`<li><button type="button" class="ln-kchip p${o.hi+1}" data-kf="${esc(f)}" aria-expanded="${ex}" aria-controls="kpanel">${esc(o.no+" ")}${esc(fmt(K["sagasu-kanren-chip"],{name:o.n,n:num(n)}))}</button>${ik?yomiTag(2):""}</li>`;}
   h+=`</ul>`;
@@ -317,7 +318,7 @@ function kanrenHtml(b){const A=(D.A[b.no]||{}).f;if(!A||!A.length)return "";
   const cur=KF&&KF.startsWith(b.no+".")?A.find(x=>x[0]===KF.slice(b.no.length+1)):null;
   if(cur){const o=bobj(cur[0]);const bn=o.no+o.n;
     h+=`<div class="ln-kpanel" id="kpanel"><ul>${cur[3].map(([shu,name,here,there,ik,sk])=>`<li><a href="${esc(H(sk))}">${esc(fmt((shu==="group"?K["sagasu-kanren-group"]:K["sagasu-kanren-taikei"]),{name,keikaku:name,n:num(here),bunya:bn,m:num(there)}))}</a>${ik?yomiTag(2):""}</li>`).join("")}</ul></div>`;}
-  return h+`</section>`;}
+  return h+`</div></section>`;}
 /* the inside of a basic measure: the issue of the basic measure itself, the plans, the groups and the rest, in the order made above.
    The screen and the printing (pr: all the groups open, all the rows, the ID after the name, no id attributes) use this one function */
 function kihonNaka(b,sel,pr){
@@ -332,9 +333,10 @@ function kihonNaka(b,sel,pr){
 function renderBunya(out){
   const b=bobj(S.b);const sel=kSel(b);
   sideBunya(b,sel);
-  let r=`<section class="ln-box" aria-labelledby="kihon-h"><h2 id="kihon-h" tabindex="-1">${esc(sel.label)}</h2><p class="ln-hosoku">${esc(fmt(K["gamen-kazu"],{n:num(sel.ids.length)}))}</p>`;
+  /* the heading of a region is the dark band (docs/design.md 4: the layout of the screen, the plan of 2026-12-04) */
+  let r=`<section class="ln-box ln-sec" aria-labelledby="kihon-h"><div class="ln-sech"><h2 id="kihon-h" tabindex="-1">${esc(sel.label)}</h2><span class="ln-hosoku">${esc(fmt(K["gamen-kazu"],{n:num(sel.ids.length)}))}</span></div><div class="ln-secb">`;
   r+=kihonNaka(b,sel,false);
-  r+=`</section>`;
+  r+=`</div></section>`;
   /* the guide to the pages of the draft of the next plan (made by the tool, the same as the MCP field) comes last, after the related fields
      (2026-12-03: the draft is shown only for reference) */
   out.innerHTML=r+kanrenHtml(b)+(b.so||"");}
