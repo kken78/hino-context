@@ -146,6 +146,22 @@ class TestSou(unittest.TestCase):
         a, z, _, _ = kh.sou_musubu(self.gyo(lines), [True, True, False, False], ["A", "B", "3", "4"])
         self.assertEqual((a, z), (2, 3))
 
+    def test_koyu(self):
+        # 固有の欄の字（2026-12-10）：範囲に、その表の固有の欄の字が1つ以上無ければ結び付かない。同じ見出しの、となりの表の行に当たらない
+        lines = ["基本方針 Ⅰ", "施策 1", "事業 【事業 5】", "スケジュール 令和6年度 令和7年度", "事業5の文です。",
+                 "基本方針 Ⅰ", "施策 1", "事業 【事業 6】", "スケジュール 令和6年度 令和7年度"]
+        ran = ["基本方針", "Ⅰ", "施策", "1", "事業", "【事業 6】", "スケジュール", "令和6年度", "令和7年度"]
+        # 条件が無ければ、前の行（事業5）の範囲に当たる
+        a, z, _, _ = kh.sou_musubu(self.gyo(lines), [False] * len(lines), ran)
+        self.assertEqual((a, z), (0, 3))
+        a, z, _, _ = kh.sou_musubu(self.gyo(lines), [False] * len(lines), ran, frozenset({"【事業 6】"}))
+        self.assertEqual((a, z), (5, 8))
+        # ほかの表と共通の見出しの字だけの行は、固有の欄の字の条件があれば、その表の欄の字だけの行にしない
+        ran = sorted(ran, key=lambda c: (-len(kh.sou_ji(c)), c))   # ran_narabi と同じ、長い順
+        self.assertTrue(kh.ran_dake("基本方針 Ⅰ", ran))
+        self.assertFalse(kh.ran_dake("基本方針 Ⅰ", ran, frozenset({"【事業 6】"})))
+        self.assertTrue(kh.ran_dake("事業 【事業 6】", ran, frozenset({"【事業 6】"})))
+
     def test_midashi_hitotsu(self):
         # 見出しの行が2行：列ごとに、上の行から「／」でつなぐ。結合に覆われた欄は、左上の欄の字。すぐ前と同じ字は1つ
         t = dict(masu=[["", "人口", "", "率"], ["", "男", "女", ""], ["町", "1", "2", "3%"]],
@@ -377,6 +393,49 @@ class TestNyuryoku(unittest.TestCase):
         self.assertIsNotNone(found)
         self.assertTrue(all(g == ("link", ()) for p in found.paras for g in p if isinstance(g, tuple)))
 
+    def kijutsu_ji(self, b):
+        """Bunkatsu → (字をつないだもの, 出す表の key の並び, もとの資料のページへの文の数)。"""
+        ji = "".join(g for p in b.paras for g in p if isinstance(g, str))
+        hyo = [b.hyo[g[1]]["key"] for p in b.paras for g in p if isinstance(g, tuple) and g[0] == "hyo"]
+        return ji, hyo, sum(1 for p in b.paras for g in p if isinstance(g, tuple) and g[0] == "link")
+
+    def test_koutsu40(self):
+        # 同じページに層の表が2つ以上あるとき（SCHEMA.md 7.13。2026-12-10）：日野町地域公共交通計画40ページは、欄の見出しが同じ形の表が
+        # 3つ（表1・2は要人確認で欄を持たない）。記述の範囲 6-8（論点 b25-18。【事業 5】日野町営バスの運賃体系の見直しの事業内容）に、
+        # 表3（【事業 6】通学定期券の購入補助の調査・研究）を付けない。年の字の行と続く見出しの行は、もとの資料のページへの文
+        src = "pt:koutsu/honpen/40"
+        t3 = [t for t in kh.sou_hyo_of(self.inp, src) if t["key"][3] == 3][0]
+        self.assertEqual(kh.koyu_ran(self.inp, src, t3),
+                         frozenset({"【事業 6】通学定期券の購入補助の調査・研究",
+                                    "・公共交通を利用した通学の促進や進学後も定住を図ることを目的とした、通学定期券の購入に対する補助支援制度の導入について調査・研究する。"}))
+        b = kh.bunkatsu(self.inp, self.by[(src, "6-8", "b25-18")])
+        ji, hyo, n_link = self.kijutsu_ji(b)
+        self.assertEqual((hyo, n_link), ([], 1))
+        self.assertEqual(b.sou_ran, [])
+        self.assertIn("【事業 5】日野町営バスの運賃体系の見直し", ji)
+        self.assertIn("・日野町営バスなど地域公共交通ネットワークの再編にあわせて、対キロ区間制から均一制への運賃体系の見直しを行う。", ji)
+        self.assertNotIn("令和６年度", ji)
+        # 表3の事業内容を含む記述（範囲 12-15）には、表3が付く
+        b = kh.bunkatsu(self.inp, self.by[(src, "12-15", "b25-44")])
+        self.assertEqual(self.kijutsu_ji(b)[1], [t3["key"]])
+
+    def test_koutsu39(self):
+        # 日野町地域公共交通計画39ページの記述の範囲 9-13（論点 b25-24。チョイソコひのの本格運行への移行）に、表3（【事業 3】通学バスの
+        # 持続可能な運行方法の検討・実施）を付けない。表3の事業内容を含む記述（範囲 16-19）には付く
+        src = "pt:koutsu/honpen/39"
+        b = kh.bunkatsu(self.inp, self.by[(src, "9-13", "b25-24")])
+        ji, hyo, n_link = self.kijutsu_ji(b)
+        self.assertEqual((hyo, n_link), ([], 1))
+        self.assertIn("・令和５年度からＡＩオンデマンド交通の実証実験運行を行っている日野町営バス南比線・中山線沿線地域については、本格運行へ移行する。", ji)
+        b = kh.bunkatsu(self.inp, self.by[(src, "16-19", "b25-42")])
+        self.assertEqual(self.kijutsu_ji(b)[1], [("koutsu", "honpen", 39, 3)])
+
+    def test_bosai31(self):
+        # 記述の行で結び付ける表を先に決める（SCHEMA.md 7.13。2026-12-10）：日野町地域防災計画 第１編31ページの記述の範囲 15-22 は、
+        # 南海トラフ巨大地震の表3の行。ページの全部の行で決めた頓宮断層の表2の範囲が、この行を使っていた
+        b = kh.bunkatsu(self.inp, self.by[("pt:bosai/honpen-01/31", "15-22", "b23-04")])
+        self.assertEqual(self.kijutsu_ji(b)[1], [("bosai", "honpen-01", 31, 3)])
+
     def test_suido42(self):
         # 数だけの行の続き（SCHEMA.md 7.13。2026-12-03）：第2次日野町水道ビジョン42ページのグラフ2つは、層にあるが、グラフの中に数が
         # 無いので欄を持たない（shiga-hino-plans 4d7a3c3 で層に足した）。グラフの目盛りと年の字は、もとの資料のページへの文になり、
@@ -391,16 +450,18 @@ class TestNyuryoku(unittest.TestCase):
                 self.assertEqual(kh.bunkatsu(self.inp, v).sudake, 0, k)
         for x in xs:
             b = kh.bunkatsu(self.inp, x)
-            self.assertEqual((b.sudake, b.n_link, len(b.hyo)), (1, 2, 1))
+            # 2つのグラフのあいだの凡例の行「老朽化資産 経年化資産 健全資産」は、表3（凡例の表）と共通の字だけの行（ページに2回ある）
+            # なので、表3の字として除かず、凡例の行として、2つのグラフの字の並びが1つの並びになる（SCHEMA.md 7.13 の「同じページに
+            # 層の表が2つ以上あるとき」。2026-12-10。前は並びが2つで、文を1つにまとめていた）
+            self.assertEqual((b.sudake, b.n_link, len(b.hyo)), (1, 1, 1))
             self.assertTrue(b.kawatta)
             nokori = [l for ls in b.nokori for l in ls]
             self.assertEqual(kh.sudake_tsuzuki(nokori), [])
             self.assertNotIn("2018", nokori)
             self.assertNotIn("資産の健全度（管路を除く構築物及び設備）", nokori)
-            # もとの資料のページへの文が、あいだに字も表も置かずに2つ続くので、1つだけ出す（SCHEMA.md 7.13。2026-12-03）。
-            # 替えた並びの数（n_link）は2のまま
+            # もとの資料のページへの文は1つ（前と同じ）
             self.assertEqual(sum(1 for p in b.paras for g in p if g == ("link", ())), 1)
-            self.assertEqual(b.link_matometa, 1)
+            self.assertEqual(b.link_matometa, 0)
             self.assertEqual(b.paras[[i for i, p in enumerate(b.paras) if p and p[0] == ("hyo", 0, True)][0]][:3],
                              [("hyo", 0, True), ("link", ()), "管路の健全度老朽化管路 経年化管路 健全管路健全施設（青色の棒グラフ）が"
                               "一気に減ることから、一度に多額の更新費用が必要になる。"])
