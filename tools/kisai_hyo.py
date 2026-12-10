@@ -484,9 +484,11 @@ def suji(v):
     return out
 
 
-def sou_musubu(gyo, tsukatta, ran):
+def sou_musubu(gyo, tsukatta, ran, koyu=None):
     """照合の行の並び gyo、前の表が使った行の印 tsukatta、表の欄の字（空の欄を除く）ran → (始めの行, 終わりの行, 範囲の中で欄の字の
-    見つかった行の集まり, 行ごとの欄の字のほかの字の数) か None（SCHEMA.md 7.13 の「資料の表の層」の結び付け）。"""
+    見つかった行の集まり, 行ごとの欄の字のほかの字の数) か None（SCHEMA.md 7.13 の「資料の表の層」の結び付け）。
+    koyu（その表の固有の欄の字の集まり。koyu_ran）が空でなければ、範囲に固有の欄の字が1つ以上見つかることも条件にする
+    （同じページの、見出しの字が同じ形の、となりの表の行に結び付けないため。2026-12-10）。"""
     if not ran:
         return None
     hitsuyo = math.ceil(SOU_WARIAI * len(ran))
@@ -511,7 +513,7 @@ def sou_musubu(gyo, tsukatta, ran):
             if best is not None and z - a >= best[1] - best[0]:
                 break
             n = collections.Counter(c for la, lz, c in ate if la >= a and lz <= z)
-            if sum(min(n[c], hoshii[c]) for c in hoshii) >= hitsuyo:
+            if sum(min(n[c], hoshii[c]) for c in hoshii) >= hitsuyo and (not koyu or any(n[c] for c in koyu)):
                 best = (a, z)
                 break
     if best is None:
@@ -539,6 +541,22 @@ def sou_musubu(gyo, tsukatta, ran):
             break
         z = nz
     return a, z, ari, hoka
+
+
+def koyu_ran(inp, shiryo, t):
+    """層の表 t の固有の欄の字の集まり（SCHEMA.md 7.13 の「同じページに層の表が2つ以上あるとき」。2026-12-10）。
+    そのページに層の表（種類と kihyo を問わない）が2つ以上あるときだけ求め、1つのときは None。
+    固有の欄の字は、t の欄の字（空を除き、重ねない）のうち、ページの全部の行（照合の行を区切りでつないだもの）で ran_re が見つかる数が
+    1以上で、t の欄の中のその字の数以下のもの（ほかの表の見出しや、ページの文に同じ字が無いもの）。"""
+    tables = sou_hyo_of(inp, shiryo)
+    if not tables or len(tables) < 2:
+        return None
+    k = ("koyu", id(inp), shiryo, t["key"])
+    if k not in _CACHE:
+        text = SEP.join(sou_gyo(l) for g in (page_gyo(inp, shiryo) or []) for l in g)
+        n = collections.Counter(c for r in t["masu"] for c in r if sou_ji(c))
+        _CACHE[k] = frozenset(c for c, m in n.items() if 1 <= len(ran_re(c).findall(text)) <= m)
+    return _CACHE[k]
 
 
 def _page_ji(inp, pid, name, page, layer):
@@ -723,6 +741,7 @@ class Bunkatsu:
         self.hani, self.dasanai, self.hani_gyo, self.page, self.ran_idx = 0, 0, [], 0, {}   # 範囲の前と後ろに入れた行の数、表組にしない表のあるページで文にした数の多い行の続きの数
         self.link_matometa = 0   # 続いたので1つにした、もとの資料のページへの文の数（link_matome。2026-12-03）
         self.sudake = 0   # 並びと同じに扱った、数だけの行の続きの数（SCHEMA.md 7.13。2026-12-03）
+        self.koyu = {}    # 層の表の key → 固有の欄の字の集まりか None（koyu_ran。検査で ran_dake を同じ条件で見るため。2026-12-10）
 
 
 def link_matome(paras):
@@ -878,19 +897,10 @@ def bunkatsu_sou(inp, x, gyo, flat, lines, tables, page_ran=None, offset=0):
     mochi = [None] * len(lines)   # 行 → その行を範囲に入れた層の表の、sou_ran の番号
     hani = []                     # sou_ran の番号 → [始めの行, 終わりの行]
     deta_sou = []
-    for t in tables:
-        if not dasu_sou(t):
-            continue
-        m = sou_musubu(sg, tsukatta, [c for r in t["masu"] for c in r if sou_ji(c)])
-        if m is None and page_ran is not None:
-            # 記述が表の一部だけを含むとき：ページの全部の行で決めた範囲のうち、記述の行に入る所（2026-12-02）
-            idx = sorted(i - offset for i in page_ran().get(t["key"], ()) if 0 <= i - offset < len(lines) and not tsukatta[i - offset])
-            ran = ran_narabi(t)
-            if sum(1 for i in idx if any(ran_re(c).search(sg[i]) for c in ran)) >= PAGE_RAN_SAISHO:
-                m = (idx[0], idx[-1], set(idx), None)
-                n_page += 1
-        if m is None:
-            continue
+
+    def kimeru(t, m):
+        """表 t を、結び付けた範囲 m（sou_musubu の形）で出す形にする。"""
+        nonlocal n_link, n_hyo, n_memori
         a, z, ari, _ = m
         # 範囲のすぐ前と後ろの、グラフの軸の目盛りの行も範囲に入れる
         while a > 0 and not tsukatta[a - 1] and memori(lines[a - 1]):
@@ -899,14 +909,17 @@ def bunkatsu_sou(inp, x, gyo, flat, lines, tables, page_ran=None, offset=0):
         while z + 1 < len(lines) and not tsukatta[z + 1] and memori(lines[z + 1]):
             z += 1
             n_memori += 1
+        k = len(sou_ran)
         for i in range(a, z + 1):
+            if mochi[i] is not None:
+                continue   # ページの全部の行で決めた範囲（あとで見る）のあいだにある、ほかの表の範囲の行は、その表のまま（2026-12-10）
             tsukatta[i] = True
-            mochi[i] = len(sou_ran)
+            mochi[i] = k
             skip.add(i)
             if i not in ari and _shu1(lines[i]) == BUN and not kazu_ooi(lines[i]):
                 nokosu.add(i)
         hani.append([a, z])
-        sou_ran.append((t, [lines[i] for i in range(a, z + 1) if i not in nokosu]))
+        sou_ran.append((t, [lines[i] for i in range(a, z + 1) if mochi[i] == k and i not in nokosu]))
         onaji, icchi = awase(inp, x["source"], t, tables)
         if (onaji and not icchi) or mitei_ooi(t):
             if mitei_ooi(t):
@@ -917,18 +930,37 @@ def bunkatsu_sou(inp, x, gyo, flat, lines, tables, page_ran=None, offset=0):
             deta_gazo.update(gg["key"] for gg in g)
             kind[a] = [("link", g)]
             n_link += 1
-            continue
+            return
         hyo.append(dict(t, kind="sou", icchi=bool(onaji)))
         deta_sou.append(t)
         deta_gazo.add(t["key"])
         kind[a] = [("hyo", len(hyo) - 1, True)]
         n_hyo += 1
+    # 記述の行で結び付く表を、どの表もまず決め、結び付かなかった表だけを、ページの全部の行で決めた範囲で見る（2026-12-10。
+    # ページの範囲で先に表を決めると、記述の行にある、あとの表の行を、前の表が使ってしまうため）
+    nokori_t = []
+    for t in tables:
+        if not dasu_sou(t):
+            continue
+        m = sou_musubu(sg, tsukatta, [c for r in t["masu"] for c in r if sou_ji(c)], koyu_ran(inp, x["source"], t))
+        if m is None:
+            nokori_t.append(t)
+            continue
+        kimeru(t, m)
+    for t in (nokori_t if page_ran is not None else []):
+        # 記述が表の一部だけを含むとき：ページの全部の行で決めた範囲のうち、記述の行に入る所（2026-12-02）
+        idx = sorted(i - offset for i in page_ran().get(t["key"], ()) if 0 <= i - offset < len(lines) and not tsukatta[i - offset])
+        ran = ran_narabi(t)
+        if sum(1 for i in idx if any(ran_re(c).search(sg[i]) for c in ran)) >= PAGE_RAN_SAISHO:
+            n_page += 1
+            kimeru(t, (idx[0], idx[-1], set(idx), None))
     # 範囲の外にある、出した範囲の表の欄の字だけでできた行（グラフの凡例や、離れた所に出る見出しの行）も、その表の字として除く
     # （どの表の範囲も決めたあとに行う。同じ見出しの字を持つ、後の表の範囲を狭めないため）
     for k, (t, rl) in enumerate(sou_ran):
         ran = ran_narabi(t)
+        koyu = koyu_ran(inp, x["source"], t)
         for i in range(len(lines)):
-            if not tsukatta[i] and ran_dake(lines[i], ran):
+            if not tsukatta[i] and ran_dake(lines[i], ran, koyu):
                 tsukatta[i] = True
                 mochi[i] = k
                 skip.add(i)
@@ -1075,6 +1107,7 @@ def bunkatsu_sou(inp, x, gyo, flat, lines, tables, page_ran=None, offset=0):
                  mitei_ooi=ooi, memori=n_memori)
     r.hani, r.dasanai, r.hani_gyo, r.page, r.sudake = n_hani, n_dasanai, hani_gyo, n_page, len(sd)
     r.ran_idx = {t["key"]: {i for i, mk in enumerate(mochi) if mk == k and i not in nokosu} for k, (t, _) in enumerate(sou_ran)}
+    r.koyu = {t["key"]: koyu_ran(inp, x["source"], t) for t, _ in sou_ran}
     return r
 
 
@@ -1088,23 +1121,26 @@ def ran_narabi(t):
     return sorted({c for r in t["masu"] for c in r if sou_ji(c)}, key=lambda c: (-len(sou_ji(c)), c))
 
 
-def ran_dake(l, ran):
-    """行が、表の欄の字だけでできているか（欄の字が2つ以上見つかり、ほかの字が SOU_HOKA まで。文の行を除く）。"""
+def ran_dake(l, ran, koyu=None):
+    """行が、表の欄の字だけでできているか（欄の字が2つ以上見つかり、ほかの字が SOU_HOKA まで。文の行を除く）。
+    koyu（固有の欄の字の集まり。koyu_ran）が空でなければ、見つかった欄の字に固有の欄の字が1つ以上あることも条件にする（2026-12-10）。"""
     if _shu1(l) == BUN:
         return False
-    g, n = sou_gyo(l), 0
+    g, n, ko = sou_gyo(l), 0, False
     for c in ran:
         g, k = ran_re(c).subn(ATE, g)
         n += k
-    return n >= 2 and sum(1 for ch in g if ch not in (ATE, SEP)) <= SOU_HOKA
+        ko = ko or bool(k and koyu and c in koyu)
+    return n >= 2 and sum(1 for ch in g if ch not in (ATE, SEP)) <= SOU_HOKA and (not koyu or ko)
 
 
 def nokori_sou(b):
-    """Bunkatsu → 残った行のうち、出した範囲の層の表の欄の字だけでできた行（ran_dake）の並び（検査。無いはず）。"""
+    """Bunkatsu → 残った行のうち、出した範囲の層の表の欄の字だけでできた行（ran_dake。固有の欄の字の条件は bunkatsu_sou と同じ）の
+    並び（検査。無いはず）。"""
     out = []
     for t, _ in b.sou_ran:
         ran = ran_narabi(t)
-        out += [l for ls in b.nokori for l in ls if ran_dake(l, ran)]
+        out += [l for ls in b.nokori for l in ls if ran_dake(l, ran, b.koyu.get(t["key"]))]
     return out
 
 
