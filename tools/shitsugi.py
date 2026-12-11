@@ -130,7 +130,7 @@ def read_yomi(d=DIR):
     return out
 
 
-# ---- 材料（読み手に渡した区切りの本文）。作り方は前の読み取り（/home/claude/yomi/shitsugi/tsukuru.py）と同じ ----
+# ---- 材料（読み手に渡した区切りの本文）。作り方は前の読み取り（/home/claude/yomi/shitsugi/tsukuru.py。この場所は残っていない。2026-12-11 に確認）と同じ ----
 
 def _paras(text):
     return [p for p in (text or "").split("\n") if p.strip()]
