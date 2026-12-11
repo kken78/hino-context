@@ -4,7 +4,7 @@
     "files": []
   },
   "hino-council-search": {
-    "sha": "bbd2906855c1999b81ec5a7cf292d4fce0e2c9d3",
+    "sha": "f48810330a3acbe64c36a383786c44a0a7da626a",
     "files": ["public/data/index-manifest.json", "public/data/index/*.json", "data/ippan.tsv", "data/shitsugi.tsv", "public/data/gian.json", "dict/variants.json", "dict/synonyms.json"]
   },
   "shiga-hino-plans": {
@@ -14,7 +14,7 @@
               "data/hyo/*/*.json", "data/hyo_gazo/*/*.png"]
   },
   "hino-town-docs": {
-    "sha": "b0b7c4ae9f4abdef699d3cf6969bcc7183ad73e4",
+    "sha": "8335b965b51ad968c653043103bd8901cfd1b072",
     "files": ["data/sources.tsv", "data/text/*.txt", "data/text_raw/*.txt", "data/struct/senryaku-sheet.tsv",
               "data/struct/senryaku-kpi.tsv", "data/struct/senryaku-bun.tsv", "data/struct/senryaku-tantou.tsv",
               "data/struct/audit/senryaku.tsv", "data/struct/hosei-kai.tsv", "data/struct/hosei-maru.tsv",
