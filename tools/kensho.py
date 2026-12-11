@@ -84,6 +84,9 @@ RE_NIKAI = re.compile(r"([a-z_]+|項目) は2人の読みが違う")   # その�
 # 入力の行の note の、2人の読みが違って空にした値を、人がページの画像で決めて書いたことの注（DOCS_SCHEMA.md §13.17
 # 「人が決めた値」）。挙げた列には値があり、ふつうの値として出す
 RE_KIMETA = re.compile(r"人が画像で決めた：([a-z_]+(?:・[a-z_]+)*) は")
+# 2人の読みではなく、入力のツールが data/text_raw から読む列で、空になった行を人が画像で決めることがある列（DOCS_SCHEMA.md §13.17
+# の「人が決めた単位」。SCHEMA.md 7.12。2026-12-11）。2人の読みが違った列でなくても、値があれば「人が画像で決めた：」を通す
+KIMETA_TANI = {("senryaku-kpi", "tani")}
 # 入力の項目の行の note の、まとめた見出しの注（DOCS_SCHEMA.md §13.17 の「まとめた見出し」。字の型はこの1つ。入力の注の字は
 # 「もとの資料」を指す語で始まるので、字を2つに分けて書く）
 RE_MATOME = re.compile("原" "典では、見出し「([^「」]+)」の下に、ひとまとめに書かれている")
@@ -100,6 +103,7 @@ NOTE_KATA = {
                        r"決まりの見出しが無い：「[^「」]+」(?:・「[^「」]+」)*",
                        RE_ONAJI.pattern, RE_DIFF, RE_KIMETA_ZEN),
     "senryaku-kpi": (r"基準値の数と単位は data/text_raw で離れている", r"基準値の字の単位「[^「」]+」が、単位の字の行に無い",
+                     r"基準値の字の単位「[^「」]+」の、括弧の字を除いた「[^「」]+」が、単位の字の行にある",
                      RE_DIFF, RE_KIMETA_ZEN),
     "senryaku-bun": (r"項目の区切りは2人の読みで違う（a の [0-9]+、b の [0-9]+）。項目の数が多いほうを書いた",
                      RE_MATOME.pattern, RE_DIFF, RE_KIMETA_ZEN),
@@ -232,7 +236,7 @@ def chigau_cols(table, r):
     無ければ問題。残った列に値があっても問題。"""
     nikai, kimeta = nikai_cols(r["note"]), kimeta_cols(r["note"])
     bad = [f"{table} の行 {row_id(table, r)}：人が画像で決めたと note にある列 {c} が、2人の読みが違う列でないか、値が無い"
-           for c in kimeta if c not in nikai or not r.get(c)]
+           for c in kimeta if not r.get(c) or (c not in nikai and (table, c) not in KIMETA_TANI)]
     out = [c for c in nikai if c not in kimeta]
     if any(r.get(c) for c in out):
         bad.append(f"{table} の行 {row_id(table, r)}：2人の読みが違うと note にある列に、値がある")
