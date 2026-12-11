@@ -449,8 +449,6 @@ class TestNyuryoku(unittest.TestCase):
         hyo = [b.hyo[g[1]]["key"] for p in b.paras for g in p if isinstance(g, tuple) and g[0] == "hyo"]
         return ji, hyo, sum(1 for p in b.paras for g in p if isinstance(g, tuple) and g[0] == "link")
 
-    @unittest.expectedFailure   # SCHEMA.md 7.13 の (f) の B（本体の欄の字の半分）が、交通計画の工程の表に合わない（年度の欄と、同じページの
-    # 表に共通の基本方針・施策の欄が本体の欄に入り、となりの事業の表も半分を超える）。しきい値は変えず、取りまとめ役に報告した（2026-12-11）
     def test_koutsu40(self):
         # 同じページに層の表が2つ以上あるとき（SCHEMA.md 7.13。2026-12-10）：日野町地域公共交通計画40ページは、欄の見出しが同じ形の表が
         # 3つ。記述の範囲 6-8（論点 b25-18。【事業 5】日野町営バスの運賃体系の見直しの事業内容）に、表3（【事業 6】通学定期券の購入補助の
@@ -469,8 +467,6 @@ class TestNyuryoku(unittest.TestCase):
         b = kh.bunkatsu(self.inp, self.by[(src, "12-15", "b25-44")])
         self.assertEqual(self.kijutsu_ji(b)[1], [t3["key"]])
 
-    @unittest.expectedFailure   # SCHEMA.md 7.13 の (f) の B（本体の欄の字の半分）が、交通計画の工程の表に合わない（年度の欄と、同じページの
-    # 表に共通の基本方針・施策の欄が本体の欄に入り、となりの事業の表も半分を超える）。しきい値は変えず、取りまとめ役に報告した（2026-12-11）
     def test_koutsu39(self):
         # 日野町地域公共交通計画39ページの記述の範囲 9-13（論点 b25-24。チョイソコひのの本格運行への移行）に、表3（【事業 3】通学バスの
         # 持続可能な運行方法の検討・実施）を付けない。入力 4121cad（2026-12-11）で、表2（【事業 2】。人の確認）が付く
@@ -613,8 +609,6 @@ class TestTaio(unittest.TestCase):
             with self.assertRaises(ValueError):
                 kh.gyo_kazu(bad)
 
-    @unittest.expectedFailure   # SCHEMA.md 7.13 の (f) の B（本体の欄の字の半分）が、交通計画の工程の表に合わない（年度の欄と、同じページの
-    # 表に共通の基本方針・施策の欄が本体の欄に入り、となりの事業の表も半分を超える）。しきい値は変えず、取りまとめ役に報告した（2026-12-11）
     def test_koutsu40_6_8(self):
         # 日野町地域公共交通計画40ページの記述の範囲 6-8（論点 b25-18。【事業 5】日野町営バスの運賃体系の見直し）：2人とも omo を表2とした。
         # 表2（【事業 5】）だけを出し、記述の頭の、表1（【事業 4】）の実施主体・スケジュール・年度の行は、引用から除く。事業内容の文は字のまま残す
@@ -627,37 +621,26 @@ class TestTaio(unittest.TestCase):
         self.assertIn("・日野町営バスなど地域公共交通ネットワークの再編にあわせて、対キロ区間制から均一制への運賃体系の見直しを行う。", ji)
         # 矢印は、出した表2のものだけ
         self.assertEqual([a for a, _ in b.hyo[0]["yajirushi"]], ["運賃体系の見直し・実現可能な施策の実施", "運賃支払い方法の利便性向上"])
-        # 表1の終わりの行（実施主体、スケジュール、年度）は、端の行
-        t = {u["key"][3]: u for u in kh.sou_hyo_of(self.inp, src)}
-        E = kh.hashi_ran(t[1], kh.koyu_ran(self.inp, src, t[1]))
-        g = dict(kh.kijutsu_gyo(self.inp, src, "6-8"))
-        self.assertTrue(all(kh.hashi_gyo(g[no], E) for no in (15, 16, 17)))
-        self.assertFalse(kh.hashi_gyo(g[20], kh.hashi_ran(t[2], kh.koyu_ran(self.inp, src, t[2]))))
+        # 2回めの読み（SCHEMA.md 7.13 の (g)）：2人とも表1を hashi、表2を dasu とした。表1の行（15〜17）は (ii) で引用から除く
+        d = kh.taio_kijutsu()[(src, "6-8")]
+        self.assertEqual((d["taisho"], d["atsukai"]), (True, {1: ("hashi", "hashi"), 2: ("dasu", "dasu")}))
+        self.assertEqual(len(b.gyo_ii), 3)
 
-    @unittest.expectedFailure   # SCHEMA.md 7.13 の (f) の B（本体の欄の字の半分）が、交通計画の工程の表に合わない（年度の欄と、同じページの
-    # 表に共通の基本方針・施策の欄が本体の欄に入り、となりの事業の表も半分を超える）。しきい値は変えず、取りまとめ役に報告した（2026-12-11）
     def test_koutsu41_7_9(self):
-        # 41ページの記述の範囲 7-9（論点 b25-74）：2人とも omo は null。頭の 17〜21 の行は表2（【事業 8】）の事業内容の文と実施主体など、
-        # 終わりの 22〜25 の行は表3（【事業 9】）の基本方針から事業内容の見出し（事業の名前の行がある）。どちらも端の行だけではないので、2つとも出す
+        # 41ページの記述の範囲 7-9（論点 b25-74）：頭の 17〜21 の行は表2（【事業 8】）の事業内容の文と実施主体など、終わりの 22〜25 の行は
+        # 表3（【事業 9】）の基本方針から事業内容の見出し。2回めの読みで表3が dasu と hashi に分かれたので、計算のまま出す（SCHEMA.md 7.13 の (g)）
         b = self.b("pt:koutsu/honpen/41", "7-9")
-        self.assertEqual((b.taio, b.dasu, self.hyo(b)), ("一致", {2, 3}, [2, 3]))
-        ji = self.ji(b)
-        self.assertIn("・レンタサイクルを活用した町内周遊をさらに促進するため、観光客等の来訪者に対する利便性向上や情報発信を図る。", ji)
-        self.assertNotIn("日野観光協会", ji)
+        d = kh.taio_kijutsu()[("pt:koutsu/honpen/41", "7-9")]
+        self.assertEqual(d["atsukai"], {2: ("dasu", "dasu"), 3: ("dasu", "hashi")})
+        self.assertEqual((b.taio, b.yomi2, b.dasu), ("一致", "分かれた", None))
 
-    @unittest.expectedFailure   # SCHEMA.md 7.13 の (f) の B（本体の欄の字の半分）が、交通計画の工程の表に合わない（年度の欄と、同じページの
-    # 表に共通の基本方針・施策の欄が本体の欄に入り、となりの事業の表も半分を超える）。しきい値は変えず、取りまとめ役に報告した（2026-12-11）
     def test_koutsu45_1_7(self):
-        # 45ページの記述の範囲 1-7（論点 b25-62）：2人とも omo を表1（【事業 18】）とした（記述の終わりの 14〜17 の行〔表2の基本方針から
-        # 事業内容の見出し〕を、端の行とした）。対応の表の決まり (a) のとおり、表1だけを出し、表2の行は引用から除く。
-        # omo を見ずに端の行の決まりで決めると表1と表2（SCHEMA.md 7.13 の「決めていない点」の1）
+        # 45ページの記述の範囲 1-7（論点 b25-62）：記述の終わりの 14〜17 の行（表2の基本方針から事業内容の見出し）の表2を、2回めの読みで
+        # 1人は dasu、1人は hashi とした（SCHEMA.md 7.13 の「決めていない点」の1）。分かれたので、計算のまま出す
         src = "pt:koutsu/honpen/45"
         b = self.b(src, "1-7")
-        self.assertEqual((b.taio, b.dasu, self.hyo(b)), ("一致", {1}, [1]))
-        self.assertNotIn("一般タクシーの常駐台数維持の支援", self.ji(b))
-        self.assertIn("Ⅳ. 地域公共交通の持続性の確保", self.ji(b))
-        d = kh.taio_kijutsu()[(src, "1-7")]
-        self.assertEqual(kh.dasu_hyo(self.inp, src, "1-7", dict(d, omo=set())), {1, 2})
+        self.assertEqual(kh.taio_kijutsu()[(src, "1-7")]["atsukai"], {1: ("dasu", "dasu"), 2: ("dasu", "hashi")})
+        self.assertEqual((b.taio, b.yomi2, b.dasu, self.hyo(b)), ("一致", "分かれた", None, [1]))
 
     def test_hyo_nashi(self):
         # 表が1つも当たらない記述（39ページの範囲 1-2。2人とも本文だけ）：n が空の1行を持ち、表を出さず、字はそのまま
@@ -709,10 +692,9 @@ class TestTaio(unittest.TestCase):
         # 文の欄の表（日野町健康づくり・食育計画（第4期）49ページ。ライフステージ別の現状の表の、1つの欄の文が3つの記述にまたがる）：
         # 記述の範囲 1-6 にある欄の文の一部の行は、字のまま残して表を出す（(c)）。残した行は、数の多い行の続きとして検査しない
         src = "pt:kenko-shokuiku4/honpen/49"
-        # グラフ1は、2人とも行を書いていないが、本文の 1〜4 行にグラフの値（43.9、19.7、18.6）があり、本体の欄の半分以上が記述にあるので
-        # 出す（SCHEMA.md 7.13 の (f) の B）。記述の終わりに出す
+        # 2回めの読みの対象でない（2人とも omo を表2とし、行のある表は表2だけ）ので、表2を出す（SCHEMA.md 7.13 の (g)）
         b = self.b(src, "1-6")
-        self.assertEqual((b.taio, b.dasu, self.hyo(b)), ("一致", {1, 2}, [2, 1]))
+        self.assertEqual((b.taio, b.dasu, self.hyo(b), b.yomi2), ("一致", {2}, [2], None))
         self.assertIn("10、20 歳代：34.0％、30 歳代：23.0％", b.bun_nokosu)
         self.assertIn("10、20 歳代：34.0％、30 歳代：23.0％", self.ji(b))
         self.assertEqual([ls for ls in kh.nokori_kensa(b) for a, z in kh.kazu_ooi_tsuzuki(ls)], [])
@@ -740,10 +722,9 @@ class TestTaio(unittest.TestCase):
         src = "pt:midori/honpen/51"
         b = self.b(src, "6-9")
         self.assertEqual((b.taio, b.dasu, b.taio_keisan, self.hyo(b)), ("一致", None, True, []))
-        # 記述の範囲 2-13（omo は null）では、表22の行（題と注）は、記述の終わりの端の行だけで、本体の欄が無いので、端の行だけの表として
-        # 除く（(f) の A の (ii)）
+        # 記述の範囲 2-13 は、2回めの読みで2人とも表21・表22を dasu とした。表22は表組にできないので、計算のまま出す（(f) の D）
         b = self.b(src, "2-13")
-        self.assertEqual((b.dasu, self.hyo(b), len(b.gyo_ii)), ({1}, [1], 4))
+        self.assertEqual((b.dasu, b.taio_keisan, self.hyo(b)), (None, True, [1]))
 
     def test_shogai15_graph(self):
         # グラフ（第3期日野町障がい者計画15ページの記述の範囲 1-9。障害者手帳所持者数の推移）：2人とも omo をグラフ1とし、値と軸の目盛りと凡例の行を
@@ -769,16 +750,35 @@ class TestTaio(unittest.TestCase):
         self.assertIn("対策事業の対象 29 橋について、", self.ji(b))
         self.assertTrue(any(isinstance(g, tuple) and g[0] == "link" for p in b.paras for g in p))
 
-    def test_C_hanbun(self):
-        # 端の行だけの表（(f) の C）：日野町地域福祉計画（第4期）13ページの記述 1-13 の表2は、表の全部が記述の中にあり、本体の欄の字の
-        # 半分以上が記述にあるので、端の行だけの表としない（前は除いていた）
+    def test_D_kinshi(self):
+        # D（(f) の D）：第7期日野町障がい福祉計画・第3期日野町障がい児福祉計画13ページの記述 6-7 は、2人とも omo を表3（要人確認）とした。
+        # 表組にできないので計算で出すが、2人とも行が無いとした表2は結び付けない（main の取り違えが戻らない）。照合済みの計画の表は出る
+        b = self.b("pt:shogai-fukushi7/honpen/13", "6-7")
+        self.assertEqual((b.taio, b.dasu, b.taio_keisan), ("一致", None, True))
+        self.assertNotIn(2, [t["key"][3] for t in b.hyo if t.get("kind") == "sou"])
+        self.assertTrue(any(t.get("kind") != "sou" for t in b.hyo))
+        # 日野町地域福祉計画（第4期）13ページの記述 1-13：2回めの読みで2人とも表1・表2を dasu。表1が計画の JSON の表と合わないので計算
         src = "pt:chiiki-fukushi4/honpen/13"
-        d = kh.taio_kijutsu()[(src, "1-13")]
-        self.assertEqual(kh.hashi_hyo(self.inp, src, "1-13", d), set())
-        t = {u["key"][3]: u for u in kh.sou_hyo_of(self.inp, src)}
-        self.assertTrue(kh.hontai_hanbun(t[2], [l for _, l in kh.kijutsu_gyo(self.inp, src, "1-13")]))
-        # 表1が計画の JSON の表と合わないので、この記述は計算のまま出す（(f) の D）
+        self.assertEqual(kh.taio_kijutsu()[(src, "1-13")]["atsukai"], {1: ("dasu", "dasu"), 2: ("dasu", "dasu")})
         self.assertTrue(self.b(src, "1-13").taio_keisan)
+
+    def test_nikaime_kensa(self):
+        # 2回めの読みの検査：対象でない記述に読みがあるか、対象の記述で読みが欠けるか、扱いの字が違えば止まる
+        import tempfile
+        rs = kh.taio_read()
+        r_t = next(r for r in rs if (r["shiryo"], r["hani"], r["n"]) == ("pt:koutsu/honpen/40", "6-8", "1"))
+        r_n = next(r for r in rs if (r["shiryo"], r["hani"]) == ("pt:kenko-shokuiku4/honpen/49", "1-6") and r["n"] == "2")
+        for r0, kae, kotoba in ((r_t, dict(atsukai_a="", atsukai_b=""), "2回めの読みが無い"), (r_n, dict(atsukai_a="dasu", atsukai_b="dasu"), "対象でない"),
+                                (r_t, dict(atsukai_a="dasu", atsukai_b="x"), "atsukai_a・atsukai_b")):
+            with tempfile.TemporaryDirectory() as dd:
+                path = os.path.join(dd, "t.tsv")
+                with open(path, "w", encoding="utf-8") as f:
+                    f.write("\t".join(kh.TAIO_RETSU) + "\n")
+                    for r in rs:
+                        if (r["shiryo"], r["hani"]) == (r0["shiryo"], r0["hani"]):
+                            f.write("\t".join((dict(r, **kae) if r is r0 else r)[c] for c in kh.TAIO_RETSU) + "\n")
+                bad = kh.taio_kensa(self.inp, self.out, path)
+                self.assertTrue(any(kotoba in m for m in bad), (kae, bad))
 
     def test_E_kensa(self):
         # 検査（(f) の E）：出した表に字の無い行を、引用から除いた形を作ると止まる

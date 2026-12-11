@@ -2,6 +2,8 @@
 （SCHEMA.md 7.13 の「記述と表の対応の表」。2026-12-11 の依頼者の決定）。
 
 使い方：
+  python3 -B tools/kisai_hyo_taio.py --dasu <読み手 a の2回めの出力のフォルダ> <読み手 b の2回めの出力のフォルダ>
+      2回めの読み（出す表の扱い。SCHEMA.md 7.13 の (g)）の taba-dN.json を読み、対応の表の atsukai_a・atsukai_b を書く。
   python3 -B tools/kisai_hyo_taio.py <読み手 a の出力のフォルダ> <読み手 b の出力のフォルダ> [--bango 02-04] [--hiduke YYYY-MM-DD]
                                      [--zairyo <束のフォルダ>]
       2つのフォルダの taba-NN.json のうち、両方にある束（--bango があれば、その番号の束だけ。「,」と「-」でつなぐ）を読み、
@@ -89,6 +91,7 @@ def gyo_tsukuru(kid, ka, kb, sha, hiduke):
         out.append(dict(shiryo=shiryo, hani=hani, n="", gyo_a="", gyo_b="", omo_a="", omo_b="", yomi="一致"))
     for r in out:
         r["hiduke"], r["sha"] = hiduke, sha
+        r["atsukai_a"] = r["atsukai_b"] = ""
     return out
 
 
@@ -148,6 +151,8 @@ def tsukuru(inp, dir_a, dir_b, hiduke, taba_dir, bango=None):
     mae_key = {(r["shiryo"], r["hani"], r["n"]): r for r in mae}
     for r in rows:
         m = mae_key.get((r["shiryo"], r["hani"], r["n"]))
+        if m:   # 同じ記述と表の行の2回めの読みは残す（SCHEMA.md 7.13 の (g)）
+            r["atsukai_a"], r["atsukai_b"] = m["atsukai_a"], m["atsukai_b"]
         if m and all(m[c] == r[c] for c in kh.TAIO_RETSU if c != "hiduke"):
             r["hiduke"] = m["hiduke"]
     nokosu = [r for r in mae if f"{r['shiryo']}|{r['hani']}" not in kids]
@@ -168,6 +173,65 @@ def tsukuru(inp, dir_a, dir_b, hiduke, taba_dir, bango=None):
     return 0
 
 
+def dasu_torikomi(dir_a, dir_b, hiduke):
+    """2回めの読み（SCHEMA.md 7.13 の (g)。出す表の扱い）の読み手 a・b の出力（taba-dN.json。[{kid, hyo: [{n, atsukai}], kakushin, memo}]）
+    → 対応の表の atsukai_a・atsukai_b を書く。両方の読み手にある束だけを読む。答えの表の並びが、対応の表のその記述の中身の行のある
+    表と同じでないか、記述が2回めの読みの対象でないか、扱いの字が違えば、何も書かずに止まる。"""
+    rs = kh.taio_read()
+    kj = {}
+    for r in rs:
+        kj.setdefault(f"{r['shiryo']}|{r['hani']}", []).append(r)
+    bad, yomi, n_taba = [], {}, 0
+    for fa in sorted(glob.glob(os.path.join(dir_a, "taba-d*.json"))):
+        fb = os.path.join(dir_b, os.path.basename(fa))
+        if not os.path.exists(fb):
+            print(f"読み手 b の {os.path.basename(fa)} が無いので、読まない")
+            continue
+        n_taba += 1
+        ka = {k["kid"]: k for k in json.load(open(fa, encoding="utf-8"))}
+        kb = {k["kid"]: k for k in json.load(open(fb, encoding="utf-8"))}
+        if set(ka) != set(kb):
+            bad.append(f"{os.path.basename(fa)}：2人の答えの記述が違う")
+            continue
+        for kid in ka:
+            if kid in yomi:
+                bad.append(f"{kid}：2つの束にある")
+                continue
+            if kid not in kj or not kh.taisho_ka(kj[kid]):
+                bad.append(f"{kid}：対応の表に無いか、2回めの読みの対象でない")
+                continue
+            naka = sorted(int(r["n"]) for r in kj[kid] if r["n"] and (r["gyo_a"] or r["gyo_b"]))
+            ya = {}
+            for w, k in (("a", ka[kid]), ("b", kb[kid])):
+                hs = k.get("hyo") or []
+                ns = [h.get("n") for h in hs]
+                if sorted(ns) != naka or len(set(ns)) != len(ns):
+                    bad.append(f"{kid}：読み手 {w} の表 {ns} が、中身の行のある表 {naka} と同じでない")
+                if any(h.get("atsukai") not in kh.TAIO_ATSUKAI for h in hs):
+                    bad.append(f"{kid}：読み手 {w} の atsukai が {kh.TAIO_ATSUKAI} のどれかでない")
+                ya[w] = {h.get("n"): h.get("atsukai") for h in hs}
+            yomi[kid] = ya
+    if bad:
+        raise TaioError(f"2回めの読みの出力：{len(bad)} 件\n" + "\n".join(f"  - {m}" for m in bad[:30]))
+    n_kawatta = 0
+    for kid, ya in yomi.items():
+        for r in kj[kid]:
+            if r["n"] and (r["gyo_a"] or r["gyo_b"]):
+                a, b = ya["a"][int(r["n"])], ya["b"][int(r["n"])]
+                if (r["atsukai_a"], r["atsukai_b"]) != (a, b):
+                    r["atsukai_a"], r["atsukai_b"], r["hiduke"] = a, b, hiduke
+                    n_kawatta += 1
+    with open(kh.TAIO_PATH, "w", encoding="utf-8", newline="") as f:
+        f.write("\t".join(kh.TAIO_RETSU) + "\n")
+        for r in rs:
+            f.write("\t".join(r[c] for c in kh.TAIO_RETSU) + "\n")
+    icchi = sum(1 for ya in yomi.values() if ya["a"] == ya["b"])
+    hyo = [(ya["a"][n], ya["b"][n]) for ya in yomi.values() for n in ya["a"]]
+    print(f"2回めの読み：束 {n_taba}、記述 {len(yomi)}（2人の扱いが一致 {icchi}、分かれた {len(yomi) - icchi}）、"
+          f"表 {len(hyo)}（一致 {sum(1 for a, b in hyo if a == b)}）。書いた行 {n_kawatta}")
+    return 0
+
+
 def main(argv=None):
     ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     ap.add_argument("dir_a")
@@ -175,7 +239,14 @@ def main(argv=None):
     ap.add_argument("--hiduke", default=datetime.datetime.now(datetime.timezone.utc).strftime("%Y-%m-%d"))
     ap.add_argument("--zairyo")
     ap.add_argument("--bango")
+    ap.add_argument("--dasu", action="store_true", help="dir_a と dir_b を、2回めの読み（出す表の扱い）の出力のフォルダとして読む")
     a = ap.parse_args(argv)
+    if a.dasu:
+        try:
+            return dasu_torikomi(a.dir_a, a.dir_b, a.hiduke)
+        except TaioError as e:
+            print(f"止めた：{e}")
+            return 1
     bango = None
     if a.bango:
         bango = set()

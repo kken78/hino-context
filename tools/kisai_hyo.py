@@ -572,7 +572,8 @@ def koyu_ran(inp, shiryo, t):
 # ---- 記述と表の対応の表 taio/kisai-hyo.tsv（SCHEMA.md 7.13 の「記述と表の対応の表」。2026-12-11 の依頼者の決定） ----
 
 TAIO_PATH = os.path.join(os.path.dirname(HERE), "taio", "kisai-hyo.tsv")
-TAIO_RETSU = ["shiryo", "hani", "n", "gyo_a", "gyo_b", "omo_a", "omo_b", "yomi", "hiduke", "sha"]
+TAIO_RETSU = ["shiryo", "hani", "n", "gyo_a", "gyo_b", "omo_a", "omo_b", "yomi", "atsukai_a", "atsukai_b", "hiduke", "sha"]
+TAIO_ATSUKAI = ("dasu", "hashi", "nokosu")   # 2回めの読み（SCHEMA.md 7.13 の (g)。2026-12-11）
 TAIO_YOMI = ("一致", "分かれた")
 _TAIO = {}
 
@@ -644,12 +645,14 @@ def taio_read(path=TAIO_PATH):
 
 def taio_kijutsu(path=TAIO_PATH):
     """対応の表 → (資料のページの ID, 段落の範囲) → dict(yomi（記述の全部の行が一致なら「一致」、ほかは「分かれた」）,
-    hyo（表の番号 → 2人の読みの中身の行の集まり。一致の記述だけ）, omo（2人とも omo とした表の番号の集まり）, gyo（行の並び）)。"""
+    hyo（表の番号 → 2人の読みの中身の行の集まり。一致の記述だけ）, omo（2人とも omo とした表の番号の集まり）, gyo（行の並び）,
+    taisho（2回めの読みの対象か。taisho_ka）, atsukai（表の番号 → (a の扱い, b の扱い)。読みのある行だけ）,
+    yomi2（2回めの読み：None〔読みが無い〕、「一致」、「分かれた」）)。"""
     k = ("taio", path)
     if k not in _TAIO:
         out = {}
         for r in taio_read(path):
-            d = out.setdefault((r["shiryo"], r["hani"]), dict(yomi="一致", hyo={}, omo=set(), gyo=[]))
+            d = out.setdefault((r["shiryo"], r["hani"]), dict(yomi="一致", hyo={}, omo=set(), gyo=[], atsukai={}))
             d["gyo"].append(r)
             if r["yomi"] != "一致":
                 d["yomi"] = "分かれた"
@@ -657,106 +660,36 @@ def taio_kijutsu(path=TAIO_PATH):
                 d["hyo"][int(r["n"])] = gyo_kazu(r["gyo_a"])
                 if r["omo_a"] and r["omo_b"]:
                     d["omo"].add(int(r["n"]))
+                if r["atsukai_a"] or r["atsukai_b"]:
+                    d["atsukai"][int(r["n"])] = (r["atsukai_a"], r["atsukai_b"])
         for d in out.values():
+            d["taisho"] = taisho_ka(d["gyo"])
+            d["yomi2"] = None if not d["atsukai"] else "一致" if all(a == b for a, b in d["atsukai"].values()) else "分かれた"
             if d["yomi"] != "一致":
                 d["hyo"], d["omo"] = {}, set()
         _TAIO[k] = out
     return _TAIO[k]
 
 
-def yajirushi_gyo(t, gyo):
-    """層の表 t と記述の行の並び（kijutsu_gyo）→ t の人が確認した矢印の字（yajirushi）の行の番号の集まり（行の字〔照合の字〕が、
-    1つの矢印の字の中にある行か、矢印の字だけでできた行〔1行に2つの矢印の字があるもの〕）。"""
-    ya = sorted({sou_ji(a) for a, _ in t["yajirushi"]}, key=lambda a: (-len(a), a))
-
-    def ya_dake(j):
-        for a in ya:
-            j = j.replace(a, "")
-        return j == ""
-    return {no for no, l in gyo if sou_ji(l) and (any(sou_ji(l) in a for a in ya) or ya_dake(sou_ji(l)))}
+def taisho_ka(rs):
+    """記述の対応の表の行の並び → 2回めの読み（SCHEMA.md 7.13 の (g)）の対象か：2人のどちらかが中身の行を書いた表が2つ以上あるか、
+    1つで、2人ともその表を omo としていない。"""
+    g = [r for r in rs if r["n"] and (r["gyo_a"] or r["gyo_b"])]
+    return len(g) >= 2 or (len(g) == 1 and not (g[0]["omo_a"] and g[0]["omo_b"]))
 
 
-def hashi_ran(t, koyu):
-    """層の表 t → 端の行の字とする欄の字の集まり（SCHEMA.md 7.13 の「出す表の決め方」の (a)）：見出しの欄（midashi_gyo の行と
-    midashi_retsu の列）、頭の行（見出しより下の行のうち、上から、値の欄に固有の欄の字〔koyu〕が無い行の続く所）、終わりの行（「。」の
-    ある欄を持つ、いちばん下の行より下の行）の欄の字と、題・単位・注。"""
-    masu, mg, mr = t["masu"], t["mg"], t["mr"]
-    out = {c for r, row in enumerate(masu) for ci, c in enumerate(row) if (r < mg or ci < mr)}
-    if koyu:
-        for r in range(mg, len(masu)):
-            if any(c in koyu for c in masu[r][mr:] if sou_ji(c)):
-                break
-            out.update(masu[r])
-    bun = [r for r, row in enumerate(masu) if any("。" in nf(c) for c in row)]
-    if bun:
-        for r in range(max(bun) + 1, len(masu)):
-            out.update(masu[r])
-    out.update([t["dai"], t["tani"]] + t["chu"])
-    return {c for c in out if sou_ji(c)}
-
-
-def hashi_gyo(line, E):
-    """行が端の行か（E の欄の字を除くと、ほかの字が SOU_HOKA まで。または、行の字が E のどれかの欄の字の一部〔欄の字の折り返し〕）。"""
-    g = sou_gyo(line)
-    for c in sorted(E, key=lambda c: (-len(sou_ji(c)), c)):
-        g = ran_re(c).sub(ATE, g)
-    if sum(1 for ch in g if ch not in (ATE, SEP)) <= SOU_HOKA:
-        return True
-    j = sou_ji(line)
-    return bool(j) and any(j in sou_ji(c) for c in E)
-
-
-def hontai_hanbun(t, lines):
-    """層の表 t と記述の行の字の並び → 本体の欄（見出しの行と見出しの列を除いた、空でない欄）の字の半分以上が、記述の行にあるか
-    （SCHEMA.md 7.13 の (f) の B・C。2026-12-11）。同じ字の欄がいくつもあるときは、見つかった数までを数える。本体の欄の無い表は偽。"""
-    masu, mg, mr = t["masu"], t["mg"], t["mr"]
-    body = [c for r, row in enumerate(masu) if r >= mg for ci, c in enumerate(row) if ci >= mr and sou_ji(c)]
-    if not body:
-        return False
-    ate = _ate([sou_gyo(l) for l in lines], [False] * len(lines), body)[0]
-    mitsu = collections.Counter(c for _, _, c in ate)
-    need = collections.Counter(body)
-    return sum(min(mitsu[c], k) for c, k in need.items()) * 2 >= len(body)
-
-
-def hashi_hyo(inp, shiryo, hani, d, nozoku=()):
-    """対応の表で2人の読みが一致した記述 → 端の行だけの表の番号の集まり（SCHEMA.md 7.13 の (a) と (f) の C）。2人とも中身の行があると
-    した表のうち、矢印の字の行のほかの中身の行が、記述の頭からか終わりまで続いて並び、どれも端の行（hashi_gyo）で、本体の欄の字の
-    半分以上が記述の行にある表（hontai_hanbun）でないもの。nozoku の表は見ない（omo の表）。"""
-    gyo = kijutsu_gyo(inp, shiryo, hani)
-    ji = dict(gyo)
-    lines = [l for _, l in gyo]
-    tables = {t["key"][3]: t for t in sou_hyo_of(inp, shiryo)}
-    ya = {n: yajirushi_gyo(t, gyo) for n, t in tables.items()}
-    ya_zen = set().union(*ya.values()) if ya else set()
-    hon = [no for no, _ in gyo if no not in ya_zen]   # 矢印の字の行を除いた記述の行
-    out = set()
-    for n, g in d["hyo"].items():
-        R = sorted(g - ya[n])
-        if n in nozoku or not R:
-            continue
-        if (hon[:len(R)] == R or hon[-len(R):] == R) and all(
-                hashi_gyo(ji[no], hashi_ran(tables[n], koyu_ran(inp, shiryo, tables[n]))) for no in R) \
-                and not hontai_hanbun(tables[n], lines):
-            out.add(n)
-    return out
-
-
-def dasu_hyo(inp, shiryo, hani, d):
-    """対応の表で2人の読みが一致した記述 → 出す表の番号の集まり（SCHEMA.md 7.13 の「出す表の決め方」の (a) と (f) の B・C）。
-    2人とも omo とした表があれば、その表。無ければ、2人とも中身の行があるとした表のうち、矢印の字の行のほかに行がある表から、
-    端の行だけの表（hashi_hyo）を除いたもの（除くと無くなるときは、除く前のもの）。どちらにも、本体の欄の字の半分以上が記述の行に
-    ある表（hontai_hanbun）を足す。"""
-    gyo = kijutsu_gyo(inp, shiryo, hani)
-    lines = [l for _, l in gyo]
-    tables = {t["key"][3]: t for t in sou_hyo_of(inp, shiryo)}
-    han = {n for n, t in tables.items() if hontai_hanbun(t, lines)}
-    if d["omo"]:
-        return set(d["omo"]) | han
-    ya = {n: yajirushi_gyo(t, gyo) for n, t in tables.items()}
-    nokoru = {n for n, g in d["hyo"].items() if g - ya[n]}
-    dasu = nokoru - hashi_hyo(inp, shiryo, hani, d)
-    return (dasu or nokoru) | han
+def dasu_hyo(d):
+    """対応の表の記述の記録 → (出す表の番号の集まり, 端の表〔2人とも hashi〕の番号の集まり)、または計算で出すときは None
+    （SCHEMA.md 7.13 の (g)）。1回めの読みが分かれた記述、2回めの読みの対象で読みが無いか分かれた記述は None。対象でない記述は、
+    2人とも omo とした表を出す。"""
+    if d["yomi"] != "一致":
+        return None
+    if not d["taisho"]:
+        return set(d["omo"]), set()
+    if d["yomi2"] != "一致":
+        return None
+    return ({n for n, (a, _) in d["atsukai"].items() if a == "dasu"},
+            {n for n, (a, _) in d["atsukai"].items() if a == "hashi"})
 
 
 KIGO = re.compile(r"[■□●○◆◇※・【】『』「」（）()〔〕［］\[\]<>＜＞\s:：、，,。．.%％\-－ー―〜~～／/|★☆＊*]")
@@ -1002,6 +935,7 @@ class Bunkatsu:
         self.maji = []        # 対応の表で決めた記述で、どの表の中身ともされず、表の欄の字だけでできていたので除いた行
         self.modoshi = []     # 対応の表で決めた記述で、表組の表に字が無いので引用に残した行（(f) の A）
         self.taio_keisan = False   # 対応の表の出す表が表組にできないので、計算で出した記述か（(f) の D）
+        self.yomi2 = None          # 2回めの読み（(g)）：対象でなければ None、「一致」、「分かれた」、読みが無ければ None
         self.gyo_nokoru, self.gyo_ii, self.gyo_iii, self.lines = set(), set(), set(), []
 
 
@@ -1060,20 +994,21 @@ def bunkatsu(inp, x):
     else:
         offset = sum(len(g) for g in pg[:int(a_) - 1])
         d = taio_kijutsu().get((x["source"], x["hani"]))
-        dasu = dasu_hyo(inp, x["source"], x["hani"], d) if d and d["yomi"] == "一致" else None
-        keisan = False
+        dh = dasu_hyo(d) if d else None
+        dasu, hashi = dh if dh else (None, set())
+        keisan, kinshi = False, frozenset()
         if dasu is not None:
             byn = {t["key"][3]: t for t in tables}
-            # 出す表に表組にできない表があれば、対応の表を使わず計算で出す（SCHEMA.md 7.13 の (f) の D）
+            # 出す表に表組にできない表があれば、対応の表を使わず計算で出す。2人とも1回めの読みでこの記述に行が無いとした表
+            # （対応の表に行の無い表）は、計算で結び付けない（SCHEMA.md 7.13 の (f) の D）
             if any(not dasu_sou(byn[n]) or mitei_ooi(byn[n]) or (lambda o: bool(o[0]) and not o[1])(awase(inp, x["source"], byn[n], tables))
                    for n in dasu):
                 dasu, keisan = None, True
-        hashi = set()
-        if dasu is not None:
-            hashi = hashi_hyo(inp, x["source"], x["hani"], d, nozoku=d["omo"]) - dasu
+                kinshi = frozenset(set(byn) - {int(r["n"]) for r in d["gyo"] if r["n"]})
         r = bunkatsu_sou(inp, x, gyo, flat, lines, tables, page_ran=lambda: sou_page_ran(inp, x, pg, tables), offset=offset,
-                         taio=None if dasu is None else (d, dasu, hashi))
+                         taio=None if dasu is None else (d, dasu, hashi), kinshi=kinshi)
         r.taio, r.dasu, r.taio_keisan = (d["yomi"] if d else None), dasu, keisan
+        r.yomi2 = d["yomi2"] if d and d["taisho"] else None
     r.link_matometa = link_tsuzuki(r.paras)
     r.paras = link_matome(r.paras)
     _CACHE[k] = r
@@ -1162,7 +1097,7 @@ def bunkatsu_keikaku(inp, x, gyo, flat, lines, _tables):
     return r
 
 
-def bunkatsu_sou(inp, x, gyo, flat, lines, tables, page_ran=None, offset=0, taio=None):
+def bunkatsu_sou(inp, x, gyo, flat, lines, tables, page_ran=None, offset=0, taio=None, kinshi=frozenset()):
     """層のファイルのあるページ（SCHEMA.md 7.13 の「資料の表の層」）：層の表に結び付いた範囲は、層の表の表組か（計画の JSON の表と数が
     合わないか、未確定の欄が多ければ）もとの資料のページへの文。残りの字の並びは、照合の済んだ計画の表か、もとの資料のページへの文。
     taio（(対応の表の記録, 出す表の番号の集まり)。2人の読みが一致した記述だけ）があれば、表の範囲は計算で決めず、2人の読みの行で決める
@@ -1304,7 +1239,7 @@ def bunkatsu_sou(inp, x, gyo, flat, lines, tables, page_ran=None, offset=0, taio
     # ページの範囲で先に表を決めると、記述の行にある、あとの表の行を、前の表が使ってしまうため）
     nokori_t = []
     for t in (tables if taio is None else []):
-        if not dasu_sou(t):
+        if not dasu_sou(t) or t["key"][3] in kinshi:
             continue
         m = sou_musubu(sg, tsukatta, [c for r in t["masu"] for c in r if sou_ji(c)], koyu_ran(inp, x["source"], t))
         if m is None:
@@ -1610,6 +1545,19 @@ def taio_kensa(inp, out, path=TAIO_PATH):
                 bad.append(f"{mae}：表の行に、中身の行も omo も無い")
             if r["yomi"] != ("一致" if (r["gyo_a"], r["omo_a"]) == (r["gyo_b"], r["omo_b"]) else "分かれた"):
                 bad.append(f"{mae}：yomi が2人の中身の行と omo に合わない")
+        # 2回めの読み（SCHEMA.md 7.13 の (g)）：2つとも空か、2つとも扱いの字。対象の記述は、中身の行のある表の全部に読みがあり、
+        # 対象でない記述と、中身の行の無い表には読みが無い
+        mae = f"taio/kisai-hyo.tsv（{shiryo}|{hani}）"
+        for _, r in rs:
+            if (r["atsukai_a"] == "") != (r["atsukai_b"] == "") or any(r[f] not in ("",) + TAIO_ATSUKAI for f in ("atsukai_a", "atsukai_b")):
+                bad.append(f"{mae}：表 {r['n']} の atsukai_a・atsukai_b が、2つとも空か、2つとも {TAIO_ATSUKAI} のどれかでない")
+        tai = taisho_ka([r for _, r in rs])
+        for _, r in rs:
+            naka = bool(r["n"] and (r["gyo_a"] or r["gyo_b"]))
+            if r["atsukai_a"] and not (tai and naka):
+                bad.append(f"{mae}：表 {r['n']} に2回めの読みがあるが、2回めの読みの対象でない（対象でない記述か、中身の行の無い表）")
+            if tai and naka and not r["atsukai_a"]:
+                bad.append(f"{mae}：2回めの読みの対象の記述で、表 {r['n']} に2回めの読みが無い")
         for f in ("omo_a", "omo_b"):
             if sum(1 for _, r in rs if r[f]) > 1:
                 bad.append(f"taio/kisai-hyo.tsv（{shiryo}|{hani}）：{f} が2行以上")
@@ -1628,7 +1576,7 @@ def kensa(inp, awanai_path=None, kouho_path=None):
     bad, aw = [], []
     bad += [("taio/kisai-hyo.tsv", "", "", m) for m in taio_kensa(inp, out)]
     taio_mita = set()
-    wakareta = []
+    wakareta, wakareta2 = [], []
     sou_deta, sou_gazo = set(), set()
     ooi = {}   # 数の多い行の続きが残るページ → dict(sou, kijutsu, gyo, saisho)
     sd_pages = {}   # 数だけの行の続きが残るページ → 同じ形（gyo は数だけの行の数）
@@ -1674,11 +1622,16 @@ def kensa(inp, awanai_path=None, kouho_path=None):
         if b.taio is not None and (x["source"], x["hani"]) not in taio_mita:
             taio_mita.add((x["source"], x["hani"]))
             c["対応の表のある記述（重ねずに）"] += 1
+            if b.yomi2 == "一致":
+                c["2回めの読みで2人の扱いが一致した記述（重ねずに）"] += 1
+            elif b.yomi2 == "分かれた":
+                c["2回めの読みで2人の扱いが分かれた記述（重ねずに。いまの計算で出す）"] += 1
+                wakareta2.append(f"{x['source']}|{x['hani']}")
+            if b.taio == "一致":
+                c["対応の表で2人の読みが一致した記述（重ねずに）"] += 1
             if b.taio == "一致" and b.taio_keisan:
-                c["対応の表で2人の読みが一致した記述（重ねずに）"] += 1
                 c["対応の表の出す表が表組にできないので、計算で出した記述（重ねずに）"] += 1
-            elif b.taio == "一致":
-                c["対応の表で2人の読みが一致した記述（重ねずに）"] += 1
+            elif b.taio == "一致" and b.dasu is not None:
                 c["対応の表で決めた記述で、表組の表に字が無いので引用に残した行"] += len(b.modoshi)
                 c["対応の表で決めた記述で、端の行だけの表の行として除いた行"] += len(b.gyo_ii)
                 # 字が消えないこと（SCHEMA.md 7.13 の (f) の E）：除いた行は、表組で出した表に字があるか、(ii) か (iii) の行
@@ -1699,7 +1652,7 @@ def kensa(inp, awanai_path=None, kouho_path=None):
                         c["表ではない行の表の行のうち、対応の表で表の中身とされた行"] += 1
                 if deta_hyo(b) != b.dasu:
                     bad.append((x["source"], x["hani"], x["jiko"], f"対応の表の出す表 {sorted(b.dasu)} と、出した表 {sorted(deta_hyo(b))} が違う"))
-            else:
+            elif b.taio != "一致":
                 wakareta.append(f"{x['source']}|{x['hani']}")
         if not b.kawatta:
             continue
@@ -1774,6 +1727,7 @@ def kensa(inp, awanai_path=None, kouho_path=None):
                                        p["saisho"].replace("\t", " ")[:200], shu]) + "\n")
     c["対応の表で2人の読みが分かれた記述（重ねずに。いまの計算で出す）"] = len(wakareta)
     c["分かれた記述の一覧"] = "、".join(wakareta) or "無し"
+    c["2回めの読みで分かれた記述の一覧"] = "、".join(wakareta2) or "無し"
     c["層の表：表組にした表（重ねずに）"] = len(sou_deta)
     c["層の表：画像を添えた表（重ねずに）"] = len(sou_gazo)
     if awanai_path:
@@ -1799,6 +1753,8 @@ KENSA_KOMOKU = ("記述", "対応の表のある記述（重ねずに）", "対�
                 "対応の表で決めた記述で、字のまま残した欄の文の一部の行",
                 "対応の表で決めた記述で、表の欄の字だけでできていたので除いた行",
                 "対応の表の出す表が表組にできないので、計算で出した記述（重ねずに）",
+                "2回めの読みで2人の扱いが一致した記述（重ねずに）",
+                "2回めの読みで2人の扱いが分かれた記述（重ねずに。いまの計算で出す）", "2回めの読みで分かれた記述の一覧",
                 "対応の表で決めた記述で、表組の表に字が無いので引用に残した行",
                 "対応の表で決めた記述で、端の行だけの表の行として除いた行",
                 "表ではない行の表で通した所（数の多い行の続き）", "数の多い行の続きが残る記述",
