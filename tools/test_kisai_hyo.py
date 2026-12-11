@@ -1,4 +1,5 @@
 """tools/kisai_hyo.py のテスト（SCHEMA.md 7.13 の「表とグラフの字の並び」と「資料の表の層」。2026-12-01。「数だけの行の続き」。2026-12-03）。"""
+import contextlib
 import os
 import sys
 import unittest
@@ -285,6 +286,20 @@ class TestYajirushi(unittest.TestCase):
                 kh.yajirushi_hito(self.h(dict(shu="yajirushi", ji=ji, yomite="hito")), self.MOJI, "p")
 
 
+@contextlib.contextmanager
+def keisan():
+    """対応の表（taio/kisai-hyo.tsv）を使わずに替える（計算の決まりを見るテスト。計算の決まりは、対応の表に記録の無い記述と、2人の読みが
+    分かれた記述で使う。SCHEMA.md 7.13 の「出す表の決め方」の (d)）。2026-12-11 に、交通計画のほかの資料の記述も対応の表に入れたため。"""
+    moto = kh.taio_kijutsu
+    kh.taio_kijutsu = lambda path=kh.TAIO_PATH: {}
+    kh._CACHE.clear()
+    try:
+        yield
+    finally:
+        kh.taio_kijutsu = moto
+        kh._CACHE.clear()
+
+
 class TestNyuryoku(unittest.TestCase):
     """lock の版の入力で確認する。"""
 
@@ -309,7 +324,8 @@ class TestNyuryoku(unittest.TestCase):
         tabs = kh.sou_hyo_of(self.inp, "pt:tokutei-jigyo/honpen/7")
         self.assertTrue(any(kh.dasanai_hyo(t) for t in tabs))
         x = [v for k, v in self.by.items() if k[0] == "pt:tokutei-jigyo/honpen/7" and k[1] == "4-10"][0]
-        b = kh.bunkatsu(self.inp, x)
+        with keisan():
+            b = kh.bunkatsu(self.inp, x)
         self.assertGreater(b.dasanai, 0)
         self.assertEqual([r for ls in b.nokori for r in kh.kazu_ooi_tsuzuki(ls)], [])
 
@@ -327,7 +343,8 @@ class TestNyuryoku(unittest.TestCase):
         # 記述が表の一部だけを含むとき（SCHEMA.md 7.13。2026-12-02）：子ども・子育て支援事業計画72ページの記述 38-48 は、
         # 記述の行だけでは表に結び付かず、ページの全部の行で決めた範囲で、表組になる
         x = [v for k, v in self.by.items() if k[0] == "pt:kodomo/honpen/72" and k[1] == "38-48"][0]
-        b = kh.bunkatsu(self.inp, x)
+        with keisan():
+            b = kh.bunkatsu(self.inp, x)
         self.assertEqual(b.page, 1)
         self.assertEqual(len(b.hyo), 1)
         self.assertEqual([r for ls in b.nokori for r in kh.kazu_ooi_tsuzuki(ls)], [])
@@ -399,12 +416,18 @@ class TestNyuryoku(unittest.TestCase):
         # 層のあるページで、層の表に結び付かない並びが照合の済んだ計画の表に結び付けば、その表組（優先の順の2つめ）。
         # 子ども・子育て支援事業計画75ページの記述 18-19 は、2026-12-02 から、ページの全部の行で決めた層の表の範囲に入り、層の表になる
         x = self.by[("pt:shogai-fukushi7/honpen/14", "1", "b19-61")]
-        b = kh.bunkatsu(self.inp, x)
+        with keisan():
+            b = kh.bunkatsu(self.inp, x)
         self.assertTrue(b.sou)
         self.assertEqual([t["key"] for t in b.hyo], [("shogai-fukushi7", "chiiki", 37)])
         self.assertIsNone(b.hyo[0].get("kind"))
-        x = self.by[("pt:kodomo/honpen/75", "18-19", "b03-01")]
+        # 対応の表では、2人とも表1（要人確認で欄を持たない）の中身とし omo としたので、もとの資料のページへの文になり、照合の済んだ
+        # 計画の表は出ない（SCHEMA.md 7.13 の「出す表の決め方」の (c)。2026-12-11。報告した）
         b = kh.bunkatsu(self.inp, x)
+        self.assertEqual((b.taio, b.dasu, b.hyo, [t["key"][3] for t in b.taio_link]), ("一致", {1}, [], [1]))
+        x = self.by[("pt:kodomo/honpen/75", "18-19", "b03-01")]
+        with keisan():
+            b = kh.bunkatsu(self.inp, x)
         self.assertEqual([t["key"] for t in b.hyo], [("kodomo", "honpen", 75, 1)])
         self.assertEqual(b.page, 1)
 
@@ -481,6 +504,7 @@ class TestNyuryoku(unittest.TestCase):
         b = kh.bunkatsu(self.inp, self.by[("pt:bosai/honpen-01/31", "15-22", "b23-04")])
         self.assertEqual(self.kijutsu_ji(b)[1], [("bosai", "honpen-01", 31, 3)])
 
+    @keisan()
     def test_suido42(self):
         # 数だけの行の続き（SCHEMA.md 7.13。2026-12-03）：第2次日野町水道ビジョン42ページのグラフ2つは、層にあるが、グラフの中に数が
         # 無いので欄を持たない（shiga-hino-plans 4d7a3c3 で層に足した）。グラフの目盛りと年の字は、もとの資料のページへの文になり、
@@ -519,6 +543,7 @@ class TestNyuryoku(unittest.TestCase):
         # 範囲の外の見出しの行は残る
         self.assertEqual(b.paras[1], ["(1) 水道施設の健全度"])
 
+    @keisan()
     def test_sudake_kensa_tomaru(self):
         # 検査（SCHEMA.md 7.13）：数だけの行の続きを替えなければ、検査は、そのページの4つの記述で止める
         src = "pt:suido2/honpen/42"
@@ -652,6 +677,75 @@ class TestTaio(unittest.TestCase):
                     f.write("\t".join(dict(r0, **kae)[c] for c in kh.TAIO_RETSU) + "\n")
                 bad = kh.taio_kensa(self.inp, self.out, path)
                 self.assertTrue(any(kotoba in m for m in bad), (kae, bad))
+
+    def test_kyoryo96_maji(self):
+        # 数の表（日野町橋梁長寿命化修繕計画96ページの記述の範囲 1-51。表 2-45 と、凡例の表）：2人とも omo を表1とし、32〜35 の行（表1の行と
+        # 凡例の表の行の字が1行に交じる）を決められない行とした。交じる行は、表の欄の字だけでできた数の多い行なので、引用から除く（(b)）
+        src = "pt:kyoryo/keikaku/96"
+        b = self.b(src, "1-51")
+        self.assertEqual((b.taio, b.dasu, self.hyo(b)), ("一致", {1}, [1]))
+        self.assertEqual(len(b.maji), 4)
+        self.assertNotIn("西の口橋", self.ji(b))
+        self.assertIn("本計画における対策優先順位", self.ji(b))
+        # 本文の行は、欄の字でできていても、数の多い行でなければ除かない（第2期 日野町いのちと生活を守るネットワーク計画50ページの「第 1 期計画期間中、」）
+        b = self.b("pt:inochi2/honpen/50", "5-9")
+        self.assertEqual(b.maji, [])
+        self.assertIn("第 1 期計画期間中、", self.ji(b))
+
+    def test_kenko49_bun_nokosu(self):
+        # 文の欄の表（日野町健康づくり・食育計画（第4期）49ページ。ライフステージ別の現状の表の、1つの欄の文が3つの記述にまたがる）：
+        # 記述の範囲 1-6 にある欄の文の一部の行は、字のまま残して表を出す（(c)）。残した行は、数の多い行の続きとして検査しない
+        src = "pt:kenko-shokuiku4/honpen/49"
+        b = self.b(src, "1-6")
+        self.assertEqual((b.taio, b.dasu, self.hyo(b)), ("一致", {2}, [2]))
+        self.assertIn("10、20 歳代：34.0％、30 歳代：23.0％", b.bun_nokosu)
+        self.assertIn("10、20 歳代：34.0％、30 歳代：23.0％", self.ji(b))
+        self.assertEqual([ls for ls in kh.nokori_kensa(b) for a, z in kh.kazu_ooi_tsuzuki(ls)], [])
+        self.assertTrue(any(kh.kazu_ooi_tsuzuki(ls) for ls in b.nokori))
+
+    def test_jyutaku36_bangou(self):
+        # 番号の欄のある表（日野町町営住宅長寿命化計画36ページの記述の範囲 1-15）：番号の欄の「1」「2」「4」「5」の行は、「①コンクリート擁壁…」
+        # の欄の文が NFKC で「1コンクリート…」になって、その字の中にあるが、欄の文の一部の行ではないので、字のまま残さない
+        b = self.b("pt:jyutaku-choju/honpen/36", "1-15")
+        self.assertEqual((b.taio, b.dasu, self.hyo(b)), ("一致", {1}, [1]))
+        self.assertEqual(b.bun_nokosu, [])
+        self.assertNotIn("1245", self.ji(b))
+
+    def test_bunkazai09_tategaki(self):
+        # 縦書きの1字ずつの行のある表（日野町文化財保存活用地域計画 第9章5ページの記述の範囲 3-41）：欄の文がページの行で見つからない
+        # 1字の行（「・」「行」「政」など）は、字のまま残さない
+        b = self.b("pt:bunkazai/honpen-09/5", "3-41")
+        self.assertEqual((b.taio, b.dasu, self.hyo(b)), ("一致", {1}, [1]))
+        self.assertEqual((b.bun_nokosu, self.ji(b)), ([], ""))
+
+    def test_midori51_link(self):
+        # 欄を持たない表（日野町緑の基本計画51ページの表22。要人確認）：記述の範囲 6-9 は、2人とも omo を表22とし、中身の行は無い（本文が
+        # 「以下のとおりです」と指す）。記述の終わりに、もとの資料のページへの文を置き、表の画像を添える
+        src = "pt:midori/honpen/51"
+        b = self.b(src, "6-9")
+        self.assertEqual((b.taio, b.dasu, self.hyo(b), [t["key"][3] for t in b.taio_link]), ("一致", {2}, [], [2]))
+        last = b.paras[-1][-1]
+        self.assertEqual((last[0], [g["key"][3] for g in last[1]]), ("link", [2]))
+        self.assertEqual(kh.deta_hyo(b), {2})
+        # 記述の範囲 2-13（omo は null）では、表22の行（題と注）は、記述の終わりの端の行だけなので、表22を除く
+        # （SCHEMA.md 7.13 の「決めていない点」の3）
+        b = self.b(src, "2-13")
+        self.assertEqual((b.dasu, self.hyo(b)), ({1}, [1]))
+
+    def test_shogai15_graph(self):
+        # グラフ（第3期日野町障がい者計画15ページの記述の範囲 1-9。障害者手帳所持者数の推移）：2人とも omo をグラフ1とし、値と軸の目盛りと凡例の行を
+        # グラフ1の中身とした。グラフを値の表として出し、軸の目盛りの行は引用から除く
+        b = self.b("pt:shogai-keikaku/honpen/15", "1-9")
+        self.assertEqual((b.taio, b.dasu, self.hyo(b)), ("一致", {1}, [1]))
+        self.assertNotIn("1,400", self.ji(b))
+        self.assertIn("障害者手帳所持者数の推移についてみると", self.ji(b))
+
+    def test_dewanai_taio(self):
+        # 表ではない行の表の行（日野町高齢者福祉計画・介護保険事業計画（第9期）63ページの「・第1段階:0.455⇒0.285に軽減」）は、2人が表2の注の行としたので、
+        # 字のまま残らない。検査は、この行を当たったとみる（検査の全体は tools/kensa.py で通す）
+        b = self.b("pt:kaigo9/honpen/63", "53-57")
+        self.assertEqual((b.taio, b.dasu), ("一致", {2}))
+        self.assertNotIn("0.455⇒0.285", self.ji(b))
 
     def test_gyo_tsukuru(self):
         # 読み手の答えから行を作る：表ごとに1行。片方だけが書いた表も行にし、分かれたとする。どの表も無い記述は n が空の1行

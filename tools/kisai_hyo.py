@@ -949,6 +949,8 @@ class Bunkatsu:
         self.taio = None  # 対応の表の記録：None（記録が無い）、「一致」、「分かれた」（taio_kijutsu。2026-12-11）
         self.dasu = None  # 対応の表で決めた、出す表の番号の集まり（一致の記述だけ。dasu_hyo）
         self.taio_link = []   # 対応の表で出す表のうち、表組にしてよい表でないので文にした表
+        self.bun_nokosu = []  # 対応の表で決めた記述で、字のまま残した欄の文の一部の行（検査で、数の多い行の続きとして見ない）
+        self.maji = []        # 対応の表で決めた記述で、どの表の中身ともされず、表の欄の字だけでできていたので除いた行
 
 
 def link_matome(paras):
@@ -1178,6 +1180,15 @@ def bunkatsu_sou(inp, x, gyo, flat, lines, tables, page_ran=None, offset=0, taio
                     kind.setdefault(len(lines), []).append(("hyo", len(hyo) - 1, True))
                     sou_ran.append((t, []))
                     hani.append([len(lines), len(lines)])
+                else:
+                    # 中身の行の無い出す表（本文の文が指す表）で、表組にしてよい表でないもの：記述の終わりに、もとの資料のページへの文
+                    # （SCHEMA.md 7.13 の「出す表の決め方」の (c)。2026-12-11。例：日野町緑の基本計画51ページの表22）
+                    taio_link.append(t)
+                    g = (gazo_jouhou(t),) if t["gazo"] and t["key"] not in deta_gazo else ()
+                    deta_gazo.update(gg["key"] for gg in g)
+                    kind.setdefault(len(lines), []).append(("link", g))
+                    link_ran.append([])
+                    n_link += 1
                 continue
             if not dasu_sou(t):
                 taio_link.append(t)
@@ -1197,12 +1208,43 @@ def bunkatsu_sou(inp, x, gyo, flat, lines, tables, page_ran=None, offset=0, taio
                 ari.update(range(la, lz + 1))
                 if sou_ji(c) in br:
                     bun_zen.update(range(la, lz + 1))
-            # 欄の文（「。」のある欄）の一部だけが記述にある行は、字のまま残す（欄の文の全部が記述にある行は、表の字として除く）
-            bun_nokosu = {i for i in idx if i not in bun_zen and sou_ji(lines[i]) and any(sou_ji(lines[i]) in c for c in br)}
+            # 欄の文（「。」のある欄）の一部だけが記述にある行は、字のまま残す（欄の文の全部が記述にある行は、表の字として除く）。
+            # 欄の文の一部だけが記述にある行とは、ページの全部の行で、その欄の文が見つかった所に入り、その所が記述の行の外にも
+            # かかる行（2026-12-11。縦書きの1字ずつの行のように、欄の文がページの行で見つからない行と、欄の文の字の中にあるだけの
+            # 行〔「①」が NFKC で「1」になる番号の欄の「1」の行など〕は、残さない）
+            bun_nokosu = {i for i in idx if i not in bun_zen and sou_ji(lines[i]) and i + offset in bun_page(t)}
+            bun_nokosu_zen.update(bun_nokosu)
             kimeru(t, (idx[0], idx[-1], ari, None), idx=idx, bun_nokosu=bun_nokosu)
 
+    def bun_page(t):
+        """表 t → ページの行の番号（0から）のうち、欄の文（「。」のある欄）が見つかった所の行で、その所が記述の行の外にもかかるもの。"""
+        k = ("bp", id(inp), x["source"], t["key"], offset, len(lines))
+        if k not in _CACHE:
+            pgl = [l for g in (page_gyo(inp, x["source"]) or []) for l in g]
+            psg = [sou_gyo(l) for l in pgl]
+            out = set()
+            for la, lz, _c in _ate(psg, [False] * len(psg), [c for r in t["masu"] for c in r if "。" in nf(c)])[0]:
+                if la < offset or lz > offset + len(lines) - 1:
+                    out.update(range(la, lz + 1))
+            _CACHE[k] = out
+        return _CACHE[k]
+
+    bun_nokosu_zen = set()   # 対応の表で決めた記述で、字のまま残した欄の文の一部の行（検査で、数の多い行の続きとして見ない）
+    maji = []                # 対応の表で決めた記述で、どの表の中身ともされず、2人が中身の行を書いた表の欄の字だけでできた行
     if taio is not None:
         kimeru_taio(taio)
+        # 2人がどの表の中身ともしなかった行（本文、材料に無い表の字、決められない行）のうち、数の多い行（kazu_ooi）で、2人が中身の行を
+        # 書いた表（出さない表を含む）の欄の字を合わせたものだけでできた行（ran_dake。2つの表の行の字が1行に交じる行など）は、表の字として
+        # 引用から除く
+        # （SCHEMA.md 7.13 の「出す表の決め方」の (b)。2026-12-11。例：日野町橋梁長寿命化修繕計画96ページの 32〜35 の行）
+        byn = {t["key"][3]: t for t in tables}
+        ran_zen = sorted({c for n in taio[0]["hyo"] for r in byn[n]["masu"] for c in r if sou_ji(c)},
+                         key=lambda c: (-len(sou_ji(c)), c))
+        for i in range(len(lines)):
+            if not tsukatta[i] and ran_zen and kazu_ooi(lines[i]) and ran_dake(lines[i], ran_zen, bun=True):
+                tsukatta[i] = True
+                skip.add(i)
+                maji.append(lines[i])
     # 記述の行で結び付く表を、どの表もまず決め、結び付かなかった表だけを、ページの全部の行で決めた範囲で見る（2026-12-10。
     # ページの範囲で先に表を決めると、記述の行にある、あとの表の行を、前の表が使ってしまうため）
     nokori_t = []
@@ -1377,6 +1419,8 @@ def bunkatsu_sou(inp, x, gyo, flat, lines, tables, page_ran=None, offset=0, taio
     r.ran_idx = {t["key"]: {i for i, mk in enumerate(mochi) if mk == k and i not in nokosu} for k, (t, _) in enumerate(sou_ran)}
     r.koyu = {t["key"]: koyu_ran(inp, x["source"], t) for t, _ in sou_ran}
     r.taio_link = taio_link
+    r.bun_nokosu = [lines[i] for i in sorted(bun_nokosu_zen)]
+    r.maji = maji
     return r
 
 
@@ -1387,9 +1431,28 @@ def deta_hyo(b):
             | {t["key"][3] for t in b.mitei_ooi} | {t["key"][3] for t in b.taio_link})
 
 
+def nokori_kensa(b):
+    """Bunkatsu → 検査で見る、残った行の続く所の並び。対応の表で決めた記述で、字のまま残した欄の文の一部の行（bun_nokosu）は除き、
+    そこで続きを切る（表の欄の文を、決まりで残した行のため。SCHEMA.md 7.13 の「出す表の決め方」の (c)。2026-12-11）。"""
+    bn = set(b.bun_nokosu)
+    out = []
+    for ls in b.nokori:
+        cur = []
+        for l in ls:
+            if l in bn:
+                if cur:
+                    out.append(cur)
+                cur = []
+            else:
+                cur.append(l)
+        if cur:
+            out.append(cur)
+    return out
+
+
 def nokori_narabi(b):
     """Bunkatsu → 残った行の中の、並びに当たる行の並び（検査。無いはず）。"""
-    return [lines[a:z + 1] for lines in b.nokori for a, z in narabi(lines)]
+    return [lines[a:z + 1] for lines in nokori_kensa(b) for a, z in narabi(lines)]
 
 
 def ran_narabi(t):
@@ -1397,10 +1460,12 @@ def ran_narabi(t):
     return sorted({c for r in t["masu"] for c in r if sou_ji(c)}, key=lambda c: (-len(sou_ji(c)), c))
 
 
-def ran_dake(l, ran, koyu=None):
+def ran_dake(l, ran, koyu=None, bun=False):
     """行が、表の欄の字だけでできているか（欄の字が2つ以上見つかり、ほかの字が SOU_HOKA まで。文の行を除く）。
-    koyu（固有の欄の字の集まり。koyu_ran）が空でなければ、見つかった欄の字に固有の欄の字が1つ以上あることも条件にする（2026-12-10）。"""
-    if _shu1(l) == BUN:
+    koyu（固有の欄の字の集まり。koyu_ran）が空でなければ、見つかった欄の字に固有の欄の字が1つ以上あることも条件にする（2026-12-10）。
+    bun が真なら、文の行も見る（数の多い行〔kazu_ooi〕に限って呼ぶ。助詞の字を含む欄の字〔「西の口橋」など〕で、長い表の行が文の行に
+    分けられるため。2026-12-11）。"""
+    if not bun and _shu1(l) == BUN:
         return False
     g, n, ko = sou_gyo(l), 0, False
     for c in ran:
@@ -1416,7 +1481,7 @@ def nokori_sou(b):
     out = []
     for t, _ in b.sou_ran:
         ran = ran_narabi(t)
-        out += [l for ls in b.nokori for l in ls if ran_dake(l, ran, b.koyu.get(t["key"]))]
+        out += [l for ls in nokori_kensa(b) for l in ls if ran_dake(l, ran, b.koyu.get(t["key"]))]
     return out
 
 
@@ -1501,7 +1566,7 @@ def kensa(inp, awanai_path=None, kouho_path=None):
         if not sou_kara(inp, x["source"]):
             ooi_ari = sd_ari = False
             # 残った行の続く所をつないで見る（あいだの行を除いて替えたために、字の並びの行が離れて残る所も見つけるため）
-            for ls in [[l for ls_ in b.nokori for l in ls_]]:
+            for ls in [[l for ls_ in nokori_kensa(b) for l in ls_]]:
                 for a, z in kazu_ooi_tsuzuki(ls):
                     hit = [d for d in dw if d[0] == x["source"] and sou_ji(ls[a]).startswith(d[1])]
                     if hit:
@@ -1536,6 +1601,16 @@ def kensa(inp, awanai_path=None, kouho_path=None):
             c["対応の表のある記述（重ねずに）"] += 1
             if b.taio == "一致":
                 c["対応の表で2人の読みが一致した記述（重ねずに）"] += 1
+                c["対応の表で決めた記述で、字のまま残した欄の文の一部の行"] += len(b.bun_nokosu)
+                c["対応の表で決めた記述で、表の欄の字だけでできていたので除いた行"] += len(b.maji)
+                # 表ではない行の表の行が、2人の読みで表の中身とされた行（字のまま残らないので、数の多い行の続きに当たらない）
+                dk = taio_kijutsu().get((x["source"], x["hani"]))
+                ji = dict(kijutsu_gyo(inp, x["source"], x["hani"]))
+                naka = [ji[no] for g in dk["hyo"].values() for no in g]
+                for dd in dw:
+                    if dd[0] == x["source"] and dd not in tsukatta_dw and any(sou_ji(l).startswith(dd[1]) for l in naka):
+                        tsukatta_dw.add(dd)
+                        c["表ではない行の表の行のうち、対応の表で表の中身とされた行"] += 1
                 if deta_hyo(b) != b.dasu:
                     bad.append((x["source"], x["hani"], x["jiko"], f"対応の表の出す表 {sorted(b.dasu)} と、出した表 {sorted(deta_hyo(b))} が違う"))
             else:
@@ -1634,6 +1709,9 @@ KENSA_KOMOKU = ("記述", "対応の表のある記述（重ねずに）", "対�
                 "層の表：画像を添えた表（重ねずに）", "層の表の範囲に入れた前と後ろの行（数と、題・単位・注の字）",
                 "表組にしない表のあるページで文にした数の多い行の続き",
                 "ページの全部の行で決めた範囲を使った表（記述が表の一部だけを含む）", "表ではない行の表の行",
+                "表ではない行の表の行のうち、対応の表で表の中身とされた行",
+                "対応の表で決めた記述で、字のまま残した欄の文の一部の行",
+                "対応の表で決めた記述で、表の欄の字だけでできていたので除いた行",
                 "表ではない行の表で通した所（数の多い行の続き）", "数の多い行の続きが残る記述",
                 "数の多い行の続きが残るページ（層のファイルが無い）", "数の多い行の続きが残るページ（層のファイルがある）",
                 "並びと同じに扱った数だけの行の続き", "数だけの行の続きを替えた記述",
