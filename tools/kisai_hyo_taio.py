@@ -4,6 +4,8 @@
 使い方：
   python3 -B tools/kisai_hyo_taio.py --dasu <読み手 a の2回めの出力のフォルダ> <読み手 b の2回めの出力のフォルダ>
       2回めの読み（出す表の扱い。SCHEMA.md 7.13 の (g)）の taba-dN.json を読み、対応の表の atsukai_a・atsukai_b を書く。
+  python3 -B tools/kisai_hyo_taio.py --kimari <記述の ID> <表の番号> <扱い> <決定の日>
+      2回めの読みが分かれた表に、依頼者の決まりを適用した扱いを書く（kimari・kimari_hi）。
   python3 -B tools/kisai_hyo_taio.py <読み手 a の出力のフォルダ> <読み手 b の出力のフォルダ> [--bango 02-04] [--hiduke YYYY-MM-DD]
                                      [--zairyo <束のフォルダ>]
       2つのフォルダの taba-NN.json のうち、両方にある束（--bango があれば、その番号の束だけ。「,」と「-」でつなぐ）を読み、
@@ -91,7 +93,7 @@ def gyo_tsukuru(kid, ka, kb, sha, hiduke):
         out.append(dict(shiryo=shiryo, hani=hani, n="", gyo_a="", gyo_b="", omo_a="", omo_b="", yomi="一致"))
     for r in out:
         r["hiduke"], r["sha"] = hiduke, sha
-        r["atsukai_a"] = r["atsukai_b"] = ""
+        r["atsukai_a"] = r["atsukai_b"] = r["kimari"] = r["kimari_hi"] = ""
     return out
 
 
@@ -152,7 +154,8 @@ def tsukuru(inp, dir_a, dir_b, hiduke, taba_dir, bango=None):
     for r in rows:
         m = mae_key.get((r["shiryo"], r["hani"], r["n"]))
         if m:   # 同じ記述と表の行の2回めの読みは残す（SCHEMA.md 7.13 の (g)）
-            r["atsukai_a"], r["atsukai_b"] = m["atsukai_a"], m["atsukai_b"]
+            for c in ("atsukai_a", "atsukai_b", "kimari", "kimari_hi"):
+                r[c] = m[c]
         if m and all(m[c] == r[c] for c in kh.TAIO_RETSU if c != "hiduke"):
             r["hiduke"] = m["hiduke"]
     nokosu = [r for r in mae if f"{r['shiryo']}|{r['hani']}" not in kids]
@@ -220,6 +223,7 @@ def dasu_torikomi(dir_a, dir_b, hiduke):
                 a, b = ya["a"][int(r["n"])], ya["b"][int(r["n"])]
                 if (r["atsukai_a"], r["atsukai_b"]) != (a, b):
                     r["atsukai_a"], r["atsukai_b"], r["hiduke"] = a, b, hiduke
+                    r["kimari"] = r["kimari_hi"] = ""   # 読みが変わったら、依頼者の決まりの適用は外す（あらためて適用する）
                     n_kawatta += 1
     with open(kh.TAIO_PATH, "w", encoding="utf-8", newline="") as f:
         f.write("\t".join(kh.TAIO_RETSU) + "\n")
@@ -232,7 +236,40 @@ def dasu_torikomi(dir_a, dir_b, hiduke):
     return 0
 
 
+def kimari_kaku(kid, n, atsukai, hi):
+    """依頼者の決まりを、2回めの読みが分かれた表に適用する（SCHEMA.md 7.13 の (g) の「依頼者の決まりの適用」）。対応の表の
+    kimari・kimari_hi を書く。表が無いか、2回めの読みが分かれた表でないか、扱いの字か日の形が違えば止まる。"""
+    import re
+    if atsukai not in kh.TAIO_ATSUKAI or not re.fullmatch(r"20[0-9]{2}-[01][0-9]-[0-3][0-9]", hi):
+        raise TaioError(f"扱い {atsukai} か日 {hi} の形が違う")
+    rs = kh.taio_read()
+    hit = [r for r in rs if f"{r['shiryo']}|{r['hani']}" == kid and r["n"] == str(n)]
+    if len(hit) != 1:
+        raise TaioError(f"{kid} の表 {n} が対応の表に無い")
+    r = hit[0]
+    if not r["atsukai_a"] or r["atsukai_a"] == r["atsukai_b"]:
+        raise TaioError(f"{kid} の表 {n} は、2回めの読みが分かれた表でない（{r['atsukai_a']}・{r['atsukai_b']}）")
+    r["kimari"], r["kimari_hi"] = atsukai, hi
+    with open(kh.TAIO_PATH, "w", encoding="utf-8", newline="") as f:
+        f.write("\t".join(kh.TAIO_RETSU) + "\n")
+        for x in rs:
+            f.write("\t".join(x[c] for c in kh.TAIO_RETSU) + "\n")
+    print(f"{kid} の表 {n}：2回めの読み {r['atsukai_a']}・{r['atsukai_b']} に、依頼者の決まりの扱い {atsukai}（{hi}）を書いた")
+    return 0
+
+
 def main(argv=None):
+    if argv is None:
+        argv = sys.argv[1:]
+    if argv[:1] == ["--kimari"]:
+        if len(argv) != 5:
+            print("使い方：--kimari <記述の ID> <表の番号> <扱い> <決定の日>")
+            return 1
+        try:
+            return kimari_kaku(argv[1], argv[2], argv[3], argv[4])
+        except TaioError as e:
+            print(f"止めた：{e}")
+            return 1
     ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     ap.add_argument("dir_a")
     ap.add_argument("dir_b")
