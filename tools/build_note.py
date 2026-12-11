@@ -141,11 +141,17 @@ def sou_dai_gyo(D, t):
 
 
 def sou_shita(D, t):
-    """資料の表の層の表 → 表組の下の項目の字の並び（単位、注、未確定の欄の文、続きの文、生成AIの読みか人の確認の文。docs/design.md 4節）。"""
+    """資料の表の層の表 → 表組の下の項目の字の並び（単位、注、スケジュールの矢印と、その文、未確定の欄の文、続きの文、生成AIの読みか人の確認の文。
+    docs/design.md 4節）。"""
     out = []
     if t["tani"]:
         out.append(S(t["tani"]))
     out += [S(c) for c in t["chu"]]
+    # スケジュールの矢印（人が確認した読みだけ。SCHEMA.md 7.13。2026-12-11）
+    ya = t.get("yajirushi") or []
+    out += [D.bun("kisai-sou-yajirushi", ji=S(ji), kikan=S(kikan)) for ji, kikan in ya]
+    if ya:
+        out.append(E(D.bun("kisai-sou-yajirushi-chu")))
     if t["mitei"]:
         out.append(E(D.bun("kisai-sou-mitei-chu", shirushi=D.bun("kisai-sou-mitei"))))
     if t["tsuzuki"]:

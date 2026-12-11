@@ -259,6 +259,32 @@ class TestSudake(unittest.TestCase):
         self.assertEqual(kh.kazu_ooi_tsuzuki(self.SUIDO42), [])
 
 
+class TestYajirushi(unittest.TestCase):
+    """スケジュールの矢印（SCHEMA.md 7.13。2026-12-11）：人が確認した読み（yomite が hito）だけを、(矢印の字, 期間の字) にする。"""
+    MASU = [["スケジュール", "令和６年度", "令和７年度", "令和 10 年度"], ["", "", "", ""]]
+    MOJI = kh.sou_ji("スケジュール 令和６年度 令和７年度 令和 10 年度 通勤バスＷＧ（継続） 運賃体系の見直し")
+
+    def h(self, *note):
+        return dict(n=1, masu=self.MASU, note=list(note))
+
+    def test_yomu(self):
+        h = self.h(dict(shu="yajirushi", ji="矢印の字：通勤バスＷＧ（継続）（令和６年度から令和 10 年度のあたり）", yomite="a"),
+                   dict(shu="yajirushi", ji="矢印の字：通勤バスＷＧ（継続）（令和６年度から令和 10 年度）", yomite="hito"),
+                   dict(shu="yajirushi", ji="矢印の字：運賃体系の見直し（令和７年度）", yomite="hito"),
+                   dict(shu="wakare", gyo=1, retsu=1, a="x", b="y", saiyo="x"))
+        self.assertEqual(kh.yajirushi_hito(h, self.MOJI, "p"),
+                         [("通勤バスＷＧ（継続）", "令和６年度から令和 10 年度"), ("運賃体系の見直し", "令和７年度")])
+        self.assertEqual(kh.yajirushi_hito(self.h(), self.MOJI, "p"), [])
+
+    def test_tomaru(self):
+        for ji in ("通勤バスＷＧ（継続）（令和６年度）",                     # 「矢印の字：」が無い
+                   "矢印の字：通勤バスＷＧ（継続）（令和８年度）",            # 年度の字が表の欄に無い
+                   "矢印の字：通勤バスＷＧ（継続）（令和６年度から令和９年度）",
+                   "矢印の字：通学バス（令和６年度）"):                       # 矢印の字がもとの資料の文字に無い
+            with self.assertRaises(SystemExit, msg=ji):
+                kh.yajirushi_hito(self.h(dict(shu="yajirushi", ji=ji, yomite="hito")), self.MOJI, "p")
+
+
 class TestNyuryoku(unittest.TestCase):
     """lock の版の入力で確認する。"""
 
@@ -427,6 +453,27 @@ class TestNyuryoku(unittest.TestCase):
         self.assertIn("・令和５年度からＡＩオンデマンド交通の実証実験運行を行っている日野町営バス南比線・中山線沿線地域については、本格運行へ移行する。", ji)
         t2 = [t for t in kh.sou_hyo_of(self.inp, src) if t["key"][3] == 2][0]
         self.assertEqual(t2["kihyo"], "hito")
+
+    def test_koutsu_yajirushi(self):
+        # スケジュールの矢印（SCHEMA.md 7.13。2026-12-11）：日野町地域公共交通計画39〜45ページの工程の表19表に、人が確認した矢印が39。
+        # kihyo が ai2 の表（40ページの表3）にもある。表の下の項目では、注のあと、未確定の欄の文と読みの文の前に出す
+        import build_note as bn
+        import build_suji
+        src = "pt:koutsu/honpen/40"
+        t = {t["key"][3]: t for t in kh.sou_hyo_of(self.inp, src)}
+        self.assertEqual(t[1]["yajirushi"], [("通勤バスＷＧ（継続）", "令和６年度から令和 10 年度"),
+                                             ("滋賀県等の取り組み、事業者のカーボンニュートラル推進の取り組みとの連携", "令和７年度から令和 10 年度")])
+        self.assertEqual((t[3]["kihyo"], t[3]["yajirushi"]), ("ai2", [("補助支援制度導入の調査・研究", "令和６年度から令和 10 年度")]))
+        n = [len(u["yajirushi"]) for p in range(39, 46) for u in kh.sou_hyo_of(self.inp, f"pt:koutsu/honpen/{p}") if u["yajirushi"]]
+        self.assertEqual((len(n), sum(n)), (19, 39))
+        D = build_suji.read_design()
+        sita = [x.replace(bn.A, "").replace(bn.B, "") for x in bn.sou_shita(D, dict(t[1], icchi=False))]
+        self.assertEqual(sita, ["スケジュールの矢印：通勤バスＷＧ（継続）（令和６年度から令和 10 年度）",
+                                "スケジュールの矢印：滋賀県等の取り組み、事業者のカーボンニュートラル推進の取り組みとの連携（令和７年度から令和 10 年度）",
+                                D.bun("kisai-sou-yajirushi-chu"), D.bun("kisai-sou-hito")])
+        # 矢印の無い表には、矢印の文を出さない
+        t0 = next(u for u in kh.sou_hyo_of(self.inp, "pt:suido2/honpen/42") if u["masu"])
+        self.assertNotIn(D.bun("kisai-sou-yajirushi-chu"), bn.sou_shita(D, dict(t0, icchi=False)))
 
     def test_bosai31(self):
         # 記述の行で結び付ける表を先に決める（SCHEMA.md 7.13。2026-12-10）：日野町地域防災計画 第１編31ページの記述の範囲 15-22 は、

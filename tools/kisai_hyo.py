@@ -571,7 +571,7 @@ def sou_hyo_of(inp, shiryo):
     """資料のページの ID → そのページの資料の表の層の表の並び（層の n の順）。層にファイルが無ければ None。
     表ごとに dict(key（計画、ファイル名、ページ、n）, shurui, kihyo, dai（題。無ければすぐ上の見出し）, tani, chu, masu, ketsugo（無ければ []）,
     mg（見出しの行の数）, mr（見出しの列の数）, mitei（読みを確定できなかった欄の (行, 列) の集まり）, tsuzuku, tsuzuki, gazo（画像のパス。無ければ空）,
-    page, suji（欄の中の数の集まり））。出す前に、欄の字・題・単位・注が、そのページのもとの資料の文字にあることを確認し、無ければ止まる。"""
+    page, suji（欄の中の数の集まり）, yajirushi（人が確認したスケジュールの矢印の (矢印の字, 期間の字) の並び。yajirushi_hito））。出す前に、欄の字・題・単位・注が、そのページのもとの資料の文字にあることを確認し、無ければ止まる。"""
     k = ("sou", id(inp), shiryo)
     if k in _CACHE:
         return _CACHE[k]
@@ -593,19 +593,48 @@ def sou_hyo_of(inp, shiryo):
                        + [c for r in masu for c in r] if sou_ji(v) and sou_ji(v) not in moji]
                 if nai:
                     raise SystemExit(f"止めた：資料の表の層の字が、もとの資料の文字に無い（{path} の表 {h['n']}：{nai[:3]}）")
+                yajirushi = yajirushi_hito(h, moji, path)
                 g = f"data/hyo_gazo/{pid}/{name}-p{page}-{h['n']}.png"
                 mg = h.get("midashi_gyo")
                 out.append(dict(key=(pid, name, page, h["n"]), shurui=h["shurui"], kihyo=h["kihyo"],
                                 dai=h.get("dai") or h.get("ue_no_midashi") or "", tani=h.get("tani", ""), chu=list(h.get("chu", [])),
                                 masu=masu, ketsugo=h.get("ketsugo") or [], mg=1 if mg is None else mg,
                                 mr=h.get("midashi_retsu") or 0, mitei=mitei, tsuzuku=bool(h.get("tsuzuku")),
-                                tsuzuki=bool(h.get("tsuzuki")), gazo=g if g in gazo else "", page=page,
+                                tsuzuki=bool(h.get("tsuzuki")), gazo=g if g in gazo else "", page=page, yajirushi=yajirushi,
                                 suji={n for r in masu for c in r for n in suji(c)},
                                 # 範囲の前と後ろの行を入れるときだけに使う数：欄の数に、読みが分かれた欄の2人の読みと、取り出した文字に
                                 # 無かった欄の読みの数を足したもの（SCHEMA.md 7.13。2026-12-02）
                                 suji_hani={n for r in masu for c in r for n in suji(c)}
                                 | {n for x in h.get("note", []) if "gyo" in x for f in ("a", "b", "ji") for n in suji(x.get(f) or "")}))
     _CACHE[k] = out
+    return out
+
+
+RE_YAJIRUSHI = re.compile(r"矢印の字：(.+)（([^（）]+?)）")
+RE_KIKAN = re.compile(r"(.+?)から(.+)")
+
+
+def yajirushi_hito(h, moji, path):
+    """層の表 h → 人が確認したスケジュールの矢印の読み（note の yajirushi のうち yomite が hito のもの）の (矢印の字, 期間の字) の並び
+    （note の並びのまま。SCHEMA.md 7.13 の「スケジュールの矢印」。2026-12-11）。ji の形が違うか、期間の年度の字がその表の欄の字に無いか、
+    矢印の字がそのページのもとの資料の文字 moji（sou_ji にした text と text_raw）に無ければ止まる。読み手 a・b の読みは使わない。"""
+    ran = {sou_ji(c) for r in (h.get("masu") or []) for c in r if sou_ji(c)}
+    out = []
+    for n in h.get("note", []):
+        if n.get("shu") != "yajirushi" or n.get("yomite") != "hito":
+            continue
+        m = RE_YAJIRUSHI.fullmatch(n.get("ji", ""))
+        if not m:
+            raise SystemExit(f"止めた：スケジュールの矢印の読みの形が違う（{path} の表 {h['n']}：{n.get('ji')!r}）")
+        ji, kikan = m.group(1), m.group(2)
+        k = RE_KIKAN.fullmatch(kikan)
+        nendo = [k.group(1), k.group(2)] if k else [kikan]
+        nai = [y for y in nendo if sou_ji(y) not in ran]
+        if nai:
+            raise SystemExit(f"止めた：スケジュールの矢印の年度の字が、表の欄の字に無い（{path} の表 {h['n']}：{nai}）")
+        if sou_ji(ji) not in moji:
+            raise SystemExit(f"止めた：スケジュールの矢印の字が、もとの資料の文字に無い（{path} の表 {h['n']}：{ji!r}）")
+        out.append((ji, kikan))
     return out
 
 
