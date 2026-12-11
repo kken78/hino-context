@@ -1,0 +1,762 @@
+{
+ "taba": "taba-18",
+ "kotae": [
+  {
+   "kid": "pt:kodomo/honpen/76|1-4",
+   "hyo": [
+    {
+     "n": 1,
+     "gyo": [
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      8,
+      9,
+      10
+     ],
+     "kankei": "naka"
+    }
+   ],
+   "honbun": [
+    1
+   ],
+   "hyo_nai": [],
+   "fumei": [],
+   "omo": 1,
+   "kakushin": "futsu",
+   "memo": "1 の「■放課後子ども教室の実施概要」は、表1の画像では枠の外の上の見出しで、表1の題（dai）にも無いので本文とした"
+  },
+  {
+   "kid": "pt:kodomo/honpen/76|1-7",
+   "hyo": [
+    {
+     "n": 1,
+     "gyo": [
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      8,
+      9,
+      10
+     ],
+     "kankei": "naka"
+    }
+   ],
+   "honbun": [
+    1,
+    11,
+    12,
+    13,
+    14,
+    15
+   ],
+   "hyo_nai": [],
+   "fumei": [],
+   "omo": 1,
+   "kakushin": "futsu",
+   "memo": "1 の「■放課後子ども教室の実施概要」は、表1の画像では枠の外の上の見出しで、表1の題（dai）にも無いので本文とした"
+  },
+  {
+   "kid": "pt:kodomo/honpen/76|3-5",
+   "hyo": [
+    {
+     "n": 1,
+     "gyo": [
+      8,
+      9,
+      10
+     ],
+     "kankei": "naka"
+    }
+   ],
+   "honbun": [
+    11
+   ],
+   "hyo_nai": [],
+   "fumei": [],
+   "omo": 1,
+   "kakushin": "takai",
+   "memo": "8〜10 は表1のすぐ下の注（表1の chu と同じ字）。omo は 3 の決め方で表1"
+  },
+  {
+   "kid": "pt:kodomo/honpen/76|5-6",
+   "hyo": [],
+   "honbun": [
+    11,
+    12,
+    13
+   ],
+   "hyo_nai": [],
+   "fumei": [],
+   "omo": null,
+   "kakushin": "takai",
+   "memo": ""
+  },
+  {
+   "kid": "pt:kodomo/honpen/76|6-7",
+   "hyo": [],
+   "honbun": [
+    12,
+    13,
+    14,
+    15
+   ],
+   "hyo_nai": [],
+   "fumei": [],
+   "omo": null,
+   "kakushin": "takai",
+   "memo": ""
+  },
+  {
+   "kid": "pt:kodomo/honpen/76|7",
+   "hyo": [],
+   "honbun": [
+    14,
+    15
+   ],
+   "hyo_nai": [],
+   "fumei": [],
+   "omo": null,
+   "kakushin": "takai",
+   "memo": ""
+  },
+  {
+   "kid": "pt:kodomo/honpen/76|8-26",
+   "hyo": [
+    {
+     "n": 2,
+     "gyo": [
+      21,
+      22,
+      23,
+      24,
+      25,
+      26,
+      27,
+      28,
+      29,
+      30,
+      31,
+      32,
+      33,
+      34
+     ],
+     "kankei": "naka"
+    }
+   ],
+   "honbun": [
+    16,
+    17,
+    18,
+    19,
+    20
+   ],
+   "hyo_nai": [],
+   "fumei": [],
+   "omo": 2,
+   "kakushin": "takai",
+   "memo": ""
+  },
+  {
+   "kid": "pt:kodomo/honpen/76|27-42",
+   "hyo": [
+    {
+     "n": 3,
+     "gyo": [
+      42,
+      43,
+      44,
+      45,
+      46,
+      47,
+      48,
+      49,
+      50,
+      51,
+      52,
+      53,
+      54
+     ],
+     "kankei": "naka"
+    }
+   ],
+   "honbun": [
+    35,
+    36,
+    37,
+    38,
+    39,
+    40,
+    41
+   ],
+   "hyo_nai": [],
+   "fumei": [],
+   "omo": 3,
+   "kakushin": "takai",
+   "memo": ""
+  },
+  {
+   "kid": "pt:kodomo/honpen/77|1-21",
+   "hyo": [
+    {
+     "n": 1,
+     "gyo": [
+      9,
+      10,
+      11,
+      12,
+      13,
+      14,
+      15,
+      16,
+      17,
+      18,
+      19,
+      20,
+      21,
+      22,
+      23,
+      24,
+      25,
+      26,
+      27
+     ],
+     "kankei": "naka"
+    }
+   ],
+   "honbun": [
+    1,
+    2,
+    3,
+    4,
+    5,
+    6,
+    7,
+    8
+   ],
+   "hyo_nai": [],
+   "fumei": [],
+   "omo": 1,
+   "kakushin": "takai",
+   "memo": ""
+  },
+  {
+   "kid": "pt:kodomo/honpen/77|22-38",
+   "hyo": [
+    {
+     "n": 2,
+     "gyo": [
+      40,
+      41,
+      42,
+      43,
+      44,
+      45,
+      46,
+      47,
+      48,
+      49,
+      50,
+      51,
+      52,
+      53,
+      54,
+      55,
+      56,
+      57,
+      58,
+      59,
+      60,
+      61,
+      62,
+      63,
+      64,
+      65,
+      66
+     ],
+     "kankei": "naka"
+    }
+   ],
+   "honbun": [
+    28,
+    29,
+    30,
+    31,
+    32,
+    33,
+    34,
+    35,
+    36,
+    37,
+    38,
+    39
+   ],
+   "hyo_nai": [],
+   "fumei": [],
+   "omo": 2,
+   "kakushin": "takai",
+   "memo": ""
+  },
+  {
+   "kid": "pt:kodomo/honpen/77|27",
+   "hyo": [],
+   "honbun": [
+    38,
+    39
+   ],
+   "hyo_nai": [],
+   "fumei": [],
+   "omo": null,
+   "kakushin": "takai",
+   "memo": ""
+  },
+  {
+   "kid": "pt:kodomo/honpen/78|1-19",
+   "hyo": [
+    {
+     "n": 1,
+     "gyo": [
+      8,
+      9,
+      10,
+      11,
+      12,
+      13,
+      14,
+      15,
+      16,
+      17,
+      18,
+      19,
+      20,
+      21,
+      22,
+      23,
+      24,
+      25,
+      26,
+      27
+     ],
+     "kankei": "naka"
+    }
+   ],
+   "honbun": [
+    1,
+    2,
+    3,
+    4,
+    5,
+    6,
+    7
+   ],
+   "hyo_nai": [],
+   "fumei": [],
+   "omo": 1,
+   "kakushin": "takai",
+   "memo": ""
+  },
+  {
+   "kid": "pt:kodomo/honpen/78|20-39",
+   "hyo": [
+    {
+     "n": 2,
+     "gyo": [
+      34,
+      35,
+      36,
+      37,
+      38,
+      39,
+      40,
+      41,
+      42,
+      43,
+      44,
+      45,
+      46,
+      47,
+      48,
+      49,
+      50,
+      51,
+      52,
+      53
+     ],
+     "kankei": "naka"
+    }
+   ],
+   "honbun": [
+    28,
+    29,
+    30,
+    31,
+    32,
+    33
+   ],
+   "hyo_nai": [],
+   "fumei": [],
+   "omo": 2,
+   "kakushin": "takai",
+   "memo": ""
+  },
+  {
+   "kid": "pt:kodomo/honpen/79|1-16",
+   "hyo": [
+    {
+     "n": 1,
+     "gyo": [
+      7,
+      8,
+      9,
+      10,
+      11,
+      12,
+      13,
+      14,
+      15,
+      16,
+      17,
+      18,
+      19,
+      20,
+      21,
+      22,
+      23,
+      24
+     ],
+     "kankei": "naka"
+    }
+   ],
+   "honbun": [
+    1,
+    2,
+    3,
+    4,
+    5,
+    6
+   ],
+   "hyo_nai": [],
+   "fumei": [],
+   "omo": 1,
+   "kakushin": "takai",
+   "memo": ""
+  },
+  {
+   "kid": "pt:kodomo/honpen/79|17-32",
+   "hyo": [
+    {
+     "n": 2,
+     "gyo": [
+      31,
+      32,
+      33,
+      34,
+      35,
+      36,
+      37,
+      38,
+      39,
+      40,
+      41,
+      42,
+      43,
+      44,
+      45,
+      46
+     ],
+     "kankei": "naka"
+    }
+   ],
+   "honbun": [
+    25,
+    26,
+    27,
+    28,
+    29,
+    30
+   ],
+   "hyo_nai": [],
+   "fumei": [],
+   "omo": 2,
+   "kakushin": "takai",
+   "memo": ""
+  },
+  {
+   "kid": "pt:kodomo/honpen/79|33-36",
+   "hyo": [],
+   "honbun": [
+    47,
+    48,
+    49,
+    50
+   ],
+   "hyo_nai": [],
+   "fumei": [],
+   "omo": null,
+   "kakushin": "takai",
+   "memo": ""
+  },
+  {
+   "kid": "pt:kodomo/honpen/79|37-38",
+   "hyo": [],
+   "honbun": [
+    51,
+    52,
+    53
+   ],
+   "hyo_nai": [],
+   "fumei": [],
+   "omo": null,
+   "kakushin": "takai",
+   "memo": ""
+  },
+  {
+   "kid": "pt:kodomo/honpen/80|1-2",
+   "hyo": [],
+   "honbun": [
+    1,
+    2,
+    3
+   ],
+   "hyo_nai": [],
+   "fumei": [],
+   "omo": null,
+   "kakushin": "takai",
+   "memo": ""
+  },
+  {
+   "kid": "pt:kodomo/honpen/80|3-22",
+   "hyo": [
+    {
+     "n": 1,
+     "gyo": [
+      10,
+      11,
+      12,
+      13,
+      14,
+      15,
+      16,
+      17,
+      18,
+      19,
+      20,
+      21,
+      22,
+      23
+     ],
+     "kankei": "naka"
+    }
+   ],
+   "honbun": [
+    4,
+    5,
+    6,
+    7,
+    8,
+    9
+   ],
+   "hyo_nai": [],
+   "fumei": [],
+   "omo": 1,
+   "kakushin": "takai",
+   "memo": ""
+  },
+  {
+   "kid": "pt:kodomo/honpen/80|23-41",
+   "hyo": [
+    {
+     "n": 2,
+     "gyo": [
+      30,
+      31,
+      32,
+      33,
+      34,
+      35,
+      36,
+      37,
+      38,
+      39,
+      40,
+      41,
+      42,
+      43
+     ],
+     "kankei": "naka"
+    }
+   ],
+   "honbun": [
+    24,
+    25,
+    26,
+    27,
+    28,
+    29
+   ],
+   "hyo_nai": [],
+   "fumei": [],
+   "omo": 2,
+   "kakushin": "takai",
+   "memo": ""
+  },
+  {
+   "kid": "pt:kodomo/honpen/81|1-20",
+   "hyo": [
+    {
+     "n": 1,
+     "gyo": [
+      8,
+      9,
+      10,
+      11,
+      12,
+      13,
+      14,
+      15,
+      16,
+      17,
+      18,
+      19,
+      20,
+      21,
+      22,
+      23,
+      24,
+      25,
+      26,
+      27,
+      28,
+      29,
+      30,
+      31
+     ],
+     "kankei": "naka"
+    }
+   ],
+   "honbun": [
+    1,
+    2,
+    3,
+    4,
+    5,
+    6,
+    7
+   ],
+   "hyo_nai": [],
+   "fumei": [],
+   "omo": 1,
+   "kakushin": "takai",
+   "memo": "1 の節の見出しは表1の ue_no_midashi で、表の外の見出しなので本文"
+  },
+  {
+   "kid": "pt:kodomo/honpen/81|21-48",
+   "hyo": [
+    {
+     "n": 2,
+     "gyo": [
+      37,
+      38,
+      39,
+      40,
+      41,
+      42,
+      43,
+      44,
+      45,
+      46,
+      47,
+      48,
+      49,
+      50,
+      51,
+      52,
+      53,
+      54,
+      55,
+      56,
+      57,
+      58,
+      59,
+      60,
+      61,
+      62
+     ],
+     "kankei": "naka"
+    }
+   ],
+   "honbun": [
+    32,
+    33,
+    34,
+    35,
+    36
+   ],
+   "hyo_nai": [],
+   "fumei": [],
+   "omo": 2,
+   "kakushin": "takai",
+   "memo": "32 の節の見出しは表2の ue_no_midashi で、表の外の見出しなので本文"
+  },
+  {
+   "kid": "pt:kodomo/honpen/82|1-24",
+   "hyo": [
+    {
+     "n": 1,
+     "gyo": [
+      7,
+      8,
+      9,
+      10,
+      11,
+      12,
+      13,
+      14,
+      15,
+      16,
+      17,
+      18,
+      19,
+      20,
+      21,
+      22,
+      23,
+      24,
+      25,
+      26,
+      27,
+      28,
+      29,
+      30,
+      31,
+      32,
+      33,
+      34,
+      35,
+      36
+     ],
+     "kankei": "naka"
+    }
+   ],
+   "honbun": [
+    1,
+    2,
+    3,
+    4,
+    5,
+    6
+   ],
+   "hyo_nai": [],
+   "fumei": [],
+   "omo": 1,
+   "kakushin": "takai",
+   "memo": ""
+  }
+ ]
+}

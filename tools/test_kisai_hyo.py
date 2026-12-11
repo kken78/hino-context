@@ -826,6 +826,44 @@ class TestTaio(unittest.TestCase):
         rs = kt.gyo_tsukuru("pt:x/y/1|1", dict(hyo=[], omo=None), dict(hyo=[], omo=None), "s", "2026-12-11")
         self.assertEqual([(r["n"], r["yomi"]) for r in rs], [("", "一致")])
 
+    def test_yomi_kensa(self):
+        # 対応の表は、リポジトリの中の読み（taio/yomi-kisai-hyo/）から作り直したものと同じ。読みのフォルダに、決まった名前でない
+        # ファイルか、読み手の片方の出力しか無い束があれば止まる。作り直した行と表が違えば終了コード 1（2026-12-11）
+        import io
+        import shutil
+        import tempfile
+        import kisai_hyo_taio as kt
+        out = io.StringIO()
+        self.assertEqual(kt.kensa(self.inp, out=out), 0, out.getvalue())
+        with tempfile.TemporaryDirectory() as t:
+            d = os.path.join(t, "yomi")
+            shutil.copytree(kt.YOMI_DIR, d)
+            open(os.path.join(d, "memo.txt"), "w").close()
+            with self.assertRaises(kt.TaioError):
+                kt.yomi_files(d)
+            os.remove(os.path.join(d, "memo.txt"))
+            os.remove(os.path.join(d, "b-03.json"))
+            with self.assertRaises(kt.TaioError):
+                kt.yomi_files(d)
+            shutil.copyfile(os.path.join(kt.YOMI_DIR, "b-03.json"), os.path.join(d, "b-03.json"))
+            path = os.path.join(t, "kisai-hyo.tsv")
+            rs = kh.taio_read()
+            rs[0] = dict(rs[0], hiduke="2026-12-10")
+            kt.kaku(rs, path)
+            out = io.StringIO()
+            self.assertEqual(kt.kensa(self.inp, d, path, out=out), 1)
+            self.assertIn("中身の違う行 1", out.getvalue())
+
+    def test_kimari_tekiyo(self):
+        # 依頼者の決まりは、2回めの読みが分かれた表にだけ適用できる。2人の扱いが同じ表と、対応の表に無い表は止まる
+        import kisai_hyo_taio as kt
+        rs = kh.taio_read()
+        onaji = next(r for r in rs if r["atsukai_a"] and r["atsukai_a"] == r["atsukai_b"])
+        for k in (dict(shiryo=onaji["shiryo"], hani=onaji["hani"], n=onaji["n"], kimari="hashi", kimari_hi="2026-12-11", chu=""),
+                  dict(shiryo="pt:x/y/1", hani="1", n="1", kimari="hashi", kimari_hi="2026-12-11", chu="")):
+            with self.assertRaises(kt.TaioError):
+                kt.kimari_tekiyo([dict(r) for r in rs], [k])
+
 
 if __name__ == "__main__":
     unittest.main()

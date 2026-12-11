@@ -1,0 +1,745 @@
+{
+ "taba": "taba-04",
+ "kotae": [
+  {
+   "kid": "pt:koutsu/honpen/42|1-9",
+   "hyo": [
+    {
+     "n": 1,
+     "gyo": [
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      8,
+      9,
+      10,
+      11,
+      12,
+      13,
+      14,
+      15,
+      16,
+      17,
+      18
+     ],
+     "kankei": "naka"
+    },
+    {
+     "n": 2,
+     "gyo": [
+      19,
+      20,
+      21,
+      22
+     ],
+     "kankei": "naka"
+    }
+   ],
+   "honbun": [
+    1
+   ],
+   "hyo_nai": [],
+   "fumei": [],
+   "omo": 1,
+   "kakushin": "futsu",
+   "memo": "1 は表1の画像の上の、表の外の見出し。16〜18 は表1の実施主体・スケジュールの後で表2の基本方針の前。19〜22 は記述の終わりにかかる表2の基本方針〜事業内容の見出しの欄の行として omo から除き 1 とした（事業名の行を値の本体とみると null）"
+  },
+  {
+   "kid": "pt:koutsu/honpen/42|3-4",
+   "hyo": [
+    {
+     "n": 1,
+     "gyo": [
+      6,
+      7,
+      8,
+      9,
+      10,
+      11
+     ],
+     "kankei": "naka"
+    }
+   ],
+   "honbun": [],
+   "hyo_nai": [],
+   "fumei": [],
+   "omo": 1,
+   "kakushin": "takai",
+   "memo": ""
+  },
+  {
+   "kid": "pt:koutsu/honpen/42|5-6",
+   "hyo": [
+    {
+     "n": 1,
+     "gyo": [
+      12,
+      13
+     ],
+     "kankei": "naka"
+    }
+   ],
+   "honbun": [],
+   "hyo_nai": [],
+   "fumei": [],
+   "omo": 1,
+   "kakushin": "takai",
+   "memo": ""
+  },
+  {
+   "kid": "pt:koutsu/honpen/42|7-8",
+   "hyo": [
+    {
+     "n": 1,
+     "gyo": [
+      14,
+      15
+     ],
+     "kankei": "naka"
+    }
+   ],
+   "honbun": [],
+   "hyo_nai": [],
+   "fumei": [],
+   "omo": 1,
+   "kakushin": "takai",
+   "memo": ""
+  },
+  {
+   "kid": "pt:koutsu/honpen/42|9-13",
+   "hyo": [
+    {
+     "n": 1,
+     "gyo": [
+      16,
+      17,
+      18
+     ],
+     "kankei": "naka"
+    },
+    {
+     "n": 2,
+     "gyo": [
+      19,
+      20,
+      21,
+      22,
+      23,
+      24,
+      25,
+      26,
+      27,
+      28,
+      29,
+      30
+     ],
+     "kankei": "naka"
+    }
+   ],
+   "honbun": [],
+   "hyo_nai": [],
+   "fumei": [],
+   "omo": 2,
+   "kakushin": "takai",
+   "memo": "16 の実施主体は表1と表2で同じ字。表1の事業内容の後、表2の基本方針の前にあることで表1とした"
+  },
+  {
+   "kid": "pt:koutsu/honpen/42|14-19",
+   "hyo": [
+    {
+     "n": 1,
+     "gyo": [
+      47,
+      50
+     ],
+     "kankei": "naka"
+    },
+    {
+     "n": 2,
+     "gyo": [
+      31,
+      32,
+      33,
+      51,
+      54
+     ],
+     "kankei": "naka"
+    },
+    {
+     "n": 3,
+     "gyo": [
+      34,
+      35,
+      36,
+      37,
+      38,
+      39,
+      40,
+      41,
+      42,
+      43,
+      44,
+      45,
+      46,
+      49,
+      52
+     ],
+     "kankei": "naka"
+    }
+   ],
+   "honbun": [],
+   "hyo_nai": [],
+   "fumei": [
+    48,
+    53
+   ],
+   "omo": 3,
+   "kakushin": "futsu",
+   "memo": "47〜54 は矢印の字で yajirushi と画像で決めた。48・53 の「案内の充実」は表1と表2の両方の矢印にあり、どちらか決まらない。31 の実施主体は表1・表2で同じ字で、位置で表2とした"
+  },
+  {
+   "kid": "pt:koutsu/honpen/42|15-16",
+   "hyo": [
+    {
+     "n": 3,
+     "gyo": [
+      38,
+      39,
+      40
+     ],
+     "kankei": "naka"
+    }
+   ],
+   "honbun": [],
+   "hyo_nai": [],
+   "fumei": [],
+   "omo": 3,
+   "kakushin": "takai",
+   "memo": ""
+  },
+  {
+   "kid": "pt:koutsu/honpen/43|1",
+   "hyo": [
+    {
+     "n": 1,
+     "gyo": [
+      1,
+      2,
+      3,
+      4
+     ],
+     "kankei": "naka"
+    }
+   ],
+   "honbun": [],
+   "hyo_nai": [],
+   "fumei": [],
+   "omo": 1,
+   "kakushin": "takai",
+   "memo": ""
+  },
+  {
+   "kid": "pt:koutsu/honpen/43|1-4",
+   "hyo": [
+    {
+     "n": 1,
+     "gyo": [
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      8
+     ],
+     "kankei": "naka"
+    }
+   ],
+   "honbun": [],
+   "hyo_nai": [],
+   "fumei": [],
+   "omo": 1,
+   "kakushin": "takai",
+   "memo": ""
+  },
+  {
+   "kid": "pt:koutsu/honpen/43|2-3",
+   "hyo": [
+    {
+     "n": 1,
+     "gyo": [
+      5,
+      6,
+      7
+     ],
+     "kankei": "naka"
+    }
+   ],
+   "honbun": [],
+   "hyo_nai": [],
+   "fumei": [],
+   "omo": 1,
+   "kakushin": "takai",
+   "memo": ""
+  },
+  {
+   "kid": "pt:koutsu/honpen/43|5-11",
+   "hyo": [
+    {
+     "n": 1,
+     "gyo": [
+      9,
+      10,
+      11
+     ],
+     "kankei": "naka"
+    },
+    {
+     "n": 2,
+     "gyo": [
+      12,
+      13,
+      14,
+      15,
+      16,
+      17,
+      18,
+      19,
+      20,
+      21,
+      22,
+      23,
+      24,
+      25
+     ],
+     "kankei": "naka"
+    }
+   ],
+   "honbun": [],
+   "hyo_nai": [],
+   "fumei": [],
+   "omo": 2,
+   "kakushin": "takai",
+   "memo": "10・11 は表1の実施主体の後、表2の基本方針の前"
+  },
+  {
+   "kid": "pt:koutsu/honpen/43|6-7",
+   "hyo": [
+    {
+     "n": 2,
+     "gyo": [
+      16,
+      17
+     ],
+     "kankei": "naka"
+    }
+   ],
+   "honbun": [],
+   "hyo_nai": [],
+   "fumei": [],
+   "omo": 2,
+   "kakushin": "takai",
+   "memo": ""
+  },
+  {
+   "kid": "pt:koutsu/honpen/43|8-9",
+   "hyo": [
+    {
+     "n": 2,
+     "gyo": [
+      18,
+      19,
+      20,
+      21,
+      22,
+      23
+     ],
+     "kankei": "naka"
+    }
+   ],
+   "honbun": [],
+   "hyo_nai": [],
+   "fumei": [],
+   "omo": 2,
+   "kakushin": "takai",
+   "memo": ""
+  },
+  {
+   "kid": "pt:koutsu/honpen/43|10-11",
+   "hyo": [
+    {
+     "n": 2,
+     "gyo": [
+      24,
+      25
+     ],
+     "kankei": "naka"
+    }
+   ],
+   "honbun": [],
+   "hyo_nai": [],
+   "fumei": [],
+   "omo": 2,
+   "kakushin": "takai",
+   "memo": ""
+  },
+  {
+   "kid": "pt:koutsu/honpen/43|12-22",
+   "hyo": [
+    {
+     "n": 1,
+     "gyo": [
+      46
+     ],
+     "kankei": "naka"
+    },
+    {
+     "n": 2,
+     "gyo": [
+      26,
+      27,
+      28,
+      47,
+      49,
+      51
+     ],
+     "kankei": "naka"
+    },
+    {
+     "n": 3,
+     "gyo": [
+      29,
+      30,
+      31,
+      32,
+      33,
+      34,
+      35,
+      36,
+      37,
+      38,
+      39,
+      40,
+      41,
+      42,
+      43,
+      44,
+      45,
+      48,
+      50
+     ],
+     "kankei": "naka"
+    }
+   ],
+   "honbun": [],
+   "hyo_nai": [],
+   "fumei": [],
+   "omo": 3,
+   "kakushin": "takai",
+   "memo": "46〜51 は矢印の字で yajirushi で決めた"
+  },
+  {
+   "kid": "pt:koutsu/honpen/43|13-14",
+   "hyo": [
+    {
+     "n": 3,
+     "gyo": [
+      33,
+      34
+     ],
+     "kankei": "naka"
+    }
+   ],
+   "honbun": [],
+   "hyo_nai": [],
+   "fumei": [],
+   "omo": 3,
+   "kakushin": "takai",
+   "memo": ""
+  },
+  {
+   "kid": "pt:koutsu/honpen/44|1-13",
+   "hyo": [
+    {
+     "n": 1,
+     "gyo": [
+      1,
+      3,
+      4,
+      5,
+      6,
+      7,
+      8,
+      9,
+      10,
+      11,
+      12,
+      13,
+      14,
+      15,
+      16,
+      17
+     ],
+     "kankei": "naka"
+    }
+   ],
+   "honbun": [
+    2
+   ],
+   "hyo_nai": [],
+   "fumei": [],
+   "omo": 1,
+   "kakushin": "takai",
+   "memo": "1 は表1の矢印の字（yajirushi と画像）。2 は表1の画像の上の、表の外の見出し"
+  },
+  {
+   "kid": "pt:koutsu/honpen/44|4-5",
+   "hyo": [
+    {
+     "n": 1,
+     "gyo": [
+      7,
+      8,
+      9
+     ],
+     "kankei": "naka"
+    }
+   ],
+   "honbun": [],
+   "hyo_nai": [],
+   "fumei": [],
+   "omo": 1,
+   "kakushin": "takai",
+   "memo": ""
+  },
+  {
+   "kid": "pt:koutsu/honpen/44|8-9",
+   "hyo": [
+    {
+     "n": 1,
+     "gyo": [
+      12,
+      13
+     ],
+     "kankei": "naka"
+    }
+   ],
+   "honbun": [],
+   "hyo_nai": [],
+   "fumei": [],
+   "omo": 1,
+   "kakushin": "takai",
+   "memo": ""
+  },
+  {
+   "kid": "pt:koutsu/honpen/44|12-13",
+   "hyo": [
+    {
+     "n": 1,
+     "gyo": [
+      16,
+      17
+     ],
+     "kankei": "naka"
+    }
+   ],
+   "honbun": [],
+   "hyo_nai": [],
+   "fumei": [],
+   "omo": 1,
+   "kakushin": "takai",
+   "memo": ""
+  },
+  {
+   "kid": "pt:koutsu/honpen/44|14-23",
+   "hyo": [
+    {
+     "n": 1,
+     "gyo": [
+      18,
+      19,
+      20,
+      41
+     ],
+     "kankei": "naka"
+    },
+    {
+     "n": 2,
+     "gyo": [
+      21,
+      22,
+      23,
+      24,
+      25,
+      26,
+      27,
+      28,
+      29,
+      30,
+      31,
+      32,
+      33,
+      34,
+      35,
+      36,
+      37,
+      38,
+      39,
+      40,
+      42,
+      43
+     ],
+     "kankei": "naka"
+    }
+   ],
+   "honbun": [],
+   "hyo_nai": [],
+   "fumei": [],
+   "omo": 2,
+   "kakushin": "takai",
+   "memo": "40〜43 は矢印の字で yajirushi で決めた（41 は表1）"
+  },
+  {
+   "kid": "pt:koutsu/honpen/44|21-22",
+   "hyo": [
+    {
+     "n": 2,
+     "gyo": [
+      32,
+      33,
+      34,
+      35,
+      36
+     ],
+     "kankei": "naka"
+    }
+   ],
+   "honbun": [],
+   "hyo_nai": [],
+   "fumei": [],
+   "omo": 2,
+   "kakushin": "takai",
+   "memo": ""
+  },
+  {
+   "kid": "pt:koutsu/honpen/45|1-7",
+   "hyo": [
+    {
+     "n": 1,
+     "gyo": [
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      8,
+      9,
+      10,
+      11,
+      12,
+      13
+     ],
+     "kankei": "naka"
+    },
+    {
+     "n": 2,
+     "gyo": [
+      14,
+      15,
+      16,
+      17
+     ],
+     "kankei": "naka"
+    }
+   ],
+   "honbun": [
+    1
+   ],
+   "hyo_nai": [],
+   "fumei": [],
+   "omo": 1,
+   "kakushin": "futsu",
+   "memo": "1 は表1の画像の上の、表の外の見出し。12・13 は表1の実施主体の後、表2の基本方針の前。14〜17 は記述の終わりにかかる表2の基本方針〜事業内容の見出しの欄の行として omo から除き 1 とした（事業名の行を値の本体とみると null）"
+  },
+  {
+   "kid": "pt:koutsu/honpen/45|7-10",
+   "hyo": [
+    {
+     "n": 1,
+     "gyo": [
+      11,
+      12,
+      13,
+      23,
+      24
+     ],
+     "kankei": "naka"
+    },
+    {
+     "n": 2,
+     "gyo": [
+      14,
+      15,
+      16,
+      17,
+      18,
+      19,
+      20,
+      21,
+      22,
+      25
+     ],
+     "kankei": "naka"
+    }
+   ],
+   "honbun": [],
+   "hyo_nai": [],
+   "fumei": [],
+   "omo": 2,
+   "kakushin": "takai",
+   "memo": "23〜25 は矢印の字で yajirushi で決めた（23・24 は表1、25 は表2）"
+  },
+  {
+   "kid": "pt:koutsu/honpen/48|1-13",
+   "hyo": [
+    {
+     "n": 1,
+     "gyo": [
+      7,
+      8,
+      9,
+      10,
+      11,
+      12,
+      13,
+      14,
+      15,
+      16,
+      17,
+      18,
+      19
+     ],
+     "kankei": "naka"
+    }
+   ],
+   "honbun": [
+    1,
+    2,
+    3,
+    4,
+    5,
+    6
+   ],
+   "hyo_nai": [],
+   "fumei": [],
+   "omo": 1,
+   "kakushin": "takai",
+   "memo": "1 は節の見出し。7 は表16の題"
+  }
+ ]
+}

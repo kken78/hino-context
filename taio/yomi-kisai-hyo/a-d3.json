@@ -1,0 +1,673 @@
+[
+ {
+  "kid": "pt:shogai-fukushi7/honpen/36|1-4",
+  "hyo": [
+   {
+    "n": 1,
+    "atsukai": "dasu"
+   },
+   {
+    "n": 2,
+    "atsukai": "dasu"
+   }
+  ],
+  "kakushin": "takai",
+  "memo": "①理解促進・啓発事業の事業概要の表1と見込み値の表2の全部が記述の本体"
+ },
+ {
+  "kid": "pt:shogai-fukushi7/honpen/36|5-7",
+  "hyo": [
+   {
+    "n": 3,
+    "atsukai": "dasu"
+   },
+   {
+    "n": 4,
+    "atsukai": "dasu"
+   }
+  ],
+  "kakushin": "takai",
+  "memo": "②自発的活動支援事業の事業概要の表3と見込み値の表4の全部が記述の本体"
+ },
+ {
+  "kid": "pt:shogai-fukushi7/honpen/37|1-6",
+  "hyo": [
+   {
+    "n": 1,
+    "atsukai": "dasu"
+   },
+   {
+    "n": 2,
+    "atsukai": "dasu"
+   }
+  ],
+  "kakushin": "takai",
+  "memo": "③相談支援事業の事業概要の表1と見込み値の表2の全部が記述の中にある"
+ },
+ {
+  "kid": "pt:shogai-fukushi7/honpen/37|7-12",
+  "hyo": [
+   {
+    "n": 3,
+    "atsukai": "dasu"
+   },
+   {
+    "n": 4,
+    "atsukai": "dasu"
+   }
+  ],
+  "kakushin": "takai",
+  "memo": "④成年後見制度の事業概要の表3と見込み値の表4の全部が記述の中にある"
+ },
+ {
+  "kid": "pt:shogai-fukushi7/honpen/38|1-4",
+  "hyo": [
+   {
+    "n": 1,
+    "atsukai": "dasu"
+   },
+   {
+    "n": 2,
+    "atsukai": "dasu"
+   }
+  ],
+  "kakushin": "takai",
+  "memo": "⑤意思疎通支援事業の表1・表2の全部が記述の本体"
+ },
+ {
+  "kid": "pt:shogai-fukushi7/honpen/38|5-11",
+  "hyo": [
+   {
+    "n": 3,
+    "atsukai": "dasu"
+   },
+   {
+    "n": 4,
+    "atsukai": "dasu"
+   }
+  ],
+  "kakushin": "takai",
+  "memo": "⑥日常生活用具給付等事業の表3・表4の全部が記述の本体"
+ },
+ {
+  "kid": "pt:shogai-fukushi7/honpen/39|1-4",
+  "hyo": [
+   {
+    "n": 1,
+    "atsukai": "dasu"
+   },
+   {
+    "n": 2,
+    "atsukai": "dasu"
+   }
+  ],
+  "kakushin": "takai",
+  "memo": "⑦手話奉仕員養成研修事業の表1・表2の全部が記述の本体"
+ },
+ {
+  "kid": "pt:shogai-fukushi7/honpen/39|5-11",
+  "hyo": [
+   {
+    "n": 3,
+    "atsukai": "dasu"
+   },
+   {
+    "n": 4,
+    "atsukai": "dasu"
+   }
+  ],
+  "kakushin": "takai",
+  "memo": "⑧移動支援事業の表3・表4の全部が記述の本体"
+ },
+ {
+  "kid": "pt:shogai-fukushi7/honpen/40|1-13",
+  "hyo": [
+   {
+    "n": 1,
+    "atsukai": "dasu"
+   },
+   {
+    "n": 2,
+    "atsukai": "dasu"
+   },
+   {
+    "n": 3,
+    "atsukai": "dasu"
+   },
+   {
+    "n": 4,
+    "atsukai": "dasu"
+   }
+  ],
+  "kakushin": "takai",
+  "memo": "⑨地域活動支援センターの表1・2と、任意事業①日常生活支援の表3・4の全部が記述の中にある"
+ },
+ {
+  "kid": "pt:kenko-shokuiku4/honpen/12|17-31",
+  "hyo": [
+   {
+    "n": 1,
+    "atsukai": "hashi"
+   },
+   {
+    "n": 2,
+    "atsukai": "dasu"
+   }
+  ],
+  "kakushin": "naka",
+  "memo": "記述は25〜55のグラフの字だけ。値の行（33〜40、52〜55）は表2のもの。表1は頭の25〜32の項目名・単位・題・資料の行だけで、値の行（17〜19）は記述の外"
+ },
+ {
+  "kid": "pt:kenko-shokuiku4/honpen/25|1-33",
+  "hyo": [
+   {
+    "n": 1,
+    "atsukai": "dasu"
+   },
+   {
+    "n": 2,
+    "atsukai": "dasu"
+   }
+  ],
+  "kakushin": "takai",
+  "memo": "本文が日野町の利用率76.2％・終了率71.3％（表1）を書き、滋賀県の数値（表2）と比べている"
+ },
+ {
+  "kid": "pt:kenko-shokuiku4/honpen/27|1-15",
+  "hyo": [
+   {
+    "n": 1,
+    "atsukai": "dasu"
+   },
+   {
+    "n": 2,
+    "atsukai": "dasu"
+   }
+  ],
+  "kakushin": "takai",
+  "memo": "本文が受診者数の推移（表1）と精検受診率100.0％・90.0％（表2）を書いている。両表とも全部が記述の中"
+ },
+ {
+  "kid": "pt:kenko-shokuiku4/honpen/35|1-20",
+  "hyo": [
+   {
+    "n": 1,
+    "atsukai": "dasu"
+   },
+   {
+    "n": 2,
+    "atsukai": "dasu"
+   },
+   {
+    "n": 3,
+    "atsukai": "dasu"
+   }
+  ],
+  "kakushin": "takai",
+  "memo": "本文が表1（51.1％・46.7％）、表2（33.2％・27.6％・23.9％、週1回以上84.7％）、表3（62.6％・35.5％）の値を書いている"
+ },
+ {
+  "kid": "pt:kenko-shokuiku4/honpen/50|1-15",
+  "hyo": [
+   {
+    "n": 1,
+    "atsukai": "dasu"
+   },
+   {
+    "n": 2,
+    "atsukai": "dasu"
+   }
+  ],
+  "kakushin": "takai",
+  "memo": "表2は進捗状況の本体。表1は評価の見方の小さな表で全部が記述の中にある"
+ },
+ {
+  "kid": "pt:kenko-shokuiku4/honpen/63|1-11",
+  "hyo": [
+   {
+    "n": 1,
+    "atsukai": "dasu"
+   },
+   {
+    "n": 2,
+    "atsukai": "dasu"
+   }
+  ],
+  "kakushin": "takai",
+  "memo": "本文が「下記の塩分チェック表」を指す。表1（設問と点数）と表2（合計点の判定）がその本体"
+ },
+ {
+  "kid": "pt:kodomo/honpen/10|3-6",
+  "hyo": [
+   {
+    "n": 1,
+    "atsukai": "dasu"
+   },
+   {
+    "n": 2,
+    "atsukai": "dasu"
+   }
+  ],
+  "kakushin": "takai",
+  "memo": "本文が総人口21,422人→20,761人、老年人口比率30.0％→31.4％を書く。表2（人口の表）とそのグラフの表1の値の行が記述の本体"
+ },
+ {
+  "kid": "pt:kodomo/honpen/11|7-14",
+  "hyo": [
+   {
+    "n": 1,
+    "atsukai": "dasu"
+   },
+   {
+    "n": 2,
+    "atsukai": "hashi"
+   }
+  ],
+  "kakushin": "naka",
+  "memo": "記述は34〜70でグラフ表1の値・軸・題が本体。表2は頭の34（対人口比の最後の行）と終わりの70（注）だけで、表2の本体（13〜33）は記述の外"
+ },
+ {
+  "kid": "pt:kodomo/honpen/14|8-12",
+  "hyo": [
+   {
+    "n": 1,
+    "atsukai": "hashi"
+   },
+   {
+    "n": 2,
+    "atsukai": "hashi"
+   },
+   {
+    "n": 3,
+    "atsukai": "dasu"
+   }
+  ],
+  "kakushin": "naka",
+  "memo": "本文は（６）児童虐待相談件数（234件）で表3が本体。表1・表2は（５）①身体障害者手帳・②療育手帳の表で、取り出しの順で記述の頭に入ったもの。本文はこれらを指さない"
+ },
+ {
+  "kid": "pt:kodomo/honpen/17|1-14",
+  "hyo": [
+   {
+    "n": 1,
+    "atsukai": "dasu"
+   },
+   {
+    "n": 2,
+    "atsukai": "dasu"
+   }
+  ],
+  "kakushin": "takai",
+  "memo": "本文が保育所5か所・園児数が定員を上回ることを書く。表1（各施設の概要）と表2（保育所の状況全体）の値"
+ },
+ {
+  "kid": "pt:kodomo/honpen/20|3-15",
+  "hyo": [
+   {
+    "n": 1,
+    "atsukai": "dasu"
+   },
+   {
+    "n": 2,
+    "atsukai": "dasu"
+   },
+   {
+    "n": 3,
+    "atsukai": "dasu"
+   }
+  ],
+  "kakushin": "takai",
+  "memo": "記述は（２）年度末の保育所等の状況の表だけ。全体・公立・私立の3表の全部が記述の中にある"
+ },
+ {
+  "kid": "pt:kodomo/honpen/22|6-12",
+  "hyo": [
+   {
+    "n": 2,
+    "atsukai": "dasu"
+   },
+   {
+    "n": 3,
+    "atsukai": "dasu"
+   },
+   {
+    "n": 4,
+    "atsukai": "dasu"
+   }
+  ],
+  "kakushin": "takai",
+  "memo": "本文①②③が1号・2号・3号認定の実績値と対計画比を書き、表2・3・4がそれぞれの値"
+ },
+ {
+  "kid": "pt:kodomo/honpen/24|7-9",
+  "hyo": [
+   {
+    "n": 1,
+    "atsukai": "hashi"
+   },
+   {
+    "n": 2,
+    "atsukai": "hashi"
+   },
+   {
+    "n": 3,
+    "atsukai": "dasu"
+   }
+  ],
+  "kakushin": "naka",
+  "memo": "本文は③放課後児童クラブ（見込みを超える実績）で表3が本体。表1（①利用者支援事業）と表2（②時間外保育事業）はほかの節の表で、取り出しの順で記述に入ったもの"
+ },
+ {
+  "kid": "pt:kodomo/honpen/24|9",
+  "hyo": [
+   {
+    "n": 1,
+    "atsukai": "dasu"
+   },
+   {
+    "n": 2,
+    "atsukai": "dasu"
+   },
+   {
+    "n": 3,
+    "atsukai": "dasu"
+   }
+  ],
+  "kakushin": "naka",
+  "memo": "記述は本文の無い表の字だけ（10〜77）。表1・2・3の全部が記述の中にあり、どれも本体の値の行がある"
+ },
+ {
+  "kid": "pt:kodomo/honpen/25|9",
+  "hyo": [
+   {
+    "n": 1,
+    "atsukai": "dasu"
+   },
+   {
+    "n": 2,
+    "atsukai": "dasu"
+   },
+   {
+    "n": 3,
+    "atsukai": "dasu"
+   },
+   {
+    "n": 4,
+    "atsukai": "dasu"
+   },
+   {
+    "n": 5,
+    "atsukai": "dasu"
+   }
+  ],
+  "kakushin": "naka",
+  "memo": "記述は本文の無い表の字だけ（10〜101）。表1〜5の全部が記述の中にあり、どれも本体の値の行がある"
+ },
+ {
+  "kid": "pt:kodomo/honpen/27|1-7",
+  "hyo": [
+   {
+    "n": 1,
+    "atsukai": "dasu"
+   },
+   {
+    "n": 2,
+    "atsukai": "dasu"
+   }
+  ],
+  "kakushin": "takai",
+  "memo": "本文がアンケート調査の実施を書き、調査の種類と実施方法（表1）、配布と回収状況（表2）の全部が記述の中にある"
+ },
+ {
+  "kid": "pt:kodomo/honpen/70|1-13",
+  "hyo": [
+   {
+    "n": 1,
+    "atsukai": "dasu"
+   },
+   {
+    "n": 2,
+    "atsukai": "dasu"
+   }
+  ],
+  "kakushin": "takai",
+  "memo": "本文が18歳未満人口3,022人→2,753人などの推計を書く。グラフ表1と表2の値の行が本体"
+ },
+ {
+  "kid": "pt:kodomo/honpen/72|1-37",
+  "hyo": [
+   {
+    "n": 1,
+    "atsukai": "dasu"
+   },
+   {
+    "n": 2,
+    "atsukai": "dasu"
+   }
+  ],
+  "kakushin": "takai",
+  "memo": "本文「次のとおり設定します」が指す①1号認定の表1と②2号認定の表2の全部が記述の中にある"
+ },
+ {
+  "kid": "pt:kodomo/honpen/72|1-53",
+  "hyo": [
+   {
+    "n": 1,
+    "atsukai": "dasu"
+   },
+   {
+    "n": 2,
+    "atsukai": "dasu"
+   },
+   {
+    "n": 3,
+    "atsukai": "dasu"
+   }
+  ],
+  "kakushin": "takai",
+  "memo": "本文「次のとおり設定します」が指す①②③の表1・2・3の全部が記述の中にある"
+ },
+ {
+  "kid": "pt:kodomo/honpen/73|1-32",
+  "hyo": [
+   {
+    "n": 1,
+    "atsukai": "dasu"
+   },
+   {
+    "n": 2,
+    "atsukai": "dasu"
+   }
+  ],
+  "kakushin": "takai",
+  "memo": "④3号認定（1歳児）の表1と⑤3号認定（2歳児）の表2の全部が、それぞれの見出しの下で記述の中にある"
+ },
+ {
+  "kid": "pt:bunkazai/shiryo/67|2-16",
+  "hyo": [
+   {
+    "n": 1,
+    "atsukai": "dasu"
+   },
+   {
+    "n": 3,
+    "atsukai": "dasu"
+   }
+  ],
+  "kakushin": "takai",
+  "memo": "表1はアンケート調査の概要の全部。本文「下記のような回答を得ました」が表3（保存管理の現状と課題）を指す"
+ },
+ {
+  "kid": "pt:bunkazai/shiryo/67|29-32",
+  "hyo": [
+   {
+    "n": 2,
+    "atsukai": "hashi"
+   },
+   {
+    "n": 3,
+    "atsukai": "dasu"
+   }
+  ],
+  "kakushin": "naka",
+  "memo": "81〜86は表3の最後の行（その他）で記述の本体。87〜89はグラフ表2の題と（N=106）だけで、記述の終わりに紛れ込んだもの。値の行は無い"
+ },
+ {
+  "kid": "pt:bosai/honpen-01/31|1-14",
+  "hyo": [
+   {
+    "n": 1,
+    "atsukai": "dasu"
+   },
+   {
+    "n": 2,
+    "atsukai": "dasu"
+   }
+  ],
+  "kakushin": "takai",
+  "memo": "本文が鈴鹿西縁断層帯と頓宮断層の評価を記載するとし、1の見出しの下に表1、2の見出しの下に表2の全部がある"
+ },
+ {
+  "kid": "pt:bosai/honpen-01/36|1-7",
+  "hyo": [
+   {
+    "n": 1,
+    "atsukai": "dasu"
+   },
+   {
+    "n": 2,
+    "atsukai": "dasu"
+   },
+   {
+    "n": 3,
+    "atsukai": "dasu"
+   }
+  ],
+  "kakushin": "naka",
+  "memo": "本文が大正2年10月の台風の経路（津市付近から東海地方）、降水量（150～200mm）、日野町の被害（佐久良川の決壊、橋梁・道路）を書く。画像で表3は町村ごとの被害の表。図1（経路）・図2（降水量の分布）は題だけが記述の終わりにあるが、本文がその中身を書いている"
+ },
+ {
+  "kid": "pt:bosai/honpen-01/52|2-21",
+  "hyo": [
+   {
+    "n": 1,
+    "atsukai": "dasu"
+   },
+   {
+    "n": 2,
+    "atsukai": "dasu"
+   }
+  ],
+  "kakushin": "takai",
+  "memo": "(1)操作基準の下に表1の全部、(2)保守管理の本文「次の事項について」が表2を指し、表2の全部が記述の中"
+ },
+ {
+  "kid": "pt:bosai/honpen-01/137|1-15",
+  "hyo": [
+   {
+    "n": 1,
+    "atsukai": "dasu"
+   },
+   {
+    "n": 2,
+    "atsukai": "dasu"
+   }
+  ],
+  "kakushin": "takai",
+  "memo": "本文が自衛隊の災害派遣要請の手順を書き、図1（派遣要請のフロー）は題と全部の枠の字が記述の中。(2)自衛隊窓口の下に表2（要請・連絡先）の全部がある"
+ },
+ {
+  "kid": "pt:bosai/honpen-01/264|2-31",
+  "hyo": [
+   {
+    "n": 1,
+    "atsukai": "dasu"
+   },
+   {
+    "n": 2,
+    "atsukai": "dasu"
+   }
+  ],
+  "kakushin": "takai",
+  "memo": "本文「以下の２つの支援金の合計額」が基礎支援金の表1と加算支援金の表2を指す。両表の全部が記述の中"
+ },
+ {
+  "kid": "pt:bosai/honpen-02/8|2-5",
+  "hyo": [
+   {
+    "n": 1,
+    "atsukai": "dasu"
+   },
+   {
+    "n": 2,
+    "atsukai": "dasu"
+   }
+  ],
+  "kakushin": "takai",
+  "memo": "記述は計画の対象となる原子力事業所の表だけ。（１／４）敦賀・ふげん・もんじゅの表1と（２／４）美浜の表2の全部が記述の中"
+ },
+ {
+  "kid": "pt:bosai/honpen-02/9|2-5",
+  "hyo": [
+   {
+    "n": 1,
+    "atsukai": "dasu"
+   },
+   {
+    "n": 2,
+    "atsukai": "dasu"
+   }
+  ],
+  "kakushin": "takai",
+  "memo": "記述は計画の対象となる原子力事業所の表だけ。（３／４）大飯の表1と（４／４）高浜の表2の全部が記述の中"
+ },
+ {
+  "kid": "pt:kokyo-kanri/honpen/14|1-11",
+  "hyo": [
+   {
+    "n": 1,
+    "atsukai": "dasu"
+   },
+   {
+    "n": 2,
+    "atsukai": "dasu"
+   },
+   {
+    "n": 3,
+    "atsukai": "dasu"
+   }
+  ],
+  "kakushin": "takai",
+  "memo": "本文が道路248.1km・688m（表1）、橋りょう44橋・113橋（表2）、建設から60年以上が約18%（グラフ表3）を書く。3つとも全部が記述の中"
+ },
+ {
+  "kid": "pt:kokyo-kanri/honpen/23|1-15",
+  "hyo": [
+   {
+    "n": 1,
+    "atsukai": "dasu"
+   },
+   {
+    "n": 2,
+    "atsukai": "dasu"
+   }
+  ],
+  "kakushin": "takai",
+  "memo": "本文a)が従来型378.9億円・9.5億円（グラフ表1）、b)が長寿命化型251.3億円・6.3億円（グラフ表2）を書く"
+ },
+ {
+  "kid": "pt:kokyo-kanri/honpen/33|1-12",
+  "hyo": [
+   {
+    "n": 1,
+    "atsukai": "dasu"
+   },
+   {
+    "n": 2,
+    "atsukai": "dasu"
+   }
+  ],
+  "kakushin": "takai",
+  "memo": "②資料館の施設概要の表1と運営方法の表2の全部が記述の中。本文が3施設と文化財の2施設を書く"
+ }
+]

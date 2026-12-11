@@ -1,0 +1,517 @@
+{
+ "taba": "taba-07",
+ "kotae": [
+  {
+   "kid": "pt:kankyo/honpen/79|1",
+   "hyo": [],
+   "honbun": [
+    1,
+    2,
+    3,
+    4
+   ],
+   "hyo_nai": [],
+   "fumei": [],
+   "omo": null,
+   "kakushin": "takai",
+   "memo": ""
+  },
+  {
+   "kid": "pt:kankyo/honpen/79|2-13",
+   "hyo": [
+    {
+     "n": 1,
+     "gyo": [
+      17
+     ],
+     "kankei": "naka"
+    }
+   ],
+   "honbun": [
+    5,
+    6,
+    7,
+    8,
+    9,
+    10,
+    11,
+    12,
+    13,
+    14,
+    15,
+    16,
+    18,
+    19
+   ],
+   "hyo_nai": [],
+   "fumei": [],
+   "omo": 1,
+   "kakushin": "takai",
+   "memo": "16【スケジュール】は表1の画像の枠の上の見出しなので本文"
+  },
+  {
+   "kid": "pt:kankyo/honpen/79|2-27",
+   "hyo": [
+    {
+     "n": 1,
+     "gyo": [
+      17
+     ],
+     "kankei": "naka"
+    },
+    {
+     "n": 2,
+     "gyo": [
+      34
+     ],
+     "kankei": "naka"
+    }
+   ],
+   "honbun": [
+    5,
+    6,
+    7,
+    8,
+    9,
+    10,
+    11,
+    12,
+    13,
+    14,
+    15,
+    16,
+    18,
+    19,
+    20,
+    21,
+    22,
+    23,
+    24,
+    25,
+    26,
+    27,
+    28,
+    29,
+    30,
+    31,
+    32,
+    33,
+    35,
+    36
+   ],
+   "hyo_nai": [],
+   "fumei": [],
+   "omo": null,
+   "kakushin": "takai",
+   "memo": "16・33【スケジュール】は表の枠の上の見出しなので本文"
+  },
+  {
+   "kid": "pt:kankyo/honpen/79|14-27",
+   "hyo": [
+    {
+     "n": 2,
+     "gyo": [
+      34
+     ],
+     "kankei": "naka"
+    }
+   ],
+   "honbun": [
+    20,
+    21,
+    22,
+    23,
+    24,
+    25,
+    26,
+    27,
+    28,
+    29,
+    30,
+    31,
+    32,
+    33,
+    35,
+    36
+   ],
+   "hyo_nai": [],
+   "fumei": [],
+   "omo": 2,
+   "kakushin": "takai",
+   "memo": "33【スケジュール】は表2の枠の上の見出しなので本文"
+  },
+  {
+   "kid": "pt:kankyo/honpen/79|18-19",
+   "hyo": [],
+   "honbun": [
+    24,
+    25,
+    26
+   ],
+   "hyo_nai": [],
+   "fumei": [],
+   "omo": null,
+   "kakushin": "takai",
+   "memo": ""
+  },
+  {
+   "kid": "pt:kankyo/honpen/79|28",
+   "hyo": [
+    {
+     "n": 1,
+     "gyo": [
+      41
+     ],
+     "kankei": "naka"
+    },
+    {
+     "n": 2,
+     "gyo": [
+      42
+     ],
+     "kankei": "naka"
+    }
+   ],
+   "honbun": [
+    37,
+    38,
+    39,
+    40
+   ],
+   "hyo_nai": [],
+   "fumei": [],
+   "omo": null,
+   "kakushin": "takai",
+   "memo": "41・42は矢印の字（yajirushi と画像）。37〜40は章の柱の字"
+  },
+  {
+   "kid": "pt:kankyo/honpen/80|1-13",
+   "hyo": [
+    {
+     "n": 1,
+     "gyo": [
+      13
+     ],
+     "kankei": "naka"
+    }
+   ],
+   "honbun": [
+    1,
+    2,
+    3,
+    4,
+    5,
+    6,
+    7,
+    8,
+    9,
+    10,
+    11,
+    12,
+    14,
+    15
+   ],
+   "hyo_nai": [],
+   "fumei": [],
+   "omo": 1,
+   "kakushin": "takai",
+   "memo": "12【スケジュール】は表1の枠の上の見出しなので本文"
+  },
+  {
+   "kid": "pt:kankyo/honpen/80|6-7",
+   "hyo": [],
+   "honbun": [
+    6,
+    7,
+    8
+   ],
+   "hyo_nai": [],
+   "fumei": [],
+   "omo": null,
+   "kakushin": "takai",
+   "memo": ""
+  },
+  {
+   "kid": "pt:kankyo/honpen/80|14-19",
+   "hyo": [],
+   "honbun": [
+    16,
+    17,
+    18,
+    19,
+    20,
+    21,
+    22
+   ],
+   "hyo_nai": [],
+   "fumei": [],
+   "omo": null,
+   "kakushin": "takai",
+   "memo": ""
+  },
+  {
+   "kid": "pt:kankyo/honpen/80|20-21",
+   "hyo": [],
+   "honbun": [
+    23,
+    24
+   ],
+   "hyo_nai": [],
+   "fumei": [],
+   "omo": null,
+   "kakushin": "takai",
+   "memo": ""
+  },
+  {
+   "kid": "pt:kankyo/honpen/80|22-26",
+   "hyo": [
+    {
+     "n": 2,
+     "gyo": [
+      29
+     ],
+     "kankei": "naka"
+    }
+   ],
+   "honbun": [
+    25,
+    26,
+    27,
+    28,
+    30
+   ],
+   "hyo_nai": [],
+   "fumei": [],
+   "omo": 2,
+   "kakushin": "takai",
+   "memo": "28【スケジュール】は表2の枠の上の見出しなので本文"
+  },
+  {
+   "kid": "pt:kankyo/honpen/80|27",
+   "hyo": [],
+   "honbun": [
+    31
+   ],
+   "hyo_nai": [],
+   "fumei": [],
+   "omo": null,
+   "kakushin": "takai",
+   "memo": ""
+  },
+  {
+   "kid": "pt:kankyo/honpen/80|28-29",
+   "hyo": [
+    {
+     "n": 1,
+     "gyo": [
+      36,
+      37,
+      38,
+      39
+     ],
+     "kankei": "naka"
+    },
+    {
+     "n": 2,
+     "gyo": [
+      33,
+      34,
+      35
+     ],
+     "kankei": "naka"
+    }
+   ],
+   "honbun": [
+    32
+   ],
+   "hyo_nai": [],
+   "fumei": [],
+   "omo": null,
+   "kakushin": "futsu",
+   "memo": "33〜39は矢印の字（yajirushi と画像）。37「実現可能な施策の実施」は表1と表2の両方の矢印にあるが、表2のものは34の行に入っており、37は表1の矢印の行（36・38）のあいだにあるので表1とした"
+  },
+  {
+   "kid": "pt:kankyo/honpen/80|29",
+   "hyo": [
+    {
+     "n": 1,
+     "gyo": [
+      36,
+      37,
+      38,
+      39
+     ],
+     "kankei": "naka"
+    },
+    {
+     "n": 2,
+     "gyo": [
+      33,
+      34,
+      35
+     ],
+     "kankei": "naka"
+    }
+   ],
+   "honbun": [],
+   "hyo_nai": [],
+   "fumei": [],
+   "omo": null,
+   "kakushin": "futsu",
+   "memo": "矢印の字だけ。37「実現可能な施策の実施」は表1と表2の両方の矢印にあるが、表2のものは34の行に入っており、37は表1の矢印の行（36・38）のあいだにあるので表1とした"
+  },
+  {
+   "kid": "pt:kankyo/honpen/81|1-14",
+   "hyo": [
+    {
+     "n": 1,
+     "gyo": [
+      13
+     ],
+     "kankei": "naka"
+    }
+   ],
+   "honbun": [
+    1,
+    2,
+    3,
+    4,
+    5,
+    6,
+    7,
+    8,
+    9,
+    10,
+    11,
+    12,
+    14,
+    15
+   ],
+   "hyo_nai": [],
+   "fumei": [],
+   "omo": 1,
+   "kakushin": "takai",
+   "memo": "12【スケジュール】は表1の枠の上の見出しなので本文"
+  },
+  {
+   "kid": "pt:kankyo/honpen/81|15-28",
+   "hyo": [
+    {
+     "n": 2,
+     "gyo": [
+      29
+     ],
+     "kankei": "naka"
+    }
+   ],
+   "honbun": [
+    16,
+    17,
+    18,
+    19,
+    20,
+    21,
+    22,
+    23,
+    24,
+    25,
+    26,
+    27,
+    28,
+    30,
+    31
+   ],
+   "hyo_nai": [],
+   "fumei": [],
+   "omo": 2,
+   "kakushin": "takai",
+   "memo": "28【スケジュール】は表2の枠の上の見出しなので本文"
+  },
+  {
+   "kid": "pt:kankyo/honpen/81|15-29",
+   "hyo": [
+    {
+     "n": 1,
+     "gyo": [
+      32,
+      33
+     ],
+     "kankei": "naka"
+    },
+    {
+     "n": 2,
+     "gyo": [
+      29,
+      34,
+      35,
+      36
+     ],
+     "kankei": "naka"
+    }
+   ],
+   "honbun": [
+    16,
+    17,
+    18,
+    19,
+    20,
+    21,
+    22,
+    23,
+    24,
+    25,
+    26,
+    27,
+    28,
+    30,
+    31
+   ],
+   "hyo_nai": [],
+   "fumei": [],
+   "omo": 2,
+   "kakushin": "takai",
+   "memo": "32〜36は矢印の字（yajirushi と画像）。矢印の行を除くと表2の29だけが残る"
+  },
+  {
+   "kid": "pt:kankyo/honpen/81|21-22",
+   "hyo": [],
+   "honbun": [
+    23,
+    24
+   ],
+   "hyo_nai": [],
+   "fumei": [],
+   "omo": null,
+   "kakushin": "takai",
+   "memo": ""
+  },
+  {
+   "kid": "pt:kankyo/honpen/81|29",
+   "hyo": [
+    {
+     "n": 1,
+     "gyo": [
+      32,
+      33
+     ],
+     "kankei": "naka"
+    },
+    {
+     "n": 2,
+     "gyo": [
+      34,
+      35,
+      36
+     ],
+     "kankei": "naka"
+    }
+   ],
+   "honbun": [],
+   "hyo_nai": [],
+   "fumei": [],
+   "omo": null,
+   "kakushin": "takai",
+   "memo": "矢印の字だけ（yajirushi と画像）"
+  }
+ ]
+}

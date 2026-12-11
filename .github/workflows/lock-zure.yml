@@ -1,0 +1,29 @@
+# 入力の版のずれ（tools/lock_zure.py）。2026-12-11。
+# 毎週、inputs.lock.json の SHA と各入力の main の先頭を比較し、遅れているコミットの数と、読むファイルの違いを、実行の要約に出す。
+# Issue は作らない。lock を上げるかどうかは、要約を見て人が決める（CLAUDE.md「進め方」の「足す前に比較する」）。
+name: lock-zure
+
+on:
+  schedule:
+    - cron: "17 22 * * 0"   # 毎週月曜 7:17（日本の時刻）
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  zure:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      HINO_CONTEXT_INPUTS: /tmp/hc-inputs
+      HINO_CONTEXT_RONTEN: /tmp/hc-inputs/hino-ronten
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.13"
+      - name: 入力を clone する
+        run: python3 -B tools/lock_zure.py --clone "$HINO_CONTEXT_INPUTS"
+      - name: lock と main の比較
+        run: python3 -B tools/lock_zure.py --summary "$GITHUB_STEP_SUMMARY"

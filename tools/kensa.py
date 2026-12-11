@@ -21,6 +21,8 @@
   3.486 表とグラフの字の並びの検査（tools/kisai_hyo.py --kensa。SCHEMA.md 7.13 の「表とグラフの字の並び」。出す記述の全部で、
        替えたあとに残る字の行に、並びに当たる行が無いこと。表組にした記述と表の数、文に替えた並びと記述の数を出す。記述と表の対応の表
        taio/kisai-hyo.tsv の形と、2人の読みが一致した記述で出した表が対応の表と同じであることを含む。2026-12-11）
+  3.487 記述と表の対応の表の検査（tools/kisai_hyo_taio.py --kensa。リポジトリの中の読み taio/yomi-kisai-hyo/ と依頼者の決まりから
+       作り直して、taio/kisai-hyo.tsv と同じであることを確認する。2026-12-11）
   3.49 予算の事業と事項の対応の表の検査（tools/yosan.py --kensa。読み取りの結果から作り直して、taio/yosan.tsv と同じで
        あることを確認する。読み手に渡した事業の字と、入力から作り直した事業の字が同じであることを含む）
   3.495 テーマの論点と分野の対応の表の検査（tools/ichi.py --kensa。読み手に渡した材料を lock の版で作り直して照合し、
@@ -47,6 +49,9 @@
 
 使い方：
   python3 -B tools/kensa.py
+  python3 -B tools/kensa.py --hayai
+      画面と試作のページの作成と検査（4〜12。Playwright と Chrome が要り、時間の大半を占める）を除いた検査（GitHub Actions の
+      プルリクエストの検査。.github/workflows/kensa.yml）。マージの前の検査は、--hayai を付けずに行う。
 結果は終了コードで判定する。出力を、最後の行だけを見る命令につないで判定しない。
 """
 import os
@@ -71,6 +76,7 @@ STEPS = [
     ("資料の段落と事項の対応の表の検査", PY + [os.path.join(TOOLS, "kisai.py"), "--kensa"]),
     ("読めない字のあるページの数（止めない）", PY + [os.path.join(TOOLS, "kisai.py"), "--kuzure"]),
     ("表とグラフの字の並びの検査", PY + [os.path.join(TOOLS, "kisai_hyo.py"), "--kensa"]),
+    ("記述と表の対応の表の検査", PY + [os.path.join(TOOLS, "kisai_hyo_taio.py"), "--kensa"]),
     ("予算の事業と事項の対応の表の検査", PY + [os.path.join(TOOLS, "yosan.py"), "--kensa"]),
     ("テーマの論点と分野の対応の表の検査", PY + [os.path.join(TOOLS, "ichi.py"), "--kensa"]),
     ("計画の案の表と、後期基本計画（素案）の分野のページの検査", PY + [os.path.join(TOOLS, "soan.py"), "--kensa"]),
@@ -120,9 +126,24 @@ def run(steps, cwd=REPO, out=sys.stdout):
     return 0
 
 
-def main():
+GAMEN_HAJIME = "試作のページの作成（幼保）"   # ここから
+GAMEN_OWARI = "MCP の応答の作成と比較"        # この前までが、画面と試作のページの作成と検査
+
+
+def hayai_steps(steps=STEPS):
+    """画面と試作のページの作成と検査を除いた検査の並び。"""
+    names = [n for n, _ in steps]
+    i, j = names.index(GAMEN_HAJIME), names.index(GAMEN_OWARI)
+    return steps[:i] + steps[j:]
+
+
+def main(argv=None):
+    argv = sys.argv[1:] if argv is None else argv
+    if argv not in ([], ["--hayai"]):
+        print("使い方：python3 -B tools/kensa.py [--hayai]")
+        return 2
     shutil.rmtree(os.path.join(REPO, "build"), ignore_errors=True)
-    return run(STEPS)
+    return run(hayai_steps() if argv else STEPS)
 
 
 if __name__ == "__main__":

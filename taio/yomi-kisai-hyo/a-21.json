@@ -1,0 +1,1023 @@
+{
+ "taba": "taba-21",
+ "kotae": [
+  {
+   "kid": "pt:bunkazai/honpen-09/18|3-8",
+   "hyo": [
+    {
+     "n": 1,
+     "gyo": [
+      4,
+      5,
+      6,
+      7,
+      8,
+      9,
+      10,
+      11,
+      12,
+      13,
+      14,
+      15,
+      16,
+      17,
+      18,
+      19,
+      20,
+      21,
+      22,
+      23,
+      24,
+      25,
+      26,
+      27,
+      28,
+      29,
+      30,
+      31,
+      32,
+      33,
+      34,
+      35,
+      36,
+      37,
+      38,
+      39,
+      40,
+      41,
+      42,
+      43,
+      44,
+      45,
+      46,
+      47,
+      48,
+      49,
+      50,
+      51,
+      52
+     ],
+     "kankei": "naka"
+    }
+   ],
+   "honbun": [],
+   "hyo_nai": [],
+   "fumei": [],
+   "omo": 1,
+   "kakushin": "takai",
+   "memo": "表の見出しの欄（縦書きの字と期間の字）を含む。ページの表は1つ"
+  },
+  {
+   "kid": "pt:bunkazai/honpen-09/18|9",
+   "hyo": [
+    {
+     "n": 1,
+     "gyo": [
+      53,
+      54,
+      55,
+      56,
+      57,
+      58,
+      59,
+      60,
+      61,
+      62
+     ],
+     "kankei": "naka"
+    }
+   ],
+   "honbun": [],
+   "hyo_nai": [],
+   "fumei": [],
+   "omo": 1,
+   "kakushin": "takai",
+   "memo": ""
+  },
+  {
+   "kid": "pt:bunkazai/honpen-09/18|9-14",
+   "hyo": [
+    {
+     "n": 1,
+     "gyo": [
+      53,
+      54,
+      55,
+      56,
+      57,
+      58,
+      59,
+      60,
+      61,
+      62,
+      63,
+      64,
+      65,
+      66,
+      67,
+      68,
+      69,
+      70
+     ],
+     "kankei": "naka"
+    }
+   ],
+   "honbun": [],
+   "hyo_nai": [],
+   "fumei": [],
+   "omo": 1,
+   "kakushin": "takai",
+   "memo": ""
+  },
+  {
+   "kid": "pt:bunkazai/honpen-09/18|15",
+   "hyo": [
+    {
+     "n": 1,
+     "gyo": [
+      71,
+      72,
+      73,
+      74,
+      75,
+      76,
+      77,
+      78,
+      79,
+      80,
+      81
+     ],
+     "kankei": "naka"
+    }
+   ],
+   "honbun": [],
+   "hyo_nai": [],
+   "fumei": [],
+   "omo": 1,
+   "kakushin": "takai",
+   "memo": ""
+  },
+  {
+   "kid": "pt:bunkazai/honpen-09/18|15-18",
+   "hyo": [
+    {
+     "n": 1,
+     "gyo": [
+      71,
+      72,
+      73,
+      74,
+      75,
+      76,
+      77,
+      78,
+      79,
+      80,
+      81,
+      82,
+      83,
+      84,
+      85,
+      86
+     ],
+     "kankei": "naka"
+    }
+   ],
+   "honbun": [],
+   "hyo_nai": [],
+   "fumei": [],
+   "omo": 1,
+   "kakushin": "takai",
+   "memo": ""
+  },
+  {
+   "kid": "pt:bunkazai/honpen-09/18|19",
+   "hyo": [
+    {
+     "n": 1,
+     "gyo": [
+      87,
+      88,
+      89,
+      90,
+      91,
+      92,
+      93,
+      94
+     ],
+     "kankei": "naka"
+    }
+   ],
+   "honbun": [],
+   "hyo_nai": [],
+   "fumei": [],
+   "omo": 1,
+   "kakushin": "takai",
+   "memo": ""
+  },
+  {
+   "kid": "pt:bunkazai/honpen-09/18|19-22",
+   "hyo": [
+    {
+     "n": 1,
+     "gyo": [
+      87,
+      88,
+      89,
+      90,
+      91,
+      92,
+      93,
+      94,
+      95,
+      96,
+      97,
+      98,
+      99
+     ],
+     "kankei": "naka"
+    }
+   ],
+   "honbun": [],
+   "hyo_nai": [],
+   "fumei": [],
+   "omo": 1,
+   "kakushin": "takai",
+   "memo": ""
+  },
+  {
+   "kid": "pt:bunkazai/honpen-09/18|23",
+   "hyo": [
+    {
+     "n": 1,
+     "gyo": [
+      100,
+      101,
+      102,
+      103,
+      104,
+      105,
+      106,
+      107
+     ],
+     "kankei": "naka"
+    }
+   ],
+   "honbun": [],
+   "hyo_nai": [],
+   "fumei": [],
+   "omo": 1,
+   "kakushin": "takai",
+   "memo": ""
+  },
+  {
+   "kid": "pt:bunkazai/honpen-09/18|23-25",
+   "hyo": [
+    {
+     "n": 1,
+     "gyo": [
+      100,
+      101,
+      102,
+      103,
+      104,
+      105,
+      106,
+      107,
+      108,
+      109,
+      110,
+      111
+     ],
+     "kankei": "naka"
+    }
+   ],
+   "honbun": [],
+   "hyo_nai": [],
+   "fumei": [],
+   "omo": 1,
+   "kakushin": "takai",
+   "memo": ""
+  },
+  {
+   "kid": "pt:bunkazai/honpen-09/18|23-29",
+   "hyo": [
+    {
+     "n": 1,
+     "gyo": [
+      100,
+      101,
+      102,
+      103,
+      104,
+      105,
+      106,
+      107,
+      108,
+      109,
+      110,
+      111,
+      112,
+      113,
+      114,
+      115,
+      116,
+      117,
+      118,
+      119,
+      120,
+      121,
+      122
+     ],
+     "kankei": "naka"
+    }
+   ],
+   "honbun": [],
+   "hyo_nai": [],
+   "fumei": [],
+   "omo": 1,
+   "kakushin": "takai",
+   "memo": ""
+  },
+  {
+   "kid": "pt:bunkazai/honpen-09/18|26-29",
+   "hyo": [
+    {
+     "n": 1,
+     "gyo": [
+      112,
+      113,
+      114,
+      115,
+      116,
+      117,
+      118,
+      119,
+      120,
+      121,
+      122
+     ],
+     "kankei": "naka"
+    }
+   ],
+   "honbun": [],
+   "hyo_nai": [],
+   "fumei": [],
+   "omo": 1,
+   "kakushin": "takai",
+   "memo": ""
+  },
+  {
+   "kid": "pt:bunkazai/honpen-09/18|30",
+   "hyo": [
+    {
+     "n": 1,
+     "gyo": [
+      123,
+      124,
+      125,
+      126,
+      127,
+      128,
+      129,
+      130
+     ],
+     "kankei": "naka"
+    }
+   ],
+   "honbun": [],
+   "hyo_nai": [],
+   "fumei": [],
+   "omo": 1,
+   "kakushin": "takai",
+   "memo": ""
+  },
+  {
+   "kid": "pt:bunkazai/honpen-09/18|30-35",
+   "hyo": [
+    {
+     "n": 1,
+     "gyo": [
+      123,
+      124,
+      125,
+      126,
+      127,
+      128,
+      129,
+      130,
+      131,
+      132,
+      133,
+      134,
+      135,
+      136,
+      137,
+      138
+     ],
+     "kankei": "naka"
+    }
+   ],
+   "honbun": [],
+   "hyo_nai": [],
+   "fumei": [],
+   "omo": 1,
+   "kakushin": "takai",
+   "memo": ""
+  },
+  {
+   "kid": "pt:bunkazai/honpen-09/18|36-40",
+   "hyo": [
+    {
+     "n": 1,
+     "gyo": [
+      139,
+      140,
+      141,
+      142,
+      143,
+      144,
+      145,
+      146,
+      147,
+      148,
+      149,
+      150,
+      151,
+      152,
+      153,
+      154
+     ],
+     "kankei": "naka"
+    }
+   ],
+   "honbun": [],
+   "hyo_nai": [],
+   "fumei": [],
+   "omo": 1,
+   "kakushin": "takai",
+   "memo": ""
+  },
+  {
+   "kid": "pt:bunkazai/honpen-09/20|3-5",
+   "hyo": [
+    {
+     "n": 1,
+     "gyo": [
+      4,
+      5,
+      6,
+      7,
+      8,
+      9,
+      10,
+      11,
+      12,
+      13,
+      14,
+      15,
+      16,
+      17,
+      18,
+      19,
+      20,
+      21,
+      22,
+      23,
+      24,
+      25,
+      26,
+      27,
+      28,
+      29,
+      30,
+      31,
+      32,
+      33,
+      34,
+      35,
+      36,
+      37,
+      38,
+      39,
+      40,
+      41,
+      42,
+      43,
+      44,
+      45,
+      46
+     ],
+     "kankei": "naka"
+    }
+   ],
+   "honbun": [],
+   "hyo_nai": [],
+   "fumei": [],
+   "omo": 1,
+   "kakushin": "takai",
+   "memo": "表の見出しの欄（縦書きの字と期間の字）を含む。ページの表は1つ"
+  },
+  {
+   "kid": "pt:bunkazai/honpen-09/20|6-8",
+   "hyo": [
+    {
+     "n": 1,
+     "gyo": [
+      47,
+      48,
+      49,
+      50,
+      51,
+      52,
+      53,
+      54,
+      55,
+      56,
+      57
+     ],
+     "kankei": "naka"
+    }
+   ],
+   "honbun": [],
+   "hyo_nai": [],
+   "fumei": [],
+   "omo": 1,
+   "kakushin": "takai",
+   "memo": ""
+  },
+  {
+   "kid": "pt:bunkazai/honpen-09/20|9-11",
+   "hyo": [
+    {
+     "n": 1,
+     "gyo": [
+      58,
+      59,
+      60,
+      61,
+      62,
+      63,
+      64,
+      65,
+      66
+     ],
+     "kankei": "naka"
+    }
+   ],
+   "honbun": [],
+   "hyo_nai": [],
+   "fumei": [],
+   "omo": 1,
+   "kakushin": "takai",
+   "memo": ""
+  },
+  {
+   "kid": "pt:bunkazai/honpen-09/20|12-14",
+   "hyo": [
+    {
+     "n": 1,
+     "gyo": [
+      67,
+      68,
+      69,
+      70,
+      71,
+      72,
+      73,
+      74,
+      75,
+      76,
+      77,
+      78
+     ],
+     "kankei": "naka"
+    }
+   ],
+   "honbun": [],
+   "hyo_nai": [],
+   "fumei": [],
+   "omo": 1,
+   "kakushin": "takai",
+   "memo": ""
+  },
+  {
+   "kid": "pt:bunkazai/honpen-09/20|15-18",
+   "hyo": [
+    {
+     "n": 1,
+     "gyo": [
+      79,
+      80,
+      81,
+      82,
+      83,
+      84,
+      85,
+      86,
+      87,
+      88,
+      89,
+      90
+     ],
+     "kankei": "naka"
+    }
+   ],
+   "honbun": [],
+   "hyo_nai": [],
+   "fumei": [],
+   "omo": 1,
+   "kakushin": "takai",
+   "memo": ""
+  },
+  {
+   "kid": "pt:bunkazai/honpen-09/20|15-19",
+   "hyo": [
+    {
+     "n": 1,
+     "gyo": [
+      79,
+      80,
+      81,
+      82,
+      83,
+      84,
+      85,
+      86,
+      87,
+      88,
+      89,
+      90,
+      91,
+      92,
+      93,
+      94,
+      95,
+      96,
+      97,
+      98,
+      99
+     ],
+     "kankei": "naka"
+    }
+   ],
+   "honbun": [],
+   "hyo_nai": [],
+   "fumei": [],
+   "omo": 1,
+   "kakushin": "takai",
+   "memo": ""
+  },
+  {
+   "kid": "pt:bunkazai/honpen-09/20|19-21",
+   "hyo": [
+    {
+     "n": 1,
+     "gyo": [
+      91,
+      92,
+      93,
+      94,
+      95,
+      96,
+      97,
+      98,
+      99,
+      100,
+      101,
+      102,
+      103
+     ],
+     "kankei": "naka"
+    }
+   ],
+   "honbun": [],
+   "hyo_nai": [],
+   "fumei": [],
+   "omo": 1,
+   "kakushin": "takai",
+   "memo": ""
+  },
+  {
+   "kid": "pt:bunkazai/shiryo/67|2-16",
+   "hyo": [
+    {
+     "n": 1,
+     "gyo": [
+      34,
+      35,
+      36,
+      37,
+      38,
+      39
+     ],
+     "kankei": "naka"
+    },
+    {
+     "n": 3,
+     "gyo": [
+      54,
+      55,
+      56,
+      57,
+      58,
+      59
+     ],
+     "kankei": "naka"
+    }
+   ],
+   "honbun": [
+    32,
+    33,
+    40,
+    41,
+    42,
+    43,
+    44,
+    45,
+    46,
+    47,
+    48,
+    49,
+    50,
+    51,
+    52,
+    53
+   ],
+   "hyo_nai": [],
+   "fumei": [],
+   "omo": 3,
+   "kakushin": "futsu",
+   "memo": "33は表1の上の見出しで本文。42〜50はグラフ2の値を述べた本文（グラフ2の画像に無い字）。omoは53の「下記のような回答」が表3を指すとして3"
+  },
+  {
+   "kid": "pt:bunkazai/shiryo/67|17-23",
+   "hyo": [
+    {
+     "n": 3,
+     "gyo": [
+      60,
+      61,
+      62,
+      63,
+      64,
+      65,
+      66,
+      67,
+      68
+     ],
+     "kankei": "naka"
+    }
+   ],
+   "honbun": [],
+   "hyo_nai": [],
+   "fumei": [],
+   "omo": 3,
+   "kakushin": "takai",
+   "memo": ""
+  },
+  {
+   "kid": "pt:bunkazai/shiryo/67|18-25",
+   "hyo": [
+    {
+     "n": 3,
+     "gyo": [
+      61,
+      62,
+      63,
+      64,
+      65,
+      66,
+      67,
+      68,
+      69,
+      70
+     ],
+     "kankei": "naka"
+    }
+   ],
+   "honbun": [],
+   "hyo_nai": [],
+   "fumei": [],
+   "omo": 3,
+   "kakushin": "takai",
+   "memo": ""
+  },
+  {
+   "kid": "pt:bunkazai/shiryo/67|26",
+   "hyo": [
+    {
+     "n": 3,
+     "gyo": [
+      71,
+      72
+     ],
+     "kankei": "naka"
+    }
+   ],
+   "honbun": [],
+   "hyo_nai": [],
+   "fumei": [],
+   "omo": 3,
+   "kakushin": "takai",
+   "memo": ""
+  },
+  {
+   "kid": "pt:bunkazai/shiryo/67|26-27",
+   "hyo": [
+    {
+     "n": 3,
+     "gyo": [
+      71,
+      72,
+      73,
+      74,
+      75,
+      76,
+      77,
+      78,
+      79
+     ],
+     "kankei": "naka"
+    }
+   ],
+   "honbun": [],
+   "hyo_nai": [],
+   "fumei": [],
+   "omo": 3,
+   "kakushin": "takai",
+   "memo": ""
+  },
+  {
+   "kid": "pt:bunkazai/shiryo/67|27-28",
+   "hyo": [
+    {
+     "n": 3,
+     "gyo": [
+      73,
+      74,
+      75,
+      76,
+      77,
+      78,
+      79,
+      80
+     ],
+     "kankei": "naka"
+    }
+   ],
+   "honbun": [],
+   "hyo_nai": [],
+   "fumei": [],
+   "omo": 3,
+   "kakushin": "takai",
+   "memo": ""
+  },
+  {
+   "kid": "pt:bunkazai/shiryo/67|29-32",
+   "hyo": [
+    {
+     "n": 3,
+     "gyo": [
+      81,
+      82,
+      83,
+      84,
+      85,
+      86
+     ],
+     "kankei": "naka"
+    },
+    {
+     "n": 2,
+     "gyo": [
+      87,
+      88,
+      89
+     ],
+     "kankei": "naka"
+    }
+   ],
+   "honbun": [],
+   "hyo_nai": [],
+   "fumei": [],
+   "omo": 3,
+   "kakushin": "takai",
+   "memo": "87〜89はグラフ2の題と注（画像で確認）。記述の終わりにかかるグラフ2の題・注の行を除いてomoは3"
+  },
+  {
+   "kid": "pt:bunkazai/hino-bunkazaikeikaku_ppt/1|4",
+   "hyo": [],
+   "honbun": [
+    4,
+    5,
+    6,
+    23,
+    24,
+    25,
+    26,
+    27,
+    28
+   ],
+   "hyo_nai": [],
+   "fumei": [
+    7,
+    8,
+    9,
+    10,
+    11,
+    12,
+    13,
+    14,
+    15,
+    16,
+    17,
+    18,
+    19,
+    20,
+    21,
+    22
+   ],
+   "omo": null,
+   "kakushin": "futsu",
+   "memo": "4〜6は表5の画像の下端に写る枠の字で、表の枠の外なので本文とした。7〜22は縦書きの字で、材料の図1〜4に画像が無く、図の中か本文か確認できない"
+  },
+  {
+   "kid": "pt:bunkazai/hino-bunkazaikeikaku_ppt/1|10",
+   "hyo": [
+    {
+     "n": 5,
+     "gyo": [
+      35,
+      37
+     ],
+     "kankei": "naka"
+    }
+   ],
+   "honbun": [
+    36,
+    38
+   ],
+   "hyo_nai": [],
+   "fumei": [
+    39,
+    40,
+    41,
+    42,
+    43,
+    44
+   ],
+   "omo": 5,
+   "kakushin": "hikui",
+   "memo": "35は表5の注の続き、37は表5の題。38は図3の上の見出しで本文。39〜44は推進体制の図（図3・図4。画像なし）の中の字か本文か確認できない"
+  },
+  {
+   "kid": "pt:bunkazai/hino-bunkazaikeikaku_ppt/1|16",
+   "hyo": [
+    {
+     "n": 5,
+     "gyo": [
+      66,
+      67,
+      68,
+      69,
+      70,
+      71,
+      72,
+      73,
+      74,
+      75,
+      76,
+      77,
+      78,
+      79,
+      80,
+      81,
+      82,
+      83,
+      84,
+      85,
+      86,
+      87,
+      88,
+      89,
+      90,
+      91,
+      92,
+      93,
+      94,
+      95,
+      96
+     ],
+     "kankei": "naka"
+    }
+   ],
+   "honbun": [],
+   "hyo_nai": [],
+   "fumei": [],
+   "omo": 5,
+   "kakushin": "takai",
+   "memo": ""
+  }
+ ]
+}

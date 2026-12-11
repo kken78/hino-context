@@ -1,0 +1,63 @@
+# 検査（CLAUDE.md「進め方」のマージの項目、tools/kensa.py）。2026-12-11。
+# プルリクエストでは、画面と試作のページの作成を除いた検査（tools/kensa.py --hayai。約10分）を行う。
+# main への push と、手で動かしたときは、全部の検査（tools/kensa.py。約20分。Playwright と Chrome で使い方のページの画像を撮る）を行う。
+# マージの前の検査は、これとは別に、手元で build/ を消して tools/kensa.py を通す決まりのまま（CLAUDE.md）。
+# 入力の5つのリポジトリ（公開）は、inputs.lock.json の SHA で clone する（tools/lock_zure.py --clone）。
+name: kensa
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: kensa-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  hayai:
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    env:
+      HINO_CONTEXT_INPUTS: /tmp/hc-inputs
+      HINO_CONTEXT_RONTEN: /tmp/hc-inputs/hino-ronten
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.13"
+      - name: Python のパッケージ
+        run: python3 -m pip install -q pillow==13.0.0
+      - name: 入力を lock の SHA で clone する
+        run: python3 -B tools/lock_zure.py --clone "$HINO_CONTEXT_INPUTS"
+      - name: 検査（画面と試作のページを除く）
+        run: python3 -B tools/kensa.py --hayai
+
+  zenbu:
+    if: github.event_name != 'pull_request'
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    env:
+      HINO_CONTEXT_INPUTS: /tmp/hc-inputs
+      HINO_CONTEXT_RONTEN: /tmp/hc-inputs/hino-ronten
+      CHROMIUM_PATH: /usr/bin/google-chrome
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.13"
+      - name: Python のパッケージと日本語の字体
+        run: |
+          python3 -m pip install -q pillow==13.0.0 playwright==1.63.0
+          sudo apt-get update -q
+          sudo apt-get install -y -q fonts-noto-cjk
+          test -x "$CHROMIUM_PATH"
+      - name: 入力を lock の SHA で clone する
+        run: python3 -B tools/lock_zure.py --clone "$HINO_CONTEXT_INPUTS"
+      - name: 検査（全部）
+        run: python3 -B tools/kensa.py
