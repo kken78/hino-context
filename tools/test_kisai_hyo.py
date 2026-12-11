@@ -429,8 +429,8 @@ class TestNyuryoku(unittest.TestCase):
         # 同じページに層の表が2つ以上あるとき（SCHEMA.md 7.13。2026-12-10）：日野町地域公共交通計画40ページは、欄の見出しが同じ形の表が
         # 3つ。記述の範囲 6-8（論点 b25-18。【事業 5】日野町営バスの運賃体系の見直しの事業内容）に、表3（【事業 6】通学定期券の購入補助の
         # 調査・研究）を付けない。表3の事業内容を含む記述（範囲 12-15）には、表3が付く。
-        # 入力 4121cad（2026-12-11）で表1・2が人の確認（kihyo が hito）で欄を持つようになり、範囲 6-8 には表1（【事業 4】）が付く
-        # （記述の頭の、表1の実施主体の行が、表1の固有の欄の字のため。決まりを足す必要があるので直していない。報告済み）
+        # 入力 4121cad（2026-12-11）で表1・2が人の確認（kihyo が hito）で欄を持つようになり、計算では範囲 6-8 に表1（【事業 4】）が付く
+        # （記述の頭の、表1の実施主体の行が、表1の固有の欄の字のため）。2026-12-11 から、範囲 6-8 は対応の表で表2を出す（TestTaio）
         src = "pt:koutsu/honpen/40"
         t3 = [t for t in kh.sou_hyo_of(self.inp, src) if t["key"][3] == 3][0]
         self.assertEqual(kh.koyu_ran(self.inp, src, t3),
@@ -555,6 +555,114 @@ class TestNyuryoku(unittest.TestCase):
         # 指標の表の記述（hyo が 1）は替えない
         x = next(x for x in self.by.values() if x["hyo"])
         self.assertIsNone(kh.bunkatsu(self.inp, x))
+
+
+
+class TestTaio(unittest.TestCase):
+    """記述と表の対応の表（taio/kisai-hyo.tsv。SCHEMA.md 7.13 の「記述と表の対応の表」。2026-12-11）。"""
+
+    @classmethod
+    def setUpClass(cls):
+        cls.inp = inputs.Inputs()
+        cls.out, _ = ks.kijutsu(cls.inp, ks.read(), ks.bunsho_hiduke(), ks.wariate_set())
+
+    def b(self, src, hani):
+        return kh.bunkatsu(self.inp, dict(source=src, hani=hani))
+
+    def ji(self, b):
+        return "".join(g for p in b.paras for g in p if isinstance(g, str))
+
+    def hyo(self, b):
+        return [b.hyo[g[1]]["key"][3] for p in b.paras for g in p if isinstance(g, tuple) and g[0] == "hyo"]
+
+    def test_gyo_ji(self):
+        self.assertEqual(kh.gyo_ji({5, 3, 4, 9, 11, 10}), "3-5,9-11")
+        self.assertEqual(kh.gyo_ji(set()), "")
+        self.assertEqual(kh.gyo_kazu("3-5,9"), {3, 4, 5, 9})
+        for bad in ("5-3", "3,4", "0", "a"):
+            with self.assertRaises(ValueError):
+                kh.gyo_kazu(bad)
+
+    def test_koutsu40_6_8(self):
+        # 日野町地域公共交通計画40ページの記述の範囲 6-8（論点 b25-18。【事業 5】日野町営バスの運賃体系の見直し）：2人とも omo を表2とした。
+        # 表2（【事業 5】）だけを出し、記述の頭の、表1（【事業 4】）の実施主体・スケジュール・年度の行は、引用から除く。事業内容の文は字のまま残す
+        src = "pt:koutsu/honpen/40"
+        b = self.b(src, "6-8")
+        self.assertEqual((b.taio, b.dasu, self.hyo(b)), ("一致", {2}, [2]))
+        ji = self.ji(b)
+        self.assertNotIn("日野町商工会", ji)
+        self.assertNotIn("スケジュール", ji)
+        self.assertIn("・日野町営バスなど地域公共交通ネットワークの再編にあわせて、対キロ区間制から均一制への運賃体系の見直しを行う。", ji)
+        # 矢印は、出した表2のものだけ
+        self.assertEqual([a for a, _ in b.hyo[0]["yajirushi"]], ["運賃体系の見直し・実現可能な施策の実施", "運賃支払い方法の利便性向上"])
+        # 表1の終わりの行（実施主体、スケジュール、年度）は、端の行
+        t = {u["key"][3]: u for u in kh.sou_hyo_of(self.inp, src)}
+        E = kh.hashi_ran(t[1], kh.koyu_ran(self.inp, src, t[1]))
+        g = dict(kh.kijutsu_gyo(self.inp, src, "6-8"))
+        self.assertTrue(all(kh.hashi_gyo(g[no], E) for no in (15, 16, 17)))
+        self.assertFalse(kh.hashi_gyo(g[20], kh.hashi_ran(t[2], kh.koyu_ran(self.inp, src, t[2]))))
+
+    def test_koutsu41_7_9(self):
+        # 41ページの記述の範囲 7-9（論点 b25-74）：2人とも omo は null。頭の 17〜21 の行は表2（【事業 8】）の事業内容の文と実施主体など、
+        # 終わりの 22〜25 の行は表3（【事業 9】）の基本方針から事業内容の見出し（事業の名前の行がある）。どちらも端の行だけではないので、2つとも出す
+        b = self.b("pt:koutsu/honpen/41", "7-9")
+        self.assertEqual((b.taio, b.dasu, self.hyo(b)), ("一致", {2, 3}, [2, 3]))
+        ji = self.ji(b)
+        self.assertIn("・レンタサイクルを活用した町内周遊をさらに促進するため、観光客等の来訪者に対する利便性向上や情報発信を図る。", ji)
+        self.assertNotIn("日野観光協会", ji)
+
+    def test_koutsu45_1_7(self):
+        # 45ページの記述の範囲 1-7（論点 b25-62）：2人とも omo を表1（【事業 18】）とした（記述の終わりの 14〜17 の行〔表2の基本方針から
+        # 事業内容の見出し〕を、端の行とした）。対応の表の決まり (a) のとおり、表1だけを出し、表2の行は引用から除く。
+        # omo を見ずに端の行の決まりで決めると表1と表2（SCHEMA.md 7.13 の「決めていない点」の1）
+        src = "pt:koutsu/honpen/45"
+        b = self.b(src, "1-7")
+        self.assertEqual((b.taio, b.dasu, self.hyo(b)), ("一致", {1}, [1]))
+        self.assertNotIn("一般タクシーの常駐台数維持の支援", self.ji(b))
+        self.assertIn("Ⅳ. 地域公共交通の持続性の確保", self.ji(b))
+        d = kh.taio_kijutsu()[(src, "1-7")]
+        self.assertEqual(kh.dasu_hyo(self.inp, src, "1-7", dict(d, omo=set())), {1, 2})
+
+    def test_hyo_nashi(self):
+        # 表が1つも当たらない記述（39ページの範囲 1-2。2人とも本文だけ）：n が空の1行を持ち、表を出さず、字はそのまま
+        src = "pt:koutsu/honpen/39"
+        rs = [r for r in kh.taio_read() if (r["shiryo"], r["hani"]) == (src, "1-2")]
+        self.assertEqual([(r["n"], r["yomi"]) for r in rs], [("", "一致")])
+        b = self.b(src, "1-2")
+        self.assertEqual((b.taio, b.dasu, b.hyo, b.kawatta), ("一致", set(), [], False))
+        self.assertEqual(self.ji(b), "".join(l for _, l in kh.kijutsu_gyo(self.inp, src, "1-2")))
+
+    def test_wakareta(self):
+        # 2人の読みが分かれた記述（19ページの範囲 5-12。omo が表3と null）は、計算のまま出す
+        b = self.b("pt:koutsu/honpen/19", "5-12")
+        self.assertEqual((b.taio, b.dasu), ("分かれた", None))
+
+    def test_kensa(self):
+        # いまの表は検査を通る。形の違う行、記述の行に無い番号、sha の違い、層に無い表は止まる
+        self.assertEqual(kh.taio_kensa(self.inp, self.out), [])
+        import tempfile
+        rs = kh.taio_read()
+        r0 = next(r for r in rs if (r["shiryo"], r["hani"], r["n"]) == ("pt:koutsu/honpen/40", "6-8", "2"))
+        for kae, kotoba in ((dict(gyo_a="18-23,999", gyo_b="18-23,999"), "記述の行に無い"), (dict(sha="0" * 16), "sha"),
+                            (dict(n="9"), "層に無い"), (dict(yomi="分かれた"), "yomi が2人"), (dict(hiduke="12/11"), "hiduke")):
+            with tempfile.TemporaryDirectory() as d:
+                path = os.path.join(d, "t.tsv")
+                with open(path, "w", encoding="utf-8") as f:
+                    f.write("\t".join(kh.TAIO_RETSU) + "\n")
+                    f.write("\t".join(dict(r0, **kae)[c] for c in kh.TAIO_RETSU) + "\n")
+                bad = kh.taio_kensa(self.inp, self.out, path)
+                self.assertTrue(any(kotoba in m for m in bad), (kae, bad))
+
+    def test_gyo_tsukuru(self):
+        # 読み手の答えから行を作る：表ごとに1行。片方だけが書いた表も行にし、分かれたとする。どの表も無い記述は n が空の1行
+        import kisai_hyo_taio as kt
+        ka = dict(hyo=[dict(n=1, gyo=[15, 16, 17]), dict(n=2, gyo=[18, 19])], omo=2)
+        kb = dict(hyo=[dict(n=1, gyo=[15, 16, 17]), dict(n=2, gyo=[18, 19, 20])], omo=2)
+        rs = kt.gyo_tsukuru("pt:x/y/1|6-8", ka, kb, "s", "2026-12-11")
+        self.assertEqual([(r["n"], r["gyo_a"], r["gyo_b"], r["omo_a"], r["omo_b"], r["yomi"]) for r in rs],
+                         [("1", "15-17", "15-17", "", "", "一致"), ("2", "18-19", "18-20", "1", "1", "分かれた")])
+        rs = kt.gyo_tsukuru("pt:x/y/1|1", dict(hyo=[], omo=None), dict(hyo=[], omo=None), "s", "2026-12-11")
+        self.assertEqual([(r["n"], r["yomi"]) for r in rs], [("", "一致")])
 
 
 if __name__ == "__main__":
