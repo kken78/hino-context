@@ -1,0 +1,109 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex">
+<title>トップページ｜論点ノート（非公式）</title>
+<style>
+:root{--ln-ai:#1E4E9C;--ln-ai-ink:#0C2547;--ln-bg:#EFF3F9;--ln-card:#FFFFFF;--ln-ink:#1A2333;--ln-muted:#5B6B85;--ln-line:#DCE4F0;--ln-foot-bg:#0C2547;--ln-foot-ink:#C9D6EA;--ln-cat5:#767676;--ln-pillar1:#E72F5C;--ln-pillar2:#E36800;--ln-pillar3:#639B22;--ln-pillar4:#009AB4;--ln-pillar5:#3F51A2;--ln-pillar1-ink:#D91948;--ln-pillar2-ink:#B45300;--ln-pillar3-ink:#4F7B1B;--ln-pillar4-ink:#007A8F;--ln-pillar5-ink:#3F51A2;--ln-fs-dai:24px;--ln-fs-ryoiki:20px;--ln-fs-ko:18px;--ln-fs:16px;--ln-fs-sub:14px;--ln-sp1:8px;--ln-sp2:16px;--ln-sp3:24px;--ln-sp4:40px;--ln-font:"Hiragino Sans","Hiragino Kaku Gothic ProN","BIZ UDPGothic","Yu Gothic Medium","Yu Gothic","Noto Sans CJK JP","Noto Sans JP",Meiryo,system-ui,sans-serif;--ln-honbun:760px;--ln-honbun-1retsu:1050px;--ln-pfs:10.5pt;--ln-pfs-dai:18pt;--ln-pfs-ryoiki:14pt;--ln-pfs-ko:12pt;--ln-pfs-sub:9pt;--ln-pfs-hyo-1:8.5pt;--ln-pfs-hyo-2:8pt;--ln-pfs-hyo-3:7.5pt;--ln-pfs-hyo-4:7pt}
+/* 論点ノートの画面の基本の部品（上の帯、左のメニュー、ページの見出し、題の下の断り、フッター）。docs/design.md 4節の「ページの枠」と「共通の枠」。
+   値（色、文字の大きさ、間隔、書体）は docs/design.md 5節の「論点ノートの画面の値」の表に持ち、tools/gamen.py が :root の変数（--ln-…）
+   としてこの前に入れる。ここには値を書かない。検索のページ（tools/gamen_sagasu.html）にも同じものを写す。 */
+.ln-wrap{max-width:1280px;margin:0 auto;padding:0 var(--ln-sp2);box-sizing:border-box}
+.ln-shell{max-width:1280px;margin:0 auto;padding:0 var(--ln-sp2);box-sizing:border-box}
+.ln-page,.ln-foot,.ln-bar,.ln-side{font-family:var(--ln-font);font-size:var(--ln-fs);line-height:1.7;letter-spacing:.02em}
+.ln-page *,.ln-foot *,.ln-bar *,.ln-side *{box-sizing:border-box}
+.ln-page a:focus-visible,.ln-foot a:focus-visible,.ln-side a:focus-visible,.ln-side summary:focus-visible{outline:2px solid #000;box-shadow:0 0 0 4px #FFD43D;outline-offset:1px}
+.ln-sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+/* 上の帯：論点ノート、（右）検索のボタン、論点ノートについて。どの幅でも字を残し、収まらなければ2行にする */
+.ln-bar{background:var(--ln-ai-ink);color:#fff;line-height:1.5}
+.ln-barin{display:flex;flex-wrap:wrap;align-items:center;gap:var(--ln-sp1) var(--ln-sp3);max-width:1280px;margin:0 auto;padding:var(--ln-sp1) var(--ln-sp2)}
+.ln-bar a,.ln-bar a:visited{color:#fff}
+.ln-bar a:focus-visible,.ln-bar button:focus-visible,.ln-bar input:focus-visible{outline:2px solid #000;box-shadow:0 0 0 4px #FFD43D;outline-offset:1px}
+.ln-app{font-weight:700;white-space:nowrap}
+.ln-bmigi{display:flex;flex-wrap:wrap;align-items:center;gap:var(--ln-sp1) var(--ln-sp3);margin-left:auto}
+.ln-bbtn{display:inline-flex;align-items:center;gap:6px;border:1px solid #fff;border-radius:4px;padding:4px 12px;text-decoration:none;font-size:var(--ln-fs-sub);white-space:nowrap}
+.ln-bbtn[aria-expanded="true"]{background:var(--ln-card);color:var(--ln-ai-ink)!important}
+.ln-babout{font-size:var(--ln-fs-sub);white-space:nowrap}
+span.ln-babout{font-weight:700;border-bottom:2px solid #fff}
+.ln-bpanel{border-top:1px solid var(--ln-muted)}
+.ln-bpanel[hidden]{display:none}
+.ln-bpanelin{max-width:1280px;margin:0 auto;padding:var(--ln-sp1) var(--ln-sp2) 12px}
+@media (min-width:700px){.ln-bar{position:sticky;top:0;z-index:20}}
+/* 検索の欄（トップページと検索のページの本文の頭、上の帯の下に開く欄。同じ形） */
+.ln-kform{display:flex;width:100%;max-width:720px;margin:0;font-family:var(--ln-font)}
+.ln-kform input{flex:1 1 auto;min-width:0;height:44px;box-sizing:border-box;font-family:inherit;font-size:var(--ln-fs);padding:0 12px;border:1px solid var(--ln-ink);border-right:0;border-radius:4px 0 0 4px;background:var(--ln-card);color:var(--ln-ink)}
+.ln-kform input::placeholder{color:var(--ln-muted);opacity:1}
+.ln-kgo{display:inline-flex;align-items:center;gap:6px;height:44px;box-sizing:border-box;padding:0 16px;font-family:inherit;font-size:var(--ln-fs);background:var(--ln-ai);color:#fff;border:1px solid var(--ln-ai);border-radius:0 4px 4px 0;cursor:pointer;white-space:nowrap}
+.ln-kgo:focus-visible,.ln-kform input:focus-visible{outline:2px solid #000;box-shadow:0 0 0 4px #FFD43D;outline-offset:1px}
+.ln-bpanel .ln-kform input{border-color:#fff}
+.ln-bpanel .ln-kgo{border-color:#fff}
+.ln-page .ln-kform{margin:var(--ln-sp1) 0 var(--ln-sp2)}
+/* ページの見出し（右の本文の頭） */
+.ln-page{padding:var(--ln-sp3) 0 var(--ln-sp2);color:var(--ln-ink)}
+.ln-page .ln-area{font-size:var(--ln-fs-sub);color:var(--ln-muted);margin:0 0 4px}
+.ln-page .ln-title{font-size:var(--ln-fs-dai);margin:0 0 4px;line-height:1.35;font-weight:700}
+.ln-page .ln-plead{margin:0 0 4px}
+/* 題の下の断り（補足の段階、枠なし） */
+.ln-notice{font-size:var(--ln-fs-sub);font-weight:400;color:var(--ln-muted);line-height:1.6;margin:var(--ln-sp1) 0 0;max-width:52em}
+/* 左のメニュー（幅 900px 以上で左の列。画面を下へ進めても残す。狭いときは題の下のたたんだ欄） */
+.ln-side{font-size:var(--ln-fs-sub);line-height:1.6;color:var(--ln-ink);margin:0 0 var(--ln-sp2)}
+.ln-side>summary{cursor:pointer;padding:8px 12px;background:var(--ln-card);border:1px solid var(--ln-line);border-radius:4px;color:var(--ln-ai);font-size:var(--ln-fs-sub)}
+.ln-side[open]>summary{border-radius:4px 4px 0 0}
+.ln-side nav{background:var(--ln-card);border:1px solid var(--ln-line);border-top:0;border-radius:0 0 4px 4px;padding:4px 12px 12px}
+.ln-sideb{margin:var(--ln-sp1) 0 0}
+.ln-sideh{margin:0 0 2px;font-size:var(--ln-fs-sub);font-weight:400;color:var(--ln-muted)}
+.ln-side ul,.ln-side ol{list-style:none;margin:0;padding:0}
+.ln-side li>a,.ln-side li>span,.ln-side .ln-sidel{display:block;padding:3px 8px;border-left:3px solid transparent}
+.ln-side li>a[aria-current],.ln-side li>a[aria-current]:visited,.ln-side li>span[aria-current]{background:#E4ECF7;border-left-color:var(--ln-ai);color:var(--ln-ink)}
+.ln-side .ln-hosoku{font-size:var(--ln-fs-sub);font-weight:400;color:var(--ln-muted);margin-left:6px;white-space:nowrap}
+.ln-side details>summary{cursor:pointer;color:var(--ln-ai);text-decoration:underline;padding:3px 8px}
+.ln-side .ln-sidenav{display:flex;flex-wrap:wrap;gap:4px var(--ln-sp2);padding:3px 8px}
+@media (min-width:900px){
+ .ln-shell.ln-has-side{display:grid;grid-template-columns:250px minmax(0,1fr);column-gap:var(--ln-sp4);align-items:start}
+ .ln-has-side>.ln-page{grid-column:2;grid-row:1}
+ .ln-has-side>.ln-side{grid-column:1;grid-row:1/span 2;position:sticky;top:64px;max-height:calc(100vh - 80px);overflow:auto;margin:var(--ln-sp3) 0 0}
+ .ln-has-side>main{grid-column:2;grid-row:2;min-width:0}
+ .ln-side>summary{display:none}
+ .ln-side nav{border:0;background:transparent;padding:0}
+ .ln-sideb:first-child{margin-top:0}
+}
+/* フッター */
+.ln-foot{margin-top:var(--ln-sp4);background:var(--ln-foot-bg);color:var(--ln-foot-ink);padding:var(--ln-sp3) 0 var(--ln-sp4);font-size:var(--ln-fs-sub)}
+/* 地に色のある所のリンクは、クリック済みでも同じ色（docs/design.md 5節。2026-12-02） */
+.ln-foot a,.ln-foot a:visited{color:#fff}
+.ln-foot p{margin:0 0 4px}
+.ln-foot ul{display:flex;flex-wrap:wrap;gap:4px var(--ln-sp2);list-style:none;margin:0 0 4px;padding:0}
+/* 説明の行（docs/design.md 4節の「説明の書き方」。項目｜内容。幅が狭いときは、項目を上、内容を下） */
+.ln-dl{display:grid;grid-template-columns:minmax(7em,max-content) minmax(0,1fr);gap:4px var(--ln-sp2);margin:var(--ln-sp1) 0 0;max-width:52em}
+.ln-dl dt{font-size:var(--ln-fs-sub);color:var(--ln-muted);font-weight:400;padding-top:1px}
+.ln-dl dd{margin:0;font-size:var(--ln-fs-sub);color:var(--ln-ink)}
+.ln-dl dd .ln-crumb ol{margin:0}
+.ln-about h3,.ln-sx h3{font-size:var(--ln-fs-ko);line-height:1.5;margin:var(--ln-sp2) 0 0}
+@media (max-width:599px){.ln-dl{grid-template-columns:1fr;gap:0}.ln-dl dd{margin:0 0 6px}}
+@media print{.ln-bar,.ln-side,.ln-kform{display:none!important}.ln-shell.ln-has-side{display:block}}
+.ln-side li>a .ln-hosoku{display:inline-block}
+.ln-sidein{margin-left:12px}
+.ln-kform[hidden],.ln-bbtn[hidden]{display:none}
+</style>
+<link rel="stylesheet" href="gamen.css">
+<style>@media print{@page ln-ip{size:A4 portrait;margin:16mm 15mm;@top-left{content:"論点ノート";font-family:var(--ln-font);font-size:var(--ln-pfs-sub);color:var(--ln-muted)}@top-right{content:"2026年12月12日作成";font-family:var(--ln-font);font-size:var(--ln-pfs-sub);color:var(--ln-muted)}}}</style>
+</head>
+<body id="top" class="ln-ip">
+<header class="ln-bar" id="bar"><div class="ln-barin"><a class="ln-app" href="index.html">論点ノート</a><div class="ln-bmigi"><a class="ln-babout" href="about.html">使い方</a></div></div></header>
+<div class="ln-shell">
+<div class="ln-page">
+
+<h1 class="ln-title">論点ノート</h1>
+<p class="ln-notice">非公式のページです。内容は、もとの資料で確認してください。</p>
+</div>
+<main class="ln-wrapmain">
+<p class="ln-ibun">論点ノートは、滋賀県日野町の計画・予算・議会の公開資料を横断して、論点ごとにたどれるようにしたものです。</p><form class="ln-kform" role="search" action="sagasu.html" method="get"><label class="ln-sr" for="q">言葉、質問の文、論点の ID</label><input id="q" name="q" type="search" autocomplete="off" placeholder="言葉、質問の文、論点の ID" value=""><button class="ln-kgo" type="submit"><svg viewBox="0 0 20 20" width="18" height="18" aria-hidden="true" focusable="false"><circle cx="8.5" cy="8.5" r="5.5" fill="none" stroke="currentColor" stroke-width="2"/><path d="M12.6 12.6 17.5 17.5" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg><span>検索</span></button></form><p class="ln-irei"><span>例</span><a href="sagasu.html?q=%E5%AD%A6%E7%AB%A5%E4%BF%9D%E8%82%B2">学童保育</a><a href="sagasu.html?q=%E6%96%B0%E3%81%93%E3%81%A9%E3%82%82%E5%9C%92%20%E8%B2%BB%E7%94%A8">新こども園 費用</a><a href="sagasu.html?q=%E6%96%B0%E3%81%93%E3%81%A9%E3%82%82%E5%9C%92%E3%81%AE%E5%BB%BA%E8%A8%AD%E8%B2%BB%E3%81%AF%E9%81%A9%E6%AD%A3%E3%81%8B">新こども園の建設費は適正か</a><a href="sagasu.html?q=hoiku02">hoiku02（論点の ID）</a></p><p class="ln-hosoku ln-irei-id">論点の ID（例：hoiku02）でも検索できます</p><p class="ln-itsukai"><a href="about.html">はじめての方へ：使い方</a></p><div class="ln-iview"><section class="ln-sec" id="s-bunya" aria-labelledby="s-bunya-h"><div class="ln-ibh"><h2 id="s-bunya-h">総合計画の分野</h2><button type="button" class="ln-plink" id="ln-itopbtn" hidden>印刷・PDF に保存</button></div><div class="ln-secb"><p class="ln-lead">分野を選ぶと、基本施策ごとに論点を表示します。数は、論点の数です。</p><div class="ln-ihashira p1"><h3><span class="no">柱1</span><span class="namae">未来を担うひとづくり</span></h3><ul class="ln-ibunya"><li><a class="pm p1" href="sagasu.html#b=%E2%91%A0"><span class="namae">① 子ども・子育て</span><span class="ln-hosoku">134件</span></a></li><li><a class="pm p1" href="sagasu.html#b=%E2%91%A1"><span class="namae">② 学校教育</span><span class="ln-hosoku">167件</span></a></li><li><a class="pm p1" href="sagasu.html#b=%E2%91%A2"><span class="namae">③ 地域で子どもを育む</span><span class="ln-hosoku">83件</span></a></li><li><a class="pm p1" href="sagasu.html#b=%E2%91%A3"><span class="namae">④ 生涯学習・スポーツ</span><span class="ln-hosoku">66件</span></a></li><li><a class="pm p1" href="sagasu.html#b=%E2%91%A4"><span class="namae">⑤ 図書館</span><span class="ln-hosoku">24件</span></a></li><li><a class="pm p1" href="sagasu.html#b=%E2%91%A5"><span class="namae">⑥ 歴史文化</span><span class="ln-hosoku">106件</span></a></li><li><a class="pm p1" href="sagasu.html#b=%E2%91%A6"><span class="namae">⑦ 人権</span><span class="ln-hosoku">20件</span></a></li><li><a class="pm p1" href="sagasu.html#b=%E2%91%A7"><span class="namae">⑧ 男女共同参画</span><span class="ln-hosoku">53件</span></a></li></ul></div><div class="ln-ihashira p2"><h3><span class="no">柱2</span><span class="namae">暮らしを支えるしごとづくり</span></h3><ul class="ln-ibunya"><li><a class="pm p2" href="sagasu.html#b=%E2%91%A8"><span class="namae">⑨ 農業</span><span class="ln-hosoku">129件</span></a></li><li><a class="pm p2" href="sagasu.html#b=%E2%91%A9"><span class="namae">⑩ 森林・林業</span><span class="ln-hosoku">56件</span></a></li><li><a class="pm p2" href="sagasu.html#b=%E2%91%AA"><span class="namae">⑪ 中小・小規模企業支援</span><span class="ln-hosoku">39件</span></a></li><li><a class="pm p2" href="sagasu.html#b=%E2%91%AB"><span class="namae">⑫ 企業・新産業の誘致</span><span class="ln-hosoku">12件</span></a></li><li><a class="pm p2" href="sagasu.html#b=%E2%91%AC"><span class="namae">⑬ 雇用・労働環境</span><span class="ln-hosoku">19件</span></a></li><li><a class="pm p2" href="sagasu.html#b=%E2%91%AD"><span class="namae">⑭ 観光振興</span><span class="ln-hosoku">53件</span></a></li><li><a class="pm p2" href="sagasu.html#b=%E2%91%AE"><span class="namae">⑮ 地元商工業の振興</span><span class="ln-hosoku">35件</span></a></li></ul></div><div class="ln-ihashira p3"><h3><span class="no">柱3</span><span class="namae">安心、助け合いのくらしづくり</span></h3><ul class="ln-ibunya"><li><a class="pm p3" href="sagasu.html#b=%E2%91%AF"><span class="namae">⑯ 地域福祉</span><span class="ln-hosoku">75件</span></a></li><li><a class="pm p3" href="sagasu.html#b=%E2%91%B0"><span class="namae">⑰ 健康・医療</span><span class="ln-hosoku">85件</span></a></li><li><a class="pm p3" href="sagasu.html#b=%E2%91%B1"><span class="namae">⑱ 高齢者福祉</span><span class="ln-hosoku">78件</span></a></li><li><a class="pm p3" href="sagasu.html#b=%E2%91%B2"><span class="namae">⑲ 障がい福祉</span><span class="ln-hosoku">85件</span></a></li><li><a class="pm p3" href="sagasu.html#b=%E2%91%B3"><span class="namae">⑳ 循環型社会</span><span class="ln-hosoku">58件</span></a></li><li><a class="pm p3" href="sagasu.html#b=%E3%89%91"><span class="namae">㉑ 環境共生</span><span class="ln-hosoku">73件</span></a></li></ul></div><div class="ln-ihashira p4"><h3><span class="no">柱4</span><span class="namae">住みたくなる都市基盤づくり</span></h3><ul class="ln-ibunya"><li><a class="pm p4" href="sagasu.html#b=%E3%89%92"><span class="namae">㉒ 防犯・交通安全</span><span class="ln-hosoku">51件</span></a></li><li><a class="pm p4" href="sagasu.html#b=%E3%89%93"><span class="namae">㉓ 防災・消防</span><span class="ln-hosoku">352件</span></a></li><li><a class="pm p4" href="sagasu.html#b=%E3%89%94"><span class="namae">㉔ 都市計画</span><span class="ln-hosoku">128件</span></a></li><li><a class="pm p4" href="sagasu.html#b=%E3%89%95"><span class="namae">㉕ 公共交通</span><span class="ln-hosoku">94件</span></a></li><li><a class="pm p4" href="sagasu.html#b=%E3%89%96"><span class="namae">㉖ 住環境</span><span class="ln-hosoku">99件</span></a></li><li><a class="pm p4" href="sagasu.html#b=%E3%89%97"><span class="namae">㉗ 上水道・下水道</span><span class="ln-hosoku">90件</span></a></li><li><a class="pm p4" href="sagasu.html#b=%E3%89%98"><span class="namae">㉘ 景観</span><span class="ln-hosoku">3件</span></a></li><li><a class="pm p4" href="sagasu.html#b=%E3%89%99"><span class="namae">㉙ 情報化社会への対応</span><span class="ln-hosoku">48件</span></a></li></ul></div><div class="ln-ihashira p5"><h3><span class="no">柱5</span><span class="namae">みんなではぐくむ地域づくり</span></h3><ul class="ln-ibunya"><li><a class="pm p5" href="sagasu.html#b=%E3%89%9A"><span class="namae">㉚ 進取のまちづくり</span><span class="ln-hosoku">47件</span></a></li><li><a class="pm p5" href="sagasu.html#b=%E3%89%9B"><span class="namae">㉛ 交流・移住</span><span class="ln-hosoku">44件</span></a></li><li><a class="pm p5" href="sagasu.html#b=%E3%89%9C"><span class="namae">㉜ 公共施設</span><span class="ln-hosoku">115件</span></a></li><li><a class="pm p5" href="sagasu.html#b=%E3%89%9D"><span class="namae">㉝ 行政運営</span><span class="ln-hosoku">125件</span></a></li><li><a class="pm p5" href="sagasu.html#b=%E3%89%9E"><span class="namae">㉞ 財政基盤</span><span class="ln-hosoku">112件</span></a></li></ul></div></div></section></div><ul class="ln-idx"><li><a href="about.html#s-note"><span class="t">論点ノートについて</span><span class="d">作成者、目的、表示の見方、誤りと欠けについて、ライセンス、連絡先と、論点ノートの版。</span></a></li></ul><div class="ln-pr ln-ipr" id="ln-ipr"><dl class="ln-dl"><dt>ページ</dt><dd><span data-ln-url="">https://kken78.github.io/hino-context/</span></dd><dt>言葉で探す</dt><dd>トップページの検索の欄に、言葉か、質問の文を入力します</dd><dt>分野から探す</dt><dd>下の「総合計画の分野」から分野を選ぶと、基本施策ごとに論点が並びます</dd><dt>論点の ID で探す</dt><dd>検索の欄に論点の ID（例：hoiku02）を入力すると、その論点のページを探せます</dd><dt>使い方</dt><dd><span data-ln-url="about.html">https://kken78.github.io/hino-context/about.html</span></dd></dl><h2>総合計画の分野</h2><p class="ln-iprl">数は、論点の数です。</p><div class="ln-iprc"><div class="ln-iprp p1"><h3><span class="no">柱1</span>未来を担うひとづくり</h3><ul><li data-bunya="①"><span class="namae">① 子ども・子育て</span><span class="k">134件</span></li><li data-bunya="②"><span class="namae">② 学校教育</span><span class="k">167件</span></li><li data-bunya="③"><span class="namae">③ 地域で子どもを育む</span><span class="k">83件</span></li><li data-bunya="④"><span class="namae">④ 生涯学習・スポーツ</span><span class="k">66件</span></li><li data-bunya="⑤"><span class="namae">⑤ 図書館</span><span class="k">24件</span></li><li data-bunya="⑥"><span class="namae">⑥ 歴史文化</span><span class="k">106件</span></li><li data-bunya="⑦"><span class="namae">⑦ 人権</span><span class="k">20件</span></li><li data-bunya="⑧"><span class="namae">⑧ 男女共同参画</span><span class="k">53件</span></li></ul></div><div class="ln-iprp p2"><h3><span class="no">柱2</span>暮らしを支えるしごとづくり</h3><ul><li data-bunya="⑨"><span class="namae">⑨ 農業</span><span class="k">129件</span></li><li data-bunya="⑩"><span class="namae">⑩ 森林・林業</span><span class="k">56件</span></li><li data-bunya="⑪"><span class="namae">⑪ 中小・小規模企業支援</span><span class="k">39件</span></li><li data-bunya="⑫"><span class="namae">⑫ 企業・新産業の誘致</span><span class="k">12件</span></li><li data-bunya="⑬"><span class="namae">⑬ 雇用・労働環境</span><span class="k">19件</span></li><li data-bunya="⑭"><span class="namae">⑭ 観光振興</span><span class="k">53件</span></li><li data-bunya="⑮"><span class="namae">⑮ 地元商工業の振興</span><span class="k">35件</span></li></ul></div><div class="ln-iprp p3"><h3><span class="no">柱3</span>安心、助け合いのくらしづくり</h3><ul><li data-bunya="⑯"><span class="namae">⑯ 地域福祉</span><span class="k">75件</span></li><li data-bunya="⑰"><span class="namae">⑰ 健康・医療</span><span class="k">85件</span></li><li data-bunya="⑱"><span class="namae">⑱ 高齢者福祉</span><span class="k">78件</span></li><li data-bunya="⑲"><span class="namae">⑲ 障がい福祉</span><span class="k">85件</span></li><li data-bunya="⑳"><span class="namae">⑳ 循環型社会</span><span class="k">58件</span></li><li data-bunya="㉑"><span class="namae">㉑ 環境共生</span><span class="k">73件</span></li></ul></div><div class="ln-iprp p4"><h3><span class="no">柱4</span>住みたくなる都市基盤づくり</h3><ul><li data-bunya="㉒"><span class="namae">㉒ 防犯・交通安全</span><span class="k">51件</span></li><li data-bunya="㉓"><span class="namae">㉓ 防災・消防</span><span class="k">352件</span></li><li data-bunya="㉔"><span class="namae">㉔ 都市計画</span><span class="k">128件</span></li><li data-bunya="㉕"><span class="namae">㉕ 公共交通</span><span class="k">94件</span></li><li data-bunya="㉖"><span class="namae">㉖ 住環境</span><span class="k">99件</span></li><li data-bunya="㉗"><span class="namae">㉗ 上水道・下水道</span><span class="k">90件</span></li><li data-bunya="㉘"><span class="namae">㉘ 景観</span><span class="k">3件</span></li><li data-bunya="㉙"><span class="namae">㉙ 情報化社会への対応</span><span class="k">48件</span></li></ul></div><div class="ln-iprp p5"><h3><span class="no">柱5</span>みんなではぐくむ地域づくり</h3><ul><li data-bunya="㉚"><span class="namae">㉚ 進取のまちづくり</span><span class="k">47件</span></li><li data-bunya="㉛"><span class="namae">㉛ 交流・移住</span><span class="k">44件</span></li><li data-bunya="㉜"><span class="namae">㉜ 公共施設</span><span class="k">115件</span></li><li data-bunya="㉝"><span class="namae">㉝ 行政運営</span><span class="k">125件</span></li><li data-bunya="㉞"><span class="namae">㉞ 財政基盤</span><span class="k">112件</span></li></ul></div></div><p class="ln-iprf">論点ノートは、滋賀県日野町 政策参与の東健二郎が、個人として作成した非公式のページです。日野町および日野町議会の公式のものではありません。内容は、もとの資料で確認してください。</p></div>
+</main>
+</div>
+<a class="ln-totop" href="#top" hidden>ページの上へ戻る</a>
+<footer class="ln-foot"><div class="ln-wrap"><p>論点ノートは、滋賀県日野町 政策参与の東健二郎が、個人として作成した非公式のページです。日野町および日野町議会の公式のものではありません。</p><ul><li><a href="about.html">使い方</a></li><li><a href="about.html#s-note">論点ノートについて</a></li><li><a href="https://kken78.github.io/hino-portal/" target="_blank" rel="noopener">日野町データポータル（非公式）<span class="ln-nt" aria-hidden="true"></span><span class="ln-sr">（新しいタブで開きます）</span></a></li></ul><p>論点ノートを作った日：2026年12月12日　hino-context の版：<a href="https://github.com/kken78/hino-context/commit/4bcb945ef34b8239e357a70851379fbfa9f00540" target="_blank" rel="noopener">4bcb945ef34b<span class="ln-nt" aria-hidden="true"></span><span class="ln-sr">（新しいタブで開きます）</span></a></p></div></footer>
+<script src="gamen.js"></script>
+</body>
+</html>
