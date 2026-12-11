@@ -572,7 +572,7 @@ def koyu_ran(inp, shiryo, t):
 # ---- 記述と表の対応の表 taio/kisai-hyo.tsv（SCHEMA.md 7.13 の「記述と表の対応の表」。2026-12-11 の依頼者の決定） ----
 
 TAIO_PATH = os.path.join(os.path.dirname(HERE), "taio", "kisai-hyo.tsv")
-TAIO_RETSU = ["shiryo", "hani", "n", "gyo_a", "gyo_b", "omo_a", "omo_b", "yomi", "atsukai_a", "atsukai_b", "hiduke", "sha"]
+TAIO_RETSU = ["shiryo", "hani", "n", "gyo_a", "gyo_b", "omo_a", "omo_b", "yomi", "atsukai_a", "atsukai_b", "kimari", "kimari_hi", "hiduke", "sha"]
 TAIO_ATSUKAI = ("dasu", "hashi", "nokosu")   # 2回めの読み（SCHEMA.md 7.13 の (g)。2026-12-11）
 TAIO_YOMI = ("一致", "分かれた")
 _TAIO = {}
@@ -652,7 +652,7 @@ def taio_kijutsu(path=TAIO_PATH):
     if k not in _TAIO:
         out = {}
         for r in taio_read(path):
-            d = out.setdefault((r["shiryo"], r["hani"]), dict(yomi="一致", hyo={}, omo=set(), gyo=[], atsukai={}))
+            d = out.setdefault((r["shiryo"], r["hani"]), dict(yomi="一致", hyo={}, omo=set(), gyo=[], atsukai={}, kimari={}))
             d["gyo"].append(r)
             if r["yomi"] != "一致":
                 d["yomi"] = "分かれた"
@@ -662,9 +662,14 @@ def taio_kijutsu(path=TAIO_PATH):
                     d["omo"].add(int(r["n"]))
                 if r["atsukai_a"] or r["atsukai_b"]:
                     d["atsukai"][int(r["n"])] = (r["atsukai_a"], r["atsukai_b"])
+                    if r["kimari"]:
+                        d["kimari"][int(r["n"])] = r["kimari"]
         for d in out.values():
             d["taisho"] = taisho_ka(d["gyo"])
-            d["yomi2"] = None if not d["atsukai"] else "一致" if all(a == b for a, b in d["atsukai"].values()) else "分かれた"
+            # 2回めの読みの扱い：2人が一致した扱いか、分かれた表に依頼者の決まりを適用した扱い（SCHEMA.md 7.13 の (g)）
+            d["kettei"] = {n: (d["kimari"][n] if a != b and n in d["kimari"] else a if a == b else None) for n, (a, b) in d["atsukai"].items()}
+            d["yomi2"] = (None if not d["atsukai"] else "一致" if all(a == b for a, b in d["atsukai"].values())
+                          else "決まりを適用" if all(v is not None for v in d["kettei"].values()) else "分かれた")
             if d["yomi"] != "一致":
                 d["hyo"], d["omo"] = {}, set()
         _TAIO[k] = out
@@ -686,10 +691,9 @@ def dasu_hyo(d):
         return None
     if not d["taisho"]:
         return set(d["omo"]), set()
-    if d["yomi2"] != "一致":
+    if d["yomi2"] not in ("一致", "決まりを適用"):
         return None
-    return ({n for n, (a, _) in d["atsukai"].items() if a == "dasu"},
-            {n for n, (a, _) in d["atsukai"].items() if a == "hashi"})
+    return ({n for n, v in d["kettei"].items() if v == "dasu"}, {n for n, v in d["kettei"].items() if v == "hashi"})
 
 
 KIGO = re.compile(r"[■□●○◆◇※・【】『』「」（）()〔〕［］\[\]<>＜＞\s:：、，,。．.%％\-－ー―〜~～／/|★☆＊*]")
@@ -1551,6 +1555,11 @@ def taio_kensa(inp, out, path=TAIO_PATH):
         for _, r in rs:
             if (r["atsukai_a"] == "") != (r["atsukai_b"] == "") or any(r[f] not in ("",) + TAIO_ATSUKAI for f in ("atsukai_a", "atsukai_b")):
                 bad.append(f"{mae}：表 {r['n']} の atsukai_a・atsukai_b が、2つとも空か、2つとも {TAIO_ATSUKAI} のどれかでない")
+            if (r["kimari"] == "") != (r["kimari_hi"] == "") or r["kimari"] not in ("",) + TAIO_ATSUKAI or \
+                    (r["kimari_hi"] and not re.fullmatch(r"20[0-9]{2}-[01][0-9]-[0-3][0-9]", r["kimari_hi"])):
+                bad.append(f"{mae}：表 {r['n']} の kimari・kimari_hi が、2つとも空か、扱いの字と日でない")
+            if r["kimari"] and (not r["atsukai_a"] or r["atsukai_a"] == r["atsukai_b"]):
+                bad.append(f"{mae}：表 {r['n']} に kimari があるが、2回めの読みが分かれた表でない")
         tai = taisho_ka([r for _, r in rs])
         for _, r in rs:
             naka = bool(r["n"] and (r["gyo_a"] or r["gyo_b"]))
@@ -1624,6 +1633,8 @@ def kensa(inp, awanai_path=None, kouho_path=None):
             c["対応の表のある記述（重ねずに）"] += 1
             if b.yomi2 == "一致":
                 c["2回めの読みで2人の扱いが一致した記述（重ねずに）"] += 1
+            elif b.yomi2 == "決まりを適用":
+                c["2回めの読みが分かれた表に依頼者の決まりを適用した記述（重ねずに）"] += 1
             elif b.yomi2 == "分かれた":
                 c["2回めの読みで2人の扱いが分かれた記述（重ねずに。いまの計算で出す）"] += 1
                 wakareta2.append(f"{x['source']}|{x['hani']}")
@@ -1754,6 +1765,7 @@ KENSA_KOMOKU = ("記述", "対応の表のある記述（重ねずに）", "対�
                 "対応の表で決めた記述で、表の欄の字だけでできていたので除いた行",
                 "対応の表の出す表が表組にできないので、計算で出した記述（重ねずに）",
                 "2回めの読みで2人の扱いが一致した記述（重ねずに）",
+                "2回めの読みが分かれた表に依頼者の決まりを適用した記述（重ねずに）",
                 "2回めの読みで2人の扱いが分かれた記述（重ねずに。いまの計算で出す）", "2回めの読みで分かれた記述の一覧",
                 "対応の表で決めた記述で、表組の表に字が無いので引用に残した行",
                 "対応の表で決めた記述で、端の行だけの表の行として除いた行",

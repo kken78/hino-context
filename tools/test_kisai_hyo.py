@@ -628,19 +628,45 @@ class TestTaio(unittest.TestCase):
 
     def test_koutsu41_7_9(self):
         # 41ページの記述の範囲 7-9（論点 b25-74）：頭の 17〜21 の行は表2（【事業 8】）の事業内容の文と実施主体など、終わりの 22〜25 の行は
-        # 表3（【事業 9】）の基本方針から事業内容の見出し。2回めの読みで表3が dasu と hashi に分かれたので、計算のまま出す（SCHEMA.md 7.13 の (g)）
+        # 表3（【事業 9】）の基本方針から事業内容の見出し。2回めの読みで表3が dasu と hashi に分かれ、依頼者の決まり（2026-12-11。となりの表の
+        # 見出しの行だけの表は出さない）で hashi にした（SCHEMA.md 7.13 の (g)）。表2だけを出し、表3の行は引用から除く
         b = self.b("pt:koutsu/honpen/41", "7-9")
         d = kh.taio_kijutsu()[("pt:koutsu/honpen/41", "7-9")]
-        self.assertEqual(d["atsukai"], {2: ("dasu", "dasu"), 3: ("dasu", "hashi")})
-        self.assertEqual((b.taio, b.yomi2, b.dasu), ("一致", "分かれた", None))
+        self.assertEqual((d["atsukai"], d["kimari"]), ({2: ("dasu", "dasu"), 3: ("dasu", "hashi")}, {3: "hashi"}))
+        self.assertEqual((b.taio, b.yomi2, b.dasu, self.hyo(b), len(b.gyo_ii)), ("一致", "決まりを適用", {2}, [2], 4))
 
     def test_koutsu45_1_7(self):
         # 45ページの記述の範囲 1-7（論点 b25-62）：記述の終わりの 14〜17 の行（表2の基本方針から事業内容の見出し）の表2を、2回めの読みで
-        # 1人は dasu、1人は hashi とした（SCHEMA.md 7.13 の「決めていない点」の1）。分かれたので、計算のまま出す
+        # 1人は dasu、1人は hashi とした。依頼者の決まり（2026-12-11）で hashi にし、表1だけを出す。表2の行（【事業 19】の見出し）は除く
         src = "pt:koutsu/honpen/45"
         b = self.b(src, "1-7")
         self.assertEqual(kh.taio_kijutsu()[(src, "1-7")]["atsukai"], {1: ("dasu", "dasu"), 2: ("dasu", "hashi")})
-        self.assertEqual((b.taio, b.yomi2, b.dasu, self.hyo(b)), ("一致", "分かれた", None, [1]))
+        self.assertEqual((b.yomi2, b.dasu, self.hyo(b)), ("決まりを適用", {1}, [1]))
+        self.assertNotIn("一般タクシーの常駐台数維持の支援", self.ji(b))
+
+    def test_kimari(self):
+        # 依頼者の決まりの適用（SCHEMA.md 7.13 の (g)。2026-12-11）：42ページ 1-9（【事業 10】）の表2（【事業 11】の見出しの行）は出さない。
+        # 適用は6件だけで、交通計画のほかの分かれた記述（特定事業主行動計画7ページ 4-10 など）は計算のまま
+        b = self.b("pt:koutsu/honpen/42", "1-9")
+        self.assertEqual((b.yomi2, b.dasu, self.hyo(b)), ("決まりを適用", {1}, [1]))
+        self.assertNotIn("【事業 11】", self.ji(b))
+        rs = [r for r in kh.taio_read() if r["kimari"]]
+        self.assertEqual(sorted((r["shiryo"], r["hani"], r["n"], r["kimari"], r["kimari_hi"]) for r in rs), sorted([
+            ("pt:koutsu/honpen/16", "5-17", "3", "hashi", "2026-12-11"), ("pt:koutsu/honpen/18", "6-9", "1", "hashi", "2026-12-11"),
+            ("pt:koutsu/honpen/41", "1-4", "2", "hashi", "2026-12-11"), ("pt:koutsu/honpen/41", "7-9", "3", "hashi", "2026-12-11"),
+            ("pt:koutsu/honpen/42", "1-9", "2", "hashi", "2026-12-11"), ("pt:koutsu/honpen/45", "1-7", "2", "hashi", "2026-12-11")]))
+        self.assertEqual(self.b("pt:tokutei-jigyo/honpen/7", "4-10").yomi2, "分かれた")
+        # 2回めの読みが一致した表に kimari を書くと、検査が止まる
+        import tempfile
+        r0 = next(r for r in kh.taio_read() if (r["shiryo"], r["hani"], r["n"]) == ("pt:koutsu/honpen/42", "1-9", "1"))
+        with tempfile.TemporaryDirectory() as dd:
+            path = os.path.join(dd, "t.tsv")
+            with open(path, "w", encoding="utf-8") as f:
+                f.write("\t".join(kh.TAIO_RETSU) + "\n")
+                for r in kh.taio_read():
+                    if (r["shiryo"], r["hani"]) == ("pt:koutsu/honpen/42", "1-9"):
+                        f.write("\t".join((dict(r, kimari="hashi", kimari_hi="2026-12-11") if r is r0 else r)[c] for c in kh.TAIO_RETSU) + "\n")
+            self.assertTrue(any("分かれた表でない" in m for m in kh.taio_kensa(self.inp, self.out, path)))
 
     def test_hyo_nashi(self):
         # 表が1つも当たらない記述（39ページの範囲 1-2。2人とも本文だけ）：n が空の1行を持ち、表を出さず、字はそのまま
