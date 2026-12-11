@@ -1,0 +1,681 @@
+[
+ {
+  "kid": "pt:kyoryo/keikaku/146|1-22",
+  "hyo": [
+   {
+    "n": 1,
+    "atsukai": "dasu"
+   },
+   {
+    "n": 2,
+    "atsukai": "dasu"
+   }
+  ],
+  "kakushin": "takai",
+  "memo": "表1（15m以上8橋）と表2（15m未満11橋）の全行が記述の中にある"
+ },
+ {
+  "kid": "pt:kankyo/honpen/41|1-7",
+  "hyo": [
+   {
+    "n": 2,
+    "atsukai": "dasu"
+   },
+   {
+    "n": 3,
+    "atsukai": "dasu"
+   }
+  ],
+  "kakushin": "takai",
+  "memo": "2つのグラフの値と凡例が全部記述の中にあり、問の文も本文にある"
+ },
+ {
+  "kid": "pt:kankyo/honpen/42|1-40",
+  "hyo": [
+   {
+    "n": 1,
+    "atsukai": "dasu"
+   },
+   {
+    "n": 2,
+    "atsukai": "dasu"
+   }
+  ],
+  "kakushin": "takai",
+  "memo": "2つのグラフの値と項目が全部記述の中にあり、本文がそれぞれの値を書いている"
+ },
+ {
+  "kid": "pt:kankyo/honpen/43|1-25",
+  "hyo": [
+   {
+    "n": 1,
+    "atsukai": "dasu"
+   },
+   {
+    "n": 2,
+    "atsukai": "dasu"
+   }
+  ],
+  "kakushin": "takai",
+  "memo": "2つのグラフの全部が記述の中にあり、本文が両方の値を書いている"
+ },
+ {
+  "kid": "pt:kankyo/honpen/44|1-17",
+  "hyo": [
+   {
+    "n": 1,
+    "atsukai": "dasu"
+   },
+   {
+    "n": 2,
+    "atsukai": "dasu"
+   }
+  ],
+  "kakushin": "takai",
+  "memo": "2つのグラフの全部が記述の中にあり、本文が両方の値を書いている"
+ },
+ {
+  "kid": "pt:kankyo/honpen/79|2-27",
+  "hyo": [
+   {
+    "n": 1,
+    "atsukai": "dasu"
+   },
+   {
+    "n": 2,
+    "atsukai": "dasu"
+   }
+  ],
+  "kakushin": "naka",
+  "memo": "記述は2つのプロジェクトの本体。17・34 はそれぞれのプロジェクトの【スケジュール】の表の年度の行で、本文の【スケジュール】が表を指す。矢印の字は記述の外（41・42）"
+ },
+ {
+  "kid": "pt:kankyo/honpen/79|28",
+  "hyo": [
+   {
+    "n": 1,
+    "atsukai": "dasu"
+   },
+   {
+    "n": 2,
+    "atsukai": "dasu"
+   }
+  ],
+  "kakushin": "naka",
+  "memo": "37〜40 は章の飾りの字。41 は表1、42 は表2 の矢印の字（画像で確認）で、記述の中身はこの2行だけ"
+ },
+ {
+  "kid": "pt:kankyo/honpen/80|28-29",
+  "hyo": [
+   {
+    "n": 1,
+    "atsukai": "dasu"
+   },
+   {
+    "n": 2,
+    "atsukai": "dasu"
+   }
+  ],
+  "kakushin": "naka",
+  "memo": "32 は生ごみのプロジェクトの指標の行。33〜35 は表2（生ごみ）、36〜39 は表1（生物多様性）の矢印の字（画像で確認）"
+ },
+ {
+  "kid": "pt:kankyo/honpen/80|29",
+  "hyo": [
+   {
+    "n": 1,
+    "atsukai": "dasu"
+   },
+   {
+    "n": 2,
+    "atsukai": "dasu"
+   }
+  ],
+  "kakushin": "naka",
+  "memo": "33〜35 は表2、36〜39 は表1 の矢印の字（画像で確認）。記述は2つの表の矢印の字だけ"
+ },
+ {
+  "kid": "pt:kankyo/honpen/81|15-29",
+  "hyo": [
+   {
+    "n": 1,
+    "atsukai": "hashi"
+   },
+   {
+    "n": 2,
+    "atsukai": "dasu"
+   }
+  ],
+  "kakushin": "naka",
+  "memo": "記述の本体はエコライフ活動推進プロジェクトで、29 と 34〜36 は表2（その工程）の行。32・33 は前のプロジェクト（地域資源）の表1 の矢印の字が終わりに紛れ込んだもの"
+ },
+ {
+  "kid": "pt:kankyo/honpen/81|29",
+  "hyo": [
+   {
+    "n": 1,
+    "atsukai": "dasu"
+   },
+   {
+    "n": 2,
+    "atsukai": "dasu"
+   }
+  ],
+  "kakushin": "naka",
+  "memo": "32・33 は表1、34〜36 は表2 の矢印の字。記述は2つの表の矢印の字だけ"
+ },
+ {
+  "kid": "pt:midori/honpen/38|2-7",
+  "hyo": [
+   {
+    "n": 1,
+    "atsukai": "dasu"
+   },
+   {
+    "n": 2,
+    "atsukai": "dasu"
+   }
+  ],
+  "kakushin": "naka",
+  "memo": "本文が都市公園の箇所と面積を書き、表1（都市公園一覧）の全部が記述の中にある。表2 は図18 都市公園の分布で、題・資料・凡例の全部が記述の中にあり、本文と同じ都市公園の話"
+ },
+ {
+  "kid": "pt:midori/honpen/51|2-13",
+  "hyo": [
+   {
+    "n": 1,
+    "atsukai": "dasu"
+   },
+   {
+    "n": 2,
+    "atsukai": "dasu"
+   }
+  ],
+  "kakushin": "naka",
+  "memo": "表1 は全部が記述の中にあり、10「以下のとおり」が指す。表2 は題と注の行だけだが、22「緑被面積及び割合は以下のとおり」が表22 を指し、28 で緑被率 40.0% を書いている"
+ },
+ {
+  "kid": "pt:midori/honpen/53|2-13",
+  "hyo": [
+   {
+    "n": 1,
+    "atsukai": "dasu"
+   },
+   {
+    "n": 2,
+    "atsukai": "dasu"
+   }
+  ],
+  "kakushin": "naka",
+  "memo": "表1（緑地面積）の全部が記述の中にある。表2（緑地割合）は題と注の行だけだが、5「整理結果は以下のとおり」が表23・24 の両方を指す"
+ },
+ {
+  "kid": "pt:midori/honpen/73|3-18",
+  "hyo": [
+   {
+    "n": 1,
+    "atsukai": "dasu"
+   },
+   {
+    "n": 2,
+    "atsukai": "dasu"
+   }
+  ],
+  "kakushin": "takai",
+  "memo": "表32（計画フレーム）と表33（緑の目標指標）の全部が記述の中にあり、本文がそれぞれを導く"
+ },
+ {
+  "kid": "pt:midori/gaiyo/2|1-13",
+  "hyo": [
+   {
+    "n": 1,
+    "atsukai": "dasu"
+   },
+   {
+    "n": 2,
+    "atsukai": "dasu"
+   }
+  ],
+  "kakushin": "takai",
+  "memo": "緑被現況調査（表1）と緑地現況調査（表2）の本文と、両表の全部が記述の中にある"
+ },
+ {
+  "kid": "pt:midori/gaiyo/2|6-13",
+  "hyo": [
+   {
+    "n": 1,
+    "atsukai": "dasu"
+   },
+   {
+    "n": 2,
+    "atsukai": "dasu"
+   }
+  ],
+  "kakushin": "takai",
+  "memo": "緑被現況調査（表1）と緑地現況調査（表2）の本文と、両表の全部が記述の中にある"
+ },
+ {
+  "kid": "pt:midori/gaiyo/2|7-13",
+  "hyo": [
+   {
+    "n": 1,
+    "atsukai": "dasu"
+   },
+   {
+    "n": 2,
+    "atsukai": "dasu"
+   }
+  ],
+  "kakushin": "takai",
+  "memo": "緑被現況調査（表1）と緑地現況調査（表2）の本文と、両表の全部が記述の中にある"
+ },
+ {
+  "kid": "pt:kaigo9/honpen/51|1-7",
+  "hyo": [
+   {
+    "n": 1,
+    "atsukai": "dasu"
+   },
+   {
+    "n": 2,
+    "atsukai": "dasu"
+   },
+   {
+    "n": 3,
+    "atsukai": "dasu"
+   },
+   {
+    "n": 4,
+    "atsukai": "dasu"
+   }
+  ],
+  "kakushin": "takai",
+  "memo": "わたむき圏域の現況の記述で、圏域の4つの表の全部が記述の中にある。本文は表1 の高齢化率を書く"
+ },
+ {
+  "kid": "pt:kaigo9/honpen/52|1-7",
+  "hyo": [
+   {
+    "n": 1,
+    "atsukai": "dasu"
+   },
+   {
+    "n": 2,
+    "atsukai": "dasu"
+   },
+   {
+    "n": 3,
+    "atsukai": "dasu"
+   },
+   {
+    "n": 4,
+    "atsukai": "dasu"
+   }
+  ],
+  "kakushin": "takai",
+  "memo": "しゃくなげ圏域の現況の記述で、圏域の4つの表の全部が記述の中にある。本文は表1 の高齢化率を書く"
+ },
+ {
+  "kid": "pt:kaigo9/honpen/59|19-24",
+  "hyo": [
+   {
+    "n": 1,
+    "atsukai": "hashi"
+   },
+   {
+    "n": 2,
+    "atsukai": "dasu"
+   }
+  ],
+  "kakushin": "takai",
+  "memo": "21〜43 は表2（予防給付費の内訳）の本体。44・45 は次の表1（総給付費）の見出しの欄の頭が終わりに紛れ込んだもの"
+ },
+ {
+  "kid": "pt:kaigo9/honpen/61|15",
+  "hyo": [
+   {
+    "n": 1,
+    "atsukai": "hashi"
+   },
+   {
+    "n": 2,
+    "atsukai": "dasu"
+   }
+  ],
+  "kakushin": "takai",
+  "memo": "16〜26 は表2（地域支援事業費）の本体。27・28 は表1 の見出しの欄（第14期、令和６年度）が終わりに紛れ込んだもの"
+ },
+ {
+  "kid": "pt:kaigo9/honpen/62|16",
+  "hyo": [
+   {
+    "n": 1,
+    "atsukai": "dasu"
+   },
+   {
+    "n": 4,
+    "atsukai": "hashi"
+   }
+  ],
+  "kakushin": "takai",
+  "memo": "20〜26 は表1（市町村特別給付費）の本体。27・28「第１号 被保険者」は次の財源内訳のグラフの最初のラベルが終わりに紛れ込んだもの"
+ },
+ {
+  "kid": "pt:kaigo9/honpen/63|1-57",
+  "hyo": [
+   {
+    "n": 1,
+    "atsukai": "dasu"
+   },
+   {
+    "n": 2,
+    "atsukai": "dasu"
+   }
+  ],
+  "kakushin": "takai",
+  "memo": "本文「次のように見直しを行います」が第８期（表1）と第９期（表2）の所得段階の表を指し、両表の全部が記述の中にある"
+ },
+ {
+  "kid": "pt:kaigo9/honpen/63|3-50",
+  "hyo": [
+   {
+    "n": 1,
+    "atsukai": "dasu"
+   },
+   {
+    "n": 2,
+    "atsukai": "dasu"
+   }
+  ],
+  "kakushin": "takai",
+  "memo": "記述は第８期（表1）と第９期（表2）の所得段階の表の行の全段階で、両表の本体"
+ },
+ {
+  "kid": "pt:shasi-jishin/x0000598658/18|1-4",
+  "hyo": [
+   {
+    "n": 1,
+    "atsukai": "dasu"
+   },
+   {
+    "n": 2,
+    "atsukai": "dasu"
+   }
+  ],
+  "kakushin": "naka",
+  "memo": "参考図面のページで、表1（計画の名称・期間・交付対象）の全部と、表2（参考図面の図）の字が記述の本体"
+ },
+ {
+  "kid": "pt:shasi-jishin/zigo723/2|1-13",
+  "hyo": [
+   {
+    "n": 1,
+    "atsukai": "dasu"
+   },
+   {
+    "n": 2,
+    "atsukai": "dasu"
+   },
+   {
+    "n": 3,
+    "atsukai": "dasu"
+   },
+   {
+    "n": 4,
+    "atsukai": "dasu"
+   }
+  ],
+  "kakushin": "naka",
+  "memo": "記述はページのほぼ全部で、効果促進事業（表1・2）、その他関連する事業（表3）、事業効果の発現状況（表4）の本体の行がどれもある"
+ },
+ {
+  "kid": "pt:shasi-jishin/zigo723/2|2-12",
+  "hyo": [
+   {
+    "n": 3,
+    "atsukai": "hashi"
+   },
+   {
+    "n": 4,
+    "atsukai": "dasu"
+   }
+  ],
+  "kakushin": "naka",
+  "memo": "記述の本体は表4（事業効果の発現状況、目標値の達成状況。画像で確認）と特記事項の本文。35〜37 は表3（その他関連する事業）の欄の字の断片が取り出しの順で紛れ込んだもので、本文は表3 を指さない"
+ },
+ {
+  "kid": "pt:shasi-jishin/zigo723/2|2-13",
+  "hyo": [
+   {
+    "n": 1,
+    "atsukai": "hashi"
+   },
+   {
+    "n": 3,
+    "atsukai": "hashi"
+   },
+   {
+    "n": 4,
+    "atsukai": "dasu"
+   }
+  ],
+  "kakushin": "naka",
+  "memo": "記述の本体は表4（目標値・実績値・差が出た要因）と特記事項の本文。表1 は見出しの行(49)と事業名の欄1つ(63)、表3 は事業名・市町村名の欄と見出しの断片だけで、取り出しの順で紛れ込んだもの"
+ },
+ {
+  "kid": "pt:shasi-jishin/zigo723/2|14-16",
+  "hyo": [
+   {
+    "n": 3,
+    "atsukai": "dasu"
+   },
+   {
+    "n": 4,
+    "atsukai": "dasu"
+   }
+  ],
+  "kakushin": "hikui",
+  "memo": "記述は表の字の断片だけ。67・68 は表3 の事業内容の欄、69〜71 は表4 のⅢの行の見出し（画像で確認）。記述が主にどちらの表を書いているかは字から決まらない"
+ },
+ {
+  "kid": "pt:shasi-jishin/zigo723/2|17-21",
+  "hyo": [
+   {
+    "n": 1,
+    "atsukai": "dasu"
+   },
+   {
+    "n": 2,
+    "atsukai": "dasu"
+   },
+   {
+    "n": 3,
+    "atsukai": "hashi"
+   },
+   {
+    "n": 4,
+    "atsukai": "hashi"
+   }
+  ],
+  "kakushin": "naka",
+  "memo": "本体は効果促進事業の表1（事業名・事業内容・市町村名）と表2（期待される効果）の欄。72・73 は表4 のⅠの行の見出しが頭に紛れ込んだもの、84「事業者」は表3 の見出しの欄の字だけ"
+ },
+ {
+  "kid": "pt:shasi-jishin/zigo723/2|18",
+  "hyo": [
+   {
+    "n": 2,
+    "atsukai": "dasu"
+   },
+   {
+    "n": 4,
+    "atsukai": "hashi"
+   }
+  ],
+  "kakushin": "takai",
+  "memo": "74・75 は表2 の見出しと 1-C2-1 の期待される効果の欄で本体。73「発現状況」は表4 のⅠの行の見出しの終わりが頭に紛れ込んだもの"
+ },
+ {
+  "kid": "pt:shasi-jishin/zigo723/2|20-21",
+  "hyo": [
+   {
+    "n": 1,
+    "atsukai": "dasu"
+   },
+   {
+    "n": 2,
+    "atsukai": "dasu"
+   },
+   {
+    "n": 3,
+    "atsukai": "hashi"
+   }
+  ],
+  "kakushin": "naka",
+  "memo": "本体は表1 の事業名・事業内容・市町村名の欄と、表2 の 1-C1-1 の期待される効果(79)。84「事業者」は表3 の見出しの欄の字だけ"
+ },
+ {
+  "kid": "pt:shasi-koen/r3syakaishihonseibikeikaku/1|1-4",
+  "hyo": [
+   {
+    "n": 1,
+    "atsukai": "dasu"
+   },
+   {
+    "n": 2,
+    "atsukai": "dasu"
+   },
+   {
+    "n": 3,
+    "atsukai": "dasu"
+   }
+  ],
+  "kakushin": "takai",
+  "memo": "計画の概要のページの頭で、表1（計画の名称・期間・目標・事業費）、表2（成果目標）、表3（備考等）の全部が記述の中にある"
+ },
+ {
+  "kid": "pt:shogai-fukushi7/honpen/11|1-7",
+  "hyo": [
+   {
+    "n": 1,
+    "atsukai": "dasu"
+   },
+   {
+    "n": 2,
+    "atsukai": "dasu"
+   }
+  ],
+  "kakushin": "takai",
+  "memo": "サービス量の状況の記述で、①訪問系サービス（表1）と②日中活動系サービス（表2）の全部が記述の中にある"
+ },
+ {
+  "kid": "pt:shogai-fukushi7/honpen/12|1-5",
+  "hyo": [
+   {
+    "n": 1,
+    "atsukai": "dasu"
+   },
+   {
+    "n": 2,
+    "atsukai": "dasu"
+   }
+  ],
+  "kakushin": "takai",
+  "memo": "②日中活動系サービス（続き）の表1 と③居住系サービスの表2 の全部が記述の中にある"
+ },
+ {
+  "kid": "pt:shogai-fukushi7/honpen/12|1-7",
+  "hyo": [
+   {
+    "n": 1,
+    "atsukai": "dasu"
+   },
+   {
+    "n": 2,
+    "atsukai": "dasu"
+   },
+   {
+    "n": 3,
+    "atsukai": "dasu"
+   }
+  ],
+  "kakushin": "takai",
+  "memo": "表1（日中活動系の続き）、表2（居住系）、表3（相談支援）の全部が記述の中にある"
+ },
+ {
+  "kid": "pt:shogai-fukushi7/honpen/13|1-7",
+  "hyo": [
+   {
+    "n": 1,
+    "atsukai": "dasu"
+   },
+   {
+    "n": 2,
+    "atsukai": "dasu"
+   },
+   {
+    "n": 3,
+    "atsukai": "dasu"
+   }
+  ],
+  "kakushin": "takai",
+  "memo": "表1（障がい児通所支援）、表2（障がい児相談支援）、表3（地域生活支援事業。画像で確認）の全部が記述の中にある"
+ },
+ {
+  "kid": "pt:shogai-fukushi7/honpen/19|1-10",
+  "hyo": [
+   {
+    "n": 1,
+    "atsukai": "nokosu"
+   },
+   {
+    "n": 2,
+    "atsukai": "dasu"
+   },
+   {
+    "n": 3,
+    "atsukai": "dasu"
+   },
+   {
+    "n": 4,
+    "atsukai": "dasu"
+   }
+  ],
+  "kakushin": "naka",
+  "memo": "表1 は「成果目標」の枠の中の目標の文（画像で確認）で、欄を読み取っておらず表組にならない。除くと目標の文が読めなくなるので字のまま残す。表2〜4 は成果目標と数値目標の表で全部が記述の中にある"
+ },
+ {
+  "kid": "pt:shogai-fukushi7/honpen/24|1-16",
+  "hyo": [
+   {
+    "n": 1,
+    "atsukai": "nokosu"
+   },
+   {
+    "n": 2,
+    "atsukai": "dasu"
+   },
+   {
+    "n": 3,
+    "atsukai": "dasu"
+   }
+  ],
+  "kakushin": "naka",
+  "memo": "表1 は「成果目標」の枠の中の目標①②の文で、欄を読み取っておらず表組にならない。除くと目標の文が読めなくなるので字のまま残す。表2・3 は成果目標と数値目標の表で全部が記述の中にある"
+ },
+ {
+  "kid": "pt:shogai-fukushi7/honpen/25|5-9",
+  "hyo": [
+   {
+    "n": 1,
+    "atsukai": "nokosu"
+   },
+   {
+    "n": 2,
+    "atsukai": "dasu"
+   }
+  ],
+  "kakushin": "naka",
+  "memo": "表1 は「成果目標」の枠の中の目標の文で、欄を読み取っておらず表組にならない。除くと目標の文が読めなくなるので字のまま残す。表2 は数値目標の表で全部が記述の中にある"
+ }
+]

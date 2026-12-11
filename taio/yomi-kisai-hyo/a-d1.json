@@ -1,0 +1,720 @@
+[
+ {
+  "kid": "pt:jyuseikatsu/honpen/71|1-24",
+  "hyo": [
+   {
+    "n": 1,
+    "atsukai": "dasu"
+   },
+   {
+    "n": 2,
+    "atsukai": "dasu"
+   },
+   {
+    "n": 4,
+    "atsukai": "dasu"
+   },
+   {
+    "n": 5,
+    "atsukai": "dasu"
+   },
+   {
+    "n": 6,
+    "atsukai": "dasu"
+   },
+   {
+    "n": 7,
+    "atsukai": "dasu"
+   },
+   {
+    "n": 8,
+    "atsukai": "dasu"
+   },
+   {
+    "n": 9,
+    "atsukai": "dasu"
+   },
+   {
+    "n": 10,
+    "atsukai": "dasu"
+   }
+  ],
+  "kakushin": "takai",
+  "memo": "ページ全体が推計のフロー図で、各表の値（世帯数、率、118世帯など）が記述の本体。どの表も題から値まで記述の中にある"
+ },
+ {
+  "kid": "pt:jyutaku-choju/honpen/37|1-25",
+  "hyo": [
+   {
+    "n": 1,
+    "atsukai": "dasu"
+   },
+   {
+    "n": 2,
+    "atsukai": "dasu"
+   }
+  ],
+  "kakushin": "takai",
+  "memo": "記述の全行が現況調査結果概要（2）（3）の2表の題・見出し・各団地の行。両表とも全体が記述の中"
+ },
+ {
+  "kid": "pt:taishin/honpen/11|1-11",
+  "hyo": [
+   {
+    "n": 1,
+    "atsukai": "dasu"
+   },
+   {
+    "n": 2,
+    "atsukai": "dasu"
+   }
+  ],
+  "kakushin": "takai",
+  "memo": "図表2-6・2-7とも題から合計まで記述の中。本文が診断実績102件・比率を書き、両表の値を述べている"
+ },
+ {
+  "kid": "pt:taishin/honpen/11|1-15",
+  "hyo": [
+   {
+    "n": 1,
+    "atsukai": "dasu"
+   },
+   {
+    "n": 2,
+    "atsukai": "dasu"
+   }
+  ],
+  "kakushin": "takai",
+  "memo": "図表2-6・2-7とも全体が記述の中。本文が両表の値（102件、1.0%・99.0%）を書いている"
+ },
+ {
+  "kid": "pt:koutsu/honpen/15|5-9",
+  "hyo": [
+   {
+    "n": 1,
+    "atsukai": "dasu"
+   },
+   {
+    "n": 2,
+    "atsukai": "dasu"
+   },
+   {
+    "n": 3,
+    "atsukai": "dasu"
+   },
+   {
+    "n": 4,
+    "atsukai": "dasu"
+   }
+  ],
+  "kakushin": "takai",
+  "memo": "表1〜4（送迎の有無の人数と割合）は見出しから合計まで記述の中。本文の183人は表2（運転状況）の値"
+ },
+ {
+  "kid": "pt:koutsu/honpen/15|9",
+  "hyo": [
+   {
+    "n": 1,
+    "atsukai": "dasu"
+   },
+   {
+    "n": 2,
+    "atsukai": "dasu"
+   },
+   {
+    "n": 3,
+    "atsukai": "dasu"
+   },
+   {
+    "n": 4,
+    "atsukai": "dasu"
+   }
+  ],
+  "kakushin": "takai",
+  "memo": "記述は表だけ。4表とも題・見出し・値・合計の全体が記述の中"
+ },
+ {
+  "kid": "pt:koutsu/honpen/16|1-4",
+  "hyo": [
+   {
+    "n": 1,
+    "atsukai": "dasu"
+   },
+   {
+    "n": 2,
+    "atsukai": "dasu"
+   }
+  ],
+  "kakushin": "naka",
+  "memo": "記述の中の表の行は図14・図15の題と資料の行だけだが、本文2〜5が図14（約3割・約6割）と図15（約4割・約3割）の値を書いているので両方 dasu"
+ },
+ {
+  "kid": "pt:koutsu/honpen/16|1-17",
+  "hyo": [
+   {
+    "n": 1,
+    "atsukai": "dasu"
+   },
+   {
+    "n": 2,
+    "atsukai": "dasu"
+   },
+   {
+    "n": 3,
+    "atsukai": "dasu"
+   }
+  ],
+  "kakushin": "naka",
+  "memo": "本文2〜5が図14・図15、10〜12が表3（画像で送迎をやめたい29.1%・44.6%）の値を書いている。図14は値と項目、図15は値の行が記述の中。表3は文字では題と資料の行だけ（中身は画像）"
+ },
+ {
+  "kid": "pt:koutsu/honpen/16|5-17",
+  "hyo": [
+   {
+    "n": 1,
+    "atsukai": "dasu"
+   },
+   {
+    "n": 2,
+    "atsukai": "dasu"
+   },
+   {
+    "n": 3,
+    "atsukai": "dasu"
+   }
+  ],
+  "kakushin": "naka",
+  "memo": "本文は無く、図14の値と項目、図15の値の行が本体。表3は頭の題と資料の2行だが、画像で見ると表3の中身は文字として取り出されておらず、この2行が表3の字の全部なので dasu とした"
+ },
+ {
+  "kid": "pt:koutsu/honpen/18|6-9",
+  "hyo": [
+   {
+    "n": 1,
+    "atsukai": "dasu"
+   },
+   {
+    "n": 2,
+    "atsukai": "dasu"
+   }
+  ],
+  "kakushin": "naka",
+  "memo": "本文は日八線（図18）の利用者数で、図18の題・値・目盛りがある。図17（日野駅乗降客数）は題が前の記述にあるが、値の全部（定期・定期外・合計と年度）が記述の中にあり端の行だけではないので dasu とした"
+ },
+ {
+  "kid": "pt:koutsu/honpen/19|1-4",
+  "hyo": [
+   {
+    "n": 1,
+    "atsukai": "dasu"
+   },
+   {
+    "n": 2,
+    "atsukai": "dasu"
+   },
+   {
+    "n": 3,
+    "atsukai": "dasu"
+   }
+  ],
+  "kakushin": "naka",
+  "memo": "本文が図19（79,091人）と図20（平日の路線別、桜川線90人/日）の値を書き、両図の値の行がある。表3（図20の土曜日）は資料の行だけだが、本文14〜15が土曜日の利用を書いているので dasu"
+ },
+ {
+  "kid": "pt:koutsu/honpen/19|5-12",
+  "hyo": [
+   {
+    "n": 2,
+    "atsukai": "hashi"
+   },
+   {
+    "n": 3,
+    "atsukai": "dasu"
+   }
+  ],
+  "kakushin": "naka",
+  "memo": "本体は表3（土曜日のグラフ）の値・項目・運行なし。表2（平日）は記述の頭の目盛り・路線名・【平日】・凡例の行だけで、値は前の記述にある"
+ },
+ {
+  "kid": "pt:koutsu/honpen/22|1-8",
+  "hyo": [
+   {
+    "n": 1,
+    "atsukai": "dasu"
+   },
+   {
+    "n": 2,
+    "atsukai": "dasu"
+   }
+  ],
+  "kakushin": "naka",
+  "memo": "本文2〜5が支出（表1、約1億1,000万円）、6〜7が収入（表2、県補助金約700万円）を書く。表1は値・目盛り・凡例まで、表2は【収入】と資料と値の一部の行が記述の中"
+ },
+ {
+  "kid": "pt:koutsu/honpen/22|5-10",
+  "hyo": [
+   {
+    "n": 1,
+    "atsukai": "dasu"
+   },
+   {
+    "n": 2,
+    "atsukai": "dasu"
+   }
+  ],
+  "kakushin": "takai",
+  "memo": "図23の支出（表1）と収入（表2）の値・目盛り・凡例の全体が記述の中"
+ },
+ {
+  "kid": "pt:koutsu/honpen/39|9-13",
+  "hyo": [
+   {
+    "n": 1,
+    "atsukai": "hashi"
+   },
+   {
+    "n": 2,
+    "atsukai": "dasu"
+   }
+  ],
+  "kakushin": "takai",
+  "memo": "13〜15は表1（事業1）の実施主体・スケジュール・年度の最後の行。本体は16〜24の表2（事業2）の事業名と事業内容"
+ },
+ {
+  "kid": "pt:koutsu/honpen/39|16-19",
+  "hyo": [
+   {
+    "n": 1,
+    "atsukai": "hashi"
+   },
+   {
+    "n": 2,
+    "atsukai": "hashi"
+   },
+   {
+    "n": 3,
+    "atsukai": "dasu"
+   }
+  ],
+  "kakushin": "takai",
+  "memo": "本体は30〜40の表3（事業3）の事業名・事業内容・実施主体・スケジュール。表2は頭の27〜29（実施主体・年度）と終わりの矢印の字、表1は終わりの矢印の字（42・43）だけ"
+ },
+ {
+  "kid": "pt:koutsu/honpen/39|19",
+  "hyo": [
+   {
+    "n": 1,
+    "atsukai": "hashi"
+   },
+   {
+    "n": 2,
+    "atsukai": "hashi"
+   },
+   {
+    "n": 3,
+    "atsukai": "dasu"
+   }
+  ],
+  "kakushin": "naka",
+  "memo": "記述は表3（事業3）の実施主体・スケジュール・年度・矢印（通学バス運行方法等の検討）。表1・表2は終わりのスケジュールの矢印の字だけ"
+ },
+ {
+  "kid": "pt:koutsu/honpen/40|6",
+  "hyo": [
+   {
+    "n": 1,
+    "atsukai": "hashi"
+   },
+   {
+    "n": 2,
+    "atsukai": "dasu"
+   }
+  ],
+  "kakushin": "takai",
+  "memo": "15〜17は表1（事業4）の実施主体・スケジュール・年度。本体は18〜21の表2（事業5）の基本方針・施策・事業名"
+ },
+ {
+  "kid": "pt:koutsu/honpen/40|6-8",
+  "hyo": [
+   {
+    "n": 1,
+    "atsukai": "hashi"
+   },
+   {
+    "n": 2,
+    "atsukai": "dasu"
+   }
+  ],
+  "kakushin": "takai",
+  "memo": "15〜17は表1（事業4）の最後の行。本体は18〜23の表2（事業5）の事業名と事業内容"
+ },
+ {
+  "kid": "pt:koutsu/honpen/40|12-15",
+  "hyo": [
+   {
+    "n": 1,
+    "atsukai": "hashi"
+   },
+   {
+    "n": 2,
+    "atsukai": "hashi"
+   },
+   {
+    "n": 3,
+    "atsukai": "dasu"
+   }
+  ],
+  "kakushin": "takai",
+  "memo": "本体は34〜42と46の表3（事業6）。表2は頭の実施主体・年度の行と終わりの矢印の字、表1は終わりの矢印の字だけ"
+ },
+ {
+  "kid": "pt:koutsu/honpen/41|1-4",
+  "hyo": [
+   {
+    "n": 1,
+    "atsukai": "dasu"
+   },
+   {
+    "n": 2,
+    "atsukai": "dasu"
+   }
+  ],
+  "kakushin": "naka",
+  "memo": "表1（事業7）は事業名・事業内容・実施主体・年度まで記述の中。終わりの10〜13は表2（事業8）の基本方針・施策・事業名の行で、事業名の行は本体の行なので dasu"
+ },
+ {
+  "kid": "pt:koutsu/honpen/41|4-6",
+  "hyo": [
+   {
+    "n": 1,
+    "atsukai": "hashi"
+   },
+   {
+    "n": 2,
+    "atsukai": "dasu"
+   }
+  ],
+  "kakushin": "takai",
+  "memo": "7〜9は表1（事業7）の実施主体・スケジュール・年度。本体は10〜16の表2（事業8）の事業名と事業内容"
+ },
+ {
+  "kid": "pt:koutsu/honpen/41|7-9",
+  "hyo": [
+   {
+    "n": 2,
+    "atsukai": "dasu"
+   },
+   {
+    "n": 3,
+    "atsukai": "dasu"
+   }
+  ],
+  "kakushin": "naka",
+  "memo": "17〜18は表2（事業8）の事業内容の2つめの項目（レンタサイクル）で本体の行、19〜21はその実施主体・年度。22〜25は表3（事業9）の基本方針・施策・事業名で、事業名の行は本体の行"
+ },
+ {
+  "kid": "pt:koutsu/honpen/41|9-14",
+  "hyo": [
+   {
+    "n": 1,
+    "atsukai": "hashi"
+   },
+   {
+    "n": 2,
+    "atsukai": "hashi"
+   },
+   {
+    "n": 3,
+    "atsukai": "dasu"
+   }
+  ],
+  "kakushin": "takai",
+  "memo": "本体は22〜32・35〜36の表3（事業9）。表2は頭の実施主体・年度と終わりの矢印の字、表1は終わりの矢印の字だけ"
+ },
+ {
+  "kid": "pt:koutsu/honpen/42|1-9",
+  "hyo": [
+   {
+    "n": 1,
+    "atsukai": "dasu"
+   },
+   {
+    "n": 2,
+    "atsukai": "dasu"
+   }
+  ],
+  "kakushin": "naka",
+  "memo": "本体は2〜18の表1（事業10）。終わりの19〜22は表2（事業11）の基本方針・施策・事業名・事業内容の見出しで、事業名の行は本体の行なので dasu とした"
+ },
+ {
+  "kid": "pt:koutsu/honpen/42|9-13",
+  "hyo": [
+   {
+    "n": 1,
+    "atsukai": "hashi"
+   },
+   {
+    "n": 2,
+    "atsukai": "dasu"
+   }
+  ],
+  "kakushin": "takai",
+  "memo": "16〜18は表1（事業10）の実施主体・スケジュール・年度。本体は19〜30の表2（事業11）の事業名と事業内容"
+ },
+ {
+  "kid": "pt:koutsu/honpen/42|14-19",
+  "hyo": [
+   {
+    "n": 1,
+    "atsukai": "hashi"
+   },
+   {
+    "n": 2,
+    "atsukai": "hashi"
+   },
+   {
+    "n": 3,
+    "atsukai": "dasu"
+   }
+  ],
+  "kakushin": "takai",
+  "memo": "本体は34〜46・49・52の表3（事業12）。表2は頭の実施主体・年度と終わりの矢印の字、表1は終わりの矢印の字（47・50）だけ"
+ },
+ {
+  "kid": "pt:koutsu/honpen/43|5-11",
+  "hyo": [
+   {
+    "n": 1,
+    "atsukai": "hashi"
+   },
+   {
+    "n": 2,
+    "atsukai": "dasu"
+   }
+  ],
+  "kakushin": "takai",
+  "memo": "9〜11は表1（事業13）の実施主体・スケジュール・年度。本体は12〜25の表2（事業14）の事業名と事業内容"
+ },
+ {
+  "kid": "pt:koutsu/honpen/43|12-22",
+  "hyo": [
+   {
+    "n": 1,
+    "atsukai": "hashi"
+   },
+   {
+    "n": 2,
+    "atsukai": "hashi"
+   },
+   {
+    "n": 3,
+    "atsukai": "dasu"
+   }
+  ],
+  "kakushin": "takai",
+  "memo": "本体は29〜45・48・50の表3（事業15）。表2は頭の実施主体・年度と終わりの矢印の字、表1は終わりの矢印の字（46）だけ"
+ },
+ {
+  "kid": "pt:koutsu/honpen/44|14-23",
+  "hyo": [
+   {
+    "n": 1,
+    "atsukai": "hashi"
+   },
+   {
+    "n": 2,
+    "atsukai": "dasu"
+   }
+  ],
+  "kakushin": "takai",
+  "memo": "本体は21〜40・42〜43の表2（事業17）。表1（事業16）は頭の実施主体・年度と終わりの矢印の字（41）だけ"
+ },
+ {
+  "kid": "pt:koutsu/honpen/45|1-7",
+  "hyo": [
+   {
+    "n": 1,
+    "atsukai": "dasu"
+   },
+   {
+    "n": 2,
+    "atsukai": "dasu"
+   }
+  ],
+  "kakushin": "naka",
+  "memo": "本体は2〜13の表1（事業18）。終わりの14〜17は表2（事業19）の基本方針・施策・事業名・事業内容の見出しで、事業名の行は本体の行なので dasu とした"
+ },
+ {
+  "kid": "pt:koutsu/honpen/45|7-10",
+  "hyo": [
+   {
+    "n": 1,
+    "atsukai": "hashi"
+   },
+   {
+    "n": 2,
+    "atsukai": "dasu"
+   }
+  ],
+  "kakushin": "takai",
+  "memo": "本体は14〜22・25の表2（事業19）。表1（事業18）は頭の実施主体・年度と終わりの矢印の字（23・24）だけ"
+ },
+ {
+  "kid": "pt:kyoryo/keikaku/13|1-25",
+  "hyo": [
+   {
+    "n": 1,
+    "atsukai": "dasu"
+   },
+   {
+    "n": 2,
+    "atsukai": "dasu"
+   }
+  ],
+  "kakushin": "takai",
+  "memo": "本文6が「表1-4及び図1-9参照」と両方を指し、2〜5がコスト縮減効果を書く。表1-4は見出しから合計・縮減率まで、図1-9は目盛り・橋名・凡例・題まで記述の中"
+ },
+ {
+  "kid": "pt:kyoryo/keikaku/30|1-26",
+  "hyo": [
+   {
+    "n": 1,
+    "atsukai": "dasu"
+   },
+   {
+    "n": 2,
+    "atsukai": "dasu"
+   },
+   {
+    "n": 3,
+    "atsukai": "dasu"
+   },
+   {
+    "n": 4,
+    "atsukai": "dasu"
+   },
+   {
+    "n": 5,
+    "atsukai": "dasu"
+   }
+  ],
+  "kakushin": "naka",
+  "memo": "ページに本文は無く、図2-5の値・題、表2-3・表2-4の題から最後の行までが記述の中。図2-6と図2-7は題（図2-7は説明の行も）だけが文字で、ほかの字は無いので、表の字の全部が記述の中にあるとして dasu"
+ },
+ {
+  "kid": "pt:kyoryo/keikaku/31|1-17",
+  "hyo": [
+   {
+    "n": 1,
+    "atsukai": "dasu"
+   },
+   {
+    "n": 2,
+    "atsukai": "dasu"
+   },
+   {
+    "n": 3,
+    "atsukai": "dasu"
+   },
+   {
+    "n": 4,
+    "atsukai": "dasu"
+   }
+  ],
+  "kakushin": "naka",
+  "memo": "ページに本文は無く、図2-8の題と値、表2-5の題から最後の行までが記述の中。図2-9と図2-10は題（図2-10は説明の行も）だけが文字なので、表の字の全部が記述の中にあるとして dasu"
+ },
+ {
+  "kid": "pt:kyoryo/keikaku/33|1-9",
+  "hyo": [
+   {
+    "n": 1,
+    "atsukai": "dasu"
+   },
+   {
+    "n": 2,
+    "atsukai": "dasu"
+   }
+  ],
+  "kakushin": "takai",
+  "memo": "本文が図2-11の橋梁数（156・112・44橋）と図2-12の橋面積（7,056.47m2）を書く。両図とも題・目盛り・値が記述の中"
+ },
+ {
+  "kid": "pt:kyoryo/keikaku/49|1-11",
+  "hyo": [
+   {
+    "n": 1,
+    "atsukai": "dasu"
+   },
+   {
+    "n": 2,
+    "atsukai": "dasu"
+   }
+  ],
+  "kakushin": "takai",
+  "memo": "図2-16は題の行だけだが、本文2が「図2-16のとおり」と指し、判定Ⅲ5橋・Ⅳ無しを書く。表2-16は題から5橋の行まで記述の中で、本文5が指している"
+ },
+ {
+  "kid": "pt:kyoryo/keikaku/90|1-11",
+  "hyo": [
+   {
+    "n": 1,
+    "atsukai": "dasu"
+   }
+  ],
+  "kakushin": "takai",
+  "memo": "本文21が「表2-40参照」と指し、表2-40は題から注まで記述の中"
+ },
+ {
+  "kid": "pt:kyoryo/keikaku/91|1-7",
+  "hyo": [
+   {
+    "n": 1,
+    "atsukai": "dasu"
+   }
+  ],
+  "kakushin": "takai",
+  "memo": "本文8が「表2-41に示すとおり」と指し、表2-41は題から最後の行まで記述の中"
+ },
+ {
+  "kid": "pt:kyoryo/keikaku/92|1-59",
+  "hyo": [
+   {
+    "n": 1,
+    "atsukai": "dasu"
+   },
+   {
+    "n": 2,
+    "atsukai": "dasu"
+   }
+  ],
+  "kakushin": "takai",
+  "memo": "ページ全体が表2-42（題から48橋の行と注まで）と、その凡例の小さな表。凡例も全部が記述の中"
+ },
+ {
+  "kid": "pt:kyoryo/keikaku/96|1-51",
+  "hyo": [
+   {
+    "n": 1,
+    "atsukai": "dasu"
+   },
+   {
+    "n": 2,
+    "atsukai": "dasu"
+   }
+  ],
+  "kakushin": "takai",
+  "memo": "本文2が「表2-45に示す」と指し、表2-45は題・見出し・48橋の行が記述の中。凡例（グルーピングの表）も題から全部の欄が記述の中（32〜35の行に表1と混ざって入る）"
+ },
+ {
+  "kid": "pt:kyoryo/keikaku/106|1-12",
+  "hyo": [
+   {
+    "n": 1,
+    "atsukai": "dasu"
+   }
+  ],
+  "kakushin": "takai",
+  "memo": "表は見出しから4橋の行まで記述の中。本文27の「上記4橋」がこの表を指す"
+ }
+]

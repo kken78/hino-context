@@ -1,0 +1,550 @@
+[
+ {
+  "kid": "pt:kokyo-kanri/honpen/35|1-15",
+  "hyo": [
+   {
+    "n": 1,
+    "atsukai": "dasu"
+   },
+   {
+    "n": 2,
+    "atsukai": "dasu"
+   }
+  ],
+  "kakushin": "takai",
+  "memo": "表1（施設概要）と表2（運営方法）の全部が記述の中にある。本文31〜35も施設概要の内容を書く"
+ },
+ {
+  "kid": "pt:kokyo-kanri/honpen/35|3",
+  "hyo": [
+   {
+    "n": 1,
+    "atsukai": "dasu"
+   },
+   {
+    "n": 2,
+    "atsukai": "dasu"
+   }
+  ],
+  "kakushin": "takai",
+  "memo": "記述は表1と表2の欄の行だけで、両表の本体がある"
+ },
+ {
+  "kid": "pt:kokyo-kanri/honpen/35|3-4",
+  "hyo": [
+   {
+    "n": 1,
+    "atsukai": "dasu"
+   },
+   {
+    "n": 2,
+    "atsukai": "dasu"
+   }
+  ],
+  "kakushin": "takai",
+  "memo": "表1（注まで）と表2の全部の行が記述の中にある"
+ },
+ {
+  "kid": "pt:kokyo-kanri/honpen/44|1-10",
+  "hyo": [
+   {
+    "n": 1,
+    "atsukai": "dasu"
+   },
+   {
+    "n": 2,
+    "atsukai": "dasu"
+   }
+  ],
+  "kakushin": "takai",
+  "memo": "表1（消防施設の施設概要）と表2（運営方法）の全部が記述の中にある"
+ },
+ {
+  "kid": "pt:kokyo-kanri/honpen/46|1-11",
+  "hyo": [
+   {
+    "n": 1,
+    "atsukai": "dasu"
+   },
+   {
+    "n": 2,
+    "atsukai": "dasu"
+   }
+  ],
+  "kakushin": "takai",
+  "memo": "表1（公営住宅の施設概要）と表2（運営方法）の全部が記述の中にある"
+ },
+ {
+  "kid": "pt:kokyo-kanri/honpen/50|1-4",
+  "hyo": [
+   {
+    "n": 1,
+    "atsukai": "dasu"
+   },
+   {
+    "n": 2,
+    "atsukai": "dasu"
+   }
+  ],
+  "kakushin": "takai",
+  "memo": "表1（管路整備状況のグラフ）は題・目盛り・注まで全部、表2（施設概要）も全部が記述の中にある"
+ },
+ {
+  "kid": "pt:kokyo-kanri/honpen/52|1-16",
+  "hyo": [
+   {
+    "n": 1,
+    "atsukai": "dasu"
+   },
+   {
+    "n": 2,
+    "atsukai": "dasu"
+   }
+  ],
+  "kakushin": "takai",
+  "memo": "表1のグラフと表2の施設概要の全部が記述の中にある。本文6〜9も管路延長と施設数を書く"
+ },
+ {
+  "kid": "pt:suido2/honpen/23|2-8",
+  "hyo": [
+   {
+    "n": 1,
+    "atsukai": "dasu"
+   },
+   {
+    "n": 2,
+    "atsukai": "dasu"
+   }
+  ],
+  "kakushin": "takai",
+  "memo": "本文7「PI 値は以下のとおり」が指す表1（水質管理）と表2（施設管理）の全部が記述の中にある"
+ },
+ {
+  "kid": "pt:suido2/honpen/24|1",
+  "hyo": [
+   {
+    "n": 1,
+    "atsukai": "dasu"
+   },
+   {
+    "n": 2,
+    "atsukai": "dasu"
+   },
+   {
+    "n": 3,
+    "atsukai": "dasu"
+   }
+  ],
+  "kakushin": "takai",
+  "memo": "表3と表1の全部、表2の本体の行（B604〜B611）が記述にある。見出し1〜3が3表を指す"
+ },
+ {
+  "kid": "pt:suido2/honpen/24|1-3",
+  "hyo": [
+   {
+    "n": 1,
+    "atsukai": "dasu"
+   },
+   {
+    "n": 2,
+    "atsukai": "dasu"
+   },
+   {
+    "n": 3,
+    "atsukai": "dasu"
+   }
+  ],
+  "kakushin": "takai",
+  "memo": "表1・表2・表3の全部が記述の中にある"
+ },
+ {
+  "kid": "pt:suido2/honpen/42|1-7",
+  "hyo": [
+   {
+    "n": 1,
+    "atsukai": "dasu"
+   },
+   {
+    "n": 2,
+    "atsukai": "dasu"
+   },
+   {
+    "n": 3,
+    "atsukai": "dasu"
+   }
+  ],
+  "kakushin": "takai",
+  "memo": "本文3「以下のとおり」が健全度の2つのグラフ（表1・表2）を指し、両グラフと凡例の表3の全部が記述の中にある"
+ },
+ {
+  "kid": "pt:suido2/honpen/42|1-12",
+  "hyo": [
+   {
+    "n": 1,
+    "atsukai": "dasu"
+   },
+   {
+    "n": 2,
+    "atsukai": "dasu"
+   },
+   {
+    "n": 3,
+    "atsukai": "dasu"
+   }
+  ],
+  "kakushin": "takai",
+  "memo": "表1・表2のグラフと凡例の表3の全部が記述の中にあり、本文79〜95がグラフを説明する"
+ },
+ {
+  "kid": "pt:suido2/honpen/42|6",
+  "hyo": [
+   {
+    "n": 1,
+    "atsukai": "dasu"
+   },
+   {
+    "n": 2,
+    "atsukai": "dasu"
+   },
+   {
+    "n": 3,
+    "atsukai": "dasu"
+   }
+  ],
+  "kakushin": "takai",
+  "memo": "凡例の表3と2つのグラフの全部が記述にあり、本文79〜81が青色の棒グラフを説明する"
+ },
+ {
+  "kid": "pt:tokutei-jigyo/honpen/4|5-14",
+  "hyo": [
+   {
+    "n": 2,
+    "atsukai": "dasu"
+   },
+   {
+    "n": 3,
+    "atsukai": "dasu"
+   },
+   {
+    "n": 4,
+    "atsukai": "dasu"
+   }
+  ],
+  "kakushin": "takai",
+  "memo": "表2・表3の全部と、表4の題・見出し・本体の行（60歳以上〜35歳以上）が記述にある"
+ },
+ {
+  "kid": "pt:tokutei-jigyo/honpen/5|6-16",
+  "hyo": [
+   {
+    "n": 2,
+    "atsukai": "dasu"
+   },
+   {
+    "n": 3,
+    "atsukai": "dasu"
+   }
+  ],
+  "kakushin": "takai",
+  "memo": "表2（管理的地位の女性割合）と表3（役職段階別）の題から注までの全部が記述にある"
+ },
+ {
+  "kid": "pt:tokutei-jigyo/honpen/6|1-25",
+  "hyo": [
+   {
+    "n": 1,
+    "atsukai": "dasu"
+   },
+   {
+    "n": 2,
+    "atsukai": "dasu"
+   },
+   {
+    "n": 3,
+    "atsukai": "dasu"
+   },
+   {
+    "n": 4,
+    "atsukai": "dasu"
+   }
+  ],
+  "kakushin": "takai",
+  "memo": "表1〜表4（超過勤務の月別の表）の題・単位・注・値の全部が記述の中にある"
+ },
+ {
+  "kid": "pt:tokutei-jigyo/honpen/7|4-10",
+  "hyo": [
+   {
+    "n": 2,
+    "atsukai": "hashi"
+   },
+   {
+    "n": 3,
+    "atsukai": "dasu"
+   },
+   {
+    "n": 4,
+    "atsukai": "nokosu"
+   },
+   {
+    "n": 5,
+    "atsukai": "dasu"
+   },
+   {
+    "n": 6,
+    "atsukai": "hashi"
+   }
+  ],
+  "kakushin": "naka",
+  "memo": "本体は表3（取得期間分布）と表5（取得日数分布）の行。表2は頭、表6は終わりの題の行だけで、値は23〜29にある。表4は題の行12だけが記述の中ほどにあり、値は無いので字のまま残す"
+ },
+ {
+  "kid": "pt:tokutei-jigyo/honpen/7|14-17",
+  "hyo": [
+   {
+    "n": 2,
+    "atsukai": "dasu"
+   },
+   {
+    "n": 4,
+    "atsukai": "dasu"
+   },
+   {
+    "n": 6,
+    "atsukai": "dasu"
+   }
+  ],
+  "kakushin": "takai",
+  "memo": "記述は表2・表4・表6の見出しと値の行だけで、3表の本体がある"
+ },
+ {
+  "kid": "pt:tokutei-jigyo/honpen/10|1-5",
+  "hyo": [
+   {
+    "n": 1,
+    "atsukai": "dasu"
+   },
+   {
+    "n": 2,
+    "atsukai": "dasu"
+   }
+  ],
+  "kakushin": "takai",
+  "memo": "表1（管理的地位の女性割合）と表2（役職段階別）の題・値の行が記述にある"
+ },
+ {
+  "kid": "pt:tokutei-jigyo/honpen/10|8-11",
+  "hyo": [
+   {
+    "n": 4,
+    "atsukai": "hashi"
+   },
+   {
+    "n": 5,
+    "atsukai": "hashi"
+   }
+  ],
+  "kakushin": "naka",
+  "memo": "記述の本体は24〜26（取得期間分布、該当者なし）。表4は頭、表5は終わりの題の行だけで、値は30〜34にある"
+ },
+ {
+  "kid": "pt:tokutei-jigyo/honpen/10|14-15",
+  "hyo": [
+   {
+    "n": 4,
+    "atsukai": "dasu"
+   },
+   {
+    "n": 5,
+    "atsukai": "dasu"
+   }
+  ],
+  "kakushin": "takai",
+  "memo": "記述は表4・表5の見出しと値の行だけ"
+ },
+ {
+  "kid": "pt:tokutei-jigyo/sincyokur6/1|3-7",
+  "hyo": [
+   {
+    "n": 1,
+    "atsukai": "dasu"
+   },
+   {
+    "n": 2,
+    "atsukai": "dasu"
+   }
+  ],
+  "kakushin": "naka",
+  "memo": "11〜15は表1（町長部局等）の育児参加・出産補助・育児休業の値の行で本体。表2（中部清掃組合）は全部が記述にある"
+ },
+ {
+  "kid": "pt:shinrin/honpen/13|2-13",
+  "hyo": [
+   {
+    "n": 1,
+    "atsukai": "dasu"
+   },
+   {
+    "n": 2,
+    "atsukai": "dasu"
+   }
+  ],
+  "kakushin": "takai",
+  "memo": "本文6「次のとおり定める」が指す保育の作業別の表。表1（林齢1〜18）と表2（林齢19〜、標準的な方法）の全部が記述にある"
+ },
+ {
+  "kid": "pt:shinrin/honpen/20|2-23",
+  "hyo": [
+   {
+    "n": 1,
+    "atsukai": "dasu"
+   },
+   {
+    "n": 2,
+    "atsukai": "dasu"
+   },
+   {
+    "n": 3,
+    "atsukai": "dasu"
+   }
+  ],
+  "kakushin": "takai",
+  "memo": "本文3「下記の森林」が表1、本文13「次に示す方法」が表2を指し、表3（期待平均樹高）も（２）の本体。3表とも全部が記述にある"
+ },
+ {
+  "kid": "pt:shogai-keikaku/honpen/10|4-7",
+  "hyo": [
+   {
+    "n": 1,
+    "atsukai": "hashi"
+   },
+   {
+    "n": 2,
+    "atsukai": "dasu"
+   }
+  ],
+  "kakushin": "takai",
+  "memo": "本体は計画期間の本文と表2（計画期間の図）の行10〜19。表1は終わりの行20「日野町総合計画」だけで、関連計画の図の頭の行"
+ },
+ {
+  "kid": "pt:shogai-keikaku/honpen/26|3-27",
+  "hyo": [
+   {
+    "n": 1,
+    "atsukai": "hashi"
+   },
+   {
+    "n": 2,
+    "atsukai": "dasu"
+   }
+  ],
+  "kakushin": "naka",
+  "memo": "記述の本文10〜18は住民理解についてで、表2（住民理解のグラフ）の値が本体。6〜9は前の節の成年後見制度の表1の行が頭に紛れ込んだもので、表1の題（4〜5）は記述の外"
+ },
+ {
+  "kid": "pt:chiiki-fukushi4/honpen/12|1-5",
+  "hyo": [
+   {
+    "n": 1,
+    "atsukai": "dasu"
+   },
+   {
+    "n": 2,
+    "atsukai": "dasu"
+   },
+   {
+    "n": 3,
+    "atsukai": "dasu"
+   }
+  ],
+  "kakushin": "takai",
+  "memo": "本文2が高齢化率（表1）、本文3〜7が高齢者人口（表2の3,158・3,311）、本文8〜11が構成比（表3）を書く。3表とも題と値の行が記述にある"
+ },
+ {
+  "kid": "pt:chiiki-fukushi4/honpen/12|1-6",
+  "hyo": [
+   {
+    "n": 1,
+    "atsukai": "dasu"
+   },
+   {
+    "n": 2,
+    "atsukai": "dasu"
+   },
+   {
+    "n": 3,
+    "atsukai": "dasu"
+   }
+  ],
+  "kakushin": "takai",
+  "memo": "本文が表1（高齢化率）・表2（高齢者人口）・表3（構成比）の値を書き、3表の全部が記述にある"
+ },
+ {
+  "kid": "pt:chiiki-fukushi4/honpen/13|1-13",
+  "hyo": [
+   {
+    "n": 1,
+    "atsukai": "dasu"
+   },
+   {
+    "n": 2,
+    "atsukai": "dasu"
+   }
+  ],
+  "kakushin": "takai",
+  "memo": "本文2〜8が表1（世帯数の推移、4,305・4,196、120.4％等）、本文9〜11が表2（構成比50.4％・25.5％）の値を書く。両表の全部が記述にある"
+ },
+ {
+  "kid": "pt:kyojin/honpen/44|2-3",
+  "hyo": [
+   {
+    "n": 1,
+    "atsukai": "dasu"
+   },
+   {
+    "n": 2,
+    "atsukai": "dasu"
+   },
+   {
+    "n": 3,
+    "atsukai": "dasu"
+   }
+  ],
+  "kakushin": "takai",
+  "memo": "耐震対策・空き家対策・下水道の各見出しの下の事業の表1〜表3の全部が記述にある"
+ },
+ {
+  "kid": "pt:kyojin/honpen/44|3",
+  "hyo": [
+   {
+    "n": 1,
+    "atsukai": "dasu"
+   },
+   {
+    "n": 2,
+    "atsukai": "dasu"
+   },
+   {
+    "n": 3,
+    "atsukai": "dasu"
+   }
+  ],
+  "kakushin": "takai",
+  "memo": "表1〜表3の見出しと事業の行の全部が記述にある"
+ },
+ {
+  "kid": "pt:kyojin/honpen/44|4-11",
+  "hyo": [
+   {
+    "n": 4,
+    "atsukai": "dasu"
+   },
+   {
+    "n": 5,
+    "atsukai": "dasu"
+   }
+  ],
+  "kakushin": "takai",
+  "memo": "主要幹線道路（表4）と緊急輸送道路（表5）の事業の表の全部が記述にある"
+ }
+]
