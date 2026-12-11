@@ -772,9 +772,13 @@ class SouGamen:
                         head, rows = t["head"] + [""] * (n - len(t["head"])), [r + [""] * (n - len(r)) for r in t["rows"]]
                     hyo_sig.append(hyo_kagi(head, rows))
                 k = (keys.source_url(inp, x["source"]), kh.sou_ji("".join(ji)), tuple(hyo_sig), tuple(a[0] for a in segs))
-                if k in idx and [(a[0], a[1]["key"] if a[0] == "hyo" and a[1] else a[1:]) for a in idx[k]] != \
-                        [(a[0], a[1]["key"] if a[0] == "hyo" and a[1] else a[1:]) for a in segs]:
-                    raise SystemExit(f"止めた：資料の表の層の、同じ字の記述に、違う替え方がある：{x['source']} {x['hani']}")
+                if k in idx:
+                    # 同じ字の記述で、もとの資料のページへの文に添える画像だけが違うときは、画像を合わせる（docs/design.md 4節。2026-12-11）
+                    katachi = lambda ss: [(a[0], a[1]["key"] if a[0] == "hyo" and a[1] else None if a[0] == "link" else a[1:]) for a in ss]
+                    if katachi(idx[k]) != katachi(segs):
+                        raise SystemExit(f"止めた：資料の表の層の、同じ字の記述に、違う替え方がある：{x['source']} {x['hani']}")
+                    segs = [("link", a[1] + tuple(g for g in b_[1] if g["key"] not in {h["key"] for h in a[1]})) if a[0] == "link" else a
+                            for a, b_ in zip(idx[k], segs)]
                 idx[k] = segs
             self._idx = idx
         return self._idx

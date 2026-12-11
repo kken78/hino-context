@@ -1,112 +1,894 @@
-shiryo	hani	n	gyo_a	gyo_b	omo_a	omo_b	yomi	hiduke	sha
-pt:koutsu/honpen/15	1-8						一致	2026-12-11	27d98606e49b6717
-pt:koutsu/honpen/15	3-4						一致	2026-12-11	f2a0a458f3d6ff99
-pt:koutsu/honpen/15	5-9	1	16,20-34	16,20-34			一致	2026-12-11	59526f6b8a57bad0
-pt:koutsu/honpen/15	5-9	2	17,35-50	17,35-50			一致	2026-12-11	59526f6b8a57bad0
-pt:koutsu/honpen/15	5-9	3	18,51-66	18,51-66			一致	2026-12-11	59526f6b8a57bad0
-pt:koutsu/honpen/15	5-9	4	19,67-82	19,67-82			一致	2026-12-11	59526f6b8a57bad0
-pt:koutsu/honpen/15	9	1	16,20-34	16,20-34			一致	2026-12-11	602bc3d4f2ab9065
-pt:koutsu/honpen/15	9	2	17,35-50	17,35-50			一致	2026-12-11	602bc3d4f2ab9065
-pt:koutsu/honpen/15	9	3	18,51-66	18,51-66			一致	2026-12-11	602bc3d4f2ab9065
-pt:koutsu/honpen/15	9	4	19,67-82	19,67-82			一致	2026-12-11	602bc3d4f2ab9065
-pt:koutsu/honpen/16	1-4	1	6-7	6-7			一致	2026-12-11	870d908e6b01dd67
-pt:koutsu/honpen/16	1-4	2	8-9	8-9			一致	2026-12-11	870d908e6b01dd67
-pt:koutsu/honpen/16	1-17	1	6-7,15-27	6-7,15-27			一致	2026-12-11	97cd1c3714af3929
-pt:koutsu/honpen/16	1-17	2	8-9,28-32	8-9,28-32			一致	2026-12-11	97cd1c3714af3929
-pt:koutsu/honpen/16	1-17	3	13-14	13-14			一致	2026-12-11	97cd1c3714af3929
-pt:koutsu/honpen/16	5-17	1	15-27	15-27			一致	2026-12-11	6d8eebfee4161069
-pt:koutsu/honpen/16	5-17	2	28-32	28-32			一致	2026-12-11	6d8eebfee4161069
-pt:koutsu/honpen/16	5-17	3	13-14	13-14			一致	2026-12-11	6d8eebfee4161069
-pt:koutsu/honpen/18	1-5	1	7-8	7-8	1	1	一致	2026-12-11	00b83fe803c33416
-pt:koutsu/honpen/18	2-5	1	7-8	7-8	1	1	一致	2026-12-11	381fd151f333a2e2
-pt:koutsu/honpen/18	6-9	1	17-34	17-34			一致	2026-12-11	f81f76d7c5633f3a
-pt:koutsu/honpen/18	6-9	2	14-16,35-47	14-16,35-47			一致	2026-12-11	f81f76d7c5633f3a
-pt:koutsu/honpen/19	1-4	1	8-11,18-40	8-11,18-40			一致	2026-12-11	813f48a85eb5c1f4
-pt:koutsu/honpen/19	1-4	2	16,41-55	16,41-55			一致	2026-12-11	813f48a85eb5c1f4
-pt:koutsu/honpen/19	1-4	3	17	17			一致	2026-12-11	813f48a85eb5c1f4
-pt:koutsu/honpen/19	2						一致	2026-12-11	58da70ab551f4a33
-pt:koutsu/honpen/19	2-3	1	8-11	8-11	1	1	一致	2026-12-11	2d4168615b0192c6
-pt:koutsu/honpen/19	3	1	8-11	8-11	1	1	一致	2026-12-11	48b865b151433ae5
-pt:koutsu/honpen/19	5-12	2	56-65	56-65			一致	2026-12-11	cab6a468d4a3f3e7
-pt:koutsu/honpen/19	5-12	3	66-81	66-81	1		分かれた	2026-12-11	cab6a468d4a3f3e7
-pt:koutsu/honpen/22	1						一致	2026-12-11	d5e3b249f9c5d573
-pt:koutsu/honpen/22	1-8	1	8-9,12-32	8-9,12-32			一致	2026-12-11	08e6cbf465c78339
-pt:koutsu/honpen/22	1-8	2	10-11,33-34	10-11,33-34			一致	2026-12-11	08e6cbf465c78339
-pt:koutsu/honpen/22	2						一致	2026-12-11	dfb1c20b22dd742e
-pt:koutsu/honpen/22	5-10	1	8-9,12-32	8-9,12-32			一致	2026-12-11	6b0e54b15e4c7205
-pt:koutsu/honpen/22	5-10	2	10-11,33-53	10-11,33-53			一致	2026-12-11	6b0e54b15e4c7205
-pt:koutsu/honpen/22	9-10	2	35-53	35-53	1	1	一致	2026-12-11	93a66519cf18ab18
-pt:koutsu/honpen/39	1-2						一致	2026-12-11	a6e83090216a4dd5
-pt:koutsu/honpen/39	3-8	1	4-12	4-12	1	1	一致	2026-12-11	2b4235739cabdbeb
-pt:koutsu/honpen/39	4-6	1	4-10	4-10	1	1	一致	2026-12-11	14e49d044ad7cf21
-pt:koutsu/honpen/39	7-8	1	11-12	11-12	1	1	一致	2026-12-11	60bbce0254a94129
-pt:koutsu/honpen/39	9-13	1	13-15	13-15			一致	2026-12-11	bed4f04048b7c21d
-pt:koutsu/honpen/39	9-13	2	16-24	16-24	1	1	一致	2026-12-11	bed4f04048b7c21d
-pt:koutsu/honpen/39	14-15	2	25-26	25-26	1	1	一致	2026-12-11	c649983d45027a56
-pt:koutsu/honpen/39	16-19	1	42-43	42-43			一致	2026-12-11	425e7b17a07296ff
-pt:koutsu/honpen/39	16-19	2	27-29,39,41,44	27-29,39,41,44			一致	2026-12-11	425e7b17a07296ff
-pt:koutsu/honpen/39	16-19	3	30-38,40	30-38,40	1	1	一致	2026-12-11	425e7b17a07296ff
-pt:koutsu/honpen/39	19	1	42-43	42-43			一致	2026-12-11	254a043c272d52d1
-pt:koutsu/honpen/39	19	2	39,41,44	39,41,44			一致	2026-12-11	254a043c272d52d1
-pt:koutsu/honpen/39	19	3	36-38,40	36-38,40	1	1	一致	2026-12-11	254a043c272d52d1
-pt:koutsu/honpen/40	1	1	1-4	1-4	1	1	一致	2026-12-11	f9168df7231e05b7
-pt:koutsu/honpen/40	1-5	1	1-14	1-14	1	1	一致	2026-12-11	e409de56bd53cbca
-pt:koutsu/honpen/40	2-3	1	5-10	5-10	1	1	一致	2026-12-11	7617169f4e1248b6
-pt:koutsu/honpen/40	4-5	1	11-14	11-14	1	1	一致	2026-12-11	8137bce848937560
-pt:koutsu/honpen/40	6	1	15-17	15-17			一致	2026-12-11	132ff42915215cdc
-pt:koutsu/honpen/40	6	2	18-21	18-21	1	1	一致	2026-12-11	132ff42915215cdc
-pt:koutsu/honpen/40	6-8	1	15-17	15-17			一致	2026-12-11	d53079224e696e4d
-pt:koutsu/honpen/40	6-8	2	18-23	18-23	1	1	一致	2026-12-11	d53079224e696e4d
-pt:koutsu/honpen/40	9	2	24	24	1	1	一致	2026-12-11	5ffe396f44b49418
-pt:koutsu/honpen/40	9-10	2	24-29	24-29	1	1	一致	2026-12-11	08f57a7594e164e6
-pt:koutsu/honpen/40	10	2	25-29	25-29	1	1	一致	2026-12-11	924da88b121c066f
-pt:koutsu/honpen/40	11	2	30	30	1	1	一致	2026-12-11	c8c8fe4eadc5dae9
-pt:koutsu/honpen/40	12-15	1	43,45	43,45			一致	2026-12-11	4d1db0f9871d5ad1
-pt:koutsu/honpen/40	12-15	2	31-33,44,47	31-33,44,47			一致	2026-12-11	4d1db0f9871d5ad1
-pt:koutsu/honpen/40	12-15	3	34-42,46	34-42,46	1	1	一致	2026-12-11	4d1db0f9871d5ad1
-pt:koutsu/honpen/41	1-4	1	1-9	1-9			一致	2026-12-11	4751173079d3b7ff
-pt:koutsu/honpen/41	1-4	2	10-13	10-13			一致	2026-12-11	4751173079d3b7ff
-pt:koutsu/honpen/41	4-6	1	7-9	7-9			一致	2026-12-11	84d0332f2f763320
-pt:koutsu/honpen/41	4-6	2	10-16	10-16	1	1	一致	2026-12-11	84d0332f2f763320
-pt:koutsu/honpen/41	5-6	2	14-16	14-16	1	1	一致	2026-12-11	88a481dbda082b5d
-pt:koutsu/honpen/41	7-8	2	17-18	17-18	1	1	一致	2026-12-11	3e233560f9bc8f39
-pt:koutsu/honpen/41	7-9	2	17-21	17-21			一致	2026-12-11	125ac4c48addf470
-pt:koutsu/honpen/41	7-9	3	22-25	22-25			一致	2026-12-11	125ac4c48addf470
-pt:koutsu/honpen/41	9-14	1	33	33			一致	2026-12-11	ccc1d8f43f9eb7d8
-pt:koutsu/honpen/41	9-14	2	19-21,34,37	19-21,34,37			一致	2026-12-11	ccc1d8f43f9eb7d8
-pt:koutsu/honpen/41	9-14	3	22-32,35-36	22-32,35-36	1	1	一致	2026-12-11	ccc1d8f43f9eb7d8
-pt:koutsu/honpen/42	1-9	1	2-18	2-18	1	1	一致	2026-12-11	a4f50f59cd5da4d7
-pt:koutsu/honpen/42	1-9	2	19-22	19-22			一致	2026-12-11	a4f50f59cd5da4d7
-pt:koutsu/honpen/42	3-4	1	6-11	6-11	1	1	一致	2026-12-11	702dfb5d69c8e678
-pt:koutsu/honpen/42	5-6	1	12-13	12-13	1	1	一致	2026-12-11	5f3ddbafc8742236
-pt:koutsu/honpen/42	7-8	1	14-15	14-15	1	1	一致	2026-12-11	8e2f107fb6da157b
-pt:koutsu/honpen/42	9-13	1	16-18	16-18			一致	2026-12-11	aec8af4688a939ef
-pt:koutsu/honpen/42	9-13	2	19-30	19-30	1	1	一致	2026-12-11	aec8af4688a939ef
-pt:koutsu/honpen/42	14-19	1	47,50	47,50			一致	2026-12-11	07e5c14a9e5979c4
-pt:koutsu/honpen/42	14-19	2	31-33,51,54	31-33,51,54			一致	2026-12-11	07e5c14a9e5979c4
-pt:koutsu/honpen/42	14-19	3	34-46,49,52	34-46,49,52	1	1	一致	2026-12-11	07e5c14a9e5979c4
-pt:koutsu/honpen/42	15-16	3	38-40	38-40	1	1	一致	2026-12-11	d8de193a8f1e1567
-pt:koutsu/honpen/43	1	1	1-4	1-4	1	1	一致	2026-12-11	b6e012f7a9815124
-pt:koutsu/honpen/43	1-4	1	1-8	1-8	1	1	一致	2026-12-11	449be5afc7fcb1c7
-pt:koutsu/honpen/43	2-3	1	5-7	5-7	1	1	一致	2026-12-11	db96962654437c93
-pt:koutsu/honpen/43	5-11	1	9-11	9-11			一致	2026-12-11	1a0b38cbb20f0a18
-pt:koutsu/honpen/43	5-11	2	12-25	12-25	1	1	一致	2026-12-11	1a0b38cbb20f0a18
-pt:koutsu/honpen/43	6-7	2	16-17	16-17	1	1	一致	2026-12-11	7dc7593875a883ed
-pt:koutsu/honpen/43	8-9	2	18-23	18-23	1	1	一致	2026-12-11	d2deac0d4a9f44bf
-pt:koutsu/honpen/43	10-11	2	24-25	24-25	1	1	一致	2026-12-11	76cfa34e1f578d5c
-pt:koutsu/honpen/43	12-22	1	46	46			一致	2026-12-11	e606eea39028cd86
-pt:koutsu/honpen/43	12-22	2	26-28,47,49,51	26-28,47,49,51			一致	2026-12-11	e606eea39028cd86
-pt:koutsu/honpen/43	12-22	3	29-45,48,50	29-45,48,50	1	1	一致	2026-12-11	e606eea39028cd86
-pt:koutsu/honpen/43	13-14	3	33-34	33-34	1	1	一致	2026-12-11	b2cb702e0ab0805b
-pt:koutsu/honpen/44	1-13	1	1,3-17	1,3-17	1	1	一致	2026-12-11	5ee2886e303f3c56
-pt:koutsu/honpen/44	4-5	1	7-9	7-9	1	1	一致	2026-12-11	dc894dc605cf6a05
-pt:koutsu/honpen/44	8-9	1	12-13	12-13	1	1	一致	2026-12-11	050aa34f61896964
-pt:koutsu/honpen/44	12-13	1	16-17	16-17	1	1	一致	2026-12-11	13d42d801e3df325
-pt:koutsu/honpen/44	14-23	1	18-20,41	18-20,41			一致	2026-12-11	661d1021cafd13e1
-pt:koutsu/honpen/44	14-23	2	21-40,42-43	21-40,42-43	1	1	一致	2026-12-11	661d1021cafd13e1
-pt:koutsu/honpen/44	21-22	2	32-36	32-36	1	1	一致	2026-12-11	acfd31535c3ba9d4
-pt:koutsu/honpen/45	1-7	1	2-13	2-13	1	1	一致	2026-12-11	bfb94480399e36f9
-pt:koutsu/honpen/45	1-7	2	14-17	14-17			一致	2026-12-11	bfb94480399e36f9
-pt:koutsu/honpen/45	7-10	1	11-13,23-24	11-13,23-24			一致	2026-12-11	91cdd39e3dafcf20
-pt:koutsu/honpen/45	7-10	2	14-22,25	14-22,25	1	1	一致	2026-12-11	91cdd39e3dafcf20
-pt:koutsu/honpen/48	1-13	1	7-19	7-19	1	1	一致	2026-12-11	c22a60c8be74369b
+shiryo	hani	n	gyo_a	gyo_b	omo_a	omo_b	yomi	atsukai_a	atsukai_b	hiduke	sha
+pt:bosai/honpen-01/28	1-26	1	7-72	7-72	1	1	一致			2026-12-11	549b83e87823df7b
+pt:bosai/honpen-01/30	1						一致			2026-12-11	a18fa39f00d91cab
+pt:bosai/honpen-01/30	2-12	1	9-129	9-129	1	1	一致			2026-12-11	3c1b652b0fad94be
+pt:bosai/honpen-01/30	6-9	1	9-126	9-126	1	1	一致			2026-12-11	d162412ddba67073
+pt:bosai/honpen-01/30	10-11	1	127-128	127-128	1	1	一致			2026-12-11	43018aa5a3af339c
+pt:bosai/honpen-01/31	1-14	1	26-49	26-49			一致	dasu	dasu	2026-12-11	3c71a21a3e7c2085
+pt:bosai/honpen-01/31	1-14	2	51-70	51-70			一致	dasu	dasu	2026-12-11	3c71a21a3e7c2085
+pt:bosai/honpen-01/31	5						一致			2026-12-11	1c02de32ef624703
+pt:bosai/honpen-01/31	15-22	3	72-90	72-90	1	1	一致			2026-12-11	9f7169953409987f
+pt:bosai/honpen-01/34	1-13	1	13-71	13-71	1	1	一致			2026-12-11	fa4034fa3e65949b
+pt:bosai/honpen-01/36	1-7	1	21-22	21-22			一致	dasu	dasu	2026-12-11	310c538d72c07e02
+pt:bosai/honpen-01/36	1-7	2	19-20	19-20			一致	dasu	dasu	2026-12-11	310c538d72c07e02
+pt:bosai/honpen-01/36	1-7	3	11	11	1	1	一致	dasu	dasu	2026-12-11	310c538d72c07e02
+pt:bosai/honpen-01/40	2-18						一致			2026-12-11	078b9c8a0489ce03
+pt:bosai/honpen-01/40	9-12						一致			2026-12-11	81348d8027149717
+pt:bosai/honpen-01/52	1						一致			2026-12-11	e172e01ccdc2e52d
+pt:bosai/honpen-01/52	2-21	1	12-15	12-15			一致	dasu	dasu	2026-12-11	c5cb43ce21c6bc51
+pt:bosai/honpen-01/52	2-21	2	18-23	18-23		1	分かれた	dasu	dasu	2026-12-11	c5cb43ce21c6bc51
+pt:bosai/honpen-01/81	1-16	1	3-17	3-17	1	1	一致			2026-12-11	958a4f0e6e79ff99
+pt:bosai/honpen-01/81	17-30	2	32-39	32-39	1	1	一致			2026-12-11	2dc3cdfa01aa0cb1
+pt:bosai/honpen-01/90	2-16	1	26-34	26-34	1	1	一致			2026-12-11	a66c49eb9bda0743
+pt:bosai/honpen-01/90	17-19						一致			2026-12-11	2463592c00032cd8
+pt:bosai/honpen-01/90	19						一致			2026-12-11	e19ea251f6857a63
+pt:bosai/honpen-01/92	1-18						一致			2026-12-11	8a3d66135ad3d49f
+pt:bosai/honpen-01/92	3-4						一致			2026-12-11	ccf98f34d91231d0
+pt:bosai/honpen-01/92	4						一致			2026-12-11	594afb1a24627eb6
+pt:bosai/honpen-01/92	5						一致			2026-12-11	8427fd2289cc1284
+pt:bosai/honpen-01/118	1-6						一致			2026-12-11	80bbbf3cf1f3fd44
+pt:bosai/honpen-01/118	7-28	1	25-33	25-33	1	1	一致			2026-12-11	5fb5466d3d4c02d4
+pt:bosai/honpen-01/137	1-15	1	18,32-41	18,32-41			一致	dasu	dasu	2026-12-11	625e5ec7fccdb757
+pt:bosai/honpen-01/137	1-15	2	21-31	21-31			一致	dasu	dasu	2026-12-11	625e5ec7fccdb757
+pt:bosai/honpen-01/148	2-23	1	11-31	11-31	1	1	一致			2026-12-11	2a3e3a1a693a98be
+pt:bosai/honpen-01/157	1-14	1	7-38	7-38	1	1	一致			2026-12-11	4984ff31176ac388
+pt:bosai/honpen-01/157	15-18	2	52-59	52-59	1	1	一致			2026-12-11	231a334086100eb9
+pt:bosai/honpen-01/180	2-19	1	22-30	22-30	1	1	一致			2026-12-11	2178f0e3c38860a6
+pt:bosai/honpen-01/192	1-2	1	3-30	3-30	1	1	一致			2026-12-11	3d0d8cb6b2ad5a84
+pt:bosai/honpen-01/192	2-8	1	20-38	20-38	1	1	一致			2026-12-11	db7c13e1ae1b66b5
+pt:bosai/honpen-01/192	3-8	1	31-38	31-38	1	1	一致			2026-12-11	9a28331afb0482d9
+pt:bosai/honpen-01/192	9-12	1	39-59	39-59	1	1	一致			2026-12-11	4b97ecfd7c382aa8
+pt:bosai/honpen-01/192	12	1	50-59	50-59	1	1	一致			2026-12-11	5b7b730b0dc5774f
+pt:bosai/honpen-01/192	13-34	2	60,62-83	60,62-83	1	1	一致			2026-12-11	3d04e451452a8980
+pt:bosai/honpen-01/192	35-39	1	84-88	84-88	1	1	一致			2026-12-11	828b0febd1868996
+pt:bosai/honpen-01/264	1						一致			2026-12-11	8628c5bfeec5f316
+pt:bosai/honpen-01/264	2-31	1	25-37	25-37			一致	dasu	dasu	2026-12-11	767609e893ed9345
+pt:bosai/honpen-01/264	2-31	2	38-48	38-48			一致	dasu	dasu	2026-12-11	767609e893ed9345
+pt:bosai/honpen-02/8	2-5	1	3-52	3-52			一致	dasu	dasu	2026-12-11	2bf9a59672888140
+pt:bosai/honpen-02/8	2-5	2	53-83	53-83			一致	dasu	dasu	2026-12-11	2bf9a59672888140
+pt:bosai/honpen-02/9	2-5	1	3-37	3-37			一致	dasu	dasu	2026-12-11	16c2e87cfaca77d7
+pt:bosai/honpen-02/9	2-5	2	38-70	38-70			一致	dasu	dasu	2026-12-11	16c2e87cfaca77d7
+pt:bosai/honpen-02/36	1						一致			2026-12-11	a4d0f85824e28f06
+pt:bosai/honpen-02/36	1-18	1	22-43	22-43	1	1	一致			2026-12-11	ec174ccedfec9629
+pt:bosai/honpen-02/36	3-8						一致			2026-12-11	d16fe9a45fa00843
+pt:bosai/honpen-02/36	9-18	1	22-43	22-43	1	1	一致			2026-12-11	b49e8aaf281b42ac
+pt:bunbetsu/honpen/4	1-2						一致			2026-12-11	7acc0379a04fa678
+pt:bunbetsu/honpen/4	2						一致			2026-12-11	ef6e3f10c81c05e9
+pt:bunbetsu/honpen/4	3-5	1	8-12	8-12	1	1	一致			2026-12-11	59f6a62c0c880087
+pt:bunbetsu/honpen/4	4	1	8-11	8-11	1	1	一致			2026-12-11	24f9fc117e20a741
+pt:bunbetsu/honpen/4	6-18						一致			2026-12-11	a807e28c7d93c83e
+pt:bunbetsu/honpen/4	8						一致			2026-12-11	5ed0d96d8a5e18fe
+pt:bunbetsu/honpen/4	15						一致			2026-12-11	f5f4a7434e54b6d3
+pt:bunbetsu/honpen/4	17						一致			2026-12-11	2f30411c33376eb7
+pt:bunbetsu/honpen/6	1-27	1	4-65	4-65	1	1	一致			2026-12-11	3c2547b0ec2da663
+pt:bunbetsu/honpen/6	18-26	1	47-64	47-64	1	1	一致			2026-12-11	6a2f7749255fc8fb
+pt:bunkazai/hino-bunkazaikeikaku_ppt/1	4						一致			2026-12-11	fa73794c20f0efa2
+pt:bunkazai/hino-bunkazaikeikaku_ppt/1	10	5	35,37	35	1	1	分かれた			2026-12-11	2ae257c3143f5918
+pt:bunkazai/hino-bunkazaikeikaku_ppt/1	16	5	66-96	66-96	1	1	一致			2026-12-11	1dc41cbee5482f4e
+pt:bunkazai/honpen-02/13	1-39	1	32-111	32-111	1	1	一致			2026-12-11	1b13bd553fb28736
+pt:bunkazai/honpen-06/7	1-30	1	32-171	32-171	1	1	一致			2026-12-11	04f3044dfc39158a
+pt:bunkazai/honpen-09/5	2	1	32	32	1	1	一致			2026-12-11	0d8e5cb976d40e41
+pt:bunkazai/honpen-09/5	3-41	1	33-179	33-179	1	1	一致			2026-12-11	22614784aec8a2d6
+pt:bunkazai/honpen-09/5	25-28	1	129-141	129-141	1	1	一致			2026-12-11	bd12b60738952634
+pt:bunkazai/honpen-09/6	1-6	1	3-52	3-52	1	1	一致			2026-12-11	4a33b34394ae9822
+pt:bunkazai/honpen-09/6	7-9	1	53-62	53-62	1	1	一致			2026-12-11	cd9ea1f73a6c642c
+pt:bunkazai/honpen-09/8	2	1	3	3	1	1	一致			2026-12-11	f86f9cd439b0039a
+pt:bunkazai/honpen-09/8	3-8	1	4-54	4-54	1	1	一致			2026-12-11	3f2ea84b2ba1c91c
+pt:bunkazai/honpen-09/8	6-8	1	46-54	46-54	1	1	一致			2026-12-11	f7f397862f0c8fa1
+pt:bunkazai/honpen-09/8	9-13	1	55-65	55-65	1	1	一致			2026-12-11	d0bc3746f78ad5b2
+pt:bunkazai/honpen-09/8	9-19	1	55-84	55-84	1	1	一致			2026-12-11	d3995c36e51dbed6
+pt:bunkazai/honpen-09/8	14-16	1	66-76	66-76	1	1	一致			2026-12-11	0e18c57b52fc2aed
+pt:bunkazai/honpen-09/8	20-23	1	85-94	85-94	1	1	一致			2026-12-11	b8df3717f16641af
+pt:bunkazai/honpen-09/8	24-31	1	95-120	95-120	1	1	一致			2026-12-11	48cec2514a45012d
+pt:bunkazai/honpen-09/8	28-31	1	108-120	108-120	1	1	一致			2026-12-11	38c2eeda1320e666
+pt:bunkazai/honpen-09/8	32-34	1	121-130	121-130	1	1	一致			2026-12-11	6a06d3fda6bc5cdf
+pt:bunkazai/honpen-09/8	35-37	1	131-140	131-140	1	1	一致			2026-12-11	f52e351737558c93
+pt:bunkazai/honpen-09/9	1-3	1	32-77	32-77	1	1	一致			2026-12-11	1d8fb04e6f20ab34
+pt:bunkazai/honpen-09/9	4-15	1	78-115	78-115	1	1	一致			2026-12-11	a0a1de723c24ca72
+pt:bunkazai/honpen-09/9	16-17	1	116-118	116-118	1	1	一致			2026-12-11	446b97a5383a202b
+pt:bunkazai/honpen-09/9	18-22	1	119-131	119-131	1	1	一致			2026-12-11	945070c3b97527a6
+pt:bunkazai/honpen-09/11	2	1	32	32	1	1	一致			2026-12-11	6c8dafba9a27c609
+pt:bunkazai/honpen-09/11	3-26	1	33-138	33-138	1	1	一致			2026-12-11	6a53d05423ee867d
+pt:bunkazai/honpen-09/13	2	1	32	32	1	1	一致			2026-12-11	0491a29f7902030f
+pt:bunkazai/honpen-09/13	3-14	1	33-103	33-103	1	1	一致			2026-12-11	746259ea0f88b9d4
+pt:bunkazai/honpen-09/13	15-19	1	104-118	104-118	1	1	一致			2026-12-11	982ca9edc86fc6ba
+pt:bunkazai/honpen-09/13	20-25	1	119-132	119-132	1	1	一致			2026-12-11	fdc976c4331521cd
+pt:bunkazai/honpen-09/13	26-32	1	133-159	133-159	1	1	一致			2026-12-11	a5503e279abb4b01
+pt:bunkazai/honpen-09/13	33-38	1	160-176	160-176	1	1	一致			2026-12-11	8b007b5b9ff08f8f
+pt:bunkazai/honpen-09/13	39-44	1	177-192	177-192	1	1	一致			2026-12-11	e0e434c7a9866980
+pt:bunkazai/honpen-09/13	45-51	1	193-210	193-210	1	1	一致			2026-12-11	3f85ba47d9bf76fe
+pt:bunkazai/honpen-09/15	2	1	32	32	1	1	一致			2026-12-11	6eff0d88199b84ef
+pt:bunkazai/honpen-09/15	3-8	1	33-81	33-81	1	1	一致			2026-12-11	9920c82a5aec37b7
+pt:bunkazai/honpen-09/15	3-22	1	33-123	33-123	1	1	一致			2026-12-11	8d2b25e8e1060854
+pt:bunkazai/honpen-09/15	23-26	1	124-137	124-137	1	1	一致			2026-12-11	bdbe3fdbefaef423
+pt:bunkazai/honpen-09/15	23-30	1	124-152	124-152	1	1	一致			2026-12-11	970c295d9df5a3a6
+pt:bunkazai/honpen-09/15	27-30	1	138-152	138-152	1	1	一致			2026-12-11	fdb0cfb144f7d729
+pt:bunkazai/honpen-09/15	31-38	1	153-181	153-181	1	1	一致			2026-12-11	444ba75e43e580e9
+pt:bunkazai/honpen-09/15	39-45	1	182-201	182-201	1	1	一致			2026-12-11	b1ad46bf32b31f2c
+pt:bunkazai/honpen-09/16	1-4	1	3-47	3-47	1	1	一致			2026-12-11	b34c6cbf0dc2d755
+pt:bunkazai/honpen-09/16	5-10	1	48-65	48-65	1	1	一致			2026-12-11	6ee4285baf7c8fe5
+pt:bunkazai/honpen-09/16	11-29	1	66-118	66-118	1	1	一致			2026-12-11	36005f099878bca4
+pt:bunkazai/honpen-09/18	3-8	1	4-52	4-52	1	1	一致			2026-12-11	e008c444a79981f0
+pt:bunkazai/honpen-09/18	9	1	53-62	53-62	1	1	一致			2026-12-11	ed3f4eb2b17f2403
+pt:bunkazai/honpen-09/18	9-14	1	53-70	53-70	1	1	一致			2026-12-11	b8d855905760634c
+pt:bunkazai/honpen-09/18	15	1	71-81	71-81	1	1	一致			2026-12-11	940bd6157c7c9ddd
+pt:bunkazai/honpen-09/18	15-18	1	71-86	71-86	1	1	一致			2026-12-11	b369ce25c0af2085
+pt:bunkazai/honpen-09/18	19	1	87-94	87-94	1	1	一致			2026-12-11	95dfa521f5201691
+pt:bunkazai/honpen-09/18	19-22	1	87-99	87-99	1	1	一致			2026-12-11	63520633ba237951
+pt:bunkazai/honpen-09/18	23	1	100-107	100-107	1	1	一致			2026-12-11	035c1b6fc3f0c98d
+pt:bunkazai/honpen-09/18	23-25	1	100-111	100-111	1	1	一致			2026-12-11	ef23477be0f51ead
+pt:bunkazai/honpen-09/18	23-29	1	100-122	100-122	1	1	一致			2026-12-11	475a58f519bb3b0b
+pt:bunkazai/honpen-09/18	26-29	1	112-122	112-122	1	1	一致			2026-12-11	b7912f77f96c4813
+pt:bunkazai/honpen-09/18	30	1	123-130	123-130	1	1	一致			2026-12-11	1bf033bc0c9efa03
+pt:bunkazai/honpen-09/18	30-35	1	123-138	123-138	1	1	一致			2026-12-11	a674a93cccc03c92
+pt:bunkazai/honpen-09/18	36-40	1	139-154	139-154	1	1	一致			2026-12-11	b384145ff57e026a
+pt:bunkazai/honpen-09/20	3-5	1	4-46	4-46	1	1	一致			2026-12-11	2a920cc708a1662d
+pt:bunkazai/honpen-09/20	6-8	1	47-57	47-57	1	1	一致			2026-12-11	bf06d415c8a71a55
+pt:bunkazai/honpen-09/20	9-11	1	58-66	58-66	1	1	一致			2026-12-11	90faa9f4899392f5
+pt:bunkazai/honpen-09/20	12-14	1	67-78	67-78	1	1	一致			2026-12-11	cb67c7618d4328f5
+pt:bunkazai/honpen-09/20	15-18	1	79-90	79-90	1	1	一致			2026-12-11	993bc3760c715862
+pt:bunkazai/honpen-09/20	15-19	1	79-99	79-99	1	1	一致			2026-12-11	abc764175256cdc8
+pt:bunkazai/honpen-09/20	19-21	1	91-103	91-103	1	1	一致			2026-12-11	7ff97ca8ee7fb87a
+pt:bunkazai/shiryo/67	2-16	1	34-39	34-39			一致	dasu	dasu	2026-12-11	afa0bcb0c497c5fd
+pt:bunkazai/shiryo/67	2-16	3	54-59	54-59	1	1	一致	dasu	dasu	2026-12-11	afa0bcb0c497c5fd
+pt:bunkazai/shiryo/67	17-23	3	60-68	60-68	1	1	一致			2026-12-11	a6f31da49164d45c
+pt:bunkazai/shiryo/67	18-25	3	61-70	61-70	1	1	一致			2026-12-11	96338b519f1ed083
+pt:bunkazai/shiryo/67	26	3	71-72	71-72	1	1	一致			2026-12-11	ed6085c0eb4243ae
+pt:bunkazai/shiryo/67	26-27	3	71-79	71-79	1	1	一致			2026-12-11	f122b2c1026164c1
+pt:bunkazai/shiryo/67	27-28	3	73-80	73-80	1	1	一致			2026-12-11	4a170a94b5a64a54
+pt:bunkazai/shiryo/67	29-32	2	87-89	87-89			一致	hashi	hashi	2026-12-11	ecc8655f8b773d38
+pt:bunkazai/shiryo/67	29-32	3	81-86	81-86	1	1	一致	dasu	dasu	2026-12-11	ecc8655f8b773d38
+pt:chiiki-fukushi4/honpen/12	1-5	1	12-13,25-28	12-13,25-28			一致	dasu	dasu	2026-12-11	f9c7cbe6591af348
+pt:chiiki-fukushi4/honpen/12	1-5	2	14-19	14-19			一致	dasu	dasu	2026-12-11	f9c7cbe6591af348
+pt:chiiki-fukushi4/honpen/12	1-5	3	20-24	20-24			一致	dasu	dasu	2026-12-11	f9c7cbe6591af348
+pt:chiiki-fukushi4/honpen/12	1-6	1	12-13,25-29	12-13,25-29			一致	dasu	dasu	2026-12-11	307494bda03d4097
+pt:chiiki-fukushi4/honpen/12	1-6	2	14-19	14-19			一致	dasu	dasu	2026-12-11	307494bda03d4097
+pt:chiiki-fukushi4/honpen/12	1-6	3	20-24	20-24			一致	dasu	dasu	2026-12-11	307494bda03d4097
+pt:chiiki-fukushi4/honpen/13	1-13	1	12-22	12-22			一致	dasu	dasu	2026-12-11	eec9f422c9827935
+pt:chiiki-fukushi4/honpen/13	1-13	2	23-27	23-27			一致	dasu	dasu	2026-12-11	eec9f422c9827935
+pt:inochi2/honpen/50	1-4	1	21-31	21-31	1	1	一致			2026-12-11	5845e73810413240
+pt:inochi2/honpen/50	2-4	1	21-31	21-31	1	1	一致			2026-12-11	8ba51a6645359fac
+pt:inochi2/honpen/50	5-9	2	46-101	46-101	1	1	一致			2026-12-11	575cc100873fdccb
+pt:jyuseikatsu/honpen/47	1-4	1	4-31	4-31	1	1	一致			2026-12-11	a95506d008eab73d
+pt:jyuseikatsu/honpen/58	4	3	9-18	9-18	1	1	一致			2026-12-11	cb8408080d48fec2
+pt:jyuseikatsu/honpen/58	8	3	22	22	1	1	一致			2026-12-11	a1ac721c0e0a8162
+pt:jyuseikatsu/honpen/59	1	1	1-10	1-10	1	1	一致			2026-12-11	265b036de460ebae
+pt:jyuseikatsu/honpen/59	5	1	14	14	1	1	一致			2026-12-11	d535ee1f31f21a2d
+pt:jyuseikatsu/honpen/71	1-24	1	3	3,6			分かれた	dasu	dasu	2026-12-11	78a55ce877226d7a
+pt:jyuseikatsu/honpen/71	1-24	2	48-49	48-49			一致	dasu	dasu	2026-12-11	78a55ce877226d7a
+pt:jyuseikatsu/honpen/71	1-24	4	7,11-12	7,11-12			一致	dasu	dasu	2026-12-11	78a55ce877226d7a
+pt:jyuseikatsu/honpen/71	1-24	5	13-15	13-15			一致	dasu	dasu	2026-12-11	78a55ce877226d7a
+pt:jyuseikatsu/honpen/71	1-24	6	16,43,47	16,43,47			一致	dasu	dasu	2026-12-11	78a55ce877226d7a
+pt:jyuseikatsu/honpen/71	1-24	7	19-20,40-42	19-20,40-42			一致	dasu	dasu	2026-12-11	78a55ce877226d7a
+pt:jyuseikatsu/honpen/71	1-24	8	22,24,36,44-46	22,24,36,44-46			一致	dasu	dasu	2026-12-11	78a55ce877226d7a
+pt:jyuseikatsu/honpen/71	1-24	9	26-33,37,39	26-33,37-39			分かれた	dasu	dasu	2026-12-11	78a55ce877226d7a
+pt:jyuseikatsu/honpen/71	1-24	10	34-35	34-35			一致	dasu	dasu	2026-12-11	78a55ce877226d7a
+pt:jyuseikatsu/honpen/71	25-30						一致			2026-12-11	0eec2597d0944da5
+pt:jyutaku-choju/honpen/28	1						一致			2026-12-11	307ea425b9729d6c
+pt:jyutaku-choju/honpen/28	2-3						一致			2026-12-11	24b41bbaf26bff45
+pt:jyutaku-choju/honpen/28	4						一致			2026-12-11	f9928ffe67804732
+pt:jyutaku-choju/honpen/28	5	1	8-36	8-36	1	1	一致			2026-12-11	bda521d5230791ff
+pt:jyutaku-choju/honpen/31	1-18	1	1-44	1-44	1	1	一致			2026-12-11	205233a898ba46b5
+pt:jyutaku-choju/honpen/36	1-15	1	3-63	3-63	1	1	一致			2026-12-11	f8851eabeb6bc768
+pt:jyutaku-choju/honpen/37	1-25	1	1,3-50	1,3-50			一致	dasu	dasu	2026-12-11	ff44d1be3a180fbf
+pt:jyutaku-choju/honpen/37	1-25	2	2,51-91	2,51-91			一致	dasu	dasu	2026-12-11	ff44d1be3a180fbf
+pt:jyutaku-choju/honpen/38	1-8	1	5-39	5-39	1	1	一致			2026-12-11	c476e6557830b8c8
+pt:jyutaku-choju/honpen/53	1-28	1	10-52	10-52	1	1	一致			2026-12-11	8053f33a3a8ba90f
+pt:kaigo9/honpen/10	3-10	1	9-16	9-16	1	1	一致			2026-12-11	8d23425b4020bf14
+pt:kaigo9/honpen/11	1-2	2	4-12	4-12	1	1	一致			2026-12-11	6d5508b295d39c61
+pt:kaigo9/honpen/13	1-19	1	5-27	5-27	1	1	一致			2026-12-11	1bcf676d73c31492
+pt:kaigo9/honpen/14	1						一致			2026-12-11	ef611c07ce21be37
+pt:kaigo9/honpen/14	11-14	1	21-43	21-43	1	1	一致			2026-12-11	ef2a3d938598d360
+pt:kaigo9/honpen/17	1-2						一致			2026-12-11	4883f174c95bb75d
+pt:kaigo9/honpen/17	3-4						一致			2026-12-11	445abb8e3ce75248
+pt:kaigo9/honpen/17	24-25	2	93-97,99-107,109-110	93-97,99-107,109-110	1	1	一致			2026-12-11	67831fe7fc7046ea
+pt:kaigo9/honpen/25	1-6	1	2-94	2-94	1	1	一致			2026-12-11	da979e1f928b054d
+pt:kaigo9/honpen/51	1-7	1	5-20	5-20			一致	dasu	dasu	2026-12-11	b531f748ad8bc7cf
+pt:kaigo9/honpen/51	1-7	2	21-37	21-37			一致	dasu	dasu	2026-12-11	b531f748ad8bc7cf
+pt:kaigo9/honpen/51	1-7	3	38-51	38-51			一致	dasu	dasu	2026-12-11	b531f748ad8bc7cf
+pt:kaigo9/honpen/51	1-7	4	52-61	52-61			一致	dasu	dasu	2026-12-11	b531f748ad8bc7cf
+pt:kaigo9/honpen/51	2-3						一致			2026-12-11	290290f69776974d
+pt:kaigo9/honpen/51	6-7	4	52-61	52-61	1	1	一致			2026-12-11	c6c5324fc0aebe89
+pt:kaigo9/honpen/52	1-7	1	5-19	5-19			一致	dasu	dasu	2026-12-11	c695a1246d3b0a82
+pt:kaigo9/honpen/52	1-7	2	20-35	20-35			一致	dasu	dasu	2026-12-11	c695a1246d3b0a82
+pt:kaigo9/honpen/52	1-7	3	36-48	36-48			一致	dasu	dasu	2026-12-11	c695a1246d3b0a82
+pt:kaigo9/honpen/52	1-7	4	49-58	49-58			一致	dasu	dasu	2026-12-11	c695a1246d3b0a82
+pt:kaigo9/honpen/52	2-3						一致			2026-12-11	feb7c054afd10c0d
+pt:kaigo9/honpen/52	6-7	4	49-58	49-58	1	1	一致			2026-12-11	b7565d25ec248772
+pt:kaigo9/honpen/57	1-3						一致			2026-12-11	12b074cae51682d1
+pt:kaigo9/honpen/57	18-27	1	21-60,65	21-60,65	1	1	一致			2026-12-11	f13987981eb7a017
+pt:kaigo9/honpen/58	1-2						一致			2026-12-11	1014c22311f0dd09
+pt:kaigo9/honpen/58	1-3						一致			2026-12-11	bc3f0a21526e65e8
+pt:kaigo9/honpen/58	3						一致			2026-12-11	a1fe8d1018625d54
+pt:kaigo9/honpen/58	18-26	1	21-82	21-82	1	1	一致			2026-12-11	e106bc21f756ed23
+pt:kaigo9/honpen/59	1-4						一致			2026-12-11	20b2910627f86514
+pt:kaigo9/honpen/59	19-24	1	44-45	44-45			一致	hashi	hashi	2026-12-11	90750c44f06d1645
+pt:kaigo9/honpen/59	19-24	2	21-43	21-43	1	1	一致	dasu	dasu	2026-12-11	90750c44f06d1645
+pt:kaigo9/honpen/59	38-40	1	59-63	59-63	1	1	一致			2026-12-11	734eb7d9db1a7b2e
+pt:kaigo9/honpen/60	1						一致			2026-12-11	e1970ceeb703901d
+pt:kaigo9/honpen/60	16-24	1	17-53	17-53	1	1	一致			2026-12-11	727cb9561ba5b7a4
+pt:kaigo9/honpen/61	1-4						一致			2026-12-11	d278d82c126db870
+pt:kaigo9/honpen/61	5-6						一致			2026-12-11	c4b1862973b76dfe
+pt:kaigo9/honpen/61	15	1	27-28	27-28			一致	hashi	hashi	2026-12-11	2a8f784e957ae920
+pt:kaigo9/honpen/61	15	2	16-26	16-26	1	1	一致	dasu	dasu	2026-12-11	2a8f784e957ae920
+pt:kaigo9/honpen/61	23-25	1	36-67	36-67	1	1	一致			2026-12-11	3b6ca13f0facb41a
+pt:kaigo9/honpen/62	1-2						一致			2026-12-11	773d2b59c243505b
+pt:kaigo9/honpen/62	3-7						一致			2026-12-11	e513c80ab525b352
+pt:kaigo9/honpen/62	16	1	20-26	20-26	1	1	一致	dasu	dasu	2026-12-11	77a5b0716613c9d6
+pt:kaigo9/honpen/62	16	4	27-28	27-28			一致	hashi	hashi	2026-12-11	77a5b0716613c9d6
+pt:kaigo9/honpen/63	1-57	1	8-14,22-27,34-39,46-50,56-60,66-68,72-76,82-86,92-96,102-106,112-116,122-124	8-14,22-27,34-39,46-50,56-60,66-68,72-76,82-86,92-96,102-106,112-116,122-124			一致	dasu	dasu	2026-12-11	30fe610bd4bb87f5
+pt:kaigo9/honpen/63	1-57	2	15-21,28-33,40-45,51-55,61-65,69-71,77-81,87-91,97-101,107-111,117-121,125-144,203-209	15-21,28-33,40-45,51-55,61-65,69-71,77-81,87-91,97-101,107-111,117-121,125-144,203-209			一致	dasu	dasu	2026-12-11	30fe610bd4bb87f5
+pt:kaigo9/honpen/63	2						一致			2026-12-11	244553df786418da
+pt:kaigo9/honpen/63	3-50	1	8-14,22-27,34-39,46-50,56-60,66-68,72-76,82-86,92-96,102-106,112-116,122-124	8-14,22-27,34-39,46-50,56-60,66-68,72-76,82-86,92-96,102-106,112-116,122-124			一致	dasu	dasu	2026-12-11	8216f792765fd145
+pt:kaigo9/honpen/63	3-50	2	15-21,28-33,40-45,51-55,61-65,69-71,77-81,87-91,97-101,107-111,117-121,125-144	15-21,28-33,40-45,51-55,61-65,69-71,77-81,87-91,97-101,107-111,117-121,125-144			一致	dasu	dasu	2026-12-11	8216f792765fd145
+pt:kaigo9/honpen/63	53-57	2	205-209	205-209	1	1	一致			2026-12-11	f80d4d2f1e07b557
+pt:kaigo9/honpen/64	1-10	1	6-47	6-47	1	1	一致			2026-12-11	e8498ebbdc48d4f2
+pt:kaigo9/honpen/64	3						一致			2026-12-11	c223844031f3e474
+pt:kaigo9/honpen/64	6	1	11-21	11-21	1	1	一致			2026-12-11	5b4a2a8e14a04a66
+pt:kaigo9/honpen/64	8	1	23-26	23-26	1	1	一致			2026-12-11	421327738cddb43a
+pt:kaigo9/honpen/64	10	1	28-47	28-47	1	1	一致			2026-12-11	e05745c61aa2395a
+pt:kaigo9/honpen/65	1-31	1	3-113	3-113	1	1	一致			2026-12-11	92ca9576857c08b9
+pt:kankyo/honpen/28	1	2	1	1	1	1	一致			2026-12-11	c57adce9cc490b1e
+pt:kankyo/honpen/28	16	2	37-52	37-52	1	1	一致			2026-12-11	2a0b048236bb4c15
+pt:kankyo/honpen/28	17						一致			2026-12-11	2802d3414ffdf9fb
+pt:kankyo/honpen/28	18						一致			2026-12-11	ab7140e51af5dd51
+pt:kankyo/honpen/36	1	1	1	1	1	1	一致			2026-12-11	196383ad51da604b
+pt:kankyo/honpen/36	2-3	1	2-4	2-4	1	1	一致			2026-12-11	26f866087557b36b
+pt:kankyo/honpen/36	4	1	5-18	5-18	1	1	一致			2026-12-11	4ba981fe9628ccb0
+pt:kankyo/honpen/36	5						一致			2026-12-11	658d502ff4f176d1
+pt:kankyo/honpen/36	6						一致			2026-12-11	b77f87578de9d928
+pt:kankyo/honpen/37	1-5	1	1-49	1-49	1	1	一致			2026-12-11	968cd500fa15122c
+pt:kankyo/honpen/37	6-13						一致			2026-12-11	5ddebfde3bb7bb3e
+pt:kankyo/honpen/41	1-7	2	1-7	1-7			一致	dasu	dasu	2026-12-11	c4f81adf953d9a01
+pt:kankyo/honpen/41	1-7	3	10-13	10-13			一致	dasu	dasu	2026-12-11	c4f81adf953d9a01
+pt:kankyo/honpen/41	8-13	1	29-31	29-31	1	1	一致			2026-12-11	a1efd07890567a23
+pt:kankyo/honpen/41	14-18						一致			2026-12-11	b631e40c0ff1f140
+pt:kankyo/honpen/41	15-18						一致			2026-12-11	ee6ad734e5635a23
+pt:kankyo/honpen/42	1-40	1	1-24	1-24			一致	dasu	dasu	2026-12-11	f606dedae6dbbf28
+pt:kankyo/honpen/42	1-40	2	25-74	25-74			一致	dasu	dasu	2026-12-11	f606dedae6dbbf28
+pt:kankyo/honpen/42	37-38						一致			2026-12-11	e415a306b0e52b5d
+pt:kankyo/honpen/42	39-40						一致			2026-12-11	17bd6065bf42e12a
+pt:kankyo/honpen/43	1-25	1	34-53	34-53			一致	dasu	dasu	2026-12-11	549bd4cf474bf4e9
+pt:kankyo/honpen/43	1-25	2	1-18	1-18			一致	dasu	dasu	2026-12-11	549bd4cf474bf4e9
+pt:kankyo/honpen/43	11-15						一致			2026-12-11	204932b9d12fd90c
+pt:kankyo/honpen/44	1-17	1	1-23	1-23			一致	dasu	dasu	2026-12-11	cb7c4c74dd331030
+pt:kankyo/honpen/44	1-17	2	24-32	24-32			一致	dasu	dasu	2026-12-11	cb7c4c74dd331030
+pt:kankyo/honpen/44	14-15						一致			2026-12-11	12c8c93893a4fb2d
+pt:kankyo/honpen/44	15						一致			2026-12-11	d2a086e1b78a190f
+pt:kankyo/honpen/44	16-17						一致			2026-12-11	38cc1c06af7cef6f
+pt:kankyo/honpen/79	1						一致			2026-12-11	30d9e54ae934634b
+pt:kankyo/honpen/79	2-13	1	17	17	1	1	一致			2026-12-11	3f2719e5ad3baf8e
+pt:kankyo/honpen/79	2-27	1	17	17			一致	dasu	dasu	2026-12-11	aff8490d46597ab4
+pt:kankyo/honpen/79	2-27	2	34	34			一致	dasu	dasu	2026-12-11	aff8490d46597ab4
+pt:kankyo/honpen/79	14-27	2	34	34	1	1	一致			2026-12-11	aa925add17dc1034
+pt:kankyo/honpen/79	18-19						一致			2026-12-11	73777872e36f818b
+pt:kankyo/honpen/79	28	1	41	41			一致	dasu	dasu	2026-12-11	95970a2d76c3284f
+pt:kankyo/honpen/79	28	2	42	42			一致	dasu	dasu	2026-12-11	95970a2d76c3284f
+pt:kankyo/honpen/80	1-13	1	13	13	1	1	一致			2026-12-11	175ff3bd63ed976e
+pt:kankyo/honpen/80	6-7						一致			2026-12-11	94ec384409cfc719
+pt:kankyo/honpen/80	14-19						一致			2026-12-11	c11772cdca7ba957
+pt:kankyo/honpen/80	20-21						一致			2026-12-11	641526505e7cd83d
+pt:kankyo/honpen/80	22-26	2	29	29	1	1	一致			2026-12-11	88769c0da95994e1
+pt:kankyo/honpen/80	27						一致			2026-12-11	5359b04075708789
+pt:kankyo/honpen/80	28-29	1	36-39	36-39			一致	dasu	dasu	2026-12-11	485b9d70d753f186
+pt:kankyo/honpen/80	28-29	2	33-35	33-35			一致	dasu	dasu	2026-12-11	485b9d70d753f186
+pt:kankyo/honpen/80	29	1	36-39	36-39			一致	dasu	dasu	2026-12-11	5e9b5a575736ebcc
+pt:kankyo/honpen/80	29	2	33-35	33-35			一致	dasu	dasu	2026-12-11	5e9b5a575736ebcc
+pt:kankyo/honpen/81	1-14	1	13	13	1	1	一致			2026-12-11	6a952d812991fb78
+pt:kankyo/honpen/81	15-28	2	29	29	1	1	一致			2026-12-11	74abb9fe84423ddc
+pt:kankyo/honpen/81	15-29	1	32-33	32-33			一致	hashi	hashi	2026-12-11	69c2dca93f62201d
+pt:kankyo/honpen/81	15-29	2	29,34-36	29,34-36	1	1	一致	dasu	dasu	2026-12-11	69c2dca93f62201d
+pt:kankyo/honpen/81	21-22						一致			2026-12-11	16e280a7492e830f
+pt:kankyo/honpen/81	29	1	32-33	32-33			一致	dasu	dasu	2026-12-11	f33bbc2c04b4992a
+pt:kankyo/honpen/81	29	2	34-36	34-36			一致	dasu	dasu	2026-12-11	f33bbc2c04b4992a
+pt:kenko-shokuiku4/gaiyo/8	1-10	1	6-54	6-54	1	1	一致			2026-12-11	1249ac772c4e09c4
+pt:kenko-shokuiku4/honpen/12	1						一致			2026-12-11	2c92fba323405343
+pt:kenko-shokuiku4/honpen/12	1-8						一致			2026-12-11	d754259dc2a8e0e8
+pt:kenko-shokuiku4/honpen/12	2-8						一致			2026-12-11	ac58ff7c452baa06
+pt:kenko-shokuiku4/honpen/12	7						一致			2026-12-11	0f9cb8d3cc48d941
+pt:kenko-shokuiku4/honpen/12	8						一致			2026-12-11	f9300f57cb3abb17
+pt:kenko-shokuiku4/honpen/12	9-11	1	17-19	17-19	1	1	一致			2026-12-11	7f46e3ce7fcf4e83
+pt:kenko-shokuiku4/honpen/12	17-31	1	25-32	25-32			一致	hashi	hashi	2026-12-11	79c575103ac9c8e2
+pt:kenko-shokuiku4/honpen/12	17-31	2	33-55	33-55		1	分かれた	dasu	dasu	2026-12-11	79c575103ac9c8e2
+pt:kenko-shokuiku4/honpen/12	18-31	2	33-55	33-55	1	1	一致			2026-12-11	3c986ed671e3a3b1
+pt:kenko-shokuiku4/honpen/24	1-3						一致			2026-12-11	213fbdfd4078734a
+pt:kenko-shokuiku4/honpen/24	9-21	1	45-60	45-60	1	1	一致			2026-12-11	82a959a0c0aba3d9
+pt:kenko-shokuiku4/honpen/25	1-33	1	12-27	12-27			一致	dasu	dasu	2026-12-11	a379251bd438a251
+pt:kenko-shokuiku4/honpen/25	1-33	2	28-44	28-44			一致	dasu	dasu	2026-12-11	a379251bd438a251
+pt:kenko-shokuiku4/honpen/26	1-36	1	9-46	9-46	1	1	一致			2026-12-11	f6db66543e8b8898
+pt:kenko-shokuiku4/honpen/27	1-15	1	28-67	28-67			一致	dasu	dasu	2026-12-11	95975abb3bd79af2
+pt:kenko-shokuiku4/honpen/27	1-15	2	18-25	18-25			一致	dasu	dasu	2026-12-11	95975abb3bd79af2
+pt:kenko-shokuiku4/honpen/35	1-20	1	1-4	1-4			一致	dasu	dasu	2026-12-11	2a8cf1f81bdd5425
+pt:kenko-shokuiku4/honpen/35	1-20	2	5-18,46-47	5-18,46-47			一致	dasu	dasu	2026-12-11	2a8cf1f81bdd5425
+pt:kenko-shokuiku4/honpen/35	1-20	3	19-22	19-22			一致	dasu	dasu	2026-12-11	2a8cf1f81bdd5425
+pt:kenko-shokuiku4/honpen/36	1-3	2	6-19	6-19	1	1	一致			2026-12-11	215e8f571e25ef19
+pt:kenko-shokuiku4/honpen/36	3	2	6-19	6-19	1	1	一致			2026-12-11	47753aa945e40505
+pt:kenko-shokuiku4/honpen/36	4-83	1	20-110	20-110	1	1	一致			2026-12-11	8c584884d8129737
+pt:kenko-shokuiku4/honpen/48	1-33	1	1-40	1-40	1	1	一致			2026-12-11	a2ba87e08810333b
+pt:kenko-shokuiku4/honpen/48	34-37						一致			2026-12-11	f9f0338171966345
+pt:kenko-shokuiku4/honpen/48	38-94	2	53-128	53-128	1	1	一致			2026-12-11	330d54f4b6f23135
+pt:kenko-shokuiku4/honpen/49	1-6	2	6-11	6-11	1	1	一致			2026-12-11	c1c671d796a4c302
+pt:kenko-shokuiku4/honpen/49	2						一致			2026-12-11	5f947de48b690864
+pt:kenko-shokuiku4/honpen/49	7-12	2	12-23	12-23	1	1	一致			2026-12-11	13c555b29c43cba4
+pt:kenko-shokuiku4/honpen/49	13	2	24-26	24-26	1	1	一致			2026-12-11	dd0cbba09cc41ad2
+pt:kenko-shokuiku4/honpen/49	15	1	28-32	28-32	1	1	一致			2026-12-11	8832c1223005bb09
+pt:kenko-shokuiku4/honpen/50	1-15	1	2-7	2-7			一致	dasu	dasu	2026-12-11	ecb7b40f448b0e81
+pt:kenko-shokuiku4/honpen/50	1-15	2	13-78	13-78			一致	dasu	dasu	2026-12-11	ecb7b40f448b0e81
+pt:kenko-shokuiku4/honpen/51	1-11	1	6-63	6-63	1	1	一致			2026-12-11	526231e53b5abd4d
+pt:kenko-shokuiku4/honpen/52	1-10	1	5-35	5-35	1	1	一致			2026-12-11	597ed4a35e16f069
+pt:kenko-shokuiku4/honpen/53	1-16	1	5-53	5-53	1	1	一致			2026-12-11	77ce8fc5f770db38
+pt:kenko-shokuiku4/honpen/54	1-15	1	5-50	5-50	1	1	一致			2026-12-11	51ac66eb7987079d
+pt:kenko-shokuiku4/honpen/55	1-18	1	7-48	7-48	1	1	一致			2026-12-11	e40ef305f8aa0e8b
+pt:kenko-shokuiku4/honpen/56	1-4						一致			2026-12-11	a6881e25bed003d8
+pt:kenko-shokuiku4/honpen/56	5-6	1	6-22	6-22	1	1	一致			2026-12-11	e343efef6a70c486
+pt:kenko-shokuiku4/honpen/56	7-12	1	23-34	23-34	1	1	一致			2026-12-11	ddec6c4f451036aa
+pt:kenko-shokuiku4/honpen/56	13-14	1	35-37	35-37	1	1	一致			2026-12-11	e6658a4fa839b61b
+pt:kenko-shokuiku4/honpen/56	15-22	1	38-47	38-47	1	1	一致			2026-12-11	4cacd92a7fa57754
+pt:kenko-shokuiku4/honpen/56	23-30	1	48-86	48-86	1	1	一致			2026-12-11	6a89c4436361ac66
+pt:kenko-shokuiku4/honpen/63	1-11	1	12-27,34,37-46,49-51,55-63	12-27,34,37-46,49-51,55-63	1	1	一致	dasu	dasu	2026-12-11	0a460d2262b4010c
+pt:kenko-shokuiku4/honpen/63	1-11	2	28-32,47-48,52-54	28-33,47-48,52-54			分かれた	dasu	dasu	2026-12-11	0a460d2262b4010c
+pt:kodomo/honpen/9	1-2						一致			2026-12-11	9b813adf5dbe4ce4
+pt:kodomo/honpen/9	3	1	4-6	4-6	1	1	一致			2026-12-11	d3f51548c4a32bfc
+pt:kodomo/honpen/9	4-8	2	17-30	17-30	1	1	一致			2026-12-11	66d8dee7e5014abe
+pt:kodomo/honpen/10	3-6	1	9-31,50	9-31,50			一致	dasu	dasu	2026-12-11	161a2321f65a0537
+pt:kodomo/honpen/10	3-6	2	32-49	32-49			一致	dasu	dasu	2026-12-11	161a2321f65a0537
+pt:kodomo/honpen/10	7	2	51	51	1	1	一致			2026-12-11	1a3d7d37d799b09e
+pt:kodomo/honpen/11	1-6	2	13-33	13-33	1	1	一致			2026-12-11	9700b18c646694d7
+pt:kodomo/honpen/11	7-14	1	35-69	35-69			一致	dasu	dasu	2026-12-11	240f90eb6ac38748
+pt:kodomo/honpen/11	7-14	2	34,70	34,70			一致	hashi	hashi	2026-12-11	240f90eb6ac38748
+pt:kodomo/honpen/14	8-12	1	12-30	12-30			一致	hashi	dasu	2026-12-11	6e3a03ccbf488447
+pt:kodomo/honpen/14	8-12	2	31-45	31-45			一致	hashi	dasu	2026-12-11	6e3a03ccbf488447
+pt:kodomo/honpen/14	8-12	3	46-73	46-73			一致	dasu	dasu	2026-12-11	6e3a03ccbf488447
+pt:kodomo/honpen/16	1-4						一致			2026-12-11	8f82400cf05e2189
+pt:kodomo/honpen/16	2-4						一致			2026-12-11	fbec4ca7e9aad8a5
+pt:kodomo/honpen/16	5-6						一致			2026-12-11	e6eb3698d2409ec6
+pt:kodomo/honpen/16	16-17	1	46-55	46-55	1	1	一致			2026-12-11	bec7eb895ab95c8e
+pt:kodomo/honpen/17	1-3						一致			2026-12-11	04b13f0272ad60f0
+pt:kodomo/honpen/17	1-14	1	6-34	6-34			一致	dasu	dasu	2026-12-11	549068de56e11ccd
+pt:kodomo/honpen/17	1-14	2	35-58	35-58			一致	dasu	dasu	2026-12-11	549068de56e11ccd
+pt:kodomo/honpen/20	1-2						一致			2026-12-11	7536beb7ccd85e77
+pt:kodomo/honpen/20	3-15	1	4-25	4-25			一致	dasu	dasu	2026-12-11	2932f1231dd0adca
+pt:kodomo/honpen/20	3-15	2	26-47	26-47			一致	dasu	dasu	2026-12-11	2932f1231dd0adca
+pt:kodomo/honpen/20	3-15	3	48-69	48-69			一致	dasu	dasu	2026-12-11	2932f1231dd0adca
+pt:kodomo/honpen/21	6-7	2	31-40	31-40	1	1	一致			2026-12-11	2da631af8527b9e5
+pt:kodomo/honpen/22	1-5	1	7-22	7-22	1	1	一致			2026-12-11	e7a7bead379048fe
+pt:kodomo/honpen/22	6-12	2	34-47	34-47			一致	dasu	dasu	2026-12-11	ab7823665ba53997
+pt:kodomo/honpen/22	6-12	3	48-61	48-61			一致	dasu	dasu	2026-12-11	ab7823665ba53997
+pt:kodomo/honpen/22	6-12	4	62-75	62-75			一致	dasu	dasu	2026-12-11	ab7823665ba53997
+pt:kodomo/honpen/24	1-2						一致			2026-12-11	7ff4cbc9a8a6bd39
+pt:kodomo/honpen/24	3-6	2	6-7	6-7	1	1	一致			2026-12-11	f0ee7d44484a3404
+pt:kodomo/honpen/24	7-8						一致			2026-12-11	a6b5156d5e93c143
+pt:kodomo/honpen/24	7-9	1	57-77	57-77			一致	hashi	dasu	2026-12-11	7d89de802d649a85
+pt:kodomo/honpen/24	7-9	2	10-26	10-26			一致	hashi	dasu	2026-12-11	7d89de802d649a85
+pt:kodomo/honpen/24	7-9	3	27-56	27-56			一致	dasu	dasu	2026-12-11	7d89de802d649a85
+pt:kodomo/honpen/24	9	1	57-77	57-77			一致	dasu	dasu	2026-12-11	312a56ac6171e02a
+pt:kodomo/honpen/24	9	2	10-26	10-26			一致	dasu	dasu	2026-12-11	312a56ac6171e02a
+pt:kodomo/honpen/24	9	3	27-56	27-56			一致	dasu	dasu	2026-12-11	312a56ac6171e02a
+pt:kodomo/honpen/25	1-2						一致			2026-12-11	373e160422866b74
+pt:kodomo/honpen/25	3-4						一致			2026-12-11	7992770ccbacef17
+pt:kodomo/honpen/25	5						一致			2026-12-11	7364164ed91c37fc
+pt:kodomo/honpen/25	5-6						一致			2026-12-11	988df953079f897a
+pt:kodomo/honpen/25	6						一致			2026-12-11	004c35cb3cf82ad6
+pt:kodomo/honpen/25	7-8						一致			2026-12-11	333e0d57aad2e2e5
+pt:kodomo/honpen/25	9	1	10-26	10-26			一致	dasu	dasu	2026-12-11	f50c8eaa205233a3
+pt:kodomo/honpen/25	9	2	27-43	27-43			一致	dasu	dasu	2026-12-11	f50c8eaa205233a3
+pt:kodomo/honpen/25	9	3	61-83	61-83			一致	dasu	dasu	2026-12-11	f50c8eaa205233a3
+pt:kodomo/honpen/25	9	4	84-101	84-101			一致	dasu	dasu	2026-12-11	f50c8eaa205233a3
+pt:kodomo/honpen/25	9	5	44-60	44-60			一致	dasu	dasu	2026-12-11	f50c8eaa205233a3
+pt:kodomo/honpen/27	1-7	1	5-27	5-27			一致	dasu	dasu	2026-12-11	423e4bd6f8bdd4d0
+pt:kodomo/honpen/27	1-7	2	28-31	28-31			一致	dasu	dasu	2026-12-11	423e4bd6f8bdd4d0
+pt:kodomo/honpen/27	9-11						一致			2026-12-11	9aeff248d3199989
+pt:kodomo/honpen/70	1-13	1	13-48,76	13-48,76			一致	dasu	dasu	2026-12-11	4ff9f0461af2443a
+pt:kodomo/honpen/70	1-13	2	49-75,77	49-75,77			一致	dasu	dasu	2026-12-11	4ff9f0461af2443a
+pt:kodomo/honpen/72	1-37	1	8-32	8-32			一致	dasu	dasu	2026-12-11	690f043d279380bc
+pt:kodomo/honpen/72	1-37	2	34-46	34-46			一致	dasu	dasu	2026-12-11	690f043d279380bc
+pt:kodomo/honpen/72	1-53	1	8-32	8-32			一致	dasu	dasu	2026-12-11	a095f77bc6063779
+pt:kodomo/honpen/72	1-53	2	34-46	34-46			一致	dasu	dasu	2026-12-11	a095f77bc6063779
+pt:kodomo/honpen/72	1-53	3	48-65	48-65			一致	dasu	dasu	2026-12-11	a095f77bc6063779
+pt:kodomo/honpen/72	38-48	3	48-57	48-57	1	1	一致			2026-12-11	a68a3d10fe3fd438
+pt:kodomo/honpen/72	49-53	3	58-65	58-65	1	1	一致			2026-12-11	82d5e9a08b17fe02
+pt:kodomo/honpen/73	1-11	1	2-11	2-11	1	1	一致			2026-12-11	43619c25acdf24db
+pt:kodomo/honpen/73	1-32	1	2-20	2-20			一致	dasu	dasu	2026-12-11	15c531545ceb636d
+pt:kodomo/honpen/73	1-32	2	22-40	22-40			一致	dasu	dasu	2026-12-11	15c531545ceb636d
+pt:kodomo/honpen/73	12-16	1	12-20	12-20	1	1	一致			2026-12-11	2ab337a036e92c15
+pt:kodomo/honpen/73	17-27	2	22-31	22-31	1	1	一致			2026-12-11	bb47b65c37790345
+pt:kodomo/honpen/73	28-32	2	32-40	32-40	1	1	一致			2026-12-11	141c2b3122ea2722
+pt:kodomo/honpen/74	4-21	1	10-32	10-32	1	1	一致			2026-12-11	d36a89e14ff5bf47
+pt:kodomo/honpen/74	22-40	2	40-55	40-55	1	1	一致			2026-12-11	fb6adb788f82dc1e
+pt:kodomo/honpen/75	1-21	1	11-33	11-33	1	1	一致			2026-12-11	1839bfbfc2e5e7c6
+pt:kodomo/honpen/75	3-4						一致			2026-12-11	e12a82e4b20c5f5f
+pt:kodomo/honpen/75	5						一致			2026-12-11	571fadd6b6ddf4e3
+pt:kodomo/honpen/75	6						一致			2026-12-11	9e5e2a910e56c953
+pt:kodomo/honpen/75	18-19	1	22-29	22-29	1	1	一致			2026-12-11	9e1269577153a8c4
+pt:kodomo/honpen/75	20-21	1	30-33	30-33	1	1	一致			2026-12-11	3b54d707e5c00b59
+pt:kodomo/honpen/75	22-27						一致			2026-12-11	877d9905c3bb255e
+pt:kodomo/honpen/76	1-4	1	2-10	1-10	1	1	分かれた			2026-12-11	abbed92153c14c93
+pt:kodomo/honpen/76	1-7	1	2-10	1-10	1	1	分かれた			2026-12-11	d2071fe4cdd2f181
+pt:kodomo/honpen/76	3-5	1	8-10	8-10	1	1	一致			2026-12-11	415117ffcc4de3b1
+pt:kodomo/honpen/76	5-6						一致			2026-12-11	4f328d3aa071f853
+pt:kodomo/honpen/76	6-7						一致			2026-12-11	c384340693ee427e
+pt:kodomo/honpen/76	7						一致			2026-12-11	c477e87d317be694
+pt:kodomo/honpen/76	8-26	2	21-34	21-34	1	1	一致			2026-12-11	d734dbddb6342d5a
+pt:kodomo/honpen/76	27-42	3	42-54	42-54	1	1	一致			2026-12-11	f039ca8cb1f25899
+pt:kodomo/honpen/77	1-21	1	9-27	9-27	1	1	一致			2026-12-11	1019c55db1748f7c
+pt:kodomo/honpen/77	22-38	2	40-66	40-66	1	1	一致			2026-12-11	7bd97bace9546087
+pt:kodomo/honpen/77	27						一致			2026-12-11	f0aec4e0b3919e9d
+pt:kodomo/honpen/78	1-19	1	8-27	8-27	1	1	一致			2026-12-11	6edd918e1a7535ad
+pt:kodomo/honpen/78	20-39	2	34-53	34-53	1	1	一致			2026-12-11	02a4c2f5dbe40451
+pt:kodomo/honpen/79	1-16	1	7-24	7-24	1	1	一致			2026-12-11	8bae99304674169f
+pt:kodomo/honpen/79	17-32	2	31-46	31-46	1	1	一致			2026-12-11	692cfdb9c045d649
+pt:kodomo/honpen/79	33-36						一致			2026-12-11	60ee50df47c68684
+pt:kodomo/honpen/79	37-38						一致			2026-12-11	6e5eaae898693b6a
+pt:kodomo/honpen/80	1-2						一致			2026-12-11	6116f41a85931922
+pt:kodomo/honpen/80	3-22	1	10-23	10-23	1	1	一致			2026-12-11	f6ffc08cccd4eaca
+pt:kodomo/honpen/80	23-41	2	30-43	30-43	1	1	一致			2026-12-11	48c7ff99891b6fff
+pt:kodomo/honpen/81	1-20	1	8-31	8-31	1	1	一致			2026-12-11	db236b36d5605cc7
+pt:kodomo/honpen/81	21-48	2	37-62	37-62	1	1	一致			2026-12-11	ca5b5b6265d89a74
+pt:kodomo/honpen/82	1-24	1	7-36	7-36	1	1	一致			2026-12-11	97f180661577e106
+pt:kokyo-kanri/honpen/13	1-3	1	4	4	1	1	一致			2026-12-11	320a5565496562e4
+pt:kokyo-kanri/honpen/13	4-10	2	10-18	10-18	1	1	一致			2026-12-11	81791be24f64c2e7
+pt:kokyo-kanri/honpen/13	11	1	19-65	19-65	1	1	一致			2026-12-11	5023cec899401ded
+pt:kokyo-kanri/honpen/14	1-11	1	4-7	4-7			一致	dasu	dasu	2026-12-11	2384216dd8f17474
+pt:kokyo-kanri/honpen/14	1-11	2	12-13	12-13			一致	dasu	dasu	2026-12-11	2384216dd8f17474
+pt:kokyo-kanri/honpen/14	1-11	3	14-67	14-67			一致	dasu	dasu	2026-12-11	2384216dd8f17474
+pt:kokyo-kanri/honpen/15	1-8	1	5,17-57	5,17-57	1	1	一致			2026-12-11	ed57e1e8995bc207
+pt:kokyo-kanri/honpen/16	1-7	1	5,11-42	5,11-42	1	1	一致			2026-12-11	1bfb78fafdb05d20
+pt:kokyo-kanri/honpen/17	1-27	1	10-55	10-55	1	1	一致			2026-12-11	2782ea5ad610b1f2
+pt:kokyo-kanri/honpen/18	1-2	1	2	2	1	1	一致			2026-12-11	61fd21309c56ddc5
+pt:kokyo-kanri/honpen/18	1-46	1	2-89	2-89	1	1	一致			2026-12-11	4d917ef05322b901
+pt:kokyo-kanri/honpen/21	1-3	1	1-32	1-32	1	1	一致			2026-12-11	19797a118f8bd3bd
+pt:kokyo-kanri/honpen/23	1-15	1	6,14-46	6,14-46			一致	dasu	dasu	2026-12-11	82c0ed5d47378ced
+pt:kokyo-kanri/honpen/23	1-15	2	13,47-80	13,47-80			一致	dasu	dasu	2026-12-11	82c0ed5d47378ced
+pt:kokyo-kanri/honpen/23	8						一致			2026-12-11	0d70326ace270a0b
+pt:kokyo-kanri/honpen/24	1-6	1	4-39	4-39	1	1	一致			2026-12-11	e310e46d8787d1cb
+pt:kokyo-kanri/honpen/33	1-12	1	2-7,11-21	2-7,11-21			一致	dasu	dasu	2026-12-11	032188034046cda7
+pt:kokyo-kanri/honpen/33	1-12	2	8-10	8-10			一致	dasu	dasu	2026-12-11	032188034046cda7
+pt:kokyo-kanri/honpen/35	1-15	1	2-11,15-24,28	2-11,15-24,28			一致	dasu	dasu	2026-12-11	525dfb3e5080393c
+pt:kokyo-kanri/honpen/35	1-15	2	12-14,25-27	12-14,25-27			一致	dasu	dasu	2026-12-11	525dfb3e5080393c
+pt:kokyo-kanri/honpen/35	3	1	3-11,15-24	3-11,15-24			一致	dasu	dasu	2026-12-11	6ec752da1f40fd67
+pt:kokyo-kanri/honpen/35	3	2	12-14,25-27	12-14,25-27			一致	dasu	dasu	2026-12-11	6ec752da1f40fd67
+pt:kokyo-kanri/honpen/35	3-4	1	3-11,15-24,28	3-11,15-24,28			一致	dasu	dasu	2026-12-11	8b2540744d3ddab9
+pt:kokyo-kanri/honpen/35	3-4	2	12-14,25-27	12-14,25-27			一致	dasu	dasu	2026-12-11	8b2540744d3ddab9
+pt:kokyo-kanri/honpen/35	8						一致			2026-12-11	1fcdadc9b5457edb
+pt:kokyo-kanri/honpen/35	8-9						一致			2026-12-11	948d1920b58afa3e
+pt:kokyo-kanri/honpen/35	10-15						一致			2026-12-11	dc840a2169653917
+pt:kokyo-kanri/honpen/35	13						一致			2026-12-11	e58c99167c4bfdf2
+pt:kokyo-kanri/honpen/35	16-17						一致			2026-12-11	b6d34b70699e6d13
+pt:kokyo-kanri/honpen/44	1-10	1	2-7,12-21	2-7,12-21			一致	dasu	dasu	2026-12-11	f5dbbc111ad44286
+pt:kokyo-kanri/honpen/44	1-10	2	8-11	8-11			一致	dasu	dasu	2026-12-11	f5dbbc111ad44286
+pt:kokyo-kanri/honpen/46	1-11	1	3-9,14-23	3-9,14-23			一致	dasu	dasu	2026-12-11	d7a46b3de5caf7da
+pt:kokyo-kanri/honpen/46	1-11	2	10-13	10-13			一致	dasu	dasu	2026-12-11	d7a46b3de5caf7da
+pt:kokyo-kanri/honpen/49	1-19	1	2-3	2-3	1	1	一致			2026-12-11	b7155f48f059e01b
+pt:kokyo-kanri/honpen/49	20	2	27-79	27-79	1	1	一致			2026-12-11	e8fec6120c471c43
+pt:kokyo-kanri/honpen/50	1-4	1	2,38-78	2,38-78			一致	dasu	dasu	2026-12-11	439252b9f667148d
+pt:kokyo-kanri/honpen/50	1-4	2	3-37	3-37			一致	dasu	dasu	2026-12-11	439252b9f667148d
+pt:kokyo-kanri/honpen/51	1-14						一致			2026-12-11	7a750e7eed75b590
+pt:kokyo-kanri/honpen/52	1-16	1	2,38-69	2,38-69			一致	dasu	dasu	2026-12-11	e2fa8f70b9d94197
+pt:kokyo-kanri/honpen/52	1-16	2	3,20-37	3,20-37			一致	dasu	dasu	2026-12-11	e2fa8f70b9d94197
+pt:koutsu/honpen/15	1-8						一致			2026-12-11	27d98606e49b6717
+pt:koutsu/honpen/15	3-4						一致			2026-12-11	f2a0a458f3d6ff99
+pt:koutsu/honpen/15	5-9	1	16,20-34	16,20-34			一致	dasu	dasu	2026-12-11	59526f6b8a57bad0
+pt:koutsu/honpen/15	5-9	2	17,35-50	17,35-50			一致	dasu	dasu	2026-12-11	59526f6b8a57bad0
+pt:koutsu/honpen/15	5-9	3	18,51-66	18,51-66			一致	dasu	dasu	2026-12-11	59526f6b8a57bad0
+pt:koutsu/honpen/15	5-9	4	19,67-82	19,67-82			一致	dasu	dasu	2026-12-11	59526f6b8a57bad0
+pt:koutsu/honpen/15	9	1	16,20-34	16,20-34			一致	dasu	dasu	2026-12-11	602bc3d4f2ab9065
+pt:koutsu/honpen/15	9	2	17,35-50	17,35-50			一致	dasu	dasu	2026-12-11	602bc3d4f2ab9065
+pt:koutsu/honpen/15	9	3	18,51-66	18,51-66			一致	dasu	dasu	2026-12-11	602bc3d4f2ab9065
+pt:koutsu/honpen/15	9	4	19,67-82	19,67-82			一致	dasu	dasu	2026-12-11	602bc3d4f2ab9065
+pt:koutsu/honpen/16	1-4	1	6-7	6-7			一致	dasu	dasu	2026-12-11	870d908e6b01dd67
+pt:koutsu/honpen/16	1-4	2	8-9	8-9			一致	dasu	dasu	2026-12-11	870d908e6b01dd67
+pt:koutsu/honpen/16	1-17	1	6-7,15-27	6-7,15-27			一致	dasu	dasu	2026-12-11	97cd1c3714af3929
+pt:koutsu/honpen/16	1-17	2	8-9,28-32	8-9,28-32			一致	dasu	dasu	2026-12-11	97cd1c3714af3929
+pt:koutsu/honpen/16	1-17	3	13-14	13-14			一致	dasu	dasu	2026-12-11	97cd1c3714af3929
+pt:koutsu/honpen/16	5-17	1	15-27	15-27			一致	dasu	dasu	2026-12-11	6d8eebfee4161069
+pt:koutsu/honpen/16	5-17	2	28-32	28-32			一致	dasu	dasu	2026-12-11	6d8eebfee4161069
+pt:koutsu/honpen/16	5-17	3	13-14	13-14			一致	dasu	hashi	2026-12-11	6d8eebfee4161069
+pt:koutsu/honpen/18	1-5	1	7-8	7-8	1	1	一致			2026-12-11	00b83fe803c33416
+pt:koutsu/honpen/18	2-5	1	7-8	7-8	1	1	一致			2026-12-11	381fd151f333a2e2
+pt:koutsu/honpen/18	6-9	1	17-34	17-34			一致	dasu	hashi	2026-12-11	f81f76d7c5633f3a
+pt:koutsu/honpen/18	6-9	2	14-16,35-47	14-16,35-47			一致	dasu	dasu	2026-12-11	f81f76d7c5633f3a
+pt:koutsu/honpen/19	1-4	1	8-11,18-40	8-11,18-40			一致	dasu	dasu	2026-12-11	813f48a85eb5c1f4
+pt:koutsu/honpen/19	1-4	2	16,41-55	16,41-55			一致	dasu	dasu	2026-12-11	813f48a85eb5c1f4
+pt:koutsu/honpen/19	1-4	3	17	17			一致	dasu	dasu	2026-12-11	813f48a85eb5c1f4
+pt:koutsu/honpen/19	2						一致			2026-12-11	58da70ab551f4a33
+pt:koutsu/honpen/19	2-3	1	8-11	8-11	1	1	一致			2026-12-11	2d4168615b0192c6
+pt:koutsu/honpen/19	3	1	8-11	8-11	1	1	一致			2026-12-11	48b865b151433ae5
+pt:koutsu/honpen/19	5-12	2	56-65	56-65			一致	hashi	hashi	2026-12-11	cab6a468d4a3f3e7
+pt:koutsu/honpen/19	5-12	3	66-81	66-81	1		分かれた	dasu	dasu	2026-12-11	cab6a468d4a3f3e7
+pt:koutsu/honpen/22	1						一致			2026-12-11	d5e3b249f9c5d573
+pt:koutsu/honpen/22	1-8	1	8-9,12-32	8-9,12-32			一致	dasu	dasu	2026-12-11	08e6cbf465c78339
+pt:koutsu/honpen/22	1-8	2	10-11,33-34	10-11,33-34			一致	dasu	dasu	2026-12-11	08e6cbf465c78339
+pt:koutsu/honpen/22	2						一致			2026-12-11	dfb1c20b22dd742e
+pt:koutsu/honpen/22	5-10	1	8-9,12-32	8-9,12-32			一致	dasu	dasu	2026-12-11	6b0e54b15e4c7205
+pt:koutsu/honpen/22	5-10	2	10-11,33-53	10-11,33-53			一致	dasu	dasu	2026-12-11	6b0e54b15e4c7205
+pt:koutsu/honpen/22	9-10	2	35-53	35-53	1	1	一致			2026-12-11	93a66519cf18ab18
+pt:koutsu/honpen/39	1-2						一致			2026-12-11	a6e83090216a4dd5
+pt:koutsu/honpen/39	3-8	1	4-12	4-12	1	1	一致			2026-12-11	2b4235739cabdbeb
+pt:koutsu/honpen/39	4-6	1	4-10	4-10	1	1	一致			2026-12-11	14e49d044ad7cf21
+pt:koutsu/honpen/39	7-8	1	11-12	11-12	1	1	一致			2026-12-11	60bbce0254a94129
+pt:koutsu/honpen/39	9-13	1	13-15	13-15			一致	hashi	hashi	2026-12-11	bed4f04048b7c21d
+pt:koutsu/honpen/39	9-13	2	16-24	16-24	1	1	一致	dasu	dasu	2026-12-11	bed4f04048b7c21d
+pt:koutsu/honpen/39	14-15	2	25-26	25-26	1	1	一致			2026-12-11	c649983d45027a56
+pt:koutsu/honpen/39	16-19	1	42-43	42-43			一致	hashi	hashi	2026-12-11	425e7b17a07296ff
+pt:koutsu/honpen/39	16-19	2	27-29,39,41,44	27-29,39,41,44			一致	hashi	hashi	2026-12-11	425e7b17a07296ff
+pt:koutsu/honpen/39	16-19	3	30-38,40	30-38,40	1	1	一致	dasu	dasu	2026-12-11	425e7b17a07296ff
+pt:koutsu/honpen/39	19	1	42-43	42-43			一致	hashi	hashi	2026-12-11	254a043c272d52d1
+pt:koutsu/honpen/39	19	2	39,41,44	39,41,44			一致	hashi	hashi	2026-12-11	254a043c272d52d1
+pt:koutsu/honpen/39	19	3	36-38,40	36-38,40	1	1	一致	dasu	dasu	2026-12-11	254a043c272d52d1
+pt:koutsu/honpen/40	1	1	1-4	1-4	1	1	一致			2026-12-11	f9168df7231e05b7
+pt:koutsu/honpen/40	1-5	1	1-14	1-14	1	1	一致			2026-12-11	e409de56bd53cbca
+pt:koutsu/honpen/40	2-3	1	5-10	5-10	1	1	一致			2026-12-11	7617169f4e1248b6
+pt:koutsu/honpen/40	4-5	1	11-14	11-14	1	1	一致			2026-12-11	8137bce848937560
+pt:koutsu/honpen/40	6	1	15-17	15-17			一致	hashi	hashi	2026-12-11	132ff42915215cdc
+pt:koutsu/honpen/40	6	2	18-21	18-21	1	1	一致	dasu	dasu	2026-12-11	132ff42915215cdc
+pt:koutsu/honpen/40	6-8	1	15-17	15-17			一致	hashi	hashi	2026-12-11	d53079224e696e4d
+pt:koutsu/honpen/40	6-8	2	18-23	18-23	1	1	一致	dasu	dasu	2026-12-11	d53079224e696e4d
+pt:koutsu/honpen/40	9	2	24	24	1	1	一致			2026-12-11	5ffe396f44b49418
+pt:koutsu/honpen/40	9-10	2	24-29	24-29	1	1	一致			2026-12-11	08f57a7594e164e6
+pt:koutsu/honpen/40	10	2	25-29	25-29	1	1	一致			2026-12-11	924da88b121c066f
+pt:koutsu/honpen/40	11	2	30	30	1	1	一致			2026-12-11	c8c8fe4eadc5dae9
+pt:koutsu/honpen/40	12-15	1	43,45	43,45			一致	hashi	hashi	2026-12-11	4d1db0f9871d5ad1
+pt:koutsu/honpen/40	12-15	2	31-33,44,47	31-33,44,47			一致	hashi	hashi	2026-12-11	4d1db0f9871d5ad1
+pt:koutsu/honpen/40	12-15	3	34-42,46	34-42,46	1	1	一致	dasu	dasu	2026-12-11	4d1db0f9871d5ad1
+pt:koutsu/honpen/41	1-4	1	1-9	1-9			一致	dasu	dasu	2026-12-11	4751173079d3b7ff
+pt:koutsu/honpen/41	1-4	2	10-13	10-13			一致	dasu	hashi	2026-12-11	4751173079d3b7ff
+pt:koutsu/honpen/41	4-6	1	7-9	7-9			一致	hashi	hashi	2026-12-11	84d0332f2f763320
+pt:koutsu/honpen/41	4-6	2	10-16	10-16	1	1	一致	dasu	dasu	2026-12-11	84d0332f2f763320
+pt:koutsu/honpen/41	5-6	2	14-16	14-16	1	1	一致			2026-12-11	88a481dbda082b5d
+pt:koutsu/honpen/41	7-8	2	17-18	17-18	1	1	一致			2026-12-11	3e233560f9bc8f39
+pt:koutsu/honpen/41	7-9	2	17-21	17-21			一致	dasu	dasu	2026-12-11	125ac4c48addf470
+pt:koutsu/honpen/41	7-9	3	22-25	22-25			一致	dasu	hashi	2026-12-11	125ac4c48addf470
+pt:koutsu/honpen/41	9-14	1	33	33			一致	hashi	hashi	2026-12-11	ccc1d8f43f9eb7d8
+pt:koutsu/honpen/41	9-14	2	19-21,34,37	19-21,34,37			一致	hashi	hashi	2026-12-11	ccc1d8f43f9eb7d8
+pt:koutsu/honpen/41	9-14	3	22-32,35-36	22-32,35-36	1	1	一致	dasu	dasu	2026-12-11	ccc1d8f43f9eb7d8
+pt:koutsu/honpen/42	1-9	1	2-18	2-18	1	1	一致	dasu	dasu	2026-12-11	a4f50f59cd5da4d7
+pt:koutsu/honpen/42	1-9	2	19-22	19-22			一致	dasu	hashi	2026-12-11	a4f50f59cd5da4d7
+pt:koutsu/honpen/42	3-4	1	6-11	6-11	1	1	一致			2026-12-11	702dfb5d69c8e678
+pt:koutsu/honpen/42	5-6	1	12-13	12-13	1	1	一致			2026-12-11	5f3ddbafc8742236
+pt:koutsu/honpen/42	7-8	1	14-15	14-15	1	1	一致			2026-12-11	8e2f107fb6da157b
+pt:koutsu/honpen/42	9-13	1	16-18	16-18			一致	hashi	hashi	2026-12-11	aec8af4688a939ef
+pt:koutsu/honpen/42	9-13	2	19-30	19-30	1	1	一致	dasu	dasu	2026-12-11	aec8af4688a939ef
+pt:koutsu/honpen/42	14-19	1	47,50	47,50			一致	hashi	hashi	2026-12-11	07e5c14a9e5979c4
+pt:koutsu/honpen/42	14-19	2	31-33,51,54	31-33,51,54			一致	hashi	hashi	2026-12-11	07e5c14a9e5979c4
+pt:koutsu/honpen/42	14-19	3	34-46,49,52	34-46,49,52	1	1	一致	dasu	dasu	2026-12-11	07e5c14a9e5979c4
+pt:koutsu/honpen/42	15-16	3	38-40	38-40	1	1	一致			2026-12-11	d8de193a8f1e1567
+pt:koutsu/honpen/43	1	1	1-4	1-4	1	1	一致			2026-12-11	b6e012f7a9815124
+pt:koutsu/honpen/43	1-4	1	1-8	1-8	1	1	一致			2026-12-11	449be5afc7fcb1c7
+pt:koutsu/honpen/43	2-3	1	5-7	5-7	1	1	一致			2026-12-11	db96962654437c93
+pt:koutsu/honpen/43	5-11	1	9-11	9-11			一致	hashi	hashi	2026-12-11	1a0b38cbb20f0a18
+pt:koutsu/honpen/43	5-11	2	12-25	12-25	1	1	一致	dasu	dasu	2026-12-11	1a0b38cbb20f0a18
+pt:koutsu/honpen/43	6-7	2	16-17	16-17	1	1	一致			2026-12-11	7dc7593875a883ed
+pt:koutsu/honpen/43	8-9	2	18-23	18-23	1	1	一致			2026-12-11	d2deac0d4a9f44bf
+pt:koutsu/honpen/43	10-11	2	24-25	24-25	1	1	一致			2026-12-11	76cfa34e1f578d5c
+pt:koutsu/honpen/43	12-22	1	46	46			一致	hashi	hashi	2026-12-11	e606eea39028cd86
+pt:koutsu/honpen/43	12-22	2	26-28,47,49,51	26-28,47,49,51			一致	hashi	hashi	2026-12-11	e606eea39028cd86
+pt:koutsu/honpen/43	12-22	3	29-45,48,50	29-45,48,50	1	1	一致	dasu	dasu	2026-12-11	e606eea39028cd86
+pt:koutsu/honpen/43	13-14	3	33-34	33-34	1	1	一致			2026-12-11	b2cb702e0ab0805b
+pt:koutsu/honpen/44	1-13	1	1,3-17	1,3-17	1	1	一致			2026-12-11	5ee2886e303f3c56
+pt:koutsu/honpen/44	4-5	1	7-9	7-9	1	1	一致			2026-12-11	dc894dc605cf6a05
+pt:koutsu/honpen/44	8-9	1	12-13	12-13	1	1	一致			2026-12-11	050aa34f61896964
+pt:koutsu/honpen/44	12-13	1	16-17	16-17	1	1	一致			2026-12-11	13d42d801e3df325
+pt:koutsu/honpen/44	14-23	1	18-20,41	18-20,41			一致	hashi	hashi	2026-12-11	661d1021cafd13e1
+pt:koutsu/honpen/44	14-23	2	21-40,42-43	21-40,42-43	1	1	一致	dasu	dasu	2026-12-11	661d1021cafd13e1
+pt:koutsu/honpen/44	21-22	2	32-36	32-36	1	1	一致			2026-12-11	acfd31535c3ba9d4
+pt:koutsu/honpen/45	1-7	1	2-13	2-13	1	1	一致	dasu	dasu	2026-12-11	bfb94480399e36f9
+pt:koutsu/honpen/45	1-7	2	14-17	14-17			一致	dasu	hashi	2026-12-11	bfb94480399e36f9
+pt:koutsu/honpen/45	7-10	1	11-13,23-24	11-13,23-24			一致	hashi	hashi	2026-12-11	91cdd39e3dafcf20
+pt:koutsu/honpen/45	7-10	2	14-22,25	14-22,25	1	1	一致	dasu	dasu	2026-12-11	91cdd39e3dafcf20
+pt:koutsu/honpen/48	1-13	1	7-19	7-19	1	1	一致			2026-12-11	c22a60c8be74369b
+pt:kyojin/honpen/9	1-23	1	18-29	18-29	1	1	一致			2026-12-11	62de7e0c0970fa43
+pt:kyojin/honpen/44	2-3	1	4-20	4-20			一致	dasu	dasu	2026-12-11	98810ea4ac5c9628
+pt:kyojin/honpen/44	2-3	2	22-23	22-23			一致	dasu	dasu	2026-12-11	98810ea4ac5c9628
+pt:kyojin/honpen/44	2-3	3	25-26	25-26			一致	dasu	dasu	2026-12-11	98810ea4ac5c9628
+pt:kyojin/honpen/44	3	1	4-20	4-20			一致	dasu	dasu	2026-12-11	dfc5ffdd59ec1488
+pt:kyojin/honpen/44	3	2	22-23	22-23			一致	dasu	dasu	2026-12-11	dfc5ffdd59ec1488
+pt:kyojin/honpen/44	3	3	25-26	25-26			一致	dasu	dasu	2026-12-11	dfc5ffdd59ec1488
+pt:kyojin/honpen/44	4-11	4	36-44	37-44			分かれた	dasu	dasu	2026-12-11	beb85de9da61d289
+pt:kyojin/honpen/44	4-11	5	30-35	31-35			分かれた	dasu	dasu	2026-12-11	beb85de9da61d289
+pt:kyoryo/keikaku/10	1-61	1	1-150	1-150	1	1	一致			2026-12-11	3de21db991b5b7bd
+pt:kyoryo/keikaku/11	1-53	1	1-135	1-135	1	1	一致			2026-12-11	fb2e0a61473f84ff
+pt:kyoryo/keikaku/12	1-49	1	1-132	1-132	1	1	一致			2026-12-11	5674f871c6250e6a
+pt:kyoryo/keikaku/13	1-25	1	7-43,136	7-43,136			一致	dasu	dasu	2026-12-11	a3e2772e18f3ed38
+pt:kyoryo/keikaku/13	1-25	2	44-135	44-135			一致	dasu	dasu	2026-12-11	a3e2772e18f3ed38
+pt:kyoryo/keikaku/23	1-7	1	3-36	3-36	1	1	一致			2026-12-11	e8cbb3e591fae75c
+pt:kyoryo/keikaku/24	1-46	1	2-61	1-61	1	1	分かれた			2026-12-11	30b3ffda2b6421c6
+pt:kyoryo/keikaku/25	1-42	1	2-57	1-57	1	1	分かれた			2026-12-11	045f7631291737ca
+pt:kyoryo/keikaku/26	1-42	1	2-57	1-57	1	1	分かれた			2026-12-11	1025819484ea5a80
+pt:kyoryo/keikaku/27	1-34	1	2-49	1-49	1	1	分かれた			2026-12-11	b0e2d9e3ca163bfd
+pt:kyoryo/keikaku/30	1-26	1	1-18	1-18			一致	dasu	dasu	2026-12-11	20d989e5919aff52
+pt:kyoryo/keikaku/30	1-26	2	19	19			一致	dasu	dasu	2026-12-11	20d989e5919aff52
+pt:kyoryo/keikaku/30	1-26	3	20-53	20-53			一致	dasu	dasu	2026-12-11	20d989e5919aff52
+pt:kyoryo/keikaku/30	1-26	4	54-67	54-67			一致	dasu	dasu	2026-12-11	20d989e5919aff52
+pt:kyoryo/keikaku/30	1-26	5	68-69	68-69			一致	dasu	dasu	2026-12-11	20d989e5919aff52
+pt:kyoryo/keikaku/31	1-17	1	1,30-45	1,30-45			一致	dasu	dasu	2026-12-11	0d73c4bc1da12f19
+pt:kyoryo/keikaku/31	1-17	2	2	2			一致	dasu	dasu	2026-12-11	0d73c4bc1da12f19
+pt:kyoryo/keikaku/31	1-17	3	3-29	3-29			一致	dasu	dasu	2026-12-11	0d73c4bc1da12f19
+pt:kyoryo/keikaku/31	1-17	4	46-47	46-47			一致	dasu	dasu	2026-12-11	0d73c4bc1da12f19
+pt:kyoryo/keikaku/32	1-29	1	1-41	1-41	1	1	一致			2026-12-11	64863d404726cfd5
+pt:kyoryo/keikaku/33	1-9	1	12,35-54	12,35-54			一致	dasu	dasu	2026-12-11	e4fe860e2f2109c0
+pt:kyoryo/keikaku/33	1-9	2	13-34	13-34			一致	dasu	dasu	2026-12-11	e4fe860e2f2109c0
+pt:kyoryo/keikaku/40	1-37	1	1-53	1-53	1	1	一致			2026-12-11	f4ba1dd6f202b8e1
+pt:kyoryo/keikaku/41	1-30	1	1-46	1-46	1	1	一致			2026-12-11	1a6cb9c5db264e67
+pt:kyoryo/keikaku/42	1-42	1	1-57	1-57	1	1	一致			2026-12-11	796f4618bf7d2242
+pt:kyoryo/keikaku/43	1-25	1	1-40	1-40	1	1	一致			2026-12-11	19060731d1627447
+pt:kyoryo/keikaku/44	1-42	1	1-57	1-57	1	1	一致			2026-12-11	d435de3b09989713
+pt:kyoryo/keikaku/45	1-25	1	1-40	1-40	1	1	一致			2026-12-11	9a7c07c978dab571
+pt:kyoryo/keikaku/49	1-11	1	9	9			一致	dasu	dasu	2026-12-11	926deddb5f221164
+pt:kyoryo/keikaku/49	1-11	2	10-28	10-28			一致	dasu	dasu	2026-12-11	926deddb5f221164
+pt:kyoryo/keikaku/90	1-11	1	24-46	24-46		1	分かれた	dasu	dasu	2026-12-11	1ca19d4d0389d155
+pt:kyoryo/keikaku/91	1-7	1	10-29	10-29		1	分かれた	dasu	dasu	2026-12-11	6950266cb52c460a
+pt:kyoryo/keikaku/92	1-59	1	1-56,66	1-56,66			一致	dasu	dasu	2026-12-11	d54f122b0b951c41
+pt:kyoryo/keikaku/92	1-59	2	57-65	57-65			一致	dasu	dasu	2026-12-11	d54f122b0b951c41
+pt:kyoryo/keikaku/93	1-4	1	12-35	12-35	1	1	一致			2026-12-11	7bfa7c5c8cfe38aa
+pt:kyoryo/keikaku/96	1-51	1	3-29,31,36-78,80-86,89-93	3-29,31,36-78,80-86,89-93	1	1	一致	dasu	dasu	2026-12-11	52589cf7c63a739d
+pt:kyoryo/keikaku/96	1-51	2	30,79,87-88	30,79,87-88			一致	dasu	dasu	2026-12-11	52589cf7c63a739d
+pt:kyoryo/keikaku/105	1-22	1	8-35	8-35	1	1	一致			2026-12-11	ac573efc32a034d0
+pt:kyoryo/keikaku/106	1-12	1	2-25	2-25		1	分かれた	dasu	dasu	2026-12-11	c4eb7a1693381784
+pt:kyoryo/keikaku/128	1-4	1	8-22	8-22	1	1	一致			2026-12-11	d027e555481a6f8b
+pt:kyoryo/keikaku/146	1-22	1	1,3-25	1,3-25			一致	dasu	dasu	2026-12-11	9ba98bc55119d14b
+pt:kyoryo/keikaku/146	1-22	2	27-50	27-50			一致	dasu	dasu	2026-12-11	9ba98bc55119d14b
+pt:kyoryo/keikaku/146	23	2	51	51	1	1	一致			2026-12-11	f5f18cef7a0dfaca
+pt:kyoryo/keikaku/146	24-25						一致			2026-12-11	e7ec7cd701ea7f0d
+pt:kyoryo/keikaku/171	1-32	1	23-68	23-68	1	1	一致			2026-12-11	d7e5ffc57685fe54
+pt:midori/gaiyo/2	1-5						一致			2026-12-11	5bcdf136658049ca
+pt:midori/gaiyo/2	1-13	1	25-33	25-33			一致	dasu	dasu	2026-12-11	cfa60f8201aed508
+pt:midori/gaiyo/2	1-13	2	22-24,34-37	22-24,34-37			一致	dasu	dasu	2026-12-11	cfa60f8201aed508
+pt:midori/gaiyo/2	6-13	1	25-33	25-33			一致	dasu	dasu	2026-12-11	18c22057868107a3
+pt:midori/gaiyo/2	6-13	2	22-24,34-37	22-24,34-37			一致	dasu	dasu	2026-12-11	18c22057868107a3
+pt:midori/gaiyo/2	7-13	1	25-33	25-33			一致	dasu	dasu	2026-12-11	9f697c1d06520f9a
+pt:midori/gaiyo/2	7-13	2	22-24,34-37	22-24,34-37			一致	dasu	dasu	2026-12-11	9f697c1d06520f9a
+pt:midori/honpen/19	2-15	1	14-31	14-31	1	1	一致			2026-12-11	ed5cfdb9f54c692a
+pt:midori/honpen/19	3-15	1	14-31	14-31	1	1	一致			2026-12-11	fa56e46097517dc6
+pt:midori/honpen/38	2-7	1	9-10,13-35	9-10,13-35			一致	dasu	dasu	2026-12-11	e7a339b787533320
+pt:midori/honpen/38	2-7	2	11-12,36-43	11-12,36-43			一致	dasu	dasu	2026-12-11	e7a339b787533320
+pt:midori/honpen/38	3						一致			2026-12-11	e36617ca2c828024
+pt:midori/honpen/51	2-13	1	11-17	11-17			一致	dasu	dasu	2026-12-11	7436f6d18dda85e9
+pt:midori/honpen/51	2-13	2	29-32	29-32			一致	dasu	dasu	2026-12-11	7436f6d18dda85e9
+pt:midori/honpen/51	6-9	2			1	1	一致			2026-12-11	00eb019e631662c7
+pt:midori/honpen/53	2-13	1	6-9,14-79	6-9,14-79			一致	dasu	dasu	2026-12-11	4ffe06020cf60e97
+pt:midori/honpen/53	2-13	2	10-13	10-13			一致	dasu	dasu	2026-12-11	4ffe06020cf60e97
+pt:midori/honpen/73	3-18	1	10-14	10-14			一致	dasu	dasu	2026-12-11	f9a9256d0cac40e5
+pt:midori/honpen/73	3-18	2	17-57	17-57			一致	dasu	dasu	2026-12-11	f9a9256d0cac40e5
+pt:midori/honpen/73	9-18	2	17-57	17-57	1	1	一致			2026-12-11	3900df51f2679798
+pt:midori/honpen/73	11-13	2	17-45	17-45	1	1	一致			2026-12-11	bb879e33f771c3d7
+pt:midori/honpen/73	16	2	48-51	48-51	1	1	一致			2026-12-11	44f47470577fda10
+pt:nogyo-tamen/x3-r7/1	1-8	1	2-17,20-21,26-28	2-17,20-21,26-28	1	1	一致			2026-12-11	9a3a79c9f810cd78
+pt:partner/honpen-04/3	2						一致			2026-12-11	5030128d6bda3446
+pt:partner/honpen-04/3	2-3						一致			2026-12-11	0f96186adfb9b1d6
+pt:partner/honpen-04/3	4-6	1	9-19	9-19	1	1	一致			2026-12-11	34e84db70ac949c0
+pt:partner/honpen-04/3	6	1	9-19	9-19	1	1	一致			2026-12-11	48c53702145ddb6d
+pt:shasi-jishin/x0000598658/3	1	1	1-50	1-50	1	1	一致			2026-12-11	3aa0d1cfed9da030
+pt:shasi-jishin/x0000598658/15	1	1	1-48	1-48	1	1	一致			2026-12-11	62ee2bea78a705e0
+pt:shasi-jishin/x0000598658/18	1-4	1	2-3,13-16	2-3,13-16			一致	dasu	dasu	2026-12-11	79d17806b450b8e6
+pt:shasi-jishin/x0000598658/18	1-4	2	4-12,17	4-8,17			分かれた	dasu	dasu	2026-12-11	79d17806b450b8e6
+pt:shasi-jishin/zigo723/2	1-13	1	1-10,49,63	1-10,49,63			一致	dasu	dasu	2026-12-11	415864777c19cf68
+pt:shasi-jishin/zigo723/2	1-13	2	11-14	11-14			一致	dasu	dasu	2026-12-11	415864777c19cf68
+pt:shasi-jishin/zigo723/2	1-13	3	15-21,35-37,48,53-54	15-21,35-37,48,53-54			一致	dasu	dasu	2026-12-11	415864777c19cf68
+pt:shasi-jishin/zigo723/2	1-13	4	23-27,29-30,52,57-62,64-66	23-27,29-30,52,57-62,64-66			一致	dasu	dasu	2026-12-11	415864777c19cf68
+pt:shasi-jishin/zigo723/2	2-12	3	35-37	35-37			一致	hashi	hashi	2026-12-11	c2b75a0cac090f79
+pt:shasi-jishin/zigo723/2	2-12	4	23-27,29-30	23-27,29-30		1	分かれた	dasu	dasu	2026-12-11	c2b75a0cac090f79
+pt:shasi-jishin/zigo723/2	2-13	1	49,63	49,63			一致	hashi	hashi	2026-12-11	c4cce24c575c1787
+pt:shasi-jishin/zigo723/2	2-13	3	35-37,48,53-54	35-37,48,53-54			一致	hashi	hashi	2026-12-11	c4cce24c575c1787
+pt:shasi-jishin/zigo723/2	2-13	4	23-27,29-30,52,57-62,64-66	23-27,29-30,52,57-62,64-66			一致	dasu	dasu	2026-12-11	c4cce24c575c1787
+pt:shasi-jishin/zigo723/2	7	4	27	27	1	1	一致			2026-12-11	70bda7efec90dd6a
+pt:shasi-jishin/zigo723/2	12						一致			2026-12-11	472515c07058911e
+pt:shasi-jishin/zigo723/2	14-16	3	67-68	67-68			一致	dasu	dasu	2026-12-11	5e9e6af7062e983b
+pt:shasi-jishin/zigo723/2	14-16	4	69-71	69-71			一致	dasu	hashi	2026-12-11	5e9e6af7062e983b
+pt:shasi-jishin/zigo723/2	17-21	1	77-78,80-83,85-94	77-78,80-83,85-94			一致	dasu	dasu	2026-12-11	ad256f8a4398ba7b
+pt:shasi-jishin/zigo723/2	17-21	2	74-76,79	74-76,79			一致	dasu	dasu	2026-12-11	ad256f8a4398ba7b
+pt:shasi-jishin/zigo723/2	17-21	3	84	84			一致	hashi	hashi	2026-12-11	ad256f8a4398ba7b
+pt:shasi-jishin/zigo723/2	17-21	4	72-73	72-73			一致	hashi	hashi	2026-12-11	ad256f8a4398ba7b
+pt:shasi-jishin/zigo723/2	18	2	74-75	74-75	1	1	一致	dasu	dasu	2026-12-11	909306044bd762ae
+pt:shasi-jishin/zigo723/2	18	4	73	73			一致	hashi	hashi	2026-12-11	909306044bd762ae
+pt:shasi-jishin/zigo723/2	19	2	76	76	1	1	一致			2026-12-11	3962fc6b98797153
+pt:shasi-jishin/zigo723/2	20-21	1	77-78,80-83,85-94	77-78,80-83,85-94			一致	dasu	dasu	2026-12-11	406550b17b4ed8f3
+pt:shasi-jishin/zigo723/2	20-21	2	79	79			一致	dasu	dasu	2026-12-11	406550b17b4ed8f3
+pt:shasi-jishin/zigo723/2	20-21	3	84	84			一致	hashi	hashi	2026-12-11	406550b17b4ed8f3
+pt:shasi-jyutaku/keikaku/3	1-8	1	1-9,11,15	1-9,11,15	1	1	一致			2026-12-11	ed9f336a56935cc7
+pt:shasi-jyutaku/seibikeikaku/2	1-3	1	1-20	1-20	1	1	一致			2026-12-11	5b617792092173e9
+pt:shasi-koen/r3syakaishihonseibikeikaku/1	1	1	2-5	2-5	1	1	一致			2026-12-11	75be4a3c48880654
+pt:shasi-koen/r3syakaishihonseibikeikaku/1	1-4	1	2-6	2-6			一致	dasu	dasu	2026-12-11	f5c60d1c564ea2d7
+pt:shasi-koen/r3syakaishihonseibikeikaku/1	1-4	2	7-15	7-15			一致	dasu	dasu	2026-12-11	f5c60d1c564ea2d7
+pt:shasi-koen/r3syakaishihonseibikeikaku/1	1-4	3	16	16			一致	dasu	dasu	2026-12-11	f5c60d1c564ea2d7
+pt:shasi-koen/r3syakaishihonseibikeikaku/2	1	1	1-15	1-15	1	1	一致			2026-12-11	a8ad396d480866a1
+pt:shasi-koen/r3syakaishihonseibikeikaku/3	1	1	1-14	1-14	1	1	一致			2026-12-11	693141903e712899
+pt:shasi-koutsu/honpen/2	1	1	1-47	1-47	1	1	一致			2026-12-11	ebc76c2524c5c4f3
+pt:shasi-koutsu/honpen/3	1	1	1-45	1-45	1	1	一致			2026-12-11	4fe3013710cf9342
+pt:shasi-koutsu/honpen/4	1	1	1-19	1-19	1	1	一致			2026-12-11	25a9f92428ca6df1
+pt:shasi-koutsu/honpen/5	1	1	1-47	1-47	1	1	一致			2026-12-11	60228acf76d230b7
+pt:shasi-koutsu/honpen/6	1	1	1-45	1-45	1	1	一致			2026-12-11	e60cc236dcb8aa51
+pt:shasi-koutsu/honpen/7	1	1	1-31	1-31	1	1	一致			2026-12-11	14dca63672ef74f9
+pt:shinrin/honpen/11	2-35						一致			2026-12-11	cd212b2428860089
+pt:shinrin/honpen/11	21						一致			2026-12-11	15704e3bf1913d51
+pt:shinrin/honpen/11	22						一致			2026-12-11	ca041fc2e353fa1f
+pt:shinrin/honpen/12	2-10						一致			2026-12-11	4ddf1c2c63e738aa
+pt:shinrin/honpen/12	12-19	1	21-84	21-84	1	1	一致			2026-12-11	4349c9c8e990045c
+pt:shinrin/honpen/13	1						一致			2026-12-11	86e48f68499d165c
+pt:shinrin/honpen/13	2-13	1	7-28	7-28			一致	dasu	dasu	2026-12-11	6b802dd9668dea4b
+pt:shinrin/honpen/13	2-13	2	29-61	29-61			一致	dasu	dasu	2026-12-11	6b802dd9668dea4b
+pt:shinrin/honpen/13	15-17						一致			2026-12-11	4372fa953fa1841e
+pt:shinrin/honpen/17	1-4						一致			2026-12-11	312716395dee34cf
+pt:shinrin/honpen/17	6-11	1	16-45	16-45	1	1	一致			2026-12-11	a3ad97ace0524029
+pt:shinrin/honpen/18	1-6						一致			2026-12-11	d96b6925e8093b6e
+pt:shinrin/honpen/18	9-16	1	34-36	34-36	1	1	一致			2026-12-11	e482ec118805719f
+pt:shinrin/honpen/20	2-23	1	5-10	5-10			一致	dasu	dasu	2026-12-11	fdaab34b26ce83d2
+pt:shinrin/honpen/20	2-23	2	15-24	15-24			一致	dasu	dasu	2026-12-11	fdaab34b26ce83d2
+pt:shinrin/honpen/20	2-23	3	38-39	38-39			一致	dasu	dasu	2026-12-11	fdaab34b26ce83d2
+pt:shinrin/honpen/21	2-26	1	8-113	8-113	1	1	一致			2026-12-11	9cb94021aef36aaf
+pt:shinrin/honpen/21	29-30						一致			2026-12-11	6986b4a8990d56d9
+pt:shinrin/honpen/21	31						一致			2026-12-11	3e7ef189916fbc0a
+pt:shinrin/honpen/31	2-5	1	2-33	2-33	1	1	一致			2026-12-11	f3577e091b5fd570
+pt:shogai-fukushi7/honpen/7	1-8	1	11-33	11-33	1	1	一致			2026-12-11	25233481d4ae59e7
+pt:shogai-fukushi7/honpen/8	1-8	1	3-10	3-10	1	1	一致			2026-12-11	89914ad1acb73dc5
+pt:shogai-fukushi7/honpen/8	9-19	2	12-22	12-22	1	1	一致			2026-12-11	622fdf99b7b14141
+pt:shogai-fukushi7/honpen/8	20-36	3	24-39	24-39	1	1	一致			2026-12-11	dad7b89206151ac6
+pt:shogai-fukushi7/honpen/11	1-7	1	9-40	9-40			一致	dasu	dasu	2026-12-11	4033af1269e8adf6
+pt:shogai-fukushi7/honpen/11	1-7	2	41-74	41-74			一致	dasu	dasu	2026-12-11	4033af1269e8adf6
+pt:shogai-fukushi7/honpen/12	1-5	1	1-21	1-21			一致	dasu	dasu	2026-12-11	d458c715def974c8
+pt:shogai-fukushi7/honpen/12	1-5	2	22-41	22-41			一致	dasu	dasu	2026-12-11	d458c715def974c8
+pt:shogai-fukushi7/honpen/12	1-7	1	1-21	1-21			一致	dasu	dasu	2026-12-11	04e79b62b2a6d66e
+pt:shogai-fukushi7/honpen/12	1-7	2	22-41	22-41			一致	dasu	dasu	2026-12-11	04e79b62b2a6d66e
+pt:shogai-fukushi7/honpen/12	1-7	3	42-60	42-60			一致	dasu	dasu	2026-12-11	04e79b62b2a6d66e
+pt:shogai-fukushi7/honpen/12	6-7	3	42-60	42-60	1	1	一致			2026-12-11	92255d56ce3f3ff4
+pt:shogai-fukushi7/honpen/13	1-3	1	2-30	2-30	1	1	一致			2026-12-11	52d90ea452caccf8
+pt:shogai-fukushi7/honpen/13	1-7	1	2-30	2-30			一致	dasu	dasu	2026-12-11	311bc278afe7392d
+pt:shogai-fukushi7/honpen/13	1-7	2	31-51	31-51			一致	dasu	dasu	2026-12-11	311bc278afe7392d
+pt:shogai-fukushi7/honpen/13	1-7	3	53-72	53-72			一致	dasu	dasu	2026-12-11	311bc278afe7392d
+pt:shogai-fukushi7/honpen/13	4-5	2	31-51	31-51	1	1	一致			2026-12-11	34db7924fb1c01fb
+pt:shogai-fukushi7/honpen/13	6-7	3	53-72	53-72	1	1	一致			2026-12-11	fbceda0715a674b2
+pt:shogai-fukushi7/honpen/14	1	1	1-45	1-45	1	1	一致			2026-12-11	d9c196402ebd0a07
+pt:shogai-fukushi7/honpen/19	1-10	1	2-4	2-4			一致	nokosu	nokosu	2026-12-11	928af3494c55f87a
+pt:shogai-fukushi7/honpen/19	1-10	2	5-9	5-9			一致	dasu	dasu	2026-12-11	928af3494c55f87a
+pt:shogai-fukushi7/honpen/19	1-10	3	10-16	10-16			一致	dasu	dasu	2026-12-11	928af3494c55f87a
+pt:shogai-fukushi7/honpen/19	1-10	4	17-24	17-24			一致	dasu	dasu	2026-12-11	928af3494c55f87a
+pt:shogai-fukushi7/honpen/20	1						一致			2026-12-11	f4efd81facb2646e
+pt:shogai-fukushi7/honpen/20	1-4	1	2-5	2-5	1	1	一致			2026-12-11	a4294d7cc535e74c
+pt:shogai-fukushi7/honpen/20	5-6	1	6-7	6-7	1	1	一致			2026-12-11	f8efcaf29487372c
+pt:shogai-fukushi7/honpen/20	7-12	2	8-16	8-16	1	1	一致			2026-12-11	c9979b11a993d238
+pt:shogai-fukushi7/honpen/20	13-16	2	17-21	17-21	1	1	一致			2026-12-11	2ab038dc9ea574d4
+pt:shogai-fukushi7/honpen/20	17-22	3	22-28	22-28	1	1	一致			2026-12-11	3e6c05af77d3767d
+pt:shogai-fukushi7/honpen/20	23						一致			2026-12-11	dc688904b8ac4f57
+pt:shogai-fukushi7/honpen/21	1-34	1	17-78	17-78	1	1	一致			2026-12-11	777a64513ac6fde5
+pt:shogai-fukushi7/honpen/24	1-16	1	2-11	2-11			一致	nokosu	nokosu	2026-12-11	324e8753e47abc4a
+pt:shogai-fukushi7/honpen/24	1-16	2	12-33	12-33			一致	dasu	dasu	2026-12-11	324e8753e47abc4a
+pt:shogai-fukushi7/honpen/24	1-16	3	34-57	34-57			一致	dasu	dasu	2026-12-11	324e8753e47abc4a
+pt:shogai-fukushi7/honpen/25	1-4						一致			2026-12-11	10f90959ff168038
+pt:shogai-fukushi7/honpen/25	2						一致			2026-12-11	cb08d58715cd0978
+pt:shogai-fukushi7/honpen/25	3						一致			2026-12-11	d514658de7f543db
+pt:shogai-fukushi7/honpen/25	5-9	1	15-17	15-17			一致	nokosu	nokosu	2026-12-11	33f3d43c32d68fe4
+pt:shogai-fukushi7/honpen/25	5-9	2	18-28	18-28			一致	dasu	dasu	2026-12-11	33f3d43c32d68fe4
+pt:shogai-fukushi7/honpen/26	1-11	1	11-30	11-30	1	1	一致			2026-12-11	92368b61d09c5e0f
+pt:shogai-fukushi7/honpen/26	1-12	1	11-30	11-30	1	1	一致			2026-12-11	dec9347216d64621
+pt:shogai-fukushi7/honpen/28	1-5	1	2-40	2-40	1	1	一致			2026-12-11	c2589113e421b099
+pt:shogai-fukushi7/honpen/31	1-24	1	2-15	2-15	1	1	一致			2026-12-11	78002dfa19ebc689
+pt:shogai-fukushi7/honpen/32	1-3						一致			2026-12-11	dfd6995e2b42629a
+pt:shogai-fukushi7/honpen/32	4-17	1	6-13	6-13	1	1	一致			2026-12-11	1687b726ba9d4ed4
+pt:shogai-fukushi7/honpen/33	1-17	1	3-19	3-19	1	1	一致			2026-12-11	b24507681373f2fa
+pt:shogai-fukushi7/honpen/34	1-17	1	9-17	9-17	1	1	一致			2026-12-11	57a6e665fd37bda4
+pt:shogai-fukushi7/honpen/34	5-17	1	9-17	9-17	1	1	一致			2026-12-11	4b57e995ee8d964f
+pt:shogai-fukushi7/honpen/36	1						一致			2026-12-11	eb6e1099bc020411
+pt:shogai-fukushi7/honpen/36	1-4	1	3-8	3-8			一致	dasu	dasu	2026-12-11	58f13a181f05b39d
+pt:shogai-fukushi7/honpen/36	1-4	2	9-11	9-11			一致	dasu	dasu	2026-12-11	58f13a181f05b39d
+pt:shogai-fukushi7/honpen/36	5-7	3	13-18	13-18			一致	dasu	dasu	2026-12-11	fed58c046ad5841d
+pt:shogai-fukushi7/honpen/36	5-7	4	19-21	19-21			一致	dasu	dasu	2026-12-11	fed58c046ad5841d
+pt:shogai-fukushi7/honpen/37	1-6	1	2-7	2-7			一致	dasu	dasu	2026-12-11	473558597ff907f9
+pt:shogai-fukushi7/honpen/37	1-6	2	8-13	8-13			一致	dasu	dasu	2026-12-11	473558597ff907f9
+pt:shogai-fukushi7/honpen/37	7-12	3	20-30	20-30			一致	dasu	dasu	2026-12-11	429304a555ba564e
+pt:shogai-fukushi7/honpen/37	7-12	4	31-36	31-36			一致	dasu	dasu	2026-12-11	429304a555ba564e
+pt:shogai-fukushi7/honpen/38	1-4	1	2-5	2-5			一致	dasu	dasu	2026-12-11	973e4aedcb58725a
+pt:shogai-fukushi7/honpen/38	1-4	2	6-11	6-11			一致	dasu	dasu	2026-12-11	973e4aedcb58725a
+pt:shogai-fukushi7/honpen/38	5-11	3	15-18	15-18			一致	dasu	dasu	2026-12-11	9eaa5495bd00616e
+pt:shogai-fukushi7/honpen/38	5-11	4	19-28	19-28			一致	dasu	dasu	2026-12-11	9eaa5495bd00616e
+pt:shogai-fukushi7/honpen/39	1-4	1	2-7	2-7			一致	dasu	dasu	2026-12-11	44005320a92029c0
+pt:shogai-fukushi7/honpen/39	1-4	2	8-10	8-10			一致	dasu	dasu	2026-12-11	44005320a92029c0
+pt:shogai-fukushi7/honpen/39	5-11	3	14-18	14-18			一致	dasu	dasu	2026-12-11	d7abe07ceecf2463
+pt:shogai-fukushi7/honpen/39	5-11	4	19-23	19-23			一致	dasu	dasu	2026-12-11	d7abe07ceecf2463
+pt:shogai-fukushi7/honpen/40	1-13	1	2-6	2-6			一致	dasu	dasu	2026-12-11	7246245f2ca3b91c
+pt:shogai-fukushi7/honpen/40	1-13	2	7-9	7-9			一致	dasu	dasu	2026-12-11	7246245f2ca3b91c
+pt:shogai-fukushi7/honpen/40	1-13	3	15-30	15-30			一致	dasu	dasu	2026-12-11	7246245f2ca3b91c
+pt:shogai-fukushi7/honpen/40	1-13	4	31-35	31-35			一致	dasu	dasu	2026-12-11	7246245f2ca3b91c
+pt:shogai-fukushi7/honpen/41	1-7	1	2-10	2-10	1	1	一致			2026-12-11	e5e9d1314b176847
+pt:shogai-fukushi7/honpen/41	6-7	1	9-10	9-10	1	1	一致			2026-12-11	8631e9019329a799
+pt:shogai-fukushi7/honpen/41	8	1	11-13	11-13	1	1	一致			2026-12-11	ca85d9db1b1b923b
+pt:shogai-fukushi7/honpen/41	9-17	2	14-42	14-42	1	1	一致			2026-12-11	bcf3cfd291f6c16d
+pt:shogai-fukushi7/honpen/41	14-15	2	37-42	37-42	1	1	一致			2026-12-11	494a815150c807a3
+pt:shogai-keikaku/honpen/10	1-3						一致			2026-12-11	38c6d13b21e7876d
+pt:shogai-keikaku/honpen/10	4-6						一致			2026-12-11	18ab7aa051029f43
+pt:shogai-keikaku/honpen/10	4-7	1	20	20			一致	hashi	hashi	2026-12-11	dfcfdc5377f9edd3
+pt:shogai-keikaku/honpen/10	4-7	2	10-19	10-19		1	分かれた	dasu	dasu	2026-12-11	dfcfdc5377f9edd3
+pt:shogai-keikaku/honpen/15	1-9	1	9-24	9-24	1	1	一致			2026-12-11	b0b74f7fb827a881
+pt:shogai-keikaku/honpen/15	10-12	1	25-27	25-27	1	1	一致			2026-12-11	4eaa9f0c2bdc3fc5
+pt:shogai-keikaku/honpen/26	3-27	1	6-9	6-9			一致	hashi	dasu	2026-12-11	c178d4134e18abf4
+pt:shogai-keikaku/honpen/26	3-27	2	19-38	19-38			一致	dasu	dasu	2026-12-11	c178d4134e18abf4
+pt:shogai-keikaku/honpen/26	28	2	39-56	39-56	1	1	一致			2026-12-11	32c0f651de32f4e4
+pt:shogai-keikaku/honpen/30	1-2						一致			2026-12-11	aa148df4b76c3542
+pt:shogai-keikaku/honpen/30	3-4						一致			2026-12-11	d44c34b8b5097463
+pt:shogai-keikaku/honpen/30	4						一致			2026-12-11	087ed3c158de8c4d
+pt:shogai-keikaku/honpen/30	5-8						一致			2026-12-11	b5afbe70695227cd
+pt:shogai-keikaku/honpen/30	9-11						一致			2026-12-11	3bfc9175c383fc6b
+pt:shogai-keikaku/honpen/30	12-14						一致			2026-12-11	25588c1b92c64d73
+pt:suido2/honpen/23	2-8	1	12-22	12-22			一致	dasu	dasu	2026-12-11	cfc1db1517ccb510
+pt:suido2/honpen/23	2-8	2	23-36	23-36			一致	dasu	dasu	2026-12-11	cfc1db1517ccb510
+pt:suido2/honpen/23	8	2	32-36	32-36	1	1	一致			2026-12-11	ba52fdb37433ad0d
+pt:suido2/honpen/24	1	1	14-24	14-24			一致	dasu	dasu	2026-12-11	7452d5f2ea1a537a
+pt:suido2/honpen/24	1	2	25-33	25-33			一致	dasu	dasu	2026-12-11	7452d5f2ea1a537a
+pt:suido2/honpen/24	1	3	4-13	4-13			一致	dasu	dasu	2026-12-11	7452d5f2ea1a537a
+pt:suido2/honpen/24	1-3	1	14-24	14-24			一致	dasu	dasu	2026-12-11	0f0e7228be517ef0
+pt:suido2/honpen/24	1-3	2	25-39	25-39			一致	dasu	dasu	2026-12-11	0f0e7228be517ef0
+pt:suido2/honpen/24	1-3	3	4-13	4-13			一致	dasu	dasu	2026-12-11	0f0e7228be517ef0
+pt:suido2/honpen/27	1						一致			2026-12-11	db17bf5031634f15
+pt:suido2/honpen/27	1-5						一致			2026-12-11	25aa332907c06272
+pt:suido2/honpen/27	1-7						一致			2026-12-11	c190abbd8cfade88
+pt:suido2/honpen/27	2-3						一致			2026-12-11	6e158f9644125224
+pt:suido2/honpen/27	4						一致			2026-12-11	92e393fa938938c7
+pt:suido2/honpen/27	5						一致			2026-12-11	1a68a73360bf5197
+pt:suido2/honpen/27	8-11	1	21-25	21-25	1	1	一致			2026-12-11	19553b3620382843
+pt:suido2/honpen/34	1-7	1	16-28	16-28	1	1	一致			2026-12-11	160253394bfaa243
+pt:suido2/honpen/34	5						一致			2026-12-11	d04c4159147c90e0
+pt:suido2/honpen/35	1-9	1	20-29	20-29	1	1	一致			2026-12-11	1e1f74c99b05b2d4
+pt:suido2/honpen/42	1-5						一致			2026-12-11	bcb300722c0be4c0
+pt:suido2/honpen/42	1-7	1	13-44	13-44			一致	dasu	dasu	2026-12-11	9999bfb56d4ddd96
+pt:suido2/honpen/42	1-7	2	45-78	45-78			一致	dasu	dasu	2026-12-11	9999bfb56d4ddd96
+pt:suido2/honpen/42	1-7	3	9-12	9-12			一致	dasu	dasu	2026-12-11	9999bfb56d4ddd96
+pt:suido2/honpen/42	1-12	1	13-44	13-44			一致	dasu	dasu	2026-12-11	e7b9561a5d9d9c88
+pt:suido2/honpen/42	1-12	2	45-78	45-78			一致	dasu	dasu	2026-12-11	e7b9561a5d9d9c88
+pt:suido2/honpen/42	1-12	3	9-12	9-12			一致	dasu	dasu	2026-12-11	e7b9561a5d9d9c88
+pt:suido2/honpen/42	6	1	13-44	13-44			一致	dasu	dasu	2026-12-11	a923c41a1ff2a838
+pt:suido2/honpen/42	6	2	45-78	45-78			一致	dasu	dasu	2026-12-11	a923c41a1ff2a838
+pt:suido2/honpen/42	6	3	9-12	9-12			一致	dasu	dasu	2026-12-11	a923c41a1ff2a838
+pt:suido2/honpen/42	7						一致			2026-12-11	1bf163269c076120
+pt:suido2/honpen/42	8						一致			2026-12-11	0cf2546548b46409
+pt:suido2/honpen/42	9-12						一致			2026-12-11	0f2da0ed466860cc
+pt:suido2/honpen/54	1-4	1	6-23	6-23	1	1	一致			2026-12-11	eecf3016f4559174
+pt:taishin/honpen/11	1-11	1	9-16	9-16			一致	dasu	dasu	2026-12-11	4a403803f0ca0c6d
+pt:taishin/honpen/11	1-11	2	23-29	23-29			一致	dasu	dasu	2026-12-11	4a403803f0ca0c6d
+pt:taishin/honpen/11	1-15	1	9-16	9-16			一致	dasu	dasu	2026-12-11	2e69b6f9d8fb0c0f
+pt:taishin/honpen/11	1-15	2	23-29	23-29			一致	dasu	dasu	2026-12-11	2e69b6f9d8fb0c0f
+pt:taishin/honpen/11	12-13						一致			2026-12-11	309b4a3c6d2fac8e
+pt:taishin/honpen/11	14-15						一致			2026-12-11	620e856d82a68316
+pt:taishin/honpen/16	1-14	1	1-15	1-15	1	1	一致			2026-12-11	a540b22822106f01
+pt:taishin/honpen/25	1-14	1	20-24	20-24	1	1	一致			2026-12-11	3a738aebcf534fb8
+pt:tokutei-jigyo/honpen/2	1-2	1			1	1	一致			2026-12-11	a0a77a1a30c1b8e9
+pt:tokutei-jigyo/honpen/2	1-3	1	3-5	3-5	1	1	一致			2026-12-11	8df9c6aec73ad2bc
+pt:tokutei-jigyo/honpen/2	1-5	1	3-7	3-7	1	1	一致			2026-12-11	cab22ad5ec887787
+pt:tokutei-jigyo/honpen/2	3	1	3-5	3-5	1	1	一致			2026-12-11	608b7e2457e49483
+pt:tokutei-jigyo/honpen/2	6-9	1	8-11	8-11	1	1	一致			2026-12-11	b633c47892230ed0
+pt:tokutei-jigyo/honpen/2	10-14	1	12-16	12-16	1	1	一致			2026-12-11	22dcbefc2d215762
+pt:tokutei-jigyo/honpen/2	15	1	17	17	1	1	一致			2026-12-11	d9828365c616bb7f
+pt:tokutei-jigyo/honpen/2	16	1	18	18	1	1	一致			2026-12-11	0f25624ac9971859
+pt:tokutei-jigyo/honpen/2	17-20						一致			2026-12-11	cae08c315e5ab1c3
+pt:tokutei-jigyo/honpen/2	21-24						一致			2026-12-11	6b1e13ae4becdf43
+pt:tokutei-jigyo/honpen/2	25-27						一致			2026-12-11	83be50cf67b50ae1
+pt:tokutei-jigyo/honpen/4	1-4	1	3-10	3-10	1	1	一致			2026-12-11	6da48b3dc9b2c780
+pt:tokutei-jigyo/honpen/4	5-14	2	11-17	11-17			一致	dasu	dasu	2026-12-11	334b3d5e763b2aa4
+pt:tokutei-jigyo/honpen/4	5-14	3	18-23	18-23			一致	dasu	dasu	2026-12-11	334b3d5e763b2aa4
+pt:tokutei-jigyo/honpen/4	5-14	4	24-33	24-33			一致	dasu	dasu	2026-12-11	334b3d5e763b2aa4
+pt:tokutei-jigyo/honpen/5	1-5	1	1-5	1-5	1	1	一致			2026-12-11	ed6d7c036f578b00
+pt:tokutei-jigyo/honpen/5	6-16	2	6-12	6-12			一致	dasu	dasu	2026-12-11	5a22081b5fd25979
+pt:tokutei-jigyo/honpen/5	6-16	3	13-28	13-28			一致	dasu	dasu	2026-12-11	5a22081b5fd25979
+pt:tokutei-jigyo/honpen/6	1-25	1	1-5,20-24	2-5,20-24			分かれた	dasu	dasu	2026-12-11	90ff911c641c679e
+pt:tokutei-jigyo/honpen/6	1-25	2	6-10,25-30	6-10,25-30			一致	dasu	dasu	2026-12-11	90ff911c641c679e
+pt:tokutei-jigyo/honpen/6	1-25	3	11-15,31-35	11-15,31-35			一致	dasu	dasu	2026-12-11	90ff911c641c679e
+pt:tokutei-jigyo/honpen/6	1-25	4	16-19,36-40	17-19,36-40			分かれた	dasu	dasu	2026-12-11	90ff911c641c679e
+pt:tokutei-jigyo/honpen/7	1-3	1	3-5	3-5	1	1	一致			2026-12-11	95b66b53ccb6386d
+pt:tokutei-jigyo/honpen/7	4-10	2	6	6			一致	hashi	hashi	2026-12-11	7623ac03efc28657
+pt:tokutei-jigyo/honpen/7	4-10	3	7-11	7-11			一致	dasu	dasu	2026-12-11	7623ac03efc28657
+pt:tokutei-jigyo/honpen/7	4-10	4	12	12			一致	nokosu	hashi	2026-12-11	7623ac03efc28657
+pt:tokutei-jigyo/honpen/7	4-10	5	13-16	13-16			一致	dasu	dasu	2026-12-11	7623ac03efc28657
+pt:tokutei-jigyo/honpen/7	4-10	6	17	17			一致	hashi	hashi	2026-12-11	7623ac03efc28657
+pt:tokutei-jigyo/honpen/7	11-13	1	18-22	18-22	1	1	一致			2026-12-11	9a240d139052b5de
+pt:tokutei-jigyo/honpen/7	14-17	2	23-25	23-25			一致	dasu	dasu	2026-12-11	fd2119781860eb52
+pt:tokutei-jigyo/honpen/7	14-17	4	26-27	26-27			一致	dasu	dasu	2026-12-11	fd2119781860eb52
+pt:tokutei-jigyo/honpen/7	14-17	6	28-29	28-29			一致	dasu	dasu	2026-12-11	fd2119781860eb52
+pt:tokutei-jigyo/honpen/10	1-5	1	1-6	1-6			一致	dasu	dasu	2026-12-11	9025bbe590557958
+pt:tokutei-jigyo/honpen/10	1-5	2	7-16	7-16			一致	dasu	dasu	2026-12-11	9025bbe590557958
+pt:tokutei-jigyo/honpen/10	6-7	3	17-22	18-22	1	1	分かれた			2026-12-11	ba8abf57cb8b16fa
+pt:tokutei-jigyo/honpen/10	8-11	4	23	23			一致	hashi	hashi	2026-12-11	cc22f9e68a6699f2
+pt:tokutei-jigyo/honpen/10	8-11	5	27	27			一致	hashi	hashi	2026-12-11	cc22f9e68a6699f2
+pt:tokutei-jigyo/honpen/10	12-13	3	28-29	28-29	1	1	一致			2026-12-11	b79be4d79817996e
+pt:tokutei-jigyo/honpen/10	14-15	4	30-32	30-32			一致	dasu	dasu	2026-12-11	22af88ed3e5540e5
+pt:tokutei-jigyo/honpen/10	14-15	5	33-34	33-34			一致	dasu	dasu	2026-12-11	22af88ed3e5540e5
+pt:tokutei-jigyo/sincyokur6/1	1	1	2-9	2-9	1	1	一致			2026-12-11	d09467c1ce8cc634
+pt:tokutei-jigyo/sincyokur6/1	1-2	1	2-10	2-10	1	1	一致			2026-12-11	5f346d760f8de1c7
+pt:tokutei-jigyo/sincyokur6/1	3-7	1	11-15	11-15			一致	dasu	dasu	2026-12-11	52102667cd964b26
+pt:tokutei-jigyo/sincyokur6/1	3-7	2	17-23	17-23			一致	dasu	dasu	2026-12-11	52102667cd964b26
