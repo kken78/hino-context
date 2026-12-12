@@ -63,7 +63,7 @@ class TestReal(unittest.TestCase):
     def test_toshimaster(self):
         ths = {r["theme"] for r in self.rows if r["keikaku"] == "toshimaster"}
         self.assertEqual(ths, {"b24", "b25", "b26"})
-        self.assertTrue(all(r["moto"] == kj.OCR for r in self.rows if r["keikaku"] in ("sogo6", "toshimaster")))
+        self.assertTrue(all(r["moto"] == kj.KAKI for r in self.rows if r["keikaku"] in ("sogo6", "toshimaster")))
 
     def test_taba(self):
         # 束は、使った番号の次から振り、字の数とページの数の上限を超えない

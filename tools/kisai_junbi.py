@@ -17,8 +17,9 @@
               同じでないページ。テーマは hoiku（分野①）
   senryaku2   本編のうち、総合戦略の取り組み（torikumi の programs のブロック）の出典のページ。テーマは、そのブロックの取り組みの
               分野（taio/kensho-bunya.tsv）のテーマ
-段落：sogo6 と toshimaster は、もとの資料から取り出した文字が無いので、入力の OCR の下書き（data/ocr）のページを、
-tools/kisai.py の danraku で分ける（案。SCHEMA.md 3.1・7.13）。ほかは data/text_raw のページを同じ関数で分ける。
+段落：sogo6 と toshimaster は、もとの資料から取り出した文字が無いので、ページの画像から2人の読み手が書き写した字の一致した行
+（tools/kakiutsushi.py の danraku。taio/yomi-kakiutsushi/。SCHEMA.md 3.1・7.13。依頼者の決定 2026-12-12）を段落にする。
+ほかは data/text_raw のページを tools/kisai.py の danraku で分ける。
 束：テーマと計画の組ごとに、ページの順に、字の数 60,000 字まで、ページ 100 までで分ける（2026-11-28 の束の大きさに合わせた）。
 束の番号は、taio/yomi-kisai/taba-<分野>.json の使った番号の次から振る。
 """
@@ -36,13 +37,14 @@ sys.path.insert(0, HERE)
 
 import inputs  # noqa: E402
 import jiko  # noqa: E402
+import kakiutsushi  # noqa: E402
 import kisai as ks  # noqa: E402
 
 JUNBI_DIR = os.path.join(inputs.ROOT, "taio", "yomi-kisai", "junbi")
 PATH = os.path.join(JUNBI_DIR, "junbi.tsv")
 COLS = ["keikaku", "shiryo", "theme", "taba", "moto", "danraku", "ji", "sha256", "riyu"]
 KEIKAKU = ("sogo6", "toshimaster", "youho", "senryaku2")      # 読む順（取りまとめ役の決定 2026-12-12）
-OCR, RAW = "ocr", "text_raw"
+KAKI, RAW = ks.KAKI, "text_raw"
 JI_MAX, PAGE_MAX = 60000, 100
 SOGO_BUNYA_FILES = ("honpen-03", "honpen-04", "honpen-05")
 SOGO_B33 = (("honpen-02", 16), ("honpen-06", 2))              # SCHEMA.md 7.13 の、行政運営にかかわる字のあるページ
@@ -94,6 +96,23 @@ def sogo_pages(plan):
                 out[(f, p)] = no
             prev = z
     return out
+
+
+def kaki_pages(pid, f):
+    """書き写しのあるページの数（そのファイルの、読み手 a と b の両方の書き写しがある最後のページ。無ければ 0。概要版は書き写して
+    いない）。"""
+    ps = [k[2] for k, y in kakiutsushi._files().items() if k[0] == pid and k[1] == f and set(y) == set(kakiutsushi.YOMITE)]
+    return max(ps) if ps else 0
+
+
+def paras_of(inp, kk, f, p, moto):
+    """ページの段落の字の並び（tools/kisai.py の page_danraku と同じ作り方）。"""
+    if moto == KAKI:
+        ps = kakiutsushi.danraku(kk, f, p)
+        if ps is None:
+            raise JunbiError(f"{kk}/{f} の {p} ページの書き写しが無い")
+        return ps
+    return ks.danraku(text_of(inp, kk, f, moto)[p - 1])
 
 
 def kanren_bunya(inp, pid):
@@ -148,14 +167,13 @@ def pages(inp):
     # sogo6
     sp = sogo_pages(inp.plan(ks.SOGO6))
     for f in files_of(inp, ks.SOGO6):
-        ps = text_of(inp, ks.SOGO6, f, OCR)
-        for p in range(1, len(ps) + 1):
+        for p in range(1, kaki_pages(ks.SOGO6, f) + 1):
             if (f, p) in sp:
                 no = sp[(f, p)]
-                out.append(dict(keikaku=ks.SOGO6, file=f, page=p, moto=OCR,
+                out.append(dict(keikaku=ks.SOGO6, file=f, page=p, moto=KAKI,
                                 themes=[(no_theme(no), f"総合計画の分野{no}のページ")]))
             elif (f, p) in SOGO_B33:
-                out.append(dict(keikaku=ks.SOGO6, file=f, page=p, moto=OCR,
+                out.append(dict(keikaku=ks.SOGO6, file=f, page=p, moto=KAKI,
                                 themes=[("b33", "行政運営にかかわる字のあるページ（SCHEMA.md 7.13）")]))
     # toshimaster
     nos = kanren_bunya(inp, "toshimaster")
@@ -164,8 +182,11 @@ def pages(inp):
     for f in files_of(inp, "toshimaster"):
         if not f.startswith("honpen"):
             continue
-        for p in range(1, len(text_of(inp, "toshimaster", f, OCR)) + 1):
-            out.append(dict(keikaku="toshimaster", file=f, page=p, moto=OCR,
+        n = kaki_pages("toshimaster", f)
+        if not n:
+            raise JunbiError(f"toshimaster/{f} の書き写しが無い（taio/yomi-kakiutsushi/）")
+        for p in range(1, n + 1):
+            out.append(dict(keikaku="toshimaster", file=f, page=p, moto=KAKI,
                             themes=[(no_theme(no), f"総合計画の分野{no}の関連する個別計画") for no in nos]))
     # youho
     shin = text_of(inp, "youho", YOUHO_SHIN, RAW)
@@ -228,8 +249,7 @@ def make_rows(inp):
                 riyu = next((r for t, r in p["themes"] if t == th), None)
                 if riyu is None:
                     continue
-                pg = text_of(inp, kk, p["file"], p["moto"])[p["page"] - 1]
-                paras = ks.danraku(pg)
+                paras = paras_of(inp, kk, p["file"], p["page"], p["moto"])
                 j = sum(len(x) for x in paras)
                 if n is None or len(cur) >= PAGE_MAX or (cur and ji + j > JI_MAX):
                     used[b2] = used.get(b2, -1) + 1
@@ -295,18 +315,24 @@ def zairyo(inp, rows, out):
         L = [f"# 束 {tb}（テーマ {rs[0]['theme']}。計画 {rs[0]['keikaku']}。ページ {len(rs)}）", ""]
         for r in rs:
             _, kk, f, p = re.match(r"pt:([^/]+)/([^/]+)/([0-9]+)", r["shiryo"]).group(0, 1, 2, 3)
-            paras = ks.danraku(text_of(inp, kk, f, r["moto"])[int(p) - 1])
+            paras = paras_of(inp, kk, f, int(p), r["moto"])
             if ks.sha(paras) != r["sha256"]:
                 raise JunbiError(f"{r['shiryo']} の段落が、準備の表と違う")
-            moto = "OCR の下書き（読み違いを含む）" if r["moto"] == OCR else "もとの資料から取り出した文字"
-            L.append(f"## {r['shiryo']}（段落 {r['danraku']}。段落の字のもと：{moto}）")
-            L += [f"[{i}] {x}" for i, x in enumerate(paras, 1)]
+            if r["moto"] == KAKI:
+                moto = "ページの画像から2人が書き写した字の、一致した行（行の頭の【】は、読み手が付けた部分の種類）"
+                kinds = [x["kind"] for x in kakiutsushi.paragraphs(kk, f, int(p))]
+                L.append(f"## {r['shiryo']}（段落 {r['danraku']}。段落の字のもと：{moto}）")
+                L += [f"[{i}]【{k}】{x}" for i, (k, x) in enumerate(zip(kinds, paras), 1)]
+            else:
+                L.append(f"## {r['shiryo']}（段落 {r['danraku']}。段落の字のもと：もとの資料から取り出した文字）")
+                L += [f"[{i}] {x}" for i, x in enumerate(paras, 1)]
             L.append("")
         with open(os.path.join(out, fn), "w", encoding="utf-8") as f:
             f.write("\n".join(L))
         b2, n = tb.split("-")
         taba.setdefault(b2, {})[int(n)] = [dict(shiryo=r["shiryo"], danraku=int(r["danraku"]), sha256=r["sha256"],
-                                               ji=int(r["ji"]), hyo=len(ks.shihyo_of(inp, r["shiryo"])), file=fn) for r in rs]
+                                               ji=int(r["ji"]), hyo=len(ks.shihyo_of(inp, r["shiryo"])), file=fn,
+                                               **({"moto": KAKI} if r["moto"] == KAKI else {})) for r in rs]
     for b2, xs in taba.items():
         with open(os.path.join(out, f"taba-{b2}.json"), "w", encoding="utf-8") as f:
             json.dump([xs.get(i) for i in range(max(xs) + 1)], f, ensure_ascii=False, indent=1)
