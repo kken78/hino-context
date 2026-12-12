@@ -1,18 +1,19 @@
 """第6次日野町総合計画の分野ごとの「関連する個別計画」と「指標と目標値」の表（SCHEMA.md 7.15）。
 
-入力の sogo6.json（tab mokuhyo）から毎回読む。表は持たない。計画の名前の別名だけを、計画の名前の別名の表
-（teigi/keikaku-betsumei.tsv）に持つ（依頼者が決めた行）。
+入力の sogo6.json（tab mokuhyo）から毎回読む。表は持たない。計画の名前は、入力の計画のメタデータ（data/meta/sogo6.json の
+sogo）の相手で結び、メタデータで決まらない名前の別名だけを、計画の名前の別名の表（teigi/keikaku-betsumei.tsv）に持つ（依頼者が決めた行）。
 
 使い方：
   python3 -B tools/sogo_kanren.py           分野ごとに、計画の名前と結び付いた計画、結び付かない名前の数を出す
   python3 -B tools/sogo_kanren.py --kensa   別名の表を検査する（違えば終了コード 1）
 
-計画の名前の結び付け（推し量らない）：名前の字を NFKC にして空白を除き、入力の計画（data/plans/*.json の meta.name。
-総合計画と、名前が「_」で始まるファイル、試しの計画 zcharttest は除く）と比較する。
-(1) 別名の表に名前があれば、その計画（2つ以上もある）。
-(2) 無ければ、同じ名前の計画。
-(3) 無ければ、両方から版の表記（頭の「第<数>期」「第<数>次」、終わりの「(第<数>期)」「(第<数>次)」「(改定)」）を除いて
-    比較し、同じ計画が1つだけなら、その計画。2つ以上か、無ければ、結び付けない。
+計画の名前の結び付け（推し量らない。2026-12-12）：名前ごとに、sogo6 のメタデータの sogo の項目（分野ごとに、名前の字と並びが
+intro と同じであること。違えば止まる）を使う。
+(1) 相手に id があれば（ate.dan が seiki か betsumei）、その計画。
+(2) 無く、系列まで決まっていれば（ate.dan が keiretsu）、入力の計画のうち keifu の series がその系列の計画の全部（計画期間の初めの年度の順）。
+(3) どちらでもなければ、別名の表の namae と同じ字の行の計画（2つ以上もある）。
+(4) どれでもなければ、結び付けない。
+計画の id は、入力の計画（data/plans/*.json。総合計画と、名前が「_」で始まるファイル、試しの計画 zcharttest は除く）にあること。
 結び付いた計画のうち、資料の一覧の表（teigi/bunsho.tsv）に、その計画の資料（pt:<計画の id>/… か plan:<計画の id>）が
 あるものは、その資料の ID を持つ。計画ライブラリに無い資料も、資料の一覧の表の namae と、上と同じ正規化のあとで同じ名前なら、
 その資料の ID を持つ（日野町人材育成基本方針など）。
@@ -34,8 +35,7 @@ BETSUMEI_PATH = os.path.join(inputs.ROOT, "teigi", "keikaku-betsumei.tsv")
 BETSUMEI_COLS = ["namae", "plan", "riyu"]
 KANREN_H = "関連する個別計画"          # 入力の intro の h の字
 NOZOKU = {bu.PLAN, "zcharttest"}
-HAN = [r"^第[0-9]+[期次]", r"\(第[0-9]+[期次]\)$", r"\(改定\)$"]
-ICCHI, HAN_ICCHI, BETSUMEI, NASHI = "一致", "版の表記を除いて一致", "別名の表", "無し"
+META_ID, META_KEIRETSU, BETSUMEI, NASHI = "メタデータの id", "メタデータの系列", "別名の表", "無し"
 
 
 class KanrenError(Exception):
@@ -44,13 +44,6 @@ class KanrenError(Exception):
 
 def nz(s):
     return re.sub(r"\s", "", unicodedata.normalize("NFKC", s))
-
-
-def nohan(s):
-    for _ in range(2):
-        for h in HAN:
-            s = re.sub(h, "", s)
-    return s
 
 
 def read_betsumei(path=BETSUMEI_PATH):
@@ -83,19 +76,53 @@ def check_betsumei(rows, plans):
     return bad
 
 
-def musubu(namae, plans, betsumei):
-    """総合計画の字の計画の名前 → (結び方, [計画の id])。"""
-    bm = [r["plan"] for r in betsumei if r["namae"] == namae]
+def keiretsu_plans(metas, plans):
+    """入力の計画のメタデータ → 系列 → [計画の id]（入力の計画にあるものだけ。計画期間の初めの年度の順、同じなら id の順）。"""
+    out = {}
+    for pid, m in metas.items():
+        if pid not in plans:
+            continue
+        for k in m.get("keifu") or []:
+            out.setdefault(k["series"], []).append((k.get("start_fy") or 0, pid))
+    return {s: [p for _, p in sorted(set(xs))] for s, xs in out.items()}
+
+
+def musubu(item, plans, betsumei, series):
+    """sogo6 のメタデータの sogo の項目 → (結び方, [計画の id])。series は keiretsu_plans の結果。
+    メタデータの id か系列の計画が入力の計画に無ければ KanrenError。"""
+    a = item["aite"]
+    ate = a.get("ate") or {}
+    if a.get("id"):
+        if a["id"] not in plans:
+            raise KanrenError(f"メタデータの相手の id「{a['id']}」が入力の計画に無い（{item['bunya_no']} {a['yobikata']}）")
+        return META_ID, [a["id"]]
+    if ate.get("dan") == "keiretsu":
+        ids = series.get(ate.get("series"), [])
+        if not ids:
+            raise KanrenError(f"メタデータの系列「{ate.get('series')}」の計画が入力の計画に無い（{item['bunya_no']} {a['yobikata']}）")
+        return META_KEIRETSU, ids
+    bm = [r["plan"] for r in betsumei if r["namae"] == a["yobikata"]]
     if bm:
         return BETSUMEI, bm
-    n = nz(namae)
-    ex = [k for k, v in plans.items() if nz(v) == n]
-    if ex:
-        return ICCHI, ex
-    nh = [k for k, v in plans.items() if nohan(nz(v)) == nohan(n)]
-    if len(nh) == 1:
-        return HAN_ICCHI, nh
     return NASHI, []
+
+
+def meta_sogo(inp):
+    """sogo6 のメタデータの sogo → 分野の番号 → [項目]（入力の並びのまま）。"""
+    m = inp.metas().get(bu.PLAN)
+    if not m or not m.get("sogo"):
+        raise KanrenError(f"入力の計画のメタデータ {bu.PLAN}.json に sogo が無い")
+    out = {}
+    for it in m["sogo"]:
+        out.setdefault(it["bunya_no"], []).append(it)
+    return out
+
+
+def meta_de_kimaru(betsumei, sogo):
+    """別名の表の行のうち、メタデータで id か系列が決まる名前の行 → [(行の番号, namae, plan)]。"""
+    kimaru = {it["aite"]["yobikata"] for xs in sogo.values() for it in xs
+              if it["aite"].get("id") or (it["aite"].get("ate") or {}).get("dan") == "keiretsu"}
+    return [(i, r["namae"], r["plan"]) for i, r in enumerate(betsumei, 2) if r["namae"] in kimaru]
 
 
 def bunsho_of_plan(pid, bunsho_ids):
@@ -128,6 +155,8 @@ def matome(inp, bunsho, betsumei=None):
     shiryo=[資料の一覧の表の namae が同じ資料の ID])]) か None,
     shihyo=[dict(tokoro, head, rows, note)])。別名の表の問題か、入力の形が違えば KanrenError。"""
     plans = keikaku_namae(inp)
+    series = keiretsu_plans(inp.metas(), plans)
+    sogo = meta_sogo(inp)
     bunsho_ids = [r["bunsho"] for r in bunsho]
     betsumei = read_betsumei() if betsumei is None else betsumei
     bad = check_betsumei(betsumei, plans)
@@ -145,8 +174,12 @@ def matome(inp, bunsho, betsumei=None):
                         if x["kanren"] is not None:
                             raise KanrenError(f"分野 {g['no']} に「{KANREN_H}」が2つある")
                         kei = []
-                        for nm in ib["b"].split("／"):
-                            how, ids = musubu(nm, plans, betsumei)
+                        names = ib["b"].split("／")
+                        items = sogo.get(g["no"], [])
+                        if [it["aite"]["yobikata"] for it in items] != names:
+                            raise KanrenError(f"分野 {g['no']} の「{KANREN_H}」の名前の字と並びが、メタデータの sogo と違う")
+                        for nm, it in zip(names, items):
+                            how, ids = musubu(it, plans, betsumei, series)
                             kei.append(dict(namae=nm, musubi=how,
                                             plans=[(k, plans[k], bunsho_of_plan(k, bunsho_ids)) for k in ids],
                                             shiryo=[r["bunsho"] for r in bunsho if nz(r["namae"]) == nz(nm)]))
@@ -174,9 +207,12 @@ def main(argv=None):
         print(f"止めた：{e}", file=sys.stderr)
         return 1
     if a.kensa:
-        print(f"計画の名前の別名の表：問題なし（{len(read_betsumei())} 行）")
+        bm = read_betsumei()
+        print(f"計画の名前の別名の表：問題なし（{len(bm)} 行）")
+        for i, nm, pid in meta_de_kimaru(bm, meta_sogo(inp)):
+            print(f"  {i} 行目（{nm} → {pid}）：メタデータで決まる名前の行で、使っていない")
         return 0
-    n = {ICCHI: 0, HAN_ICCHI: 0, BETSUMEI: 0, NASHI: 0}
+    n = {META_ID: 0, META_KEIRETSU: 0, BETSUMEI: 0, NASHI: 0}
     for no, x in m.items():
         for k in (x["kanren"] or {}).get("keikaku", []):
             n[k["musubi"]] += 1
