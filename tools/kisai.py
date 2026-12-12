@@ -229,7 +229,7 @@ def _page_danraku(inp, shiryo, moto=None):
             return (sogo6_danraku(plan, m.group(4), p) or None) if plan else None
         if moto != KAKI:
             return None
-        return kakiutsushi.danraku(m.group(3), m.group(4), p) or None
+        return kakiutsushi.danraku(m.group(3), m.group(4), p)   # 書き写しが無ければ None。一致した行が無いページは空（2026-12-13）
     else:
         t = inp.pt_text(m.group(3), m.group(4), "text_raw")
     if t is None:
@@ -488,7 +488,8 @@ def check_wariate(rows, taba, kanren, junbi=frozenset()):
     for t in taba:
         if t["keikaku"]:
             b = bunya_of_theme(t["theme"])
-            yonda |= {(plan_of(p["shiryo"]), b) for p in t["pages"]}
+            # 総合計画を、分野のページの分野のテーマで読んだ組は、総合計画そのものの分野なので数えない（2026-12-13）
+            yonda |= {(plan_of(p["shiryo"]), b) for p in t["pages"] if plan_of(p["shiryo"]) != SOGO6}
     wa = set()
     for i, r in enumerate(rows, 2):
         k = (r["plan"], r["bunya"])

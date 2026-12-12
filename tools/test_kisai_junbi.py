@@ -121,8 +121,14 @@ class TestReal(unittest.TestCase):
             with self.assertRaises(kj.JunbiError):          # 無い段落
                 kj.torikomi(self.inp, self.rows, src, yomi_dir=saki)
             self.assertEqual(os.listdir(saki), [])          # 止まったときは何も書かない
+            kaku("b", b + f"{s1}\t2\t待機児童数\t\t\t\t\n")
+            with self.assertRaises(kj.JunbiError):          # 同じ読み手、ページ、論点の行が2つ（tools/kisai.py の検査）
+                kj.torikomi(self.inp, self.rows, src, yomi_dir=saki)
+            kaku("b", b.replace("待機児童数", "無い論点の名前"))
+            with self.assertRaises(kj.JunbiError):          # point が論点の一覧の名前に無い
+                kj.torikomi(self.inp, self.rows, src, yomi_dir=saki)
             kaku("b", b)
-            self.assertEqual(kj.torikomi(self.inp, self.rows, src, yomi_dir=saki), [tb])
+            self.assertEqual(kj.torikomi(self.inp, self.rows, src, yomi_dir=saki), ([tb], 1))
             with open(os.path.join(saki, f"{tb}-a.tsv"), encoding="utf-8") as f:
                 self.assertEqual(f.read(), a)
             with open(os.path.join(saki, "taba-01.json"), encoding="utf-8") as f:
@@ -130,7 +136,7 @@ class TestReal(unittest.TestCase):
             self.assertEqual(x[:3], [None, None, None])
             self.assertEqual(x[3], kj.taba_kiroku(self.inp, rs))
             # 同じ出力をもう一度取り込んでも同じ。出力の字が、写したファイルと違えば止まる
-            self.assertEqual(kj.torikomi(self.inp, self.rows, src, yomi_dir=saki), [tb])
+            self.assertEqual(kj.torikomi(self.inp, self.rows, src, yomi_dir=saki), ([tb], 1))
             kaku("a", a + f"{s2}\t2\t待機児童数\t\t\t\t\n")
             with self.assertRaises(kj.JunbiError):
                 kj.torikomi(self.inp, self.rows, src, yomi_dir=saki)

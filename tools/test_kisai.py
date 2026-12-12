@@ -86,6 +86,9 @@ class TestParts(unittest.TestCase):
         self.assertEqual(len(ks.check_wariate([], taba, {})), 2)
         self.assertEqual(len(ks.check_wariate(rows + [dict(plan="midori", bunya="⑳", riyu="x")], taba, {"⑳": {"bunbetsu"}})), 1)
         self.assertEqual(len(ks.check_wariate(rows, taba, {"⑳": {"bunbetsu", "kankyo"}})), 1)
+        # 総合計画を分野のテーマで読んだ組は、割り当ての表に要らない（2026-12-13）
+        t2 = [dict(theme="kokyo", ki="32-6", pages=[dict(shiryo="pt:sogo6/honpen-05/22")], files={}, keikaku=True)]
+        self.assertEqual(ks.check_wariate([], t2, {}), [])
         # 準備の表で読む組（まだ取り込んでいない組）の行は、読んだ束が無くてもよい（2026-12-13）
         yh = [dict(plan="youho", bunya="①", riyu="依頼者の決定")]
         self.assertEqual(len(ks.check_wariate(rows + yh, taba, {"⑳": {"bunbetsu"}})), 1)
@@ -178,6 +181,12 @@ class TestReal(unittest.TestCase):
         self.assertEqual(res.mismatched, [])
         # 2026-11-28 の数
         self.assertEqual((len(rows), sum(r["hyo"] == "1" for r in rows)), (5176, 146))
+
+    def test_kaki_kara(self):
+        # 書き写しの一致した行が無いページは段落の無いページ（空）、書き写しの無いページは None（2026-12-13）
+        inp = inputs.Inputs()
+        self.assertEqual(ks.page_danraku(inp, "pt:toshimaster/honpen-01/3"), [])
+        self.assertIsNone(ks.page_danraku(inp, "pt:toshimaster/honpen-01/999"))
 
     def test_kuzure(self):
         # 日野町健康づくり・食育計画（第4期）概要版の8ページ（SCHEMA.md 7.13 の「読めない字」。2026-12-01）。段落1の頭の

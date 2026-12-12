@@ -376,7 +376,8 @@ def zairyo(inp, rows, out):
 def torikomi(inp, rows, src, taba=None, yomi_dir=None):
     """読み手 a と b の出力（src/<読み手>/<分野>-<束>-<読み手>.tsv）を確認して、yomi_dir（省くと taio/yomi-kisai/）に写し、
     束の記録 taba-<分野>.json の束の番号の位置に束を足す（SCHEMA.md 7.13 の「読みの材料と取り込み」）。taba を省くと、a と b の
-    両方の出力がある束の全部。合わないものが1つでもあれば、何も書かずに JunbiError。→ 取り込んだ束の名前の並び。"""
+    両方の出力がある束の全部。合わないものが1つでもあれば、何も書かずに JunbiError。→ (取り込んだ束の名前の並び,
+    候補の名前のうち teigi/kisai-kouho.tsv に無いものの数)。"""
     yomi_dir = yomi_dir or ks.YOMI_DIR
     by = {}
     for r in rows:
@@ -394,7 +395,7 @@ def torikomi(inp, rows, src, taba=None, yomi_dir=None):
         if katahou:
             raise JunbiError(f"片方の読み手の出力しか無い束（{'、'.join(katahou)}）")
         taba = sorted(ari)
-    bad, kaku, kiroku = [], {}, {}
+    bad, kaku, kiroku, tlist, yomi = [], {}, {}, [], []
     for tb in taba:
         if tb not in by:
             bad.append(f"束 {tb} が準備の表に無い")
@@ -417,6 +418,7 @@ def torikomi(inp, rows, src, taba=None, yomi_dir=None):
                 if None in r or any(v is None for v in r.values()):
                     bad.append(f"{w}：列の数が違う")
                     continue
+                yomi.append(dict(r, yomite=y, gyo=g, theme=by[tb][0]["theme"], ki=len(tlist), file=f"{y}/{fn}"))
                 if r["shiryo"] not in pages:
                     bad.append(f"{w}：shiryo が束のページに無い（{r['shiryo']}）")
                     continue
@@ -433,6 +435,7 @@ def torikomi(inp, rows, src, taba=None, yomi_dir=None):
                     if f.read() != ji:
                         bad.append(f"{os.path.relpath(saki, inputs.ROOT)} がすでにあり、字が出力と違う")
             kaku[saki] = ji
+        tlist.append(dict(theme=by[tb][0]["theme"], ki=tb, pages=rec, files={}, keikaku=True))
         b2, n = tb.split("-")
         path = os.path.join(yomi_dir, f"taba-{b2}.json")
         if path not in kiroku:
@@ -445,6 +448,10 @@ def torikomi(inp, rows, src, taba=None, yomi_dir=None):
         if xs[int(n)] is not None and xs[int(n)] != rec:
             bad.append(f"{os.path.relpath(path, inputs.ROOT)} の束の番号 {n} の位置に、別の記録がある")
         xs[int(n)] = rec
+    if not bad:                         # tools/kisai.py の読み手の行の検査（point の名前、重なり、mayoi、hyo）
+        jr = jiko.read()
+        names = {t["theme"]: {r["name"] for r in jiko.of_theme(jr, t["theme"])} for t in tlist}
+        bad += ks.check_yomi(yomi, tlist, names)
     if bad:
         raise JunbiError(f"取り込めない（{len(bad)} 件）\n" + "\n".join("  - " + b for b in bad[:200]))
     for saki, ji in kaku.items():
@@ -453,7 +460,9 @@ def torikomi(inp, rows, src, taba=None, yomi_dir=None):
     for path, xs in kiroku.items():
         with open(path, "w", encoding="utf-8") as f:
             json.dump(xs, f, ensure_ascii=False, indent=1)
-    return list(taba)
+    have = {(r["theme"], r["namae"]) for r in ks.read_kouho()}
+    nai = {(r["theme"], r["kouho"].strip()) for r in yomi if r["kouho"].strip()} - have
+    return list(taba), len(nai)
 
 
 def mitsumori(rows, jiko_rows):
@@ -551,11 +560,12 @@ def main(argv=None):
         return 0
     if a.torikomi:
         try:
-            xs = torikomi(inp, rows, a.torikomi, sel)
+            xs, nai = torikomi(inp, rows, a.torikomi, sel)
         except (JunbiError, OSError, UnicodeDecodeError) as e:
             print(f"止めた：{e}", file=sys.stderr)
             return 1
-        print(f"取り込んだ：束 {len(xs)}（{'、'.join(xs)}）")
+        print(f"取り込んだ：束 {len(xs)}（{'、'.join(xs)}）。候補の名前のうち teigi/kisai-kouho.tsv に無いもの {nai}"
+              "（taio/kisai.tsv を作る前に、扱いを決める）")
         return 0
     if a.zairyo:
         try:
