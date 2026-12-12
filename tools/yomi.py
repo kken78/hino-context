@@ -51,6 +51,7 @@ SHITSUGI = "shitsugi"        # taio/yomi-shitsugi/ は、議案への質疑の�
 ICHI = "ichi"                # taio/yomi-ichi/ は、テーマの論点を総合計画の分野と基本施策に置く読み取り（tools/ichi.py。SCHEMA.md 7.17）で、テーマではない
 KAKIUTSUSHI = "kakiutsushi"  # taio/yomi-kakiutsushi/ は、もとの資料の文字が無い計画のページの書き写し（tools/kakiutsushi.py。SCHEMA.md 7.13。2026-12-12）で、テーマではない
 KISAI_HYO = "kisai-hyo"      # taio/yomi-kisai-hyo/ は、記述と表の対応の読み取り（tools/kisai_hyo_taio.py。SCHEMA.md 7.13。2026-12-11）で、テーマではない
+MATOME = "matome"            # taio/yomi-matome/ は、足した論点のグループの読み取り（tools/matome_yomi.py。SCHEMA.md 7.9。2026-12-13）で、テーマではない
 PATH = os.path.join(inputs.ROOT, "taio", "shudai.tsv")
 NAMAE_PATH = os.path.join(inputs.ROOT, "teigi", "konkyo-namae.tsv")
 KOUHO_PATH = os.path.join(inputs.ROOT, "teigi", "kouho.tsv")
@@ -92,7 +93,7 @@ def themes(jiko_rows=None):
                  if d.startswith(YOMI_HEAD) and os.path.isdir(os.path.join(TAIO_DIR, d))
                  and d not in (YOMI_HEAD + BUNYA, YOMI_HEAD + KENSHO, YOMI_HEAD + KISAI, YOMI_HEAD + YOSAN,
                                YOMI_HEAD + SHITSUGI, YOMI_HEAD + ICHI, YOMI_HEAD + KISAI_HYO,
-                               YOMI_HEAD + KAKIUTSUSHI))
+                               YOMI_HEAD + KAKIUTSUSHI, YOMI_HEAD + MATOME))
     bad = [t for t in ths if t not in jun]
     if bad:
         raise YomiError(f"読み取りの結果の保存先のテーマが、事項の表に無い（{'、'.join(bad)}）")

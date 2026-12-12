@@ -32,6 +32,8 @@
        あることを確認する。読み手に渡した事業の字と、入力から作り直した事業の字が同じであることを含む）
   3.495 テーマの論点と分野の対応の表の検査（tools/ichi.py --kensa。読み手に渡した材料を lock の版で作り直して照合し、
        読み取りの結果の形を検査し、読み取りの結果から作り直して、taio/ichi.tsv と同じであることを確認する。SCHEMA.md 7.17）
+  3.496 足した論点のグループの読み取りの検査（tools/matome_yomi.py --kensa。taio/yomi-matome/ の読みと読みと違う置き方の表から
+       置き方を決め、事項の表の matome と同じであることを確認する。SCHEMA.md 7.9。2026-12-13）
   3.497 計画の案の表と、後期基本計画（素案）の分野のページの検査（tools/soan.py --kensa。素案の文字から分野ごとの
        ページを求め、34の分野の全部が順に1回ずつあり、範囲がページ数の中で重ならないこと。SCHEMA.md 7.18）
   3.5 設計の物と関係に当たる表の検査（tools/sekkei.py。当たる表が無い物と関係の数と名前を出す）
@@ -86,6 +88,7 @@ STEPS = [
     ("記述と表の対応の表の検査", PY + [os.path.join(TOOLS, "kisai_hyo_taio.py"), "--kensa"]),
     ("予算の事業と事項の対応の表の検査", PY + [os.path.join(TOOLS, "yosan.py"), "--kensa"]),
     ("テーマの論点と分野の対応の表の検査", PY + [os.path.join(TOOLS, "ichi.py"), "--kensa"]),
+    ("足した論点のグループの読み取りの検査", PY + [os.path.join(TOOLS, "matome_yomi.py"), "--kensa"]),
     ("計画の案の表と、後期基本計画（素案）の分野のページの検査", PY + [os.path.join(TOOLS, "soan.py"), "--kensa"]),
     ("設計の物と関係に当たる表の検査", PY + [os.path.join(TOOLS, "sekkei.py")]),
     ("物の種類をまたいで ID が重ならないことの検査", PY + [os.path.join(TOOLS, "kasanari.py")]),
