@@ -113,6 +113,15 @@ class TestParts(unittest.TestCase):
             ("b33-09", "2", "1回だけ", "読み手 a だけが付けた")])
         self.assertEqual(ks.kouho(yomi), {("b33", "候補"): [("b", P, "1", "", "")]})
 
+    def test_kasanari(self):
+        # 同じ読み手・ページ・論点の行が2つ以上あるときは、段落の番号を合わせた1行と同じ（SCHEMA.md 7.13。2026-12-13）
+        jiko_rows = [dict(id="b33-07", theme="b33", name="職員研修とOJT")]
+        taba = taba1()
+        wakete = [gyo("a", "職員研修とOJT", "3"), gyo("a", "職員研修とOJT", "5", mayoi="1"), gyo("b", "職員研修とOJT", "3-5")]
+        hitotsu = [gyo("a", "職員研修とOJT", "3,5", mayoi="1"), gyo("b", "職員研修とOJT", "3-5")]
+        self.assertEqual(ks.check_yomi(wakete, taba, {"職員研修とOJT"}), [])
+        self.assertEqual(ks.make_rows(wakete, taba, jiko_rows, []), ks.make_rows(hitotsu, taba, jiko_rows, []))
+
     def test_hyo(self):
         # 指標の表の段落：その段落を付けた読み手の行が、どれも hyo が 1 の段落だけを、hyo が 1 の行に分ける（SCHEMA.md 7.13）
         jiko_rows = [dict(id="b25-04", theme="b25", name="公共交通の利用者数の目標")]

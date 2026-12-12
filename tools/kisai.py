@@ -385,8 +385,7 @@ def check_taba(inp, taba):
 def check_yomi(yomi, taba, names):
     """読み手の行の検査 → 問題の並び。names は、テーマ → そのテーマの事項の name の集まり（集まり1つなら、どのテーマも同じ）。"""
     bad = []
-    seen = set()
-    for r in yomi:
+    for r in yomi:                      # 同じ読み手・ページ・論点の行が2つ以上あれば、段落の番号の和（make_rows。SCHEMA.md 7.13）
         w = f"{r.get('file', r['yomite'] + '-kisai.tsv')} {r['gyo']} 行目"
         pages = {p["shiryo"]: p for p in taba[r.get("ki", 0)]["pages"]}
         if r["shiryo"] not in pages:
@@ -404,10 +403,6 @@ def check_yomi(yomi, taba, names):
         hy = r.get("hyo", "")
         if hy not in ("", "1") or (hy == "1" and not pages[r["shiryo"]].get("hyo")):
             bad.append(f"{w}：hyo が空か 1 でないか、指標の表の目印の無いページで 1")
-        key = (r.get("ki", 0), r["yomite"], r["shiryo"], p, k)
-        if key in seen:
-            bad.append(f"{w}：同じ読み手、ページ、論点（候補）の行が2つある")
-        seen.add(key)
         try:
             ns = bangou(r["hani"])
         except KisaiError as e:
