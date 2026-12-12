@@ -5,7 +5,7 @@
   python3 -B tools/matome_yomi.py --kaku    決めた置き方を、事項の表の matome に書く
 
 置き方：taio/yomi-matome/atsukai.tsv（読みと違う置き方にした行）に行があればその group、無ければ、読み手 a と b が同じグループを
-選んだ行はそのグループ、ほかは「そのほか」（matome は空）。
+選んだ行はそのグループ、ほかは「そのほか」（matome は空）。計画の章立てに入る論点（taikei が nashi でない行）は「そのほか」。
 """
 import argparse
 import csv
@@ -116,6 +116,10 @@ def main(argv=None):
         print(f"止めた：合わないものがある（{len(bad)} 件）", file=sys.stderr)
         print("\n".join("  - " + b for b in bad), file=sys.stderr)
         return 1
+    # 計画の章立てに入る論点（taikei が nashi でない行）は、グループに入れない（matome は taikei が nashi の行だけ。SCHEMA.md 7.9。2026-12-13）
+    shou = [k for k, v in kime.items() if v and byid[k[0]]["taikei"] != "nashi"]
+    for k in shou:
+        kime[k] = ""
     if a.kaku:
         for (i, t), gname in kime.items():
             byid[i]["matome"] = matome_ji(byid[i], t, gname)
@@ -128,7 +132,8 @@ def main(argv=None):
     chigau = [f"{i} {t}：事項の表「{jiko.matome_of(byid[i], t)}」、読みから決めた置き方「{gname}」" for (i, t), gname in kime.items()
               if jiko.matome_of(byid[i], t) != gname]
     n_g = sum(1 for v in kime.values() if v)
-    print(f"グループの読み取り：行 {len(kime)}（グループに入れる {n_g}、そのほか {len(kime) - n_g}。読みと違う置き方 {len(atsukai)}）")
+    print(f"グループの読み取り：行 {len(kime)}（グループに入れる {n_g}、そのほか {len(kime) - n_g}。読みと違う置き方 {len(atsukai)}。"
+          f"章立てに入るので、選んだグループに入れない {len(shou)}）")
     if chigau:
         print(f"止めた：事項の表の matome が、読みから決めた置き方と違う（{len(chigau)} 件。python3 -B tools/matome_yomi.py --kaku）",
               file=sys.stderr)

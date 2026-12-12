@@ -133,6 +133,18 @@ def taikei(inp, teigi_rows=None):
     return out
 
 
+def kaki_keikaku():
+    """もとの資料の文字が無く、2人の書き写しの一致した行を段落にする計画（tools/kakiutsushi.py の KEIKAKU）。"""
+    import kakiutsushi
+    return set(kakiutsushi.KEIKAKU)
+
+
+def _kaki(shogo, source):
+    """pt:<計画>/<ファイル>/<ページ> → そのページの2人の書き写しの一致した行（tools/shogo.py の kaki_text）。"""
+    pid, name, page = source.split(":", 1)[1].split("/")
+    return shogo.kaki_text(pid, name, int(page))
+
+
 def taikei_kensa(inp, rows):
     """このリポジトリの章立ての表の行 → 合わない行の説明の並び（SCHEMA.md 7.9。2026-11-30）。
     体系ごとに番号 0 の要素があること、n が数字で、oya が同じ体系の小さい番号の要素であること、source が計画の資料のページ
@@ -156,6 +168,20 @@ def taikei_kensa(inp, rows):
                 bad.append(f"{g}：oya が、同じ体系の、自分より小さい番号の要素でない（{r['oya']}）")
             if not re.match(r"pt:[a-z0-9][a-z0-9-]*/[A-Za-z0-9_.-]+/[0-9]+$", r["source"]):
                 bad.append(f"{g}：source が計画の資料のページの形でない（{r['source']}）")
+                continue
+            pid = r["source"].split(":", 1)[1].split("/", 1)[0]
+            if pid in kaki_keikaku():
+                # もとの資料の文字が無い計画（2026-12-13）：見出しの字は2人の書き写しの一致した行で、番号 0 の名前は計画の JSON の meta の name で照合する
+                if n == "0":
+                    plan = inp.plan(pid)
+                    if not plan or plan.get("meta", {}).get("name") != r["name"]:
+                        bad.append(f"{g}：番号 0 の name が、入力の計画の JSON の meta の name と違う（{r['name']}）")
+                else:
+                    t = _kaki(shogo, r["source"])
+                    if t is None or shogo.norm(r["name"], page_bango=False) not in shogo.norm(t, page_bango=False):
+                        bad.append(f"{g}：name の字が、source の2人の書き写しの一致した行に無い（{r['name']}）")
+                if not r["chu"]:
+                    bad.append(f"{g}：chu が空")
                 continue
             src = shogo.source_texts(inp, r["source"])
             if not src or len(src) < 2 or any(t is None for t in src):
