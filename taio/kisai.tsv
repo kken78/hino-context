@@ -345,6 +345,186 @@ pt:kodomo/honpen/84	hoiku	hoiku119	10-13	1回だけ		読み手 b だけが付け
 pt:kodomo/honpen/84	hoiku	hoiku120	10-13	1回だけ		読み手 a だけが付けた。候補の名前から入れた段落がある：読み手 a
 pt:kodomo/honpen/84	b03	b03-k1	6-7	一致		
 pt:kodomo/honpen/84	b03	b03-k1	2-5	1回だけ		読み手 a だけが付けた
+pt:youho/honpen/3	hoiku	hoiku02	2,4	一致		
+pt:youho/honpen/3	hoiku	hoiku08	10	一致		
+pt:youho/honpen/3	hoiku	hoiku11	2,6,10	一致		
+pt:youho/honpen/3	hoiku	hoiku13	2,4	一致		
+pt:youho/honpen/3	hoiku	hoiku14	2,4	一致		
+pt:youho/honpen/3	hoiku	hoiku16	2,5	一致		
+pt:youho/honpen/3	hoiku	hoiku22	10	1回だけ		読み手 a だけが付けた。迷いの印：読み手 a
+pt:youho/honpen/3	hoiku	hoiku150	7-9	一致		候補の名前から入れた段落がある：読み手 a、b
+pt:youho/honpen/3	hoiku	hoiku150	10	1回だけ		読み手 a だけが付けた。候補の名前から入れた段落がある：読み手 a
+pt:youho/honpen/3	hoiku	hoiku150	11	1回だけ		読み手 b だけが付けた。候補の名前から入れた段落がある：読み手 b
+pt:youho/honpen/3	hoiku	hoiku158	10	1回だけ		読み手 b だけが付けた。候補の名前から入れた段落がある：読み手 b
+pt:youho/honpen/4	hoiku	hoiku01	2-4	一致		
+pt:youho/honpen/4	hoiku	hoiku115	6-7	一致		
+pt:youho/honpen/4	hoiku	hoiku151	6,8	一致		候補の名前から入れた段落がある：読み手 a、b
+pt:youho/honpen/4	hoiku	hoiku151	9	1回だけ		読み手 b だけが付けた。候補の名前から入れた段落がある：読み手 b
+pt:youho/honpen/5	hoiku	hoiku13	2-5	一致		
+pt:youho/honpen/5	hoiku	hoiku13	1	1回だけ		読み手 b だけが付けた
+pt:youho/honpen/6	hoiku	hoiku13	1-6	一致		
+pt:youho/honpen/7	hoiku	hoiku13	34-42	一致		
+pt:youho/honpen/9	hoiku	hoiku14	3-4	一致		
+pt:youho/honpen/9	hoiku	hoiku15	1-3	一致		
+pt:youho/honpen/9	hoiku	hoiku17	4	一致		
+pt:youho/honpen/9	hoiku	hoiku17	1-2	1回だけ		読み手 b だけが付けた
+pt:youho/honpen/9	hoiku	hoiku35	4	1回だけ		読み手 a だけが付けた。迷いの印：読み手 a
+pt:youho/honpen/9	hoiku	hoiku38	4	一致		
+pt:youho/honpen/10	hoiku	hoiku14	6	1回だけ		読み手 b だけが付けた
+pt:youho/honpen/10	hoiku	hoiku15	5-6,8-12	一致		
+pt:youho/honpen/10	hoiku	hoiku16	5,7-8	一致		
+pt:youho/honpen/10	hoiku	hoiku17	1-4,8	一致		
+pt:youho/honpen/11	hoiku	hoiku02	1-3,6-13	一致		
+pt:youho/honpen/11	hoiku	hoiku14	2	一致		
+pt:youho/honpen/11	hoiku	hoiku17	2	一致		
+pt:youho/honpen/11	hoiku	hoiku157	4-5	一致		候補の名前から入れた段落がある：読み手 a、b
+pt:youho/honpen/12	hoiku	hoiku153	1-3	一致		候補の名前から入れた段落がある：読み手 a、b
+pt:youho/honpen/13	hoiku	hoiku14	1-5	1回だけ		読み手 b だけが付けた
+pt:youho/honpen/13	hoiku	hoiku152	1-5	1回だけ		読み手 a だけが付けた。候補の名前から入れた段落がある：読み手 a
+pt:youho/honpen/14	hoiku	hoiku59	1-4,14-16	一致		
+pt:youho/honpen/14	hoiku	hoiku80	5-13	一致		
+pt:youho/honpen/15	hoiku	hoiku80	1-6	一致		
+pt:youho/honpen/15	hoiku	hoiku87	2-4	一致		
+pt:youho/honpen/16	hoiku	hoiku80	1-5	一致		
+pt:youho/honpen/17	hoiku	hoiku80	1-6	一致		
+pt:youho/honpen/18	hoiku	hoiku80	1-7	一致		
+pt:youho/honpen/18	hoiku	hoiku85	1-7	一致		
+pt:youho/honpen/19	hoiku	hoiku80	1-8	一致		
+pt:youho/honpen/19	hoiku	hoiku85	1-8	一致		
+pt:youho/honpen/20	hoiku	hoiku11	10,15	一致		
+pt:youho/honpen/20	hoiku	hoiku13	1-2,4-10	一致		
+pt:youho/honpen/20	hoiku	hoiku14	1-2,11-14	一致		
+pt:youho/honpen/20	hoiku	hoiku14	15	1回だけ		読み手 a だけが付けた
+pt:youho/honpen/20	hoiku	hoiku14	3	1回だけ		読み手 b だけが付けた
+pt:youho/honpen/20	hoiku	hoiku15	1-2,12	一致		
+pt:youho/honpen/20	hoiku	hoiku15	14	1回だけ		読み手 a だけが付けた
+pt:youho/honpen/20	hoiku	hoiku16	1,3	一致		
+pt:youho/honpen/20	hoiku	hoiku17	1,3	一致		
+pt:youho/honpen/20	hoiku	hoiku28	14	1回だけ		読み手 a だけが付けた
+pt:youho/honpen/21	hoiku	hoiku02	4	一致		
+pt:youho/honpen/21	hoiku	hoiku02	10	1回だけ		読み手 b だけが付けた
+pt:youho/honpen/21	hoiku	hoiku08	5	1回だけ		読み手 a だけが付けた。迷いの印：読み手 a
+pt:youho/honpen/21	hoiku	hoiku11	5	1回だけ		読み手 b だけが付けた
+pt:youho/honpen/21	hoiku	hoiku15	1-3	一致		
+pt:youho/honpen/21	hoiku	hoiku16	6-8	一致		
+pt:youho/honpen/21	hoiku	hoiku17	9-12	一致		
+pt:youho/honpen/21	hoiku	hoiku18	5	一致		
+pt:youho/honpen/22	hoiku	hoiku10	6	一致		
+pt:youho/honpen/22	hoiku	hoiku10	4-5	1回だけ		読み手 a だけが付けた
+pt:youho/honpen/22	hoiku	hoiku14	3	1回だけ		読み手 b だけが付けた
+pt:youho/honpen/22	hoiku	hoiku17	6	1回だけ		読み手 b だけが付けた
+pt:youho/honpen/22	hoiku	hoiku19	5-6	1回だけ		読み手 b だけが付けた
+pt:youho/honpen/23	hoiku	hoiku06	4-7	一致		
+pt:youho/honpen/23	hoiku	hoiku13	1-3	一致		
+pt:youho/honpen/23	hoiku	hoiku14	1-3	一致		
+pt:youho/honpen/23	hoiku	hoiku14	4-7	1回だけ		読み手 b だけが付けた
+pt:youho/honpen/23	hoiku	hoiku15	1-3	1回だけ		読み手 b だけが付けた
+pt:youho/honpen/23	hoiku	hoiku16	1-3	一致		
+pt:youho/honpen/23	hoiku	hoiku16	4-7	1回だけ		読み手 b だけが付けた
+pt:youho/honpen/23	hoiku	hoiku17	1-3	一致		
+pt:youho/honpen/23	hoiku	hoiku17	4-7	1回だけ		読み手 b だけが付けた
+pt:youho/honpen/23	hoiku	hoiku45	4-7	一致		
+pt:youho/honpen/23	hoiku	hoiku51	4-7	1回だけ		読み手 b だけが付けた。迷いの印：読み手 b
+pt:youho/honpen/23	hoiku	hoiku155	4-7	1回だけ		読み手 b だけが付けた。候補の名前から入れた段落がある：読み手 b
+pt:youho/honpen/25	hoiku	hoiku02	6,14-15	1回だけ		読み手 b だけが付けた。迷いの印：読み手 b
+pt:youho/honpen/25	hoiku	hoiku06	12-13	一致		
+pt:youho/honpen/25	hoiku	hoiku06	6	1回だけ		読み手 b だけが付けた
+pt:youho/honpen/25	hoiku	hoiku08	4	一致		
+pt:youho/honpen/25	hoiku	hoiku10	4,10-11	一致		
+pt:youho/honpen/25	hoiku	hoiku10	6	1回だけ		読み手 b だけが付けた
+pt:youho/honpen/25	hoiku	hoiku11	1-4	一致		
+pt:youho/honpen/25	hoiku	hoiku11	5	1回だけ		読み手 a だけが付けた
+pt:youho/honpen/25	hoiku	hoiku19	6-11	一致		
+pt:youho/honpen/25	hoiku	hoiku19	4	1回だけ		読み手 a だけが付けた
+pt:youho/honpen/25	hoiku	hoiku22	4	1回だけ		読み手 b だけが付けた。迷いの印：読み手 b
+pt:youho/honpen/25	hoiku	hoiku25	5	一致		
+pt:youho/honpen/25	hoiku	hoiku51	10-11	一致		
+pt:youho/honpen/25	hoiku	hoiku51	6	1回だけ		読み手 b だけが付けた
+pt:youho/honpen/25	hoiku	hoiku87	14-15	1回だけ		読み手 a だけが付けた。迷いの印：読み手 a
+pt:youho/honpen/26	hoiku	hoiku08	1-2	一致		
+pt:youho/honpen/26	hoiku	hoiku10	7	一致		
+pt:youho/honpen/26	hoiku	hoiku11	1-2,7	一致		
+pt:youho/honpen/26	hoiku	hoiku16	7	1回だけ		読み手 b だけが付けた
+pt:youho/honpen/26	hoiku	hoiku17	7	一致		
+pt:youho/honpen/26	hoiku	hoiku18	3-4	一致		
+pt:youho/honpen/26	hoiku	hoiku20	5-6	一致		
+pt:youho/honpen/26	hoiku	hoiku22	2	1回だけ		読み手 b だけが付けた。迷いの印：読み手 b
+pt:youho/honpen/26	hoiku	hoiku23	5-6	一致		
+pt:youho/honpen/27	hoiku	hoiku04	1-3	一致		
+pt:youho/honpen/27	hoiku	hoiku11	1-3	一致		
+pt:youho/honpen/27	hoiku	hoiku11	4-6	1回だけ		読み手 a だけが付けた
+pt:youho/honpen/27	hoiku	hoiku18	6	一致		
+pt:youho/honpen/27	hoiku	hoiku20	4-6	一致		
+pt:youho/honpen/27	hoiku	hoiku23	4-5	一致		
+pt:youho/honpen/27	hoiku	hoiku88	4-5	一致		
+pt:youho/honpen/28	hoiku	hoiku20	1-9	一致		
+pt:youho/honpen/28	hoiku	hoiku23	4-5,9	一致		
+pt:youho/honpen/28	hoiku	hoiku24	6-7	1回だけ		読み手 a だけが付けた
+pt:youho/honpen/29	hoiku	hoiku20	1-9	一致		
+pt:youho/honpen/29	hoiku	hoiku24	5-6	1回だけ		読み手 a だけが付けた
+pt:youho/honpen/29	hoiku	hoiku36	5-6	一致		
+pt:youho/honpen/30	hoiku	hoiku18	4-5,9-11	一致		
+pt:youho/honpen/30	hoiku	hoiku18	1-3,6-8	1回だけ		読み手 a だけが付けた
+pt:youho/honpen/30	hoiku	hoiku20	1-11	一致		
+pt:youho/honpen/30	hoiku	hoiku36	6-7	一致		
+pt:youho/honpen/31	hoiku	hoiku18	3-4,8-10	一致		
+pt:youho/honpen/31	hoiku	hoiku18	1-2,5-7	1回だけ		読み手 a だけが付けた
+pt:youho/honpen/31	hoiku	hoiku20	1-10	一致		
+pt:youho/honpen/31	hoiku	hoiku24	5-6	1回だけ		読み手 a だけが付けた
+pt:youho/honpen/32	hoiku	hoiku08	9-10,13-17	一致		
+pt:youho/honpen/32	hoiku	hoiku08	1	1回だけ		読み手 a だけが付けた
+pt:youho/honpen/32	hoiku	hoiku16	2-8	一致		
+pt:youho/honpen/32	hoiku	hoiku16	1	1回だけ		読み手 a だけが付けた
+pt:youho/honpen/32	hoiku	hoiku20	1-10	一致		
+pt:youho/honpen/32	hoiku	hoiku20	13-17	1回だけ		読み手 b だけが付けた
+pt:youho/honpen/32	hoiku	hoiku36	11-12	一致		
+pt:youho/honpen/33	hoiku	hoiku20	1-10	一致		
+pt:youho/honpen/33	hoiku	hoiku21	4,8-10	1回だけ		読み手 a だけが付けた。迷いの印：読み手 a
+pt:youho/honpen/33	hoiku	hoiku36	5-6	一致		
+pt:youho/honpen/34	hoiku	hoiku03	1,7	一致		
+pt:youho/honpen/34	hoiku	hoiku04	1,4,7-8	一致		
+pt:youho/honpen/34	hoiku	hoiku04	2-3,5-6	1回だけ		読み手 b だけが付けた
+pt:youho/honpen/34	hoiku	hoiku18	1,5-6	一致		
+pt:youho/honpen/34	hoiku	hoiku20	1,3	一致		
+pt:youho/honpen/34	hoiku	hoiku20	4-6,8	1回だけ		読み手 b だけが付けた
+pt:youho/honpen/34	hoiku	hoiku36	1-2	一致		
+pt:youho/honpen-202503/4	hoiku	hoiku01	1-3	一致		
+pt:youho/honpen-202503/4	hoiku	hoiku115	5-6	一致		
+pt:youho/honpen-202503/4	hoiku	hoiku151	5,7	一致		候補の名前から入れた段落がある：読み手 a、b
+pt:youho/honpen-202503/4	hoiku	hoiku151	8	1回だけ		読み手 b だけが付けた。候補の名前から入れた段落がある：読み手 b
+pt:youho/honpen-202503/7	hoiku	hoiku13	1-9	一致		
+pt:youho/honpen-202503/9	hoiku	hoiku14	3-4	一致		
+pt:youho/honpen-202503/9	hoiku	hoiku15	1-3	一致		
+pt:youho/honpen-202503/9	hoiku	hoiku17	4	一致		
+pt:youho/honpen-202503/9	hoiku	hoiku17	1-2	1回だけ		読み手 b だけが付けた
+pt:youho/honpen-202503/9	hoiku	hoiku35	4	1回だけ		読み手 a だけが付けた。迷いの印：読み手 a
+pt:youho/honpen-202503/9	hoiku	hoiku38	4	一致		
+pt:youho/honpen-202503/10	hoiku	hoiku14	7	1回だけ		読み手 b だけが付けた
+pt:youho/honpen-202503/10	hoiku	hoiku15	6-7,9-13	一致		
+pt:youho/honpen-202503/10	hoiku	hoiku16	6,8-9	一致		
+pt:youho/honpen-202503/10	hoiku	hoiku17	1-5	一致		
+pt:youho/honpen-202503/11	hoiku	hoiku02	1-12	一致		
+pt:youho/honpen-202503/11	hoiku	hoiku14	2	一致		
+pt:youho/honpen-202503/11	hoiku	hoiku17	2	一致		
+pt:youho/honpen-202503/11	hoiku	hoiku157	13-14	一致		候補の名前から入れた段落がある：読み手 a、b
+pt:youho/honpen-202503/27	hoiku	hoiku04	1-3	一致		
+pt:youho/honpen-202503/27	hoiku	hoiku11	1-3	一致		
+pt:youho/honpen-202503/27	hoiku	hoiku11	4-6	1回だけ		読み手 a だけが付けた
+pt:youho/honpen-202503/27	hoiku	hoiku18	6	一致		
+pt:youho/honpen-202503/27	hoiku	hoiku20	4-6	一致		
+pt:youho/honpen-202503/27	hoiku	hoiku23	4-5	一致		
+pt:youho/honpen-202503/27	hoiku	hoiku88	4-5	一致		
+pt:youho/honpen-202503/31	hoiku	hoiku18	3-4,8-10	一致		
+pt:youho/honpen-202503/31	hoiku	hoiku18	1-2,5-7	1回だけ		読み手 a だけが付けた
+pt:youho/honpen-202503/31	hoiku	hoiku20	1-10	一致		
+pt:youho/honpen-202503/31	hoiku	hoiku24	5-6	1回だけ		読み手 a だけが付けた
+pt:youho/honpen-202503/34	hoiku	hoiku03	1,7	一致		
+pt:youho/honpen-202503/34	hoiku	hoiku04	1,4,7-8	一致		
+pt:youho/honpen-202503/34	hoiku	hoiku04	2-3,5-6	1回だけ		読み手 b だけが付けた
+pt:youho/honpen-202503/34	hoiku	hoiku18	1,5-6	一致		
+pt:youho/honpen-202503/34	hoiku	hoiku20	1,3	一致		
+pt:youho/honpen-202503/34	hoiku	hoiku20	4-6,8	1回だけ		読み手 b だけが付けた
+pt:youho/honpen-202503/34	hoiku	hoiku36	1-2	一致		
 pt:sogo6/honpen-05/24	b33	chiiki01	2	一致		候補の名前から入れた段落がある：読み手 a、b
 pt:sogo6/honpen-05/24	b33	b33-k1	1-6	一致		
 pt:sogo6/honpen-05/24	b33	b33-07	5	一致		
@@ -353,6 +533,647 @@ pt:sogo6/honpen-05/24	b33	b33-52	3	一致
 pt:sogo6/honpen-05/24	b33	b33-59	3	一致		迷いの印：読み手 b
 pt:sogo6/honpen-05/24	b33	b33-90	4	一致		候補の名前から入れた段落がある：読み手 a、b
 pt:sogo6/honpen-05/24	b33	b33-91	3	1回だけ		読み手 b だけが付けた。候補の名前から入れた段落がある：読み手 b
+pt:sogo6/honpen-03/4	hoiku	hoiku02	14	一致		
+pt:sogo6/honpen-03/4	hoiku	hoiku11	14	一致		
+pt:sogo6/honpen-03/4	hoiku	hoiku16	14	一致		
+pt:sogo6/honpen-03/4	hoiku	hoiku17	14	一致		
+pt:sogo6/honpen-03/4	hoiku	hoiku46	9-10	一致		
+pt:sogo6/honpen-03/4	hoiku	hoiku46	11	1回だけ		読み手 a だけが付けた
+pt:sogo6/honpen-03/4	hoiku	hoiku57	11	一致		
+pt:sogo6/honpen-03/4	hoiku	hoiku58	16	一致		迷いの印：読み手 a、b
+pt:sogo6/honpen-03/4	hoiku	hoiku59	12	一致		
+pt:sogo6/honpen-03/4	hoiku	hoiku60	11	一致		
+pt:sogo6/honpen-03/4	hoiku	hoiku69	12	一致		
+pt:sogo6/honpen-03/4	hoiku	hoiku82	12	1回だけ		読み手 b だけが付けた
+pt:sogo6/honpen-03/4	hoiku	hoiku84	7-8	一致		迷いの印：読み手 a、b
+pt:sogo6/honpen-03/4	hoiku	hoiku98	14	一致		
+pt:sogo6/honpen-03/4	hoiku	hoiku105	11	一致		
+pt:sogo6/honpen-03/4	hoiku	hoiku105	9-10	1回だけ		読み手 b だけが付けた
+pt:sogo6/honpen-03/4	hoiku	hoiku109	11	一致		
+pt:sogo6/honpen-03/4	hoiku	hoiku109	9-10	1回だけ		読み手 b だけが付けた
+pt:sogo6/honpen-03/4	hoiku	hoiku126	13	一致		
+pt:sogo6/honpen-03/4	hoiku	hoiku156	15	一致		候補の名前から入れた段落がある：読み手 a、b
+pt:sogo6/honpen-03/5	hoiku	hoiku14	17-18,21	一致		
+pt:sogo6/honpen-03/5	hoiku	hoiku14	20	1回だけ		読み手 a だけが付けた
+pt:sogo6/honpen-03/5	hoiku	hoiku19	19,22	一致		
+pt:sogo6/honpen-03/5	hoiku	hoiku46	4,12	1回だけ		読み手 a だけが付けた
+pt:sogo6/honpen-03/5	hoiku	hoiku58	24-27	一致		迷いの印：読み手 b
+pt:sogo6/honpen-03/5	hoiku	hoiku59	12	一致		
+pt:sogo6/honpen-03/5	hoiku	hoiku59	15	1回だけ		読み手 a だけが付けた
+pt:sogo6/honpen-03/5	hoiku	hoiku69	12,15	一致		
+pt:sogo6/honpen-03/5	hoiku	hoiku71	18	一致		
+pt:sogo6/honpen-03/5	hoiku	hoiku82	8,11	一致		
+pt:sogo6/honpen-03/5	hoiku	hoiku87	18	1回だけ		読み手 a だけが付けた
+pt:sogo6/honpen-03/5	hoiku	hoiku96	2-6	1回だけ		読み手 a だけが付けた
+pt:sogo6/honpen-03/5	hoiku	hoiku105	4	一致		
+pt:sogo6/honpen-03/5	hoiku	hoiku105	2-3,6	1回だけ		読み手 b だけが付けた
+pt:sogo6/honpen-03/5	hoiku	hoiku107	19,23	一致		
+pt:sogo6/honpen-03/5	hoiku	hoiku107	18	1回だけ		読み手 b だけが付けた
+pt:sogo6/honpen-03/5	hoiku	hoiku109	10-11,14	一致		
+pt:sogo6/honpen-03/5	hoiku	hoiku109	13	1回だけ		読み手 a だけが付けた
+pt:sogo6/honpen-03/5	hoiku	hoiku110	10-11,16	一致		
+pt:sogo6/honpen-03/5	hoiku	hoiku110	13	1回だけ		読み手 a だけが付けた
+pt:sogo6/honpen-03/5	hoiku	hoiku118	18	一致		迷いの印：読み手 a、b
+pt:sogo6/honpen-03/5	hoiku	hoiku126	7	一致		
+pt:sogo6/honpen-03/5	hoiku	hoiku159	2-6	1回だけ		読み手 b だけが付けた。候補の名前から入れた段落がある：読み手 b
+pt:sogo6/honpen-03/6	hoiku	hoiku02	1-2,4	一致		
+pt:sogo6/honpen-03/6	hoiku	hoiku06	10,13	1回だけ		読み手 a だけが付けた
+pt:sogo6/honpen-03/6	hoiku	hoiku10	10-11	1回だけ		読み手 a だけが付けた。迷いの印：読み手 a
+pt:sogo6/honpen-03/6	hoiku	hoiku84	1-2,5,10,13	一致		
+pt:sogo6/honpen-03/6	hoiku	hoiku86	10,12	一致		
+pt:sogo6/honpen-03/6	hoiku	hoiku87	10,12	1回だけ		読み手 a だけが付けた
+pt:sogo6/honpen-03/6	hoiku	hoiku121	1-3	1回だけ		読み手 a だけが付けた。迷いの印：読み手 a
+pt:sogo6/honpen-03/6	hoiku	hoiku123	10-11	1回だけ		読み手 b だけが付けた。迷いの印：読み手 b
+pt:sogo6/honpen-03/6	hoiku	hoiku154	1-3	1回だけ		読み手 b だけが付けた。候補の名前から入れた段落がある：読み手 b
+pt:sogo6/honpen-03/7	b02	b02-k1	8-9	一致		
+pt:sogo6/honpen-03/7	b02	b02-k1	6-7	1回だけ		読み手 a だけが付けた
+pt:sogo6/honpen-03/7	b02	b02-k2	10	一致		
+pt:sogo6/honpen-03/7	b02	b02-k2	6-7	1回だけ		読み手 a だけが付けた
+pt:sogo6/honpen-03/7	b02	b02-k3	11	一致		
+pt:sogo6/honpen-03/7	b02	b02-k3	6-7	1回だけ		読み手 a だけが付けた
+pt:sogo6/honpen-03/7	b02	b02-k4	12	一致		
+pt:sogo6/honpen-03/7	b02	b02-k4	6-7	1回だけ		読み手 a だけが付けた
+pt:sogo6/honpen-03/7	b02	b02-k5	13	一致		
+pt:sogo6/honpen-03/7	b02	b02-k5	10	1回だけ		読み手 a だけが付けた
+pt:sogo6/honpen-03/7	b02	b02-k6	14	一致		
+pt:sogo6/honpen-03/7	b02	b02-k7	15	一致		
+pt:sogo6/honpen-03/7	b02	b02-93	11	一致		
+pt:sogo6/honpen-03/8	b02	b02-k1	1-3	一致		
+pt:sogo6/honpen-03/8	b02	b02-k1	4-5	1回だけ		読み手 b だけが付けた
+pt:sogo6/honpen-03/8	b02	b02-k2	6-9,12	一致		
+pt:sogo6/honpen-03/8	b02	b02-k2	10-11	1回だけ		読み手 b だけが付けた
+pt:sogo6/honpen-03/8	b02	b02-k3	13-15	一致		
+pt:sogo6/honpen-03/8	b02	b02-k3	16-20	1回だけ		読み手 b だけが付けた
+pt:sogo6/honpen-03/8	b02	b02-k4	21-23	一致		
+pt:sogo6/honpen-03/8	b02	b02-k4	24-25	1回だけ		読み手 b だけが付けた
+pt:sogo6/honpen-03/8	b02	b02-k5	26-31	一致		
+pt:sogo6/honpen-03/8	b02	b02-01	2,5	一致		
+pt:sogo6/honpen-03/8	b02	b02-02	2,4	一致		
+pt:sogo6/honpen-03/8	b02	b02-06	7	一致		
+pt:sogo6/honpen-03/8	b02	b02-32	27	一致		
+pt:sogo6/honpen-03/8	b02	b05-k2	14,18	一致		候補の名前から入れた段落がある：読み手 a、b
+pt:sogo6/honpen-03/8	b02	b02-90	10	一致		
+pt:sogo6/honpen-03/8	b02	b02-91	7,11	一致		
+pt:sogo6/honpen-03/8	b02	b02-93	16	一致		
+pt:sogo6/honpen-03/8	b02	b02-94	14,17	一致		
+pt:sogo6/honpen-03/8	b02	b02-95	14,19	一致		
+pt:sogo6/honpen-03/8	b02	b02-96	22,24	一致		
+pt:sogo6/honpen-03/8	b02	b02-97	22,25	一致		
+pt:sogo6/honpen-03/8	b02	b02-98	7	一致		
+pt:sogo6/honpen-03/8	b02	b02-117	20	一致		
+pt:sogo6/honpen-03/9	b02	b02-k1	18,20	一致		
+pt:sogo6/honpen-03/9	b02	b02-k6	2-4	一致		
+pt:sogo6/honpen-03/9	b02	b02-k6	5-6	1回だけ		読み手 b だけが付けた
+pt:sogo6/honpen-03/9	b02	b02-k7	7-10	一致		
+pt:sogo6/honpen-03/9	b02	b02-04	18-20	一致		
+pt:sogo6/honpen-03/9	b02	b02-49	8	一致		
+pt:sogo6/honpen-03/9	b02	b02-93	11-14	一致		
+pt:sogo6/honpen-03/9	b02	b02-98	5	一致		
+pt:sogo6/honpen-03/9	b02	b02-98	3	1回だけ		読み手 b だけが付けた
+pt:sogo6/honpen-03/9	b02	b02-112	3,6	一致		
+pt:sogo6/honpen-03/9	b02	b02-120	3	一致		
+pt:sogo6/honpen-03/10	b03	b03-k1	8-10	一致		
+pt:sogo6/honpen-03/10	b03	b03-k1	6-7	1回だけ		読み手 a だけが付けた
+pt:sogo6/honpen-03/10	b03	b03-k2	11	一致		
+pt:sogo6/honpen-03/10	b03	b03-k2	6-7	1回だけ		読み手 a だけが付けた
+pt:sogo6/honpen-03/10	b03	hoiku102	10	一致		
+pt:sogo6/honpen-03/10	b03	b03-31	9	一致		
+pt:sogo6/honpen-03/11	b03	hoiku23	4	一致		
+pt:sogo6/honpen-03/11	b03	hoiku48	9,29,31	一致		
+pt:sogo6/honpen-03/11	b03	b03-k1	2-3,5,16-17,20	一致		
+pt:sogo6/honpen-03/11	b03	b03-k1	19	1回だけ		読み手 a だけが付けた
+pt:sogo6/honpen-03/11	b03	b03-k1	4,6-9	1回だけ		読み手 b だけが付けた
+pt:sogo6/honpen-03/11	b03	b03-k2	10-15	一致		
+pt:sogo6/honpen-03/11	b03	b03-k2	16-17,22-23	1回だけ		読み手 b だけが付けた
+pt:sogo6/honpen-03/11	b03	b03-13	12	一致		迷いの印：読み手 a、b
+pt:sogo6/honpen-03/11	b03	hoiku74	16-17,19	一致		候補の名前から入れた段落がある：読み手 a、b
+pt:sogo6/honpen-03/11	b03	hoiku88	8	一致		
+pt:sogo6/honpen-03/11	b03	hoiku102	16-17,21	一致		
+pt:sogo6/honpen-03/11	b03	hoiku103	3	一致		
+pt:sogo6/honpen-03/11	b03	b03-25	29,32	一致		
+pt:sogo6/honpen-03/11	b03	b03-31	11,29-30	一致		
+pt:sogo6/honpen-03/11	b03	b03-33	16-17,22-23	1回だけ		読み手 a だけが付けた。迷いの印：読み手 a
+pt:sogo6/honpen-03/11	b03	b03-41	16-17,24	一致		
+pt:sogo6/honpen-03/11	b03	b03-48	3,6	一致		
+pt:sogo6/honpen-03/11	b03	b03-49	7	一致		迷いの印：読み手 a
+pt:sogo6/honpen-03/11	b03	b03-49	16-18	1回だけ		読み手 a だけが付けた。迷いの印：読み手 a
+pt:sogo6/honpen-03/11	b03	b03-51	16-17,25	一致		
+pt:sogo6/honpen-03/11	b03	b03-52	16-18	1回だけ		読み手 b だけが付けた
+pt:sogo6/honpen-03/12	b04	b04-k1	8-9	一致		
+pt:sogo6/honpen-03/12	b04	b04-k1	6-7	1回だけ		読み手 a だけが付けた
+pt:sogo6/honpen-03/12	b04	b04-k2	10	一致		
+pt:sogo6/honpen-03/12	b04	b04-k3	11	一致		
+pt:sogo6/honpen-03/12	b04	b04-07	9	一致		
+pt:sogo6/honpen-03/13	b04	kokyo10	31,34	1回だけ		読み手 b だけが付けた
+pt:sogo6/honpen-03/13	b04	b04-k1	2-8	一致		
+pt:sogo6/honpen-03/13	b04	b04-k1	31,33	1回だけ		読み手 a だけが付けた
+pt:sogo6/honpen-03/13	b04	b04-k2	9-12,19-20,22,31-32	一致		
+pt:sogo6/honpen-03/13	b04	b04-k2	13-14	1回だけ		読み手 b だけが付けた
+pt:sogo6/honpen-03/13	b04	b04-k3	15-20,24	一致		
+pt:sogo6/honpen-03/13	b04	b04-k3	31,34	1回だけ		読み手 a だけが付けた
+pt:sogo6/honpen-03/13	b04	b04-01	16	1回だけ		読み手 b だけが付けた
+pt:sogo6/honpen-03/13	b04	b04-07	6	一致		
+pt:sogo6/honpen-03/13	b04	b04-09	19-20,23	一致		
+pt:sogo6/honpen-03/13	b04	b04-16	19-21	一致		
+pt:sogo6/honpen-03/13	b04	b04-32	14	一致		
+pt:sogo6/honpen-03/13	b04	b04-34	13	一致		
+pt:sogo6/honpen-03/13	b04	b04-42	19-20,22	1回だけ		読み手 a だけが付けた。候補の名前から入れた段落がある：読み手 a
+pt:sogo6/honpen-03/13	b04	b04-43	8	1回だけ		読み手 b だけが付けた。候補の名前から入れた段落がある：読み手 b
+pt:sogo6/honpen-03/13	b04	b04-44	7	1回だけ		読み手 b だけが付けた。候補の名前から入れた段落がある：読み手 b
+pt:sogo6/honpen-03/14	b05	b05-k1	8-10	一致		
+pt:sogo6/honpen-03/14	b05	b05-k1	6-7	1回だけ		読み手 a だけが付けた
+pt:sogo6/honpen-03/14	b05	b05-k2	11	一致		
+pt:sogo6/honpen-03/15	b05	kokyo45	27-29	1回だけ		読み手 b だけが付けた
+pt:sogo6/honpen-03/15	b05	b05-k1	2-7,14-20	一致		
+pt:sogo6/honpen-03/15	b05	b05-k1	27-29	1回だけ		読み手 a だけが付けた
+pt:sogo6/honpen-03/15	b05	b05-k2	8-15,21-23	一致		
+pt:sogo6/honpen-03/15	b05	b05-14	14-17	一致		
+pt:sogo6/honpen-03/16	b06	b06-k1	8-9	一致		
+pt:sogo6/honpen-03/16	b06	b06-k1	6-7	1回だけ		読み手 a だけが付けた
+pt:sogo6/honpen-03/16	b06	b06-k2	10	一致		
+pt:sogo6/honpen-03/16	b06	b06-k2	6-7	1回だけ		読み手 a だけが付けた
+pt:sogo6/honpen-03/16	b06	b06-41	10	一致		
+pt:sogo6/honpen-03/16	b06	b06-60	9	一致		
+pt:sogo6/honpen-03/17	b06	b02-04	10,15,17-18,22	一致		
+pt:sogo6/honpen-03/17	b06	b06-k1	2-7	一致		
+pt:sogo6/honpen-03/17	b06	b06-k1	28,30	1回だけ		読み手 a だけが付けた
+pt:sogo6/honpen-03/17	b06	b06-k2	8-12,28-29,31	一致		
+pt:sogo6/honpen-03/17	b06	b06-k2	13-16	1回だけ		読み手 b だけが付けた
+pt:sogo6/honpen-03/17	b06	b06-04	13	一致		
+pt:sogo6/honpen-03/17	b06	b06-14	14,17-18,23	一致		
+pt:sogo6/honpen-03/17	b06	b06-44	9	一致		
+pt:sogo6/honpen-03/17	b06	b06-44	12	1回だけ		読み手 b だけが付けた
+pt:sogo6/honpen-03/17	b06	b06-56	28,32	一致		
+pt:sogo6/honpen-03/17	b06	b06-60	3-4,7	一致		
+pt:sogo6/honpen-03/17	b06	b06-61	17-19	一致		迷いの印：読み手 a
+pt:sogo6/honpen-03/17	b06	b06-67	3,28,32	一致		迷いの印：読み手 b
+pt:sogo6/honpen-03/17	b06	b06-71	17-18,21	一致		
+pt:sogo6/honpen-03/17	b06	b06-80	28,30	1回だけ		読み手 b だけが付けた。迷いの印：読み手 b
+pt:sogo6/honpen-03/17	b06	b06-87	17-18,20	一致		
+pt:sogo6/honpen-03/17	b06	b06-90	16	一致		候補の名前から入れた段落がある：読み手 a、b
+pt:sogo6/honpen-03/18	b07	b07-k1	8-9	一致		
+pt:sogo6/honpen-03/18	b07	b07-k1	6-7	1回だけ		読み手 a だけが付けた
+pt:sogo6/honpen-03/18	b07	b07-k2	10	一致		
+pt:sogo6/honpen-03/18	b07	b07-k3	11	一致		
+pt:sogo6/honpen-03/19	b07	b07-k1	2-8	一致		
+pt:sogo6/honpen-03/19	b07	b07-k2	9-13,18-20,24-26	一致		迷いの印：読み手 a、b
+pt:sogo6/honpen-03/19	b07	b07-k3	14-17	一致		
+pt:sogo6/honpen-03/19	b07	b07-12	3	1回だけ		読み手 a だけが付けた
+pt:sogo6/honpen-03/19	b07	b07-16	15	一致		
+pt:sogo6/honpen-03/19	b07	b07-16	17	1回だけ		読み手 a だけが付けた
+pt:sogo6/honpen-03/19	b07	b07-17	6	1回だけ		読み手 b だけが付けた。候補の名前から入れた段落がある：読み手 b
+pt:sogo6/honpen-03/19	b07	b07-18	8	一致		候補の名前から入れた段落がある：読み手 a、b
+pt:sogo6/honpen-03/19	b07	b07-19	7	一致		候補の名前から入れた段落がある：読み手 a、b
+pt:sogo6/honpen-03/20	b08	b08-k1	8-10	一致		
+pt:sogo6/honpen-03/20	b08	b08-k1	6-7	1回だけ		読み手 a だけが付けた
+pt:sogo6/honpen-03/20	b08	b08-02	9	一致		
+pt:sogo6/honpen-03/21	b08	b08-k1	2-7,14-15	一致		
+pt:sogo6/honpen-03/21	b08	b08-k1	18	1回だけ		読み手 b だけが付けた
+pt:sogo6/honpen-03/21	b08	b08-03	8-9,11	1回だけ		読み手 b だけが付けた。迷いの印：読み手 b
+pt:sogo6/honpen-03/21	b08	b08-04	14,16	一致		
+pt:sogo6/honpen-03/21	b08	b08-06	3	一致		
+pt:sogo6/honpen-03/21	b08	b08-07	4,8-10	一致		迷いの印：読み手 a、b
+pt:sogo6/honpen-03/21	b08	b08-16	8-9,11	一致		
+pt:sogo6/honpen-03/21	b08	b08-18	3,14,17	一致		
+pt:sogo6/honpen-03/21	b08	b08-26	14,18	1回だけ		読み手 a だけが付けた。迷いの印：読み手 a
+pt:sogo6/honpen-03/21	b08	b08-49	7	一致		候補の名前から入れた段落がある：読み手 a、b
+pt:sogo6/honpen-04/1	b09	b09-k1	8-10	一致		
+pt:sogo6/honpen-04/1	b09	b09-k1	6-7	1回だけ		読み手 a だけが付けた
+pt:sogo6/honpen-04/1	b09	b09-k2	11	一致		
+pt:sogo6/honpen-04/1	b09	b09-k2	6-7	1回だけ		読み手 a だけが付けた
+pt:sogo6/honpen-04/1	b09	b09-k3	12-13	一致		
+pt:sogo6/honpen-04/1	b09	b09-k3	6-7	1回だけ		読み手 a だけが付けた
+pt:sogo6/honpen-04/1	b09	b09-10	10	一致		
+pt:sogo6/honpen-04/1	b09	b09-12	10	一致		
+pt:sogo6/honpen-04/1	b09	b09-19	9	一致		
+pt:sogo6/honpen-04/1	b09	b09-20	9	一致		
+pt:sogo6/honpen-04/1	b09	b09-21	9	一致		
+pt:sogo6/honpen-04/1	b09	b09-23	9	一致		
+pt:sogo6/honpen-04/1	b09	b09-30	9	一致		
+pt:sogo6/honpen-04/1	b09	b09-94	11	1回だけ		読み手 b だけが付けた
+pt:sogo6/honpen-04/1	b09	b09-101	12	一致		
+pt:sogo6/honpen-04/1	b09	b09-116	9	一致		
+pt:sogo6/honpen-04/2	b09	b09-k1	2-10,30-31	一致		
+pt:sogo6/honpen-04/2	b09	b09-k2	11-15	一致		
+pt:sogo6/honpen-04/2	b09	b09-k3	16-20,30,32	一致		迷いの印：読み手 b
+pt:sogo6/honpen-04/2	b09	b09-06	4	一致		迷いの印：読み手 a
+pt:sogo6/honpen-04/2	b09	b09-08	4	一致		
+pt:sogo6/honpen-04/2	b09	b09-08	8	1回だけ		読み手 b だけが付けた
+pt:sogo6/honpen-04/2	b09	b09-12	4	一致		
+pt:sogo6/honpen-04/2	b09	b09-12	8	1回だけ		読み手 b だけが付けた
+pt:sogo6/honpen-04/2	b09	b09-17	4	一致		
+pt:sogo6/honpen-04/2	b09	b09-19	3,7	一致		
+pt:sogo6/honpen-04/2	b09	b09-20	30,33	一致		
+pt:sogo6/honpen-04/2	b09	b09-23	30,33	一致		
+pt:sogo6/honpen-04/2	b09	b09-28	21-22,24	一致		
+pt:sogo6/honpen-04/2	b09	b09-83	21-23	一致		
+pt:sogo6/honpen-04/2	b09	b09-87	30,34	一致		
+pt:sogo6/honpen-04/2	b09	b09-94	30,34-35	一致		
+pt:sogo6/honpen-04/2	b09	b09-96	17	一致		
+pt:sogo6/honpen-04/2	b09	b09-100	17,20	一致		
+pt:sogo6/honpen-04/2	b09	b09-101	17	一致		
+pt:sogo6/honpen-04/2	b09	b09-103	17	一致		
+pt:sogo6/honpen-04/2	b09	b09-104	18	一致		
+pt:sogo6/honpen-04/2	b09	b09-108	4,10	一致		
+pt:sogo6/honpen-04/2	b09	b09-116	3	一致		
+pt:sogo6/honpen-04/2	b09	b09-118	9	一致		候補の名前から入れた段落がある：読み手 a、b
+pt:sogo6/honpen-04/2	b09	b09-119	3,6	1回だけ		読み手 b だけが付けた。候補の名前から入れた段落がある：読み手 b
+pt:sogo6/honpen-04/3	b10	b10-k1	8-9	一致		
+pt:sogo6/honpen-04/3	b10	b10-k1	6-7	1回だけ		読み手 a だけが付けた
+pt:sogo6/honpen-04/3	b10	b10-k2	10	一致		
+pt:sogo6/honpen-04/3	b10	b10-k2	6-7	1回だけ		読み手 a だけが付けた
+pt:sogo6/honpen-04/3	b10	b10-03	9	一致		
+pt:sogo6/honpen-04/3	b10	b10-04	9	一致		
+pt:sogo6/honpen-04/3	b10	b10-14	9	1回だけ		読み手 b だけが付けた
+pt:sogo6/honpen-04/3	b10	b10-31	9	一致		
+pt:sogo6/honpen-04/3	b10	b10-49	9	1回だけ		読み手 a だけが付けた
+pt:sogo6/honpen-04/4	b10	b10-k1	2-7	一致		
+pt:sogo6/honpen-04/4	b10	b10-k2	8-15,22,24	一致		
+pt:sogo6/honpen-04/4	b10	b10-03	3,16-18	一致		
+pt:sogo6/honpen-04/4	b10	b10-14	4,26	一致		
+pt:sogo6/honpen-04/4	b10	b10-14	22	1回だけ		読み手 a だけが付けた
+pt:sogo6/honpen-04/4	b10	b10-17	11	一致		
+pt:sogo6/honpen-04/4	b10	b10-22	9	一致		
+pt:sogo6/honpen-04/4	b10	b10-24	9	1回だけ		読み手 b だけが付けた
+pt:sogo6/honpen-04/4	b10	b10-27	10	1回だけ		読み手 b だけが付けた。迷いの印：読み手 b
+pt:sogo6/honpen-04/4	b10	b10-31	3	一致		
+pt:sogo6/honpen-04/4	b10	b10-37	3	一致		迷いの印：読み手 a
+pt:sogo6/honpen-04/4	b10	b10-43	22,25	一致		迷いの印：読み手 a
+pt:sogo6/honpen-04/4	b10	b10-43	9	1回だけ		読み手 a だけが付けた。迷いの印：読み手 a
+pt:sogo6/honpen-04/4	b10	b10-49	4,22-23,26	一致		
+pt:sogo6/honpen-04/4	b10	b10-52	9	一致		候補の名前から入れた段落がある：読み手 a、b
+pt:sogo6/honpen-04/4	b10	b10-53	3	1回だけ		読み手 a だけが付けた。候補の名前から入れた段落がある：読み手 a
+pt:sogo6/honpen-04/5	b11	b11-k1	8-10	一致		
+pt:sogo6/honpen-04/5	b11	b11-k1	6-7	1回だけ		読み手 a だけが付けた
+pt:sogo6/honpen-04/5	b11	b11-k2	11	一致		
+pt:sogo6/honpen-04/5	b11	b11-k2	6-7,12	1回だけ		読み手 a だけが付けた
+pt:sogo6/honpen-04/5	b11	b11-k3	12	一致		
+pt:sogo6/honpen-04/5	b11	b11-k4	13-14	一致		
+pt:sogo6/honpen-04/5	b11	b11-k4	6-7,12	1回だけ		読み手 a だけが付けた
+pt:sogo6/honpen-04/5	b11	b11-05	10	一致		
+pt:sogo6/honpen-04/5	b11	b11-23	12	1回だけ		読み手 b だけが付けた。迷いの印：読み手 b
+pt:sogo6/honpen-04/6	b11	b11-k1	2-6	一致		
+pt:sogo6/honpen-04/6	b11	b11-k2	7-11	一致		
+pt:sogo6/honpen-04/6	b11	b11-k3	12-16	一致		
+pt:sogo6/honpen-04/6	b11	b11-k3	27-28	1回だけ		読み手 a だけが付けた
+pt:sogo6/honpen-04/6	b11	b11-k4	17-27,29	一致		
+pt:sogo6/honpen-04/6	b11	b11-05	4,6	一致		
+pt:sogo6/honpen-04/6	b11	b11-30	21	一致		
+pt:sogo6/honpen-04/6	b11	b11-34	15	一致		迷いの印：読み手 a、b
+pt:sogo6/honpen-04/6	b11	b11-34	13	1回だけ		読み手 b だけが付けた。迷いの印：読み手 a、b
+pt:sogo6/honpen-04/6	b11	b11-36	16	1回だけ		読み手 b だけが付けた。候補の名前から入れた段落がある：読み手 b
+pt:sogo6/honpen-04/6	b11	b11-37	13,27-28	1回だけ		読み手 b だけが付けた。候補の名前から入れた段落がある：読み手 b
+pt:sogo6/honpen-04/7	b12	b12-k1	8-9	一致		
+pt:sogo6/honpen-04/7	b12	b12-k1	6-7	1回だけ		読み手 a だけが付けた
+pt:sogo6/honpen-04/7	b12	b12-k2	10	一致		
+pt:sogo6/honpen-04/7	b12	b12-k2	6-7	1回だけ		読み手 a だけが付けた
+pt:sogo6/honpen-04/7	b12	b12-09	9	一致		
+pt:sogo6/honpen-04/8	b12	b11-05	4	1回だけ		読み手 b だけが付けた。候補の名前から入れた段落がある：読み手 b
+pt:sogo6/honpen-04/8	b12	b12-k1	2-6,11-16	一致		
+pt:sogo6/honpen-04/8	b12	b12-k2	7-10,15,18	一致		
+pt:sogo6/honpen-04/8	b12	b12-09	3	一致		
+pt:sogo6/honpen-04/8	b12	b12-10	15,17	1回だけ		読み手 b だけが付けた。迷いの印：読み手 b
+pt:sogo6/honpen-04/8	b12	b12-12	15,17	1回だけ		読み手 a だけが付けた。候補の名前から入れた段落がある：読み手 a
+pt:sogo6/honpen-04/9	b13	b13-k1	8-10	一致		
+pt:sogo6/honpen-04/9	b13	b13-k1	6-7	1回だけ		読み手 a だけが付けた
+pt:sogo6/honpen-04/9	b13	b13-k2	11	一致		
+pt:sogo6/honpen-04/9	b13	b13-k2	6-7	1回だけ		読み手 a だけが付けた
+pt:sogo6/honpen-04/9	b13	b13-05	9	一致		
+pt:sogo6/honpen-04/9	b13	b13-06	9	一致		
+pt:sogo6/honpen-04/10	b13	b13-k1	2-8,15-16,19-20,22	一致		
+pt:sogo6/honpen-04/10	b13	b13-k1	17	1回だけ		読み手 b だけが付けた
+pt:sogo6/honpen-04/10	b13	b13-k2	9-16,18,20-21,23	一致		
+pt:sogo6/honpen-04/10	b13	b13-05	3	一致		
+pt:sogo6/honpen-04/10	b13	b13-05	15-17	1回だけ		読み手 a だけが付けた
+pt:sogo6/honpen-04/10	b13	b13-06	3,20,22	一致		
+pt:sogo6/honpen-04/10	b13	b13-07	4	一致		
+pt:sogo6/honpen-04/10	b13	b13-11	10,13	1回だけ		読み手 a だけが付けた。候補の名前から入れた段落がある：読み手 a
+pt:sogo6/honpen-04/11	b14	b14-k1	8-9	一致		
+pt:sogo6/honpen-04/11	b14	b14-k1	6-7	1回だけ		読み手 a だけが付けた
+pt:sogo6/honpen-04/11	b14	b14-k2	10	一致		
+pt:sogo6/honpen-04/11	b14	b14-k2	6-7	1回だけ		読み手 a だけが付けた
+pt:sogo6/honpen-04/11	b14	b14-04	9	一致		
+pt:sogo6/honpen-04/11	b14	b14-05	9	一致		
+pt:sogo6/honpen-04/11	b14	b14-09	9	1回だけ		読み手 b だけが付けた。迷いの印：読み手 b
+pt:sogo6/honpen-04/11	b14	b14-42	10	一致		迷いの印：読み手 b
+pt:sogo6/honpen-04/12	b14	b14-k1	2-7,19-20	一致		
+pt:sogo6/honpen-04/12	b14	b14-k2	8-13	一致		
+pt:sogo6/honpen-04/12	b14	b14-04	3-4,14-15,18-19,21	一致		
+pt:sogo6/honpen-04/12	b14	b14-12	3	一致		
+pt:sogo6/honpen-04/12	b14	b14-15	19-20	1回だけ		読み手 a だけが付けた。迷いの印：読み手 a
+pt:sogo6/honpen-04/12	b14	b14-29	14-15,17	一致		
+pt:sogo6/honpen-04/12	b14	b14-42	10,14-16	一致		迷いの印：読み手 a、b
+pt:sogo6/honpen-04/12	b14	b14-42	13	1回だけ		読み手 a だけが付けた。迷いの印：読み手 a、b
+pt:sogo6/honpen-04/13	b15	b15-k1	8-10	一致		
+pt:sogo6/honpen-04/13	b15	b15-k1	6-7	1回だけ		読み手 a だけが付けた
+pt:sogo6/honpen-04/13	b15	b15-01	9	1回だけ		読み手 b だけが付けた。迷いの印：読み手 b
+pt:sogo6/honpen-04/13	b15	b15-11	9	一致		
+pt:sogo6/honpen-04/14	b15	b15-k1	2-15	一致		
+pt:sogo6/honpen-04/14	b15	b15-04	3	1回だけ		読み手 b だけが付けた。迷いの印：読み手 b
+pt:sogo6/honpen-04/14	b15	b15-11	4	一致		
+pt:sogo6/honpen-04/14	b15	b15-15	5	1回だけ		読み手 b だけが付けた。迷いの印：読み手 b
+pt:sogo6/honpen-04/14	b15	b15-34	5	1回だけ		読み手 a だけが付けた。候補の名前から入れた段落がある：読み手 a
+pt:sogo6/honpen-04/15	b16	kaigo35	9	1回だけ		読み手 b だけが付けた。迷いの印：読み手 b
+pt:sogo6/honpen-04/15	b16	b16-k1	8-9	一致		
+pt:sogo6/honpen-04/15	b16	b16-k1	6-7	1回だけ		読み手 a だけが付けた
+pt:sogo6/honpen-04/15	b16	b16-01	9	一致		
+pt:sogo6/honpen-04/15	b16	b16-14	9	一致		
+pt:sogo6/honpen-04/15	b16	b16-23	9	一致		迷いの印：読み手 a
+pt:sogo6/honpen-04/16	b16	kaigo08	9-10,15	一致		
+pt:sogo6/honpen-04/16	b16	b16-k1	2-8	一致		
+pt:sogo6/honpen-04/16	b16	b16-01	6,9-10,16,27,30-31	一致		
+pt:sogo6/honpen-04/16	b16	b16-01	3	1回だけ		読み手 b だけが付けた
+pt:sogo6/honpen-04/16	b16	b16-03	8-10,13	一致		
+pt:sogo6/honpen-04/16	b16	b16-05	9-10,14	一致		
+pt:sogo6/honpen-04/16	b16	b03-39	3	一致		
+pt:sogo6/honpen-04/16	b16	b16-20	4,7	一致		
+pt:sogo6/honpen-04/16	b16	b16-23	9-10,17,27,29	一致		迷いの印：読み手 a、b
+pt:sogo6/honpen-04/16	b16	b16-26	3	一致		
+pt:sogo6/honpen-04/16	b16	b16-43	9-10,12	一致		
+pt:sogo6/honpen-04/16	b16	b16-46	9-11,27-28	一致		
+pt:sogo6/honpen-04/17	b17	b17-k1	6-9	一致		
+pt:sogo6/honpen-04/17	b17	b17-k2	10	一致		
+pt:sogo6/honpen-04/17	b17	b17-k2	8	1回だけ		読み手 a だけが付けた
+pt:sogo6/honpen-04/17	b17	b17-44	10	一致		
+pt:sogo6/honpen-04/17	b17	b17-45	10	一致		
+pt:sogo6/honpen-04/17	b17	b17-58	9	一致		
+pt:sogo6/honpen-04/18	b17	b17-k1	2-11	一致		
+pt:sogo6/honpen-04/18	b17	b17-k2	12-16	一致		
+pt:sogo6/honpen-04/18	b17	b17-01	17-18,20	一致		
+pt:sogo6/honpen-04/18	b17	b17-08	8,29	一致		
+pt:sogo6/honpen-04/18	b17	b17-50	5,17-19,26-27	一致		
+pt:sogo6/honpen-04/18	b17	b17-51	6	1回だけ		読み手 a だけが付けた
+pt:sogo6/honpen-04/18	b17	b17-59	6	一致		迷いの印：読み手 b
+pt:sogo6/honpen-04/18	b17	b17-70	15	1回だけ		読み手 a だけが付けた。候補の名前から入れた段落がある：読み手 a
+pt:sogo6/honpen-04/18	b17	b17-71	9	一致		候補の名前から入れた段落がある：読み手 a、b
+pt:sogo6/honpen-04/18	b17	b17-72	7,28	一致		候補の名前から入れた段落がある：読み手 a、b
+pt:sogo6/honpen-04/18	b17	b17-73	10	一致		候補の名前から入れた段落がある：読み手 a、b
+pt:sogo6/honpen-04/18	b17	b17-74	11	一致		候補の名前から入れた段落がある：読み手 a、b
+pt:sogo6/honpen-04/19	kaigo	kaigo01	10	一致		
+pt:sogo6/honpen-04/19	kaigo	kaigo17	10	一致		
+pt:sogo6/honpen-04/19	kaigo	kaigo17	6-7	1回だけ		読み手 b だけが付けた
+pt:sogo6/honpen-04/19	kaigo	kaigo18	8-9	一致		
+pt:sogo6/honpen-04/19	kaigo	kaigo19	11	一致		
+pt:sogo6/honpen-04/19	kaigo	kaigo28	9	一致		
+pt:sogo6/honpen-04/19	kaigo	kaigo38	6-7	1回だけ		読み手 b だけが付けた。迷いの印：読み手 b
+pt:sogo6/honpen-04/19	kaigo	kaigo57	10	1回だけ		読み手 b だけが付けた
+pt:sogo6/honpen-04/20	kaigo	kaigo01	11-15,20-21,24	一致		
+pt:sogo6/honpen-04/20	kaigo	kaigo17	12,14,20-21,23,33	一致		
+pt:sogo6/honpen-04/20	kaigo	kaigo18	4,8,20-22	一致		迷いの印：読み手 b
+pt:sogo6/honpen-04/20	kaigo	kaigo19	16-21,25-26,34	一致		
+pt:sogo6/honpen-04/20	kaigo	kaigo20	2-3	一致		
+pt:sogo6/honpen-04/20	kaigo	kaigo28	3,7,31-32	一致		
+pt:sogo6/honpen-04/20	kaigo	kaigo29	9	1回だけ		読み手 b だけが付けた。迷いの印：読み手 b
+pt:sogo6/honpen-04/20	kaigo	kaigo54	9	一致		
+pt:sogo6/honpen-04/20	kaigo	kaigo57	15	一致		
+pt:sogo6/honpen-04/20	kaigo	kaigo60	6	一致		
+pt:sogo6/honpen-04/20	kaigo	kaigo83	10	一致		
+pt:sogo6/honpen-04/20	kaigo	kaigo89	9	1回だけ		読み手 a だけが付けた。候補の名前から入れた段落がある：読み手 a
+pt:sogo6/honpen-04/21	b19	b19-k1	8-9	一致		
+pt:sogo6/honpen-04/21	b19	b19-k2	10	1回だけ		読み手 a だけが付けた
+pt:sogo6/honpen-04/21	b19	b19-17	10	一致		
+pt:sogo6/honpen-04/21	b19	b19-23	10	一致		
+pt:sogo6/honpen-04/21	b19	b19-50	6-7,9	一致		
+pt:sogo6/honpen-04/21	b19	b19-57	10	1回だけ		読み手 b だけが付けた
+pt:sogo6/honpen-04/22	b19	b19-k1	2-6,22,24	一致		
+pt:sogo6/honpen-04/22	b19	b19-k2	7-10	一致		
+pt:sogo6/honpen-04/22	b19	b19-k2	12-14	1回だけ		読み手 a だけが付けた
+pt:sogo6/honpen-04/22	b19	b19-k2	11	1回だけ		読み手 b だけが付けた
+pt:sogo6/honpen-04/22	b19	b19-17	8	一致		
+pt:sogo6/honpen-04/22	b19	b19-20	8	一致		
+pt:sogo6/honpen-04/22	b19	b19-23	23	1回だけ		読み手 a だけが付けた。迷いの印：読み手 a
+pt:sogo6/honpen-04/22	b19	b19-27	12-13,15	一致		迷いの印：読み手 b
+pt:sogo6/honpen-04/22	b19	b19-36	11	一致		
+pt:sogo6/honpen-04/22	b19	b19-45	12-13,15	1回だけ		読み手 a だけが付けた
+pt:sogo6/honpen-04/22	b19	b19-54	24	一致		
+pt:sogo6/honpen-04/22	b19	b19-61	12-14	1回だけ		読み手 b だけが付けた。迷いの印：読み手 b
+pt:sogo6/honpen-04/22	b19	b19-62	3,8	一致		
+pt:sogo6/honpen-04/22	b19	b19-67	21	一致		
+pt:sogo6/honpen-04/22	b19	b19-67	20	1回だけ		読み手 b だけが付けた
+pt:sogo6/honpen-04/22	b19	b19-71	6	一致		候補の名前から入れた段落がある：読み手 a、b
+pt:sogo6/honpen-04/22	b19	b19-72	23	1回だけ		読み手 b だけが付けた。候補の名前から入れた段落がある：読み手 b
+pt:sogo6/honpen-04/23	b20	b20-k1	6-9	一致		
+pt:sogo6/honpen-04/23	b20	b20-k2	6-7,10	一致		
+pt:sogo6/honpen-04/23	b20	b20-17	10	1回だけ		読み手 a だけが付けた
+pt:sogo6/honpen-04/23	b20	b20-32	9	1回だけ		読み手 b だけが付けた
+pt:sogo6/honpen-04/24	b20	b20-k1	2-5,21-22	一致		
+pt:sogo6/honpen-04/24	b20	b20-k2	6-10,24	一致		
+pt:sogo6/honpen-04/24	b20	b20-k2	11	1回だけ		読み手 b だけが付けた
+pt:sogo6/honpen-04/24	b20	b20-14	12-13,15,17	一致		
+pt:sogo6/honpen-04/24	b20	b20-17	12-14,16,23,25	一致		
+pt:sogo6/honpen-04/24	b20	b20-28	11	一致		
+pt:sogo6/honpen-04/24	b20	b20-50	3,5	一致		
+pt:sogo6/honpen-04/25	b21	b21-k1	6-7,10	一致		
+pt:sogo6/honpen-04/25	b21	b21-k2	6-9,11	一致		
+pt:sogo6/honpen-04/26	b21	b21-k1	2-8,25	一致		
+pt:sogo6/honpen-04/26	b21	b21-k2	9-15	一致		
+pt:sogo6/honpen-04/26	b21	b21-k2	16-18	1回だけ		読み手 a だけが付けた
+pt:sogo6/honpen-04/26	b21	b21-k2	22-24	1回だけ		読み手 b だけが付けた
+pt:sogo6/honpen-04/26	b21	b21-02	11,15,23	一致		
+pt:sogo6/honpen-04/26	b21	b21-03	24	1回だけ		読み手 a だけが付けた
+pt:sogo6/honpen-04/26	b21	b21-04	16-18	1回だけ		読み手 b だけが付けた。迷いの印：読み手 b
+pt:sogo6/honpen-04/26	b21	b21-40	4,7	一致		
+pt:sogo6/honpen-04/26	b21	b21-67	16-17,19,23	一致		
+pt:sogo6/honpen-04/26	b21	b21-68	14	一致		候補の名前から入れた段落がある：読み手 a、b
+pt:sogo6/honpen-04/26	b21	b21-68	10	1回だけ		読み手 b だけが付けた。候補の名前から入れた段落がある：読み手 b
+pt:sogo6/honpen-04/26	b21	b21-69	10,13	一致		候補の名前から入れた段落がある：読み手 a、b
+pt:sogo6/honpen-04/26	b21	b21-70	4,8	一致		候補の名前から入れた段落がある：読み手 a、b
+pt:sogo6/honpen-05/1	b22	b22-k1	6-9	一致		
+pt:sogo6/honpen-05/1	b22	b22-k2	6-7,10	一致		
+pt:sogo6/honpen-05/1	b22	b22-k3	11	一致		
+pt:sogo6/honpen-05/1	b22	b22-27	9	一致		
+pt:sogo6/honpen-05/2	b22	b22-k1	2-4,17-18	一致		
+pt:sogo6/honpen-05/2	b22	b22-k2	5-7,17-19	一致		
+pt:sogo6/honpen-05/2	b22	b22-k3	8-12,14	一致		
+pt:sogo6/honpen-05/2	b22	b22-01	18	一致		
+pt:sogo6/honpen-05/2	b22	b22-01	17	1回だけ		読み手 b だけが付けた
+pt:sogo6/honpen-05/2	b22	b22-27	3	一致		
+pt:sogo6/honpen-05/2	b22	b22-39	11-13	一致		
+pt:sogo6/honpen-05/2	b22	b22-44	3	1回だけ		読み手 b だけが付けた。候補の名前から入れた段落がある：読み手 b
+pt:sogo6/honpen-05/3	b23	b23-k1	6-11	一致		
+pt:sogo6/honpen-05/3	b23	b23-k2	12-13	一致		
+pt:sogo6/honpen-05/3	b23	b23-09	11	一致		迷いの印：読み手 b
+pt:sogo6/honpen-05/3	b23	b23-11	11	一致		
+pt:sogo6/honpen-05/3	b23	b23-24	11	一致		
+pt:sogo6/honpen-05/3	b23	b23-70	10	一致		
+pt:sogo6/honpen-05/3	b23	b23-87	9	一致		
+pt:sogo6/honpen-05/3	b23	b23-98	12-13	一致		
+pt:sogo6/honpen-05/3	b23	b23-105	13	一致		
+pt:sogo6/honpen-05/3	b23	b23-113	10	一致		
+pt:sogo6/honpen-05/3	b23	b23-339	13	一致		候補の名前から入れた段落がある：読み手 a、b
+pt:sogo6/honpen-05/4	b23	kokyo42	5	1回だけ		読み手 a だけが付けた
+pt:sogo6/honpen-05/4	b23	chiiki20	13-14,16	一致		
+pt:sogo6/honpen-05/4	b23	b23-k1	2-8,21	一致		
+pt:sogo6/honpen-05/4	b23	b23-k1	23	1回だけ		読み手 a だけが付けた
+pt:sogo6/honpen-05/4	b23	b23-k2	9-12	一致		
+pt:sogo6/honpen-05/4	b23	b23-09	5	一致		迷いの印：読み手 b
+pt:sogo6/honpen-05/4	b23	b23-11	6	一致		
+pt:sogo6/honpen-05/4	b23	b23-21	7	一致		
+pt:sogo6/honpen-05/4	b23	b23-24	5	一致		
+pt:sogo6/honpen-05/4	b23	b23-34	4	一致		
+pt:sogo6/honpen-05/4	b23	b23-59	5	一致		
+pt:sogo6/honpen-05/4	b23	b23-70	3	一致		
+pt:sogo6/honpen-05/4	b23	b23-87	3	一致		
+pt:sogo6/honpen-05/4	b23	b23-88	3	一致		
+pt:sogo6/honpen-05/4	b23	b23-90	3	1回だけ		読み手 a だけが付けた
+pt:sogo6/honpen-05/4	b23	b23-92	22	1回だけ		読み手 a だけが付けた。迷いの印：読み手 a
+pt:sogo6/honpen-05/4	b23	b23-95	22	1回だけ		読み手 b だけが付けた。迷いの印：読み手 b
+pt:sogo6/honpen-05/4	b23	b23-98	10,13-15	一致		
+pt:sogo6/honpen-05/4	b23	b23-100	11	一致		
+pt:sogo6/honpen-05/4	b23	b23-105	10	一致		
+pt:sogo6/honpen-05/4	b23	b23-113	3	一致		
+pt:sogo6/honpen-05/4	b23	b23-115	5	1回だけ		読み手 b だけが付けた。迷いの印：読み手 b
+pt:sogo6/honpen-05/4	b23	b23-124	6	1回だけ		読み手 b だけが付けた
+pt:sogo6/honpen-05/4	b23	b23-127	7	一致		
+pt:sogo6/honpen-05/4	b23	b23-338	23	1回だけ		読み手 b だけが付けた。候補の名前から入れた段落がある：読み手 b
+pt:sogo6/honpen-05/4	b23	b23-339	11-12	一致		候補の名前から入れた段落がある：読み手 a、b
+pt:sogo6/honpen-05/4	b23	b23-340	7-8	1回だけ		読み手 b だけが付けた。候補の名前から入れた段落がある：読み手 b
+pt:sogo6/honpen-05/4	b23	b23-341	4,8,19-20	一致		候補の名前から入れた段落がある：読み手 a、b
+pt:sogo6/honpen-05/5	b24	b24-k1	6-9	一致		
+pt:sogo6/honpen-05/5	b24	b24-k2	10	一致		
+pt:sogo6/honpen-05/5	b24	b24-95	9	一致		
+pt:sogo6/honpen-05/5	b24	b24-102	9	一致		
+pt:sogo6/honpen-05/6	b24	b24-k1	2-4	一致		
+pt:sogo6/honpen-05/6	b24	b24-k2	5-11,13,18-19	一致		
+pt:sogo6/honpen-05/6	b24	b24-12	20	一致		
+pt:sogo6/honpen-05/6	b24	b24-20	7	1回だけ		読み手 b だけが付けた。迷いの印：読み手 b
+pt:sogo6/honpen-05/6	b24	b24-24	7	1回だけ		読み手 a だけが付けた。迷いの印：読み手 a
+pt:sogo6/honpen-05/6	b24	b24-66	6,9-10,14	一致		
+pt:sogo6/honpen-05/6	b24	b24-75	6,9-10,12	一致		
+pt:sogo6/honpen-05/6	b24	b24-84	6	一致		
+pt:sogo6/honpen-05/6	b24	b24-90	6	1回だけ		読み手 a だけが付けた
+pt:sogo6/honpen-05/6	b24	b24-95	3	一致		
+pt:sogo6/honpen-05/6	b24	b24-102	3,9-10,15	一致		迷いの印：読み手 b
+pt:sogo6/honpen-05/6	b24	b26-51	21	一致		候補の名前から入れた段落がある：読み手 a、b
+pt:sogo6/honpen-05/6	b24	b24-116	3	1回だけ		読み手 b だけが付けた。候補の名前から入れた段落がある：読み手 b
+pt:sogo6/honpen-05/7	b25	b25-k1	6-12	一致		
+pt:sogo6/honpen-05/7	b25	b25-71	12	1回だけ		読み手 b だけが付けた。迷いの印：読み手 b
+pt:sogo6/honpen-05/8	b25	b25-k1	2-6,10,14-15,17	一致		
+pt:sogo6/honpen-05/8	b25	b25-04	5-9	一致		
+pt:sogo6/honpen-05/8	b25	b25-13	5-6,8	一致		
+pt:sogo6/honpen-05/8	b25	b25-66	5-7	1回だけ		読み手 a だけが付けた
+pt:sogo6/honpen-05/8	b25	b25-73	17	1回だけ		読み手 b だけが付けた
+pt:sogo6/honpen-05/8	b25	b25-79	5-6,11	一致		
+pt:sogo6/honpen-05/8	b25	b25-84	3,16	一致		
+pt:sogo6/honpen-05/9	b26	b26-k1	6-13	一致		
+pt:sogo6/honpen-05/9	b26	b26-04	11	一致		
+pt:sogo6/honpen-05/9	b26	b26-23	12	一致		
+pt:sogo6/honpen-05/9	b26	b26-26	13	一致		
+pt:sogo6/honpen-05/9	b26	b23-269	10-11	一致		
+pt:sogo6/honpen-05/9	b26	b26-38	9	一致		
+pt:sogo6/honpen-05/9	b26	b26-51	10	一致		
+pt:sogo6/honpen-05/9	b26	b26-53	10	一致		
+pt:sogo6/honpen-05/10	b26	b26-k1	2-7	一致		
+pt:sogo6/honpen-05/10	b26	b26-k1	8-9,16	1回だけ		読み手 a だけが付けた
+pt:sogo6/honpen-05/10	b26	b26-21	3,8-9,12	一致		
+pt:sogo6/honpen-05/10	b26	b26-22	8-9,14	一致		
+pt:sogo6/honpen-05/10	b26	b26-23	5	一致		
+pt:sogo6/honpen-05/10	b26	b26-26	6-7	一致		迷いの印：読み手 b
+pt:sogo6/honpen-05/10	b26	b26-26	8-9,16	1回だけ		読み手 b だけが付けた。迷いの印：読み手 b
+pt:sogo6/honpen-05/10	b26	b23-269	4,8-9,15	一致		
+pt:sogo6/honpen-05/10	b26	b23-269	7	1回だけ		読み手 b だけが付けた
+pt:sogo6/honpen-05/10	b26	b26-38	3	一致		
+pt:sogo6/honpen-05/10	b26	b26-41	8-9,13	一致		
+pt:sogo6/honpen-05/10	b26	b26-51	4,19-20	一致		
+pt:sogo6/honpen-05/10	b26	b26-52	8-11	一致		
+pt:sogo6/honpen-05/10	b26	b26-53	4	一致		
+pt:sogo6/honpen-05/10	b26	b26-73	21	一致		候補の名前から入れた段落がある：読み手 a、b
+pt:sogo6/honpen-05/11	b27	b11-k3	9	一致		
+pt:sogo6/honpen-05/11	b27	b27-k1	6-11	一致		
+pt:sogo6/honpen-05/11	b27	b27-01	9	一致		
+pt:sogo6/honpen-05/11	b27	b27-02	10	一致		
+pt:sogo6/honpen-05/11	b27	b27-15	11	一致		
+pt:sogo6/honpen-05/11	b27	b27-37	9	1回だけ		読み手 b だけが付けた
+pt:sogo6/honpen-05/12	b27	b11-k3	6	1回だけ		読み手 b だけが付けた
+pt:sogo6/honpen-05/12	b27	b27-k1	2-6	一致		
+pt:sogo6/honpen-05/12	b27	b27-01	3	一致		
+pt:sogo6/honpen-05/12	b27	b27-02	4,7-9,12-13	一致		
+pt:sogo6/honpen-05/12	b27	b27-15	5	一致		
+pt:sogo6/honpen-05/12	b27	b27-37	13	一致		
+pt:sogo6/honpen-05/12	b27	b27-37	3,12	1回だけ		読み手 b だけが付けた
+pt:sogo6/honpen-05/12	b27	b27-70	5	一致		
+pt:sogo6/honpen-05/13	b28	b09-11	9	1回だけ		読み手 b だけが付けた。候補の名前から入れた段落がある：読み手 b
+pt:sogo6/honpen-05/13	b28	b21-06	9	1回だけ		読み手 b だけが付けた。候補の名前から入れた段落がある：読み手 b
+pt:sogo6/honpen-05/13	b28	b28-k1	6-11	一致		
+pt:sogo6/honpen-05/13	b28	b28-04	10	1回だけ		読み手 b だけが付けた。候補の名前から入れた段落がある：読み手 b
+pt:sogo6/honpen-05/13	b28	b06-68	9,11	1回だけ		読み手 b だけが付けた。候補の名前から入れた段落がある：読み手 b
+pt:sogo6/honpen-05/13	b28	b26-51	9	1回だけ		読み手 b だけが付けた。候補の名前から入れた段落がある：読み手 b
+pt:sogo6/honpen-05/14	b28	b09-11	4	1回だけ		読み手 b だけが付けた。候補の名前から入れた段落がある：読み手 b
+pt:sogo6/honpen-05/14	b28	b28-k1	2-7,13-15	一致		
+pt:sogo6/honpen-05/14	b28	b28-k1	8-10,16	1回だけ		読み手 a だけが付けた
+pt:sogo6/honpen-05/14	b28	b28-02	6	一致		迷いの印：読み手 a、b
+pt:sogo6/honpen-05/14	b28	b28-03	5	1回だけ		読み手 b だけが付けた。候補の名前から入れた段落がある：読み手 b
+pt:sogo6/honpen-05/14	b28	b28-04	5,8-10	1回だけ		読み手 b だけが付けた。候補の名前から入れた段落がある：読み手 b
+pt:sogo6/honpen-05/14	b28	b06-68	3,7,14-16	1回だけ		読み手 b だけが付けた。候補の名前から入れた段落がある：読み手 b
+pt:sogo6/honpen-05/15	b29	b29-k1	6-10	一致		
+pt:sogo6/honpen-05/15	b29	b29-k2	11	一致		
+pt:sogo6/honpen-05/16	b29	b29-k1	2-4,8-10,12-13	一致		
+pt:sogo6/honpen-05/16	b29	b29-k2	5-7	一致		
+pt:sogo6/honpen-05/16	b29	b29-05	8-9,11	一致		
+pt:sogo6/honpen-05/16	b29	b29-07	3-4,14	一致		
+pt:sogo6/honpen-05/16	b29	b29-46	15	一致		候補の名前から入れた段落がある：読み手 a、b
+pt:sogo6/honpen-05/17	chiiki	kokyo10	6-7,11-13	一致		
+pt:sogo6/honpen-05/17	chiiki	chiiki01	6-10	一致		
+pt:sogo6/honpen-05/17	chiiki	chiiki02	6-7,14	一致		
+pt:sogo6/honpen-05/17	chiiki	chiiki16	9-10	一致		
+pt:sogo6/honpen-05/17	chiiki	chiiki39	13	一致		
+pt:sogo6/honpen-05/17	chiiki	chiiki51	11	1回だけ		読み手 a だけが付けた。候補の名前から入れた段落がある：読み手 a
+pt:sogo6/honpen-05/18	chiiki	kokyo10	6-10,27	一致		
+pt:sogo6/honpen-05/18	chiiki	chiiki01	2-5,15-16,18,24	一致		
+pt:sogo6/honpen-05/18	chiiki	chiiki02	11-17,22-23,25-26,29	一致		
+pt:sogo6/honpen-05/18	chiiki	chiiki02	28	1回だけ		読み手 b だけが付けた
+pt:sogo6/honpen-05/18	chiiki	chiiki05	23,28	一致		迷いの印：読み手 b
+pt:sogo6/honpen-05/18	chiiki	chiiki13	14	一致		迷いの印：読み手 b。候補の名前から入れた段落がある：読み手 a
+pt:sogo6/honpen-05/18	chiiki	chiiki16	4	一致		
+pt:sogo6/honpen-05/18	chiiki	chiiki16	3	1回だけ		読み手 a だけが付けた
+pt:sogo6/honpen-05/18	chiiki	chiiki16	5	1回だけ		読み手 b だけが付けた
+pt:sogo6/honpen-05/18	chiiki	chiiki34	5	一致		迷いの印：読み手 b。候補の名前から入れた段落がある：読み手 a
+pt:sogo6/honpen-05/18	chiiki	chiiki39	7,15-16,19	一致		
+pt:sogo6/honpen-05/18	chiiki	chiiki40	27	一致		
+pt:sogo6/honpen-05/18	chiiki	b11-16	3	一致		候補の名前から入れた段落がある：読み手 a、b
+pt:sogo6/honpen-05/18	chiiki	chiiki51	9	1回だけ		読み手 a だけが付けた。候補の名前から入れた段落がある：読み手 a
+pt:sogo6/honpen-05/19	b31	b31-k1	6-10	一致		
+pt:sogo6/honpen-05/19	b31	b31-k2	6-7,11	一致		
+pt:sogo6/honpen-05/19	b31	b31-08	9	一致		
+pt:sogo6/honpen-05/19	b31	b31-11	9	一致		
+pt:sogo6/honpen-05/19	b31	b31-21	11	一致		
+pt:sogo6/honpen-05/19	b31	b31-25	11	一致		
+pt:sogo6/honpen-05/19	b31	b31-37	10	一致		候補の名前から入れた段落がある：読み手 a、b
+pt:sogo6/honpen-05/20	b31	chiiki21	16-17	一致		
+pt:sogo6/honpen-05/20	b31	b26-06	10-11,13	一致		
+pt:sogo6/honpen-05/20	b31	b31-k1	2-6,18	一致		
+pt:sogo6/honpen-05/20	b31	b31-k2	7-9,19	一致		
+pt:sogo6/honpen-05/20	b31	b31-08	3-4,6	一致		
+pt:sogo6/honpen-05/20	b31	b31-08	10-12	1回だけ		読み手 a だけが付けた
+pt:sogo6/honpen-05/20	b31	b31-11	4	1回だけ		読み手 a だけが付けた
+pt:sogo6/honpen-05/20	b31	b31-11	6	1回だけ		読み手 b だけが付けた。候補の名前から入れた段落がある：読み手 b
+pt:sogo6/honpen-05/20	b31	b31-21	8,19	一致		
+pt:sogo6/honpen-05/20	b31	b31-34	10-13	1回だけ		読み手 b だけが付けた
+pt:sogo6/honpen-05/20	b31	b31-36	6	1回だけ		読み手 b だけが付けた。候補の名前から入れた段落がある：読み手 b
+pt:sogo6/honpen-05/20	b31	b31-37	5-6	一致		候補の名前から入れた段落がある：読み手 a、b
+pt:sogo6/honpen-05/21	kokyo	kokyo01	8-10	一致		
+pt:sogo6/honpen-05/21	kokyo	kokyo03	9	1回だけ		読み手 b だけが付けた
+pt:sogo6/honpen-05/21	kokyo	kokyo05	10	1回だけ		読み手 b だけが付けた。迷いの印：読み手 b
+pt:sogo6/honpen-05/21	kokyo	kokyo135	10	1回だけ		読み手 b だけが付けた。候補の名前から入れた段落がある：読み手 b
+pt:sogo6/honpen-05/21	kokyo	kokyo137	6-7	一致		候補の名前から入れた段落がある：読み手 a、b
+pt:sogo6/honpen-05/22	kokyo	kokyo03	3,5	一致		
+pt:sogo6/honpen-05/22	kokyo	kokyo05	3,5	1回だけ		読み手 a だけが付けた。迷いの印：読み手 a
+pt:sogo6/honpen-05/22	kokyo	kokyo71	4	一致		迷いの印：読み手 a
+pt:sogo6/honpen-05/22	kokyo	kokyo135	4	1回だけ		読み手 b だけが付けた。候補の名前から入れた段落がある：読み手 b
+pt:sogo6/honpen-05/22	kokyo	kokyo136	5	1回だけ		読み手 b だけが付けた。候補の名前から入れた段落がある：読み手 b
+pt:sogo6/honpen-05/22	kokyo	kokyo137	2-5	一致		候補の名前から入れた段落がある：読み手 a、b
+pt:sogo6/honpen-05/25	b34	b34-k1	6-9	一致		
+pt:sogo6/honpen-05/25	b34	b34-19	9	一致		
+pt:sogo6/honpen-05/25	b34	b34-37	9	1回だけ		読み手 b だけが付けた。迷いの印：読み手 b
+pt:sogo6/honpen-05/25	b34	b34-38	9	1回だけ		読み手 a だけが付けた
+pt:sogo6/honpen-05/25	b34	b34-58	9	一致		
+pt:sogo6/honpen-05/26	b34	b34-k1	2-4,14-15	一致		
+pt:sogo6/honpen-05/26	b34	b34-14	3	一致		
+pt:sogo6/honpen-05/26	b34	b34-19	3	一致		
+pt:sogo6/honpen-05/26	b34	b34-24	5-7	一致		
+pt:sogo6/honpen-05/26	b34	b34-37	3	一致		
+pt:sogo6/honpen-05/26	b34	b34-58	3-6,9-11	一致		
+pt:sogo6/honpen-05/26	b34	b34-67	5-6,8	一致		
 pt:kaigo9/honpen/3	kaigo	kaigo20	3	一致		
 pt:kaigo9/honpen/3	kaigo	kaigo21	3	一致		
 pt:kaigo9/honpen/3	kaigo	kaigo49	2	一致		
@@ -1240,7 +2061,9 @@ pt:kyoiku4/honpen-02/10	b02	b02-k4	8-10	一致
 pt:kyoiku4/honpen-02/10	b02	b02-k4	11-12	1回だけ		読み手 b だけが付けた
 pt:kyoiku4/honpen-02/10	b02	b02-17	7	一致		
 pt:kyoiku4/honpen-02/10	b02	b02-19	7	一致		
-pt:kyoiku4/honpen-02/10	b02	b02-88	3-5	一致		候補の名前から入れた段落がある：読み手 a、b
+pt:kyoiku4/honpen-02/10	b02	b05-k2	3-5	1回だけ		読み手 b だけが付けた。候補の名前から入れた段落がある：読み手 b
+pt:kyoiku4/honpen-02/10	b02	b02-88	4	一致		候補の名前から入れた段落がある：読み手 a、b
+pt:kyoiku4/honpen-02/10	b02	b02-88	3,5	1回だけ		読み手 a だけが付けた。候補の名前から入れた段落がある：読み手 a
 pt:kyoiku4/honpen-02/10	b02	b02-93	1	1回だけ		読み手 a だけが付けた。候補の名前から入れた段落がある：読み手 a
 pt:kyoiku4/honpen-02/10	b02	b02-94	2	一致		候補の名前から入れた段落がある：読み手 a、b
 pt:kyoiku4/honpen-02/10	b02	b02-95	6	一致		候補の名前から入れた段落がある：読み手 a、b
@@ -4217,6 +5040,490 @@ pt:kokudoriyou/honpen/31	b24	b24-15	8	1回だけ		読み手 b だけが付けた
 pt:kokudoriyou/honpen/31	b24	b24-100	2-7	1回だけ		読み手 a だけが付けた。候補の名前から入れた段落がある：読み手 a
 pt:kokudoriyou/honpen/32	b24	b24-k1	3-6	1回だけ		読み手 a だけが付けた
 pt:kokudoriyou/shiryo/6	b24	b24-k1	1-13	一致		
+pt:toshimaster/honpen-02/1	b24	b24-k1	3-9	一致		
+pt:toshimaster/honpen-02/1	b24	b24-01	7-9	1回だけ		読み手 b だけが付けた。迷いの印：読み手 b
+pt:toshimaster/honpen-02/2	b24	b24-k1	2-4	1回だけ		読み手 b だけが付けた
+pt:toshimaster/honpen-02/2	b24	b24-135	2-4	1回だけ		読み手 a だけが付けた。候補の名前から入れた段落がある：読み手 a
+pt:toshimaster/honpen-02/3	b24	b24-k1	2-4,20-22	1回だけ		読み手 b だけが付けた
+pt:toshimaster/honpen-02/3	b24	b24-129	2-4	1回だけ		読み手 a だけが付けた。候補の名前から入れた段落がある：読み手 a
+pt:toshimaster/honpen-02/3	b24	b24-130	20-22	1回だけ		読み手 a だけが付けた。候補の名前から入れた段落がある：読み手 a
+pt:toshimaster/honpen-03/5	b25	b25-63	2-26	一致		迷いの印：読み手 a
+pt:toshimaster/honpen-03/6	b25	b25-63	2-4,14-18	一致		迷いの印：読み手 a
+pt:toshimaster/honpen-03/6	b25	b25-63	5-13	1回だけ		読み手 b だけが付けた。迷いの印：読み手 a
+pt:toshimaster/honpen-03/7	b24	b24-100	2-4	一致		迷いの印：読み手 b
+pt:toshimaster/honpen-03/9	b24	b24-120	2-4	一致		候補の名前から入れた段落がある：読み手 a、b
+pt:toshimaster/honpen-03/9	b24	b24-120	5-10	1回だけ		読み手 b だけが付けた。候補の名前から入れた段落がある：読み手 b
+pt:toshimaster/honpen-03/11	b24	b24-137	2-3	1回だけ		読み手 a だけが付けた。候補の名前から入れた段落がある：読み手 a
+pt:toshimaster/honpen-03/12	b24	b24-14	2-3	一致		
+pt:toshimaster/honpen-03/13	b26	b26-01	2-15	一致		
+pt:toshimaster/honpen-03/14	b26	b26-01	2	一致		
+pt:toshimaster/honpen-04/1	b24	b24-28	5	1回だけ		読み手 b だけが付けた。迷いの印：読み手 b
+pt:toshimaster/honpen-04/1	b24	b24-29	2-12	一致		
+pt:toshimaster/honpen-04/1	b24	b24-29	13	1回だけ		読み手 b だけが付けた
+pt:toshimaster/honpen-04/3	b24	kokyo33	4	一致		
+pt:toshimaster/honpen-04/3	b24	kokyo33	3	1回だけ		読み手 a だけが付けた
+pt:toshimaster/honpen-04/3	b24	b21-50	2-3,5-8	一致		
+pt:toshimaster/honpen-04/3	b24	b21-50	4,9	1回だけ		読み手 b だけが付けた
+pt:toshimaster/honpen-04/3	b26	kokyo33	4	一致		
+pt:toshimaster/honpen-04/3	b26	b23-270	2-3,5-8	一致		迷いの印：読み手 a
+pt:toshimaster/honpen-04/3	b26	b23-270	9	1回だけ		読み手 b だけが付けた。迷いの印：読み手 a
+pt:toshimaster/honpen-04/6	b25	b25-65	2-12	一致		
+pt:toshimaster/honpen-04/6	b25	b25-65	13-16	1回だけ		読み手 b だけが付けた
+pt:toshimaster/honpen-04/7	b25	b25-66	2-7	一致		迷いの印：読み手 a、b
+pt:toshimaster/honpen-04/7	b25	b25-66	8-15	1回だけ		読み手 b だけが付けた。迷いの印：読み手 a、b
+pt:toshimaster/honpen-04/8	b25	b25-13	2-11	一致		
+pt:toshimaster/honpen-04/8	b25	b25-13	12-30	1回だけ		読み手 b だけが付けた
+pt:toshimaster/honpen-05/1	b24	b28-k1	2-5	一致		候補の名前から入れた段落がある：読み手 a、b
+pt:toshimaster/honpen-05/1	b24	b06-68	5	1回だけ		読み手 a だけが付けた。候補の名前から入れた段落がある：読み手 a
+pt:toshimaster/honpen-05/1	b26	b23-269	5	1回だけ		読み手 b だけが付けた
+pt:toshimaster/honpen-05/1	b26	b26-64	5	一致		迷いの印：読み手 b
+pt:toshimaster/honpen-05/4	b24	b24-97	2-8	1回だけ		読み手 b だけが付けた。迷いの印：読み手 b
+pt:toshimaster/honpen-05/5	b24	b24-97	2-5	1回だけ		読み手 b だけが付けた。迷いの印：読み手 b
+pt:toshimaster/honpen-05/7	b24	b24-97	2-3	一致		迷いの印：読み手 a
+pt:toshimaster/honpen-05/7	b24	b24-101	3	1回だけ		読み手 b だけが付けた。迷いの印：読み手 b
+pt:toshimaster/honpen-05/8	b24	b24-126	2-5	1回だけ		読み手 a だけが付けた。候補の名前から入れた段落がある：読み手 a
+pt:toshimaster/honpen-05/10	b24	b24-04	8-10,20	一致		
+pt:toshimaster/honpen-05/10	b24	b24-11	8,20	一致		
+pt:toshimaster/honpen-05/10	b24	b24-99	5	一致		
+pt:toshimaster/honpen-05/10	b24	b24-121	2-7,11-19	一致		候補の名前から入れた段落がある：読み手 a、b
+pt:toshimaster/honpen-05/10	b26	b26-58	8-10	一致		
+pt:toshimaster/honpen-05/11	b24	b28-k1	2-8	1回だけ		読み手 b だけが付けた。候補の名前から入れた段落がある：読み手 b
+pt:toshimaster/honpen-05/11	b24	b24-103	2-8	1回だけ		読み手 a だけが付けた
+pt:toshimaster/honpen-06/1	b25	b25-84	7,18	1回だけ		読み手 a だけが付けた。迷いの印：読み手 a
+pt:toshimaster/honpen-06/5	b25	b25-92	13	一致		候補の名前から入れた段落がある：読み手 a、b
+pt:toshimaster/honpen-06/9	b26	b26-k1	2-4	1回だけ		読み手 b だけが付けた
+pt:toshimaster/honpen-06/11	b25	b25-92	9	一致		候補の名前から入れた段落がある：読み手 a、b
+pt:toshimaster/honpen-06/12	b25	b25-92	3-4	一致		候補の名前から入れた段落がある：読み手 a、b
+pt:toshimaster/honpen-06/12	b25	b25-92	2	1回だけ		読み手 a だけが付けた。候補の名前から入れた段落がある：読み手 a
+pt:toshimaster/honpen-06/12	b26	b26-k1	2-4	1回だけ		読み手 b だけが付けた
+pt:toshimaster/honpen-07/1	b24	b24-k1	8-9	一致		
+pt:toshimaster/honpen-07/1	b24	b24-k1	2-3,11	1回だけ		読み手 b だけが付けた
+pt:toshimaster/honpen-07/1	b24	b24-k2	8,10	一致		
+pt:toshimaster/honpen-07/1	b24	b28-k1	12	1回だけ		読み手 b だけが付けた。候補の名前から入れた段落がある：読み手 b
+pt:toshimaster/honpen-07/1	b24	b24-118	11	1回だけ		読み手 a だけが付けた。候補の名前から入れた段落がある：読み手 a
+pt:toshimaster/honpen-07/1	b24	b24-125	10	1回だけ		読み手 a だけが付けた。候補の名前から入れた段落がある：読み手 a
+pt:toshimaster/honpen-07/2	b24	kokyo33	5	一致		
+pt:toshimaster/honpen-07/2	b24	b24-k1	3-4	一致		
+pt:toshimaster/honpen-07/2	b24	b24-k2	5	一致		
+pt:toshimaster/honpen-07/2	b24	b24-03	4	一致		
+pt:toshimaster/honpen-07/2	b24	b24-04	4	一致		
+pt:toshimaster/honpen-07/2	b24	b24-29	5	一致		
+pt:toshimaster/honpen-07/2	b24	b28-k1	7	一致		候補の名前から入れた段落がある：読み手 a、b
+pt:toshimaster/honpen-07/2	b24	b06-68	7	1回だけ		読み手 a だけが付けた。候補の名前から入れた段落がある：読み手 a
+pt:toshimaster/honpen-07/2	b24	b21-50	5	一致		
+pt:toshimaster/honpen-07/2	b24	b24-95	4	一致		
+pt:toshimaster/honpen-07/2	b24	b24-100	4	一致		
+pt:toshimaster/honpen-07/2	b24	b24-102	6	一致		
+pt:toshimaster/honpen-07/2	b24	b24-118	6	1回だけ		読み手 a だけが付けた。候補の名前から入れた段落がある：読み手 a
+pt:toshimaster/honpen-07/2	b24	b24-120	6	1回だけ		読み手 b だけが付けた。候補の名前から入れた段落がある：読み手 b
+pt:toshimaster/honpen-07/2	b24	b24-125	5	1回だけ		読み手 a だけが付けた。候補の名前から入れた段落がある：読み手 a
+pt:toshimaster/honpen-07/2	b25	b25-k1	3,5	1回だけ		読み手 b だけが付けた
+pt:toshimaster/honpen-07/2	b25	b25-13	5	一致		
+pt:toshimaster/honpen-07/2	b25	b25-13	3	1回だけ		読み手 b だけが付けた
+pt:toshimaster/honpen-07/2	b25	b25-66	5	一致		迷いの印：読み手 a、b
+pt:toshimaster/honpen-07/2	b25	b25-66	3	1回だけ		読み手 b だけが付けた。迷いの印：読み手 a、b
+pt:toshimaster/honpen-07/2	b25	b25-80	5	一致		迷いの印：読み手 b。候補の名前から入れた段落がある：読み手 a
+pt:toshimaster/honpen-07/2	b25	b25-80	3	1回だけ		読み手 b だけが付けた。迷いの印：読み手 b
+pt:toshimaster/honpen-07/2	b25	b25-84	5	一致		
+pt:toshimaster/honpen-07/2	b25	b25-84	3	1回だけ		読み手 b だけが付けた
+pt:toshimaster/honpen-07/2	b25	b25-92	5	1回だけ		読み手 a だけが付けた。候補の名前から入れた段落がある：読み手 a
+pt:toshimaster/honpen-07/2	b26	kokyo33	5	一致		
+pt:toshimaster/honpen-07/2	b26	b26-k1	3-4	1回だけ		読み手 b だけが付けた
+pt:toshimaster/honpen-07/2	b26	b23-270	5	一致		
+pt:toshimaster/honpen-07/2	b26	b26-58	4	1回だけ		読み手 a だけが付けた
+pt:toshimaster/honpen-07/4	b24	b24-k1	2-6	1回だけ		読み手 b だけが付けた
+pt:toshimaster/honpen-07/4	b24	b24-k2	3,5-6	1回だけ		読み手 a だけが付けた
+pt:toshimaster/honpen-07/4	b24	b24-02	6	一致		
+pt:toshimaster/honpen-07/4	b24	b24-02	3	1回だけ		読み手 a だけが付けた
+pt:toshimaster/honpen-07/4	b24	b28-k1	7-10	1回だけ		読み手 b だけが付けた。候補の名前から入れた段落がある：読み手 b
+pt:toshimaster/honpen-07/4	b24	b06-68	7-10	1回だけ		読み手 a だけが付けた。候補の名前から入れた段落がある：読み手 a
+pt:toshimaster/honpen-07/4	b24	b21-50	5	1回だけ		読み手 a だけが付けた
+pt:toshimaster/honpen-07/4	b24	b24-102	6	一致		
+pt:toshimaster/honpen-07/4	b24	b24-102	3	1回だけ		読み手 a だけが付けた
+pt:toshimaster/honpen-07/4	b24	b26-51	6	1回だけ		読み手 a だけが付けた。候補の名前から入れた段落がある：読み手 a
+pt:toshimaster/honpen-07/4	b24	b24-117	5-6	一致		候補の名前から入れた段落がある：読み手 a、b
+pt:toshimaster/honpen-07/4	b24	b24-125	5-6	1回だけ		読み手 a だけが付けた。候補の名前から入れた段落がある：読み手 a
+pt:toshimaster/honpen-07/4	b26	b26-k1	3-6	一致		
+pt:toshimaster/honpen-07/4	b26	b26-05	6	一致		迷いの印：読み手 a
+pt:toshimaster/honpen-07/4	b26	b26-06	6	1回だけ		読み手 b だけが付けた
+pt:toshimaster/honpen-07/4	b26	b23-270	5	1回だけ		読み手 a だけが付けた
+pt:toshimaster/honpen-07/4	b26	b26-51	6	一致		
+pt:toshimaster/honpen-07/4	b26	b26-64	6,10	1回だけ		読み手 a だけが付けた
+pt:toshimaster/honpen-07/5	b24	b24-k2	7-8	一致		
+pt:toshimaster/honpen-07/5	b24	b24-k2	9	1回だけ		読み手 b だけが付けた
+pt:toshimaster/honpen-07/5	b24	b24-38	9	一致		
+pt:toshimaster/honpen-07/5	b24	b24-95	2-5	一致		
+pt:toshimaster/honpen-07/5	b25	b25-11	10	1回だけ		読み手 a だけが付けた
+pt:toshimaster/honpen-07/5	b25	b25-39	9	1回だけ		読み手 a だけが付けた。迷いの印：読み手 a
+pt:toshimaster/honpen-07/5	b25	b25-78	10	一致		
+pt:toshimaster/honpen-07/5	b25	b25-80	9	一致		迷いの印：読み手 b。候補の名前から入れた段落がある：読み手 a
+pt:toshimaster/honpen-07/5	b25	b25-84	7-10	一致		
+pt:toshimaster/honpen-07/5	b25	b25-91	10	一致		候補の名前から入れた段落がある：読み手 a、b
+pt:toshimaster/honpen-07/6	b24	b24-k2	2,4-5	1回だけ		読み手 a だけが付けた
+pt:toshimaster/honpen-07/6	b24	b24-125	4	1回だけ		読み手 a だけが付けた。候補の名前から入れた段落がある：読み手 a
+pt:toshimaster/honpen-07/6	b26	b23-269	4-5	一致		
+pt:toshimaster/honpen-08/1	b24	b24-k1	2-7	一致		
+pt:toshimaster/honpen-08/2	b24	b24-k1	2-5	一致		
+pt:toshimaster/honpen-08/2	b24	b24-k1	6-9	1回だけ		読み手 b だけが付けた
+pt:toshimaster/honpen-08/2	b24	b24-k2	15-16	1回だけ		読み手 a だけが付けた
+pt:toshimaster/honpen-08/2	b24	b24-95	12-13	一致		
+pt:toshimaster/honpen-08/2	b25	b25-k1	15,17	1回だけ		読み手 b だけが付けた
+pt:toshimaster/honpen-08/2	b25	b25-83	15-16	一致		
+pt:toshimaster/honpen-08/2	b25	b25-84	15,17	1回だけ		読み手 a だけが付けた
+pt:toshimaster/honpen-08/2	b26	b26-k1	7-9	一致		
+pt:toshimaster/honpen-08/2	b26	b26-k1	6	1回だけ		読み手 a だけが付けた
+pt:toshimaster/honpen-08/4	b24	b24-k1	2-4	一致		
+pt:toshimaster/honpen-08/4	b24	b24-k1	10-16	1回だけ		読み手 b だけが付けた
+pt:toshimaster/honpen-08/4	b24	b24-17	12	一致		
+pt:toshimaster/honpen-08/4	b24	b24-17	10	1回だけ		読み手 a だけが付けた
+pt:toshimaster/honpen-08/4	b24	b24-95	15	一致		迷いの印：読み手 b
+pt:toshimaster/honpen-08/4	b24	b24-95	10	1回だけ		読み手 a だけが付けた。迷いの印：読み手 b
+pt:toshimaster/honpen-08/4	b24	b24-124	10-16	1回だけ		読み手 a だけが付けた。候補の名前から入れた段落がある：読み手 a
+pt:toshimaster/honpen-08/4	b25	b25-k1	5-7	1回だけ		読み手 b だけが付けた
+pt:toshimaster/honpen-08/4	b25	b25-71	6	一致		
+pt:toshimaster/honpen-08/4	b25	b25-73	8	1回だけ		読み手 b だけが付けた
+pt:toshimaster/honpen-08/4	b25	b25-84	8-9	一致		
+pt:toshimaster/honpen-08/4	b25	b25-84	5-7	1回だけ		読み手 a だけが付けた
+pt:toshimaster/honpen-08/5	b25	b25-39	5	一致		
+pt:toshimaster/honpen-08/5	b25	b25-83	3	一致		
+pt:toshimaster/honpen-08/5	b25	b25-84	2-5	一致		
+pt:toshimaster/honpen-08/6	b24	b24-k1	2-4	一致		
+pt:toshimaster/honpen-08/6	b24	b24-k2	6-12	一致		
+pt:toshimaster/honpen-08/6	b24	b24-20	5	一致		
+pt:toshimaster/honpen-08/6	b24	b28-k1	14	1回だけ		読み手 b だけが付けた。候補の名前から入れた段落がある：読み手 b
+pt:toshimaster/honpen-08/6	b24	b06-68	14	1回だけ		読み手 a だけが付けた。候補の名前から入れた段落がある：読み手 a
+pt:toshimaster/honpen-08/6	b24	b24-99	10	一致		
+pt:toshimaster/honpen-09/1	b24	b24-k1	2-6	一致		
+pt:toshimaster/honpen-09/1	b24	b24-02	7-8,10	一致		
+pt:toshimaster/honpen-09/1	b24	b24-04	9	一致		
+pt:toshimaster/honpen-09/1	b24	b24-102	8,13	一致		
+pt:toshimaster/honpen-09/1	b24	b26-51	18	1回だけ		読み手 a だけが付けた。候補の名前から入れた段落がある：読み手 a
+pt:toshimaster/honpen-09/1	b24	b24-116	11-12,15-20	一致		候補の名前から入れた段落がある：読み手 a、b
+pt:toshimaster/honpen-09/1	b24	b24-116	13-14	1回だけ		読み手 a だけが付けた。候補の名前から入れた段落がある：読み手 a
+pt:toshimaster/honpen-09/1	b24	b24-121	9,14	一致		候補の名前から入れた段落がある：読み手 a、b
+pt:toshimaster/honpen-09/1	b26	b26-k1	11-20	一致		
+pt:toshimaster/honpen-09/1	b26	b26-51	13,18	一致		
+pt:toshimaster/honpen-09/1	b26	b26-58	9	一致		
+pt:toshimaster/honpen-09/1	b26	b26-64	15,17	一致		
+pt:toshimaster/honpen-09/2	b24	b24-05	2	一致		
+pt:toshimaster/honpen-09/2	b24	b24-14	8-9	一致		
+pt:toshimaster/honpen-09/2	b24	b24-17	3,19	一致		
+pt:toshimaster/honpen-09/2	b24	b24-17	18	1回だけ		読み手 a だけが付けた
+pt:toshimaster/honpen-09/2	b24	b24-116	3-5	一致		候補の名前から入れた段落がある：読み手 a、b
+pt:toshimaster/honpen-09/2	b24	b24-116	2	1回だけ		読み手 a だけが付けた。候補の名前から入れた段落がある：読み手 a
+pt:toshimaster/honpen-09/2	b24	b24-117	6-7	一致		候補の名前から入れた段落がある：読み手 a、b
+pt:toshimaster/honpen-09/2	b24	b24-119	10-19	1回だけ		読み手 b だけが付けた。候補の名前から入れた段落がある：読み手 b
+pt:toshimaster/honpen-09/2	b26	b26-k1	2-9	一致		
+pt:toshimaster/honpen-09/2	b26	b26-51	17	一致		
+pt:toshimaster/honpen-09/2	b26	b24-117	7	1回だけ		読み手 b だけが付けた。候補の名前から入れた段落がある：読み手 b
+pt:toshimaster/honpen-09/2	b26	b26-74	3	1回だけ		読み手 b だけが付けた。候補の名前から入れた段落がある：読み手 b
+pt:toshimaster/honpen-09/3	b24	b24-02	16	1回だけ		読み手 a だけが付けた
+pt:toshimaster/honpen-09/3	b24	b24-16	17	1回だけ		読み手 b だけが付けた。迷いの印：読み手 b
+pt:toshimaster/honpen-09/3	b24	b24-95	9-18	一致		候補の名前から入れた段落がある：読み手 a
+pt:toshimaster/honpen-09/3	b24	b24-99	2-8	一致		
+pt:toshimaster/honpen-09/3	b24	b24-117	12	1回だけ		読み手 b だけが付けた。候補の名前から入れた段落がある：読み手 b
+pt:toshimaster/honpen-09/3	b24	b24-121	16	1回だけ		読み手 a だけが付けた。候補の名前から入れた段落がある：読み手 a
+pt:toshimaster/honpen-09/4	b24	b24-03	12-13	一致		
+pt:toshimaster/honpen-09/4	b24	b24-04	12	一致		
+pt:toshimaster/honpen-09/4	b24	b24-104	8	1回だけ		読み手 a だけが付けた
+pt:toshimaster/honpen-09/4	b24	b26-51	13	1回だけ		読み手 a だけが付けた。候補の名前から入れた段落がある：読み手 a
+pt:toshimaster/honpen-09/4	b24	b24-131	7-10	一致		候補の名前から入れた段落がある：読み手 a、b
+pt:toshimaster/honpen-09/4	b24	b24-131	2-6	1回だけ		読み手 a だけが付けた。候補の名前から入れた段落がある：読み手 a
+pt:toshimaster/honpen-09/4	b24	b24-132	11,14	一致		候補の名前から入れた段落がある：読み手 a、b
+pt:toshimaster/honpen-09/4	b24	b24-132	12-13	1回だけ		読み手 a だけが付けた。候補の名前から入れた段落がある：読み手 a
+pt:toshimaster/honpen-09/4	b24	b24-132	2-6	1回だけ		読み手 b だけが付けた。候補の名前から入れた段落がある：読み手 b
+pt:toshimaster/honpen-09/4	b26	b24-03	12	1回だけ		読み手 a だけが付けた。候補の名前から入れた段落がある：読み手 a
+pt:toshimaster/honpen-09/4	b26	b26-k1	5,11-13	一致		
+pt:toshimaster/honpen-09/4	b26	b26-51	13	一致		
+pt:toshimaster/honpen-09/4	b26	b26-58	12	一致		
+pt:toshimaster/honpen-09/5	b24	b10-k2	2-4,6-8	一致		候補の名前から入れた段落がある：読み手 a、b
+pt:toshimaster/honpen-09/5	b24	b10-k2	5,9-11	1回だけ		読み手 b だけが付けた。候補の名前から入れた段落がある：読み手 b
+pt:toshimaster/honpen-09/7	b24	b24-k2	2-5,7-15	一致		
+pt:toshimaster/honpen-09/7	b24	b24-30	9	一致		
+pt:toshimaster/honpen-09/7	b25	b25-k1	3,6	一致		
+pt:toshimaster/honpen-09/7	b25	b25-k1	2	1回だけ		読み手 a だけが付けた
+pt:toshimaster/honpen-09/7	b25	b25-01	6	一致		
+pt:toshimaster/honpen-09/7	b25	b25-01	3	1回だけ		読み手 b だけが付けた
+pt:toshimaster/honpen-09/9	b24	b24-17	5	1回だけ		読み手 b だけが付けた
+pt:toshimaster/honpen-09/9	b25	b25-k1	6-7	1回だけ		読み手 b だけが付けた
+pt:toshimaster/honpen-09/9	b25	b25-01	6,8	一致		
+pt:toshimaster/honpen-09/9	b25	b25-01	7	1回だけ		読み手 a だけが付けた
+pt:toshimaster/honpen-09/9	b25	b25-23	8	一致		迷いの印：読み手 a、b
+pt:toshimaster/honpen-09/9	b25	b25-39	8	一致		
+pt:toshimaster/honpen-09/9	b25	b25-43	8	一致		
+pt:toshimaster/honpen-09/9	b25	b25-49	2-4	一致		
+pt:toshimaster/honpen-09/9	b25	b25-55	2-4	一致		
+pt:toshimaster/honpen-09/9	b25	b25-55	5	1回だけ		読み手 a だけが付けた
+pt:toshimaster/honpen-09/9	b25	b25-57	8	一致		
+pt:toshimaster/honpen-09/9	b25	b25-68	7	一致		
+pt:toshimaster/honpen-09/9	b25	b25-76	9	1回だけ		読み手 a だけが付けた。迷いの印：読み手 a
+pt:toshimaster/honpen-09/9	b25	b25-78	8	一致		
+pt:toshimaster/honpen-09/9	b25	b25-90	5	1回だけ		読み手 b だけが付けた。候補の名前から入れた段落がある：読み手 b
+pt:toshimaster/honpen-09/9	b25	b25-91	9	1回だけ		読み手 b だけが付けた。候補の名前から入れた段落がある：読み手 b
+pt:toshimaster/honpen-10/1	b24	kokyo33	11	一致		
+pt:toshimaster/honpen-10/1	b24	b21-50	2-5,7-10,12,14-16	一致		
+pt:toshimaster/honpen-10/1	b24	b21-50	6,11,13	1回だけ		読み手 b だけが付けた
+pt:toshimaster/honpen-10/1	b24	b24-104	17-21	一致		
+pt:toshimaster/honpen-10/1	b24	b24-106	4,19-20	一致		
+pt:toshimaster/honpen-10/1	b24	b24-128	6,13	1回だけ		読み手 a だけが付けた。候補の名前から入れた段落がある：読み手 a
+pt:toshimaster/honpen-10/1	b26	kokyo33	11	一致		
+pt:toshimaster/honpen-10/1	b26	b26-26	5,7-10,16	一致		
+pt:toshimaster/honpen-10/1	b26	b26-26	12,15	1回だけ		読み手 b だけが付けた
+pt:toshimaster/honpen-10/1	b26	b26-29	12	一致		
+pt:toshimaster/honpen-10/1	b26	b23-270	2-4,6,13-14,17-21	一致		
+pt:toshimaster/honpen-10/2	b24	b24-104	2-4	一致		
+pt:toshimaster/honpen-10/2	b26	b23-270	2-4	一致		
+pt:toshimaster/honpen-10/5	b24	b24-k1	2-4	一致		
+pt:toshimaster/honpen-10/5	b24	b24-16	16	1回だけ		読み手 b だけが付けた。迷いの印：読み手 b
+pt:toshimaster/honpen-10/5	b24	b24-17	9	一致		
+pt:toshimaster/honpen-10/5	b24	b28-k1	12	1回だけ		読み手 b だけが付けた。候補の名前から入れた段落がある：読み手 b
+pt:toshimaster/honpen-10/5	b24	b06-68	8	1回だけ		読み手 a だけが付けた。候補の名前から入れた段落がある：読み手 a
+pt:toshimaster/honpen-10/5	b24	b24-95	14-16	一致		候補の名前から入れた段落がある：読み手 a
+pt:toshimaster/honpen-10/5	b24	b24-99	11,13	一致		
+pt:toshimaster/honpen-10/5	b24	b24-99	10	1回だけ		読み手 a だけが付けた
+pt:toshimaster/honpen-10/5	b24	b24-102	7	一致		
+pt:toshimaster/honpen-10/5	b24	b24-116	5-9	1回だけ		読み手 a だけが付けた。候補の名前から入れた段落がある：読み手 a
+pt:toshimaster/honpen-10/5	b24	b24-119	10-12	1回だけ		読み手 b だけが付けた。候補の名前から入れた段落がある：読み手 b
+pt:toshimaster/honpen-10/5	b24	b24-121	7	1回だけ		読み手 a だけが付けた。候補の名前から入れた段落がある：読み手 a
+pt:toshimaster/honpen-10/5	b24	b24-123	5-6,8	1回だけ		読み手 b だけが付けた。候補の名前から入れた段落がある：読み手 b
+pt:toshimaster/honpen-10/5	b26	b26-k1	5-9	一致		
+pt:toshimaster/honpen-10/5	b26	b26-k1	2-4	1回だけ		読み手 b だけが付けた
+pt:toshimaster/honpen-10/5	b26	b26-74	9	1回だけ		読み手 b だけが付けた。候補の名前から入れた段落がある：読み手 b
+pt:toshimaster/honpen-10/6	b24	b28-k1	2-6	一致		候補の名前から入れた段落がある：読み手 a、b
+pt:toshimaster/honpen-10/6	b24	b28-k1	7-11	1回だけ		読み手 b だけが付けた。候補の名前から入れた段落がある：読み手 b
+pt:toshimaster/honpen-10/6	b24	b06-68	5,7-11	1回だけ		読み手 a だけが付けた。候補の名前から入れた段落がある：読み手 a
+pt:toshimaster/honpen-10/6	b24	b24-103	4	1回だけ		読み手 a だけが付けた
+pt:toshimaster/honpen-10/6	b26	b26-64	9	一致		迷いの印：読み手 b
+pt:toshimaster/honpen-10/7	b24	b28-k1	4-10	一致		候補の名前から入れた段落がある：読み手 a、b
+pt:toshimaster/honpen-10/7	b24	b24-103	9	1回だけ		読み手 a だけが付けた
+pt:toshimaster/honpen-10/7	b24	b24-106	7	一致		
+pt:toshimaster/honpen-10/7	b24	b24-108	7	一致		
+pt:toshimaster/honpen-10/7	b24	b24-108	6	1回だけ		読み手 a だけが付けた
+pt:toshimaster/honpen-10/8	b24	b10-k2	4	1回だけ		読み手 a だけが付けた。候補の名前から入れた段落がある：読み手 a
+pt:toshimaster/honpen-10/8	b24	b28-k1	2-7	一致		候補の名前から入れた段落がある：読み手 a、b
+pt:toshimaster/honpen-10/9	b24	b28-k1	2-7	一致		候補の名前から入れた段落がある：読み手 a、b
+pt:toshimaster/honpen-10/10	b24	b24-k2	5	1回だけ		読み手 a だけが付けた
+pt:toshimaster/honpen-10/10	b24	b24-101	17	一致		
+pt:toshimaster/honpen-10/10	b24	b24-101	14	1回だけ		読み手 a だけが付けた
+pt:toshimaster/honpen-10/10	b24	b24-105	4	1回だけ		読み手 a だけが付けた
+pt:toshimaster/honpen-10/10	b24	b24-136	10	1回だけ		読み手 a だけが付けた。候補の名前から入れた段落がある：読み手 a
+pt:toshimaster/honpen-10/10	b26	b26-38	4,14,16-17	一致		
+pt:toshimaster/honpen-10/10	b26	b26-52	16	1回だけ		読み手 b だけが付けた
+pt:toshimaster/honpen-10/10	b26	b26-62	3-4	1回だけ		読み手 a だけが付けた
+pt:toshimaster/honpen-10/11	b24	b24-k2	3-5	一致		
+pt:toshimaster/honpen-10/11	b24	b24-127	4	1回だけ		読み手 a だけが付けた。候補の名前から入れた段落がある：読み手 a
+pt:toshimaster/honpen-10/11	b24	b24-133	4	1回だけ		読み手 a だけが付けた。候補の名前から入れた段落がある：読み手 a
+pt:toshimaster/honpen-10/11	b25	b25-01	6	一致		
+pt:toshimaster/honpen-10/11	b25	b25-71	6	一致		
+pt:toshimaster/honpen-11/1	b24	b24-k1	3-5	1回だけ		読み手 b だけが付けた
+pt:toshimaster/honpen-11/2	b24	b24-95	9	一致		
+pt:toshimaster/honpen-11/2	b25	b25-55	7	1回だけ		読み手 b だけが付けた
+pt:toshimaster/honpen-11/2	b25	b25-65	7	1回だけ		読み手 a だけが付けた
+pt:toshimaster/honpen-11/3	b24	kokyo19	8	一致		
+pt:toshimaster/honpen-11/3	b24	kokyo19	4-5	1回だけ		読み手 a だけが付けた
+pt:toshimaster/honpen-11/3	b24	b24-k2	12	一致		
+pt:toshimaster/honpen-11/3	b24	b24-k2	4-5	1回だけ		読み手 a だけが付けた
+pt:toshimaster/honpen-11/3	b24	b24-26	10	一致		
+pt:toshimaster/honpen-11/3	b24	b24-26	4-5	1回だけ		読み手 a だけが付けた
+pt:toshimaster/honpen-11/3	b24	b24-102	17	1回だけ		読み手 b だけが付けた。迷いの印：読み手 b
+pt:toshimaster/honpen-11/3	b25	b25-11	13	1回だけ		読み手 a だけが付けた。迷いの印：読み手 a
+pt:toshimaster/honpen-11/3	b25	b25-14	13	1回だけ		読み手 b だけが付けた
+pt:toshimaster/honpen-11/3	b25	b25-39	13	一致		
+pt:toshimaster/honpen-11/3	b25	b25-43	14	一致		迷いの印：読み手 a。候補の名前から入れた段落がある：読み手 b
+pt:toshimaster/honpen-11/3	b25	b25-53	13	一致		
+pt:toshimaster/honpen-11/3	b26	b26-11	6	一致		
+pt:toshimaster/honpen-11/3	b26	b26-11	4-5	1回だけ		読み手 b だけが付けた
+pt:toshimaster/honpen-11/3	b26	b23-269	18	一致		
+pt:toshimaster/honpen-11/3	b26	b26-51	16	一致		
+pt:toshimaster/honpen-11/4	b24	kokyo33	7	一致		
+pt:toshimaster/honpen-11/4	b24	kokyo33	5	1回だけ		読み手 a だけが付けた
+pt:toshimaster/honpen-11/4	b24	b24-k1	2-6	一致		
+pt:toshimaster/honpen-11/4	b24	b24-k1	8	1回だけ		読み手 b だけが付けた
+pt:toshimaster/honpen-11/4	b24	b24-k2	7	1回だけ		読み手 b だけが付けた
+pt:toshimaster/honpen-11/4	b24	b24-05	8	1回だけ		読み手 b だけが付けた。迷いの印：読み手 b
+pt:toshimaster/honpen-11/4	b24	b24-17	5-6	1回だけ		読み手 a だけが付けた
+pt:toshimaster/honpen-11/4	b24	b24-29	7	一致		
+pt:toshimaster/honpen-11/4	b24	b24-29	5	1回だけ		読み手 a だけが付けた
+pt:toshimaster/honpen-11/4	b24	b24-30	7	一致		
+pt:toshimaster/honpen-11/4	b24	b24-30	5	1回だけ		読み手 a だけが付けた
+pt:toshimaster/honpen-11/4	b24	b28-k1	9	一致		候補の名前から入れた段落がある：読み手 a、b
+pt:toshimaster/honpen-11/4	b24	b28-k1	5	1回だけ		読み手 a だけが付けた。候補の名前から入れた段落がある：読み手 a
+pt:toshimaster/honpen-11/4	b24	b06-68	5,9	1回だけ		読み手 a だけが付けた。候補の名前から入れた段落がある：読み手 a
+pt:toshimaster/honpen-11/4	b24	b21-50	7	1回だけ		読み手 b だけが付けた
+pt:toshimaster/honpen-11/4	b24	b24-95	6,8	一致		
+pt:toshimaster/honpen-11/4	b24	b24-95	5	1回だけ		読み手 a だけが付けた
+pt:toshimaster/honpen-11/4	b24	b24-99	5,8	1回だけ		読み手 a だけが付けた
+pt:toshimaster/honpen-11/4	b24	b26-51	5-6	1回だけ		読み手 a だけが付けた。候補の名前から入れた段落がある：読み手 a
+pt:toshimaster/honpen-11/4	b24	b24-116	5,8	1回だけ		読み手 a だけが付けた。候補の名前から入れた段落がある：読み手 a
+pt:toshimaster/honpen-11/4	b24	b24-117	5-6	1回だけ		読み手 a だけが付けた。候補の名前から入れた段落がある：読み手 a
+pt:toshimaster/honpen-11/4	b24	b24-128	5,7	1回だけ		読み手 a だけが付けた。候補の名前から入れた段落がある：読み手 a
+pt:toshimaster/honpen-11/4	b25	b25-k1	5,7	1回だけ		読み手 b だけが付けた
+pt:toshimaster/honpen-11/4	b25	b25-55	7	一致		
+pt:toshimaster/honpen-11/4	b25	b25-55	5	1回だけ		読み手 b だけが付けた
+pt:toshimaster/honpen-11/4	b25	b25-76	7	1回だけ		読み手 a だけが付けた
+pt:toshimaster/honpen-11/4	b25	b25-84	7	一致		
+pt:toshimaster/honpen-11/4	b25	b25-84	5	1回だけ		読み手 b だけが付けた
+pt:toshimaster/honpen-11/4	b26	kokyo33	7	一致		
+pt:toshimaster/honpen-11/4	b26	b26-k1	6,8	一致		
+pt:toshimaster/honpen-11/4	b26	b26-k1	4-5	1回だけ		読み手 b だけが付けた
+pt:toshimaster/honpen-11/4	b26	b23-270	7	一致		
+pt:toshimaster/honpen-11/4	b26	b26-38	10	一致		
+pt:toshimaster/honpen-11/4	b26	b26-51	6	一致		
+pt:toshimaster/honpen-11/4	b26	b26-53	6	一致		
+pt:toshimaster/honpen-11/4	b26	b24-117	6	1回だけ		読み手 b だけが付けた。候補の名前から入れた段落がある：読み手 b
+pt:toshimaster/honpen-11/5	b24	b24-k1	2-11	1回だけ		読み手 b だけが付けた
+pt:toshimaster/honpen-11/5	b25	b25-84	18-20	1回だけ		読み手 a だけが付けた。迷いの印：読み手 a
+pt:toshimaster/honpen-11/5	b26	b26-k1	8,10-11	1回だけ		読み手 a だけが付けた
+pt:toshimaster/honpen-11/5	b26	b26-56	11	1回だけ		読み手 a だけが付けた
+pt:toshimaster/honpen-11/5	b26	b26-59	11	1回だけ		読み手 a だけが付けた
+pt:toshimaster/honpen-11/6	b24	kokyo33	16	一致		
+pt:toshimaster/honpen-11/6	b24	b24-k2	11-13	一致		
+pt:toshimaster/honpen-11/6	b24	b24-16	9	1回だけ		読み手 b だけが付けた。迷いの印：読み手 b
+pt:toshimaster/honpen-11/6	b24	b24-17	8	一致		
+pt:toshimaster/honpen-11/6	b24	b24-29	13	一致		
+pt:toshimaster/honpen-11/6	b24	b24-50	12	一致		迷いの印：読み手 a
+pt:toshimaster/honpen-11/6	b24	b24-54	12	一致		
+pt:toshimaster/honpen-11/6	b24	b21-50	16	1回だけ		読み手 b だけが付けた
+pt:toshimaster/honpen-11/6	b24	b24-95	9	一致		候補の名前から入れた段落がある：読み手 a
+pt:toshimaster/honpen-11/6	b24	b24-99	5	一致		
+pt:toshimaster/honpen-11/6	b24	b24-116	2-4	一致		候補の名前から入れた段落がある：読み手 a、b
+pt:toshimaster/honpen-11/6	b24	b24-117	9	1回だけ		読み手 a だけが付けた。候補の名前から入れた段落がある：読み手 a
+pt:toshimaster/honpen-11/6	b24	b24-119	6-8	1回だけ		読み手 b だけが付けた。候補の名前から入れた段落がある：読み手 b
+pt:toshimaster/honpen-11/6	b24	b24-128	16	1回だけ		読み手 a だけが付けた。候補の名前から入れた段落がある：読み手 a
+pt:toshimaster/honpen-11/6	b25	b25-01	14	一致		
+pt:toshimaster/honpen-11/6	b25	b25-84	14	一致		
+pt:toshimaster/honpen-11/6	b26	kokyo33	16	一致		
+pt:toshimaster/honpen-11/6	b26	b26-k1	4	一致		
+pt:toshimaster/honpen-11/6	b26	b26-k1	2-3	1回だけ		読み手 b だけが付けた
+pt:toshimaster/honpen-11/6	b26	b23-270	16	一致		
+pt:toshimaster/honpen-11/7	b24	b24-02	6	一致		
+pt:toshimaster/honpen-11/7	b24	b24-04	6	一致		
+pt:toshimaster/honpen-11/7	b24	b28-k1	10	一致		候補の名前から入れた段落がある：読み手 a、b
+pt:toshimaster/honpen-11/7	b24	b28-k1	9	1回だけ		読み手 b だけが付けた。候補の名前から入れた段落がある：読み手 b
+pt:toshimaster/honpen-11/7	b24	b06-68	9	1回だけ		読み手 a だけが付けた。候補の名前から入れた段落がある：読み手 a
+pt:toshimaster/honpen-11/7	b24	b24-95	6	一致		
+pt:toshimaster/honpen-11/7	b24	b24-99	2-3	一致		
+pt:toshimaster/honpen-11/7	b24	b24-100	6	一致		
+pt:toshimaster/honpen-11/7	b24	b24-104	8	1回だけ		読み手 b だけが付けた
+pt:toshimaster/honpen-11/7	b24	b24-106	7-8	一致		
+pt:toshimaster/honpen-11/7	b24	b26-51	4	1回だけ		読み手 a だけが付けた。候補の名前から入れた段落がある：読み手 a
+pt:toshimaster/honpen-11/7	b24	b24-122	5	1回だけ		読み手 a だけが付けた。候補の名前から入れた段落がある：読み手 a
+pt:toshimaster/honpen-11/7	b24	b24-123	4-5	1回だけ		読み手 b だけが付けた。候補の名前から入れた段落がある：読み手 b
+pt:toshimaster/honpen-11/7	b26	b26-k1	4	一致		
+pt:toshimaster/honpen-11/7	b26	b23-269	4	一致		
+pt:toshimaster/honpen-11/7	b26	b23-270	8	1回だけ		読み手 a だけが付けた
+pt:toshimaster/honpen-11/7	b26	b26-38	14	一致		
+pt:toshimaster/honpen-11/7	b26	b26-45	14	一致		
+pt:toshimaster/honpen-12/1	b24	b24-95	5-6	一致		
+pt:toshimaster/honpen-12/2	b25	b25-57	8	一致		迷いの印：読み手 a
+pt:toshimaster/honpen-12/2	b26	b26-06	9	一致		
+pt:toshimaster/honpen-12/2	b26	b23-269	9	一致		
+pt:toshimaster/honpen-12/3	b24	b24-k1	2-6,8	1回だけ		読み手 b だけが付けた
+pt:toshimaster/honpen-12/3	b24	b24-k2	7	1回だけ		読み手 b だけが付けた
+pt:toshimaster/honpen-12/3	b24	b24-12	8	1回だけ		読み手 b だけが付けた。迷いの印：読み手 b
+pt:toshimaster/honpen-12/3	b24	b24-29	7	一致		
+pt:toshimaster/honpen-12/3	b24	b24-29	5	1回だけ		読み手 a だけが付けた
+pt:toshimaster/honpen-12/3	b24	b24-30	7	一致		
+pt:toshimaster/honpen-12/3	b24	b24-30	5	1回だけ		読み手 a だけが付けた
+pt:toshimaster/honpen-12/3	b24	b28-k1	9	一致		候補の名前から入れた段落がある：読み手 a、b
+pt:toshimaster/honpen-12/3	b24	b28-k1	5	1回だけ		読み手 a だけが付けた。候補の名前から入れた段落がある：読み手 a
+pt:toshimaster/honpen-12/3	b24	b24-95	6,8	一致		
+pt:toshimaster/honpen-12/3	b24	b24-95	5	1回だけ		読み手 a だけが付けた
+pt:toshimaster/honpen-12/3	b24	b26-51	5-6	1回だけ		読み手 a だけが付けた。候補の名前から入れた段落がある：読み手 a
+pt:toshimaster/honpen-12/3	b24	b24-116	5,8	1回だけ		読み手 a だけが付けた。候補の名前から入れた段落がある：読み手 a
+pt:toshimaster/honpen-12/3	b24	b24-132	5-6,8	1回だけ		読み手 a だけが付けた。候補の名前から入れた段落がある：読み手 a
+pt:toshimaster/honpen-12/3	b25	b25-k1	5,7	1回だけ		読み手 b だけが付けた
+pt:toshimaster/honpen-12/3	b25	b25-84	7	一致		
+pt:toshimaster/honpen-12/3	b25	b25-84	5	1回だけ		読み手 b だけが付けた
+pt:toshimaster/honpen-12/3	b26	b26-k1	6,8	一致		
+pt:toshimaster/honpen-12/3	b26	b26-51	6	一致		
+pt:toshimaster/honpen-12/3	b26	b26-53	6	一致		
+pt:toshimaster/honpen-12/3	b26	b26-74	8	1回だけ		読み手 b だけが付けた。候補の名前から入れた段落がある：読み手 b
+pt:toshimaster/honpen-12/4	b24	b24-k1	2-11	1回だけ		読み手 b だけが付けた
+pt:toshimaster/honpen-12/4	b24	b24-95	17	1回だけ		読み手 b だけが付けた
+pt:toshimaster/honpen-12/4	b25	b25-84	19-21	1回だけ		読み手 a だけが付けた。迷いの印：読み手 a
+pt:toshimaster/honpen-12/4	b26	b26-k1	8,10-11	1回だけ		読み手 a だけが付けた
+pt:toshimaster/honpen-12/5	b24	b10-k2	5	一致		候補の名前から入れた段落がある：読み手 a、b
+pt:toshimaster/honpen-12/5	b24	b24-k2	8-10	一致		
+pt:toshimaster/honpen-12/5	b24	b24-02	13-15	一致		
+pt:toshimaster/honpen-12/5	b24	b24-03	14	一致		
+pt:toshimaster/honpen-12/5	b24	b24-03	13	1回だけ		読み手 b だけが付けた
+pt:toshimaster/honpen-12/5	b24	b24-04	15	一致		
+pt:toshimaster/honpen-12/5	b24	b24-06	14	一致		
+pt:toshimaster/honpen-12/5	b24	b24-06	13	1回だけ		読み手 b だけが付けた
+pt:toshimaster/honpen-12/5	b24	b24-29	10	一致		
+pt:toshimaster/honpen-12/5	b24	b24-44	9	一致		
+pt:toshimaster/honpen-12/5	b24	b24-95	2-4,15	一致		
+pt:toshimaster/honpen-12/5	b24	b24-100	15	一致		
+pt:toshimaster/honpen-12/5	b24	b24-131	6-7	一致		候補の名前から入れた段落がある：読み手 a、b
+pt:toshimaster/honpen-12/5	b25	b25-k1	11	1回だけ		読み手 b だけが付けた
+pt:toshimaster/honpen-12/5	b25	b25-01	11	一致		
+pt:toshimaster/honpen-12/5	b25	b25-39	11	一致		
+pt:toshimaster/honpen-12/5	b26	b24-03	14	1回だけ		読み手 a だけが付けた。候補の名前から入れた段落がある：読み手 a
+pt:toshimaster/honpen-12/5	b26	b26-k1	14	一致		
+pt:toshimaster/honpen-12/5	b26	b26-k1	13	1回だけ		読み手 b だけが付けた
+pt:toshimaster/honpen-12/5	b26	b26-74	14	1回だけ		読み手 b だけが付けた。候補の名前から入れた段落がある：読み手 b
+pt:toshimaster/honpen-12/6	b24	b10-k2	3	1回だけ		読み手 a だけが付けた。候補の名前から入れた段落がある：読み手 a
+pt:toshimaster/honpen-12/6	b24	b28-k1	2-5	一致		候補の名前から入れた段落がある：読み手 a、b
+pt:toshimaster/honpen-12/6	b26	b26-38	9	一致		
+pt:toshimaster/honpen-13/2	b24	b24-12	6	1回だけ		読み手 b だけが付けた。迷いの印：読み手 b
+pt:toshimaster/honpen-13/2	b24	b24-80	10	1回だけ		読み手 b だけが付けた。迷いの印：読み手 b
+pt:toshimaster/honpen-13/2	b24	b28-k1	14	1回だけ		読み手 b だけが付けた。候補の名前から入れた段落がある：読み手 b
+pt:toshimaster/honpen-13/2	b24	b21-50	12	1回だけ		読み手 b だけが付けた
+pt:toshimaster/honpen-13/2	b25	chiiki30	11	一致		
+pt:toshimaster/honpen-13/2	b25	b25-60	11	一致		迷いの印：読み手 a
+pt:toshimaster/honpen-13/2	b26	b26-k1	6	一致		
+pt:toshimaster/honpen-13/2	b26	b26-05	16	一致		迷いの印：読み手 a、b
+pt:toshimaster/honpen-13/2	b26	b26-06	16	一致		
+pt:toshimaster/honpen-13/2	b26	b23-270	12	一致		
+pt:toshimaster/honpen-13/2	b26	b26-51	12,16	一致		
+pt:toshimaster/honpen-13/3	b24	b24-k1	2-6,8	1回だけ		読み手 b だけが付けた
+pt:toshimaster/honpen-13/3	b24	b24-12	8	1回だけ		読み手 b だけが付けた。迷いの印：読み手 b
+pt:toshimaster/honpen-13/3	b24	b28-k1	9	一致		候補の名前から入れた段落がある：読み手 a、b
+pt:toshimaster/honpen-13/3	b24	b28-k1	5	1回だけ		読み手 a だけが付けた。候補の名前から入れた段落がある：読み手 a
+pt:toshimaster/honpen-13/3	b24	b26-51	5-6	1回だけ		読み手 a だけが付けた。候補の名前から入れた段落がある：読み手 a
+pt:toshimaster/honpen-13/3	b24	b24-116	5,8	1回だけ		読み手 a だけが付けた。候補の名前から入れた段落がある：読み手 a
+pt:toshimaster/honpen-13/3	b24	b24-132	5-6,8	1回だけ		読み手 a だけが付けた。候補の名前から入れた段落がある：読み手 a
+pt:toshimaster/honpen-13/3	b25	b25-k1	5,7	1回だけ		読み手 b だけが付けた
+pt:toshimaster/honpen-13/3	b25	b25-84	7	一致		
+pt:toshimaster/honpen-13/3	b25	b25-84	5	1回だけ		読み手 b だけが付けた
+pt:toshimaster/honpen-13/3	b26	b26-k1	6,8	一致		
+pt:toshimaster/honpen-13/3	b26	b26-51	6	一致		
+pt:toshimaster/honpen-13/3	b26	b26-53	6	一致		
+pt:toshimaster/honpen-13/3	b26	b26-74	8	1回だけ		読み手 b だけが付けた。候補の名前から入れた段落がある：読み手 b
+pt:toshimaster/honpen-13/4	b24	b24-k1	2-11	1回だけ		読み手 b だけが付けた
+pt:toshimaster/honpen-13/4	b25	b25-84	20-22	1回だけ		読み手 a だけが付けた。迷いの印：読み手 a
+pt:toshimaster/honpen-13/4	b26	b26-k1	8,10-11	1回だけ		読み手 a だけが付けた
+pt:toshimaster/honpen-13/5	b24	b10-k2	3-4	一致		候補の名前から入れた段落がある：読み手 a、b
+pt:toshimaster/honpen-13/5	b24	b10-k2	2	1回だけ		読み手 a だけが付けた。候補の名前から入れた段落がある：読み手 a
+pt:toshimaster/honpen-13/5	b24	b24-k2	7-9	一致		
+pt:toshimaster/honpen-13/5	b24	b24-03	12-13	一致		
+pt:toshimaster/honpen-13/5	b24	b24-06	13	一致		
+pt:toshimaster/honpen-13/5	b24	b24-06	12	1回だけ		読み手 b だけが付けた
+pt:toshimaster/honpen-13/5	b24	b24-47	8	一致		
+pt:toshimaster/honpen-13/5	b24	b28-k1	14-17	一致		候補の名前から入れた段落がある：読み手 a、b
+pt:toshimaster/honpen-13/5	b24	b26-51	21	1回だけ		読み手 a だけが付けた。候補の名前から入れた段落がある：読み手 a
+pt:toshimaster/honpen-13/5	b24	b24-131	6	1回だけ		読み手 a だけが付けた。候補の名前から入れた段落がある：読み手 a
+pt:toshimaster/honpen-13/5	b25	b25-k1	10	1回だけ		読み手 b だけが付けた
+pt:toshimaster/honpen-13/5	b25	b25-01	10	一致		
+pt:toshimaster/honpen-13/5	b25	b25-57	10	一致		
+pt:toshimaster/honpen-13/5	b26	b24-03	13	1回だけ		読み手 a だけが付けた。候補の名前から入れた段落がある：読み手 a
+pt:toshimaster/honpen-13/5	b26	b26-k1	13	一致		
+pt:toshimaster/honpen-13/5	b26	b26-k1	12	1回だけ		読み手 b だけが付けた
+pt:toshimaster/honpen-13/5	b26	b23-269	21	一致		
+pt:toshimaster/honpen-13/5	b26	b26-74	13	1回だけ		読み手 b だけが付けた。候補の名前から入れた段落がある：読み手 b
+pt:toshimaster/honpen-14/1	b24	b24-k1	2-7	一致		
+pt:toshimaster/honpen-14/1	b24	b24-k1	8-13	1回だけ		読み手 b だけが付けた
+pt:toshimaster/honpen-14/2	b24	b24-k1	2-5	一致		
+pt:toshimaster/honpen-14/2	b24	b24-k1	6-8	1回だけ		読み手 b だけが付けた
+pt:toshimaster/honpen-14/2	b24	b24-01	4-5,9-11	一致		
+pt:toshimaster/honpen-14/2	b24	b24-01	2-3,6-8	1回だけ		読み手 b だけが付けた
+pt:toshimaster/honpen-14/2	b25	b25-59	11	1回だけ		読み手 a だけが付けた。迷いの印：読み手 a
+pt:toshimaster/honpen-14/3	b25	b25-59	2-3	一致		
+pt:toshimaster/honpen-14/3	b25	b25-61	7,9	一致		
+pt:toshimaster/honpen-14/3	b25	b25-61	8	1回だけ		読み手 a だけが付けた
+pt:toshimaster/honpen-14/4	b24	b24-k1	2-14	1回だけ		読み手 b だけが付けた
+pt:toshimaster/honpen-14/4	b24	b24-134	2-14	1回だけ		読み手 a だけが付けた。候補の名前から入れた段落がある：読み手 a
 pt:koutsu/honpen/3	b25	b25-k1	1-3,6	一致		
 pt:koutsu/honpen/3	b25	b25-01	4	一致		
 pt:koutsu/honpen/3	b25	b25-08	5	一致		
