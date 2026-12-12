@@ -212,8 +212,8 @@ class TestReal(unittest.TestCase):
         import shogo
         res = shogo.check_quotes(inp, [dict(where="", source=x["source"], quote=x["quote"]) for x in out], page_bango=False)
         self.assertEqual(res.mismatched, [])
-        # 2026-11-28 の数
-        self.assertEqual((len(rows), sum(r["hyo"] == "1" for r in rows)), (5176, 146))
+        # 2026-12-13 の数（2026-11-28 は 5176。計画の読み取りの続きの40束を取り込んだ。書き写しの段落の行 1125 を含む）
+        self.assertEqual((len(rows), sum(r["hyo"] == "1" for r in rows)), (6483, 146))
 
     def test_kaki_shogo(self):
         # 書き写しの一致した行は、引用の照合の相手になる（SCHEMA.md §3。2026-12-13）。OCR の下書きにだけある字は合わない
