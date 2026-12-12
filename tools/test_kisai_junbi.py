@@ -1,6 +1,8 @@
 """計画の読み取りの続きの準備（tools/kisai_junbi.py。SCHEMA.md 7.13 の「計画の読み取りの続きの準備」）。"""
+import json
 import os
 import sys
+import tempfile
 import unittest
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
@@ -77,6 +79,69 @@ class TestReal(unittest.TestCase):
             self.assertLessEqual(len(rs), kj.PAGE_MAX)
             self.assertTrue(sum(int(r["ji"]) for r in rs) <= kj.JI_MAX or len(rs) == 1)
             self.assertEqual(len({(r["keikaku"], r["theme"]) for r in rs}), 1)
+
+    def test_youho(self):
+        # youho のテーマは、割り当ての表の youho の行（①。依頼者の決定 2026-12-13）
+        rs = [r for r in self.rows if r["keikaku"] == "youho"]
+        self.assertEqual({r["theme"] for r in rs}, {"hoiku"})
+        self.assertTrue(all("割り当ての表の youho の行" in r["riyu"] for r in rs))
+
+    def test_taba_used(self):
+        # 準備の表の束は、使った番号に数えない（取り込んだあとも、束の番号が変わらない）
+        cur = {r["taba"] for r in kj.read()}
+        self.assertEqual(kj.taba_used(), kj.taba_used(cur))
+        self.assertEqual({r["taba"] for r in self.rows}, cur)
+
+    def test_erabu(self):
+        self.assertEqual({r["taba"] for r in kj.erabu(self.rows, ["01-3", "24-3"])}, {"01-3", "24-3"})
+        self.assertIs(kj.erabu(self.rows, None), self.rows)
+        with self.assertRaises(kj.JunbiError):
+            kj.erabu(self.rows, ["99-9"])
+
+    def test_torikomi(self):
+        # 見本の出力（仮のもの）で、取り込みの確認、写すこと、束の記録に足すこと、止まる場合を確認する
+        tb = "01-3"
+        rs = [r for r in self.rows if r["taba"] == tb]
+        s1, s2 = rs[2]["shiryo"], rs[3]["shiryo"]
+        head = "shiryo\thani\tpoint\tkouho\tmayoi\triyu\thyo\n"
+        a = head + f"{s1}\t1-2\t待機児童数\t\t\t\t\n{s2}\t1\t\t仮の候補\t1\t仮\t\n"
+        b = head + f"{s1}\t1\t待機児童数\t\t\t\t\n"
+        with tempfile.TemporaryDirectory() as d:
+            src, saki = os.path.join(d, "out"), os.path.join(d, "yomi")
+            os.makedirs(saki)
+
+            def kaku(y, ji, fn=f"{tb}-%s.tsv"):
+                os.makedirs(os.path.join(src, y), exist_ok=True)
+                with open(os.path.join(src, y, fn % y), "w", encoding="utf-8") as f:
+                    f.write(ji)
+            kaku("a", a)
+            with self.assertRaises(kj.JunbiError):          # 片方の読み手の出力しか無い
+                kj.torikomi(self.inp, self.rows, src, yomi_dir=saki)
+            kaku("b", b.replace("\t1\t待機", "\t999\t待機"))
+            with self.assertRaises(kj.JunbiError):          # 無い段落
+                kj.torikomi(self.inp, self.rows, src, yomi_dir=saki)
+            self.assertEqual(os.listdir(saki), [])          # 止まったときは何も書かない
+            kaku("b", b + f"{s1}\t2\t待機児童数\t\t\t\t\n")
+            with self.assertRaises(kj.JunbiError):          # 同じ読み手、ページ、論点の行が2つ（tools/kisai.py の検査）
+                kj.torikomi(self.inp, self.rows, src, yomi_dir=saki)
+            kaku("b", b.replace("待機児童数", "無い論点の名前"))
+            with self.assertRaises(kj.JunbiError):          # point が論点の一覧の名前に無い
+                kj.torikomi(self.inp, self.rows, src, yomi_dir=saki)
+            kaku("b", b)
+            self.assertEqual(kj.torikomi(self.inp, self.rows, src, yomi_dir=saki), ([tb], 1))
+            with open(os.path.join(saki, f"{tb}-a.tsv"), encoding="utf-8") as f:
+                self.assertEqual(f.read(), a)
+            with open(os.path.join(saki, "taba-01.json"), encoding="utf-8") as f:
+                x = json.load(f)
+            self.assertEqual(x[:3], [None, None, None])
+            self.assertEqual(x[3], kj.taba_kiroku(self.inp, rs))
+            # 同じ出力をもう一度取り込んでも同じ。出力の字が、写したファイルと違えば止まる
+            self.assertEqual(kj.torikomi(self.inp, self.rows, src, yomi_dir=saki), ([tb], 1))
+            kaku("a", a + f"{s2}\t2\t待機児童数\t\t\t\t\n")
+            with self.assertRaises(kj.JunbiError):
+                kj.torikomi(self.inp, self.rows, src, yomi_dir=saki)
+            with self.assertRaises(kj.JunbiError):          # 準備の表に無い束
+                kj.torikomi(self.inp, self.rows, src, ["99-9"], yomi_dir=saki)
 
     def test_jisshi(self):
         n, _ = kj.jisshi_hikaku(self.inp)

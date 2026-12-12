@@ -86,6 +86,14 @@ class TestParts(unittest.TestCase):
         self.assertEqual(len(ks.check_wariate([], taba, {})), 2)
         self.assertEqual(len(ks.check_wariate(rows + [dict(plan="midori", bunya="⑳", riyu="x")], taba, {"⑳": {"bunbetsu"}})), 1)
         self.assertEqual(len(ks.check_wariate(rows, taba, {"⑳": {"bunbetsu", "kankyo"}})), 1)
+        # 総合計画を分野のテーマで読んだ組は、割り当ての表に要らない（2026-12-13）
+        t2 = [dict(theme="kokyo", ki="32-6", pages=[dict(shiryo="pt:sogo6/honpen-05/22")], files={}, keikaku=True)]
+        self.assertEqual(ks.check_wariate([], t2, {}), [])
+        # 準備の表で読む組（まだ取り込んでいない組）の行は、読んだ束が無くてもよい（2026-12-13）
+        yh = [dict(plan="youho", bunya="①", riyu="依頼者の決定")]
+        self.assertEqual(len(ks.check_wariate(rows + yh, taba, {"⑳": {"bunbetsu"}})), 1)
+        self.assertEqual(ks.check_wariate(rows + yh, taba, {"⑳": {"bunbetsu"}}, {("youho", "①")}), [])
+        self.assertEqual(len(ks.check_wariate(rows + yh, taba, {"⑳": {"bunbetsu"}}, {("youho", "②")})), 1)
 
     def test_kakunin(self):
         # 総合計画の段落は、字を確認した記録が無い間は出さない
@@ -161,18 +169,25 @@ class TestReal(unittest.TestCase):
         bunsho = [r["bunsho"] for r in brows]
         kr = ks.read_kouho()
         self.assertEqual(ks.check_kouho(kr, yomi, {th: {r["id"] for r in jiko.of_theme(jiko_rows, th)} for th in themes}), [])
-        self.assertEqual(ks.check_wariate(ks.read_wariate(), taba, ks.kanren_plans(inp, brows)), [])
+        self.assertEqual(ks.check_wariate(ks.read_wariate(), taba, ks.kanren_plans(inp, brows), ks.junbi_kumi()), [])
         rows = ks.make_rows(yomi, taba, jiko_rows, bunsho, kr)
         with open(ks.PATH, encoding="utf-8") as f:
             self.assertEqual(ks.dumps(rows), f.read())
-        # 出す記述の字は、もとの資料の文字と照合して合う（§3。ページ番号の除去はしない）。総合計画の行は出さない
+        # 出す記述の字は、もとの資料の文字と照合して合う（§3。ページ番号の除去はしない）。行政運営の読み取りで sogo6.json の
+        # 字の段落を読んだ総合計画のページの行は出さない（書き写しの段落で読んだページの行は、数えない。2026-12-13）
         out, dasanai = ks.kijutsu(inp, rows, ks.bunsho_hiduke(), ks.wariate_set())
-        self.assertEqual(dasanai, sum(r["shiryo"].startswith("pt:sogo6/") for r in rows))
+        self.assertEqual(dasanai, sum(r["shiryo"] in ks.kyu_pages() for r in rows))
         import shogo
         res = shogo.check_quotes(inp, [dict(where="", source=x["source"], quote=x["quote"]) for x in out], page_bango=False)
         self.assertEqual(res.mismatched, [])
         # 2026-11-28 の数
         self.assertEqual((len(rows), sum(r["hyo"] == "1" for r in rows)), (5176, 146))
+
+    def test_kaki_kara(self):
+        # 書き写しの一致した行が無いページは段落の無いページ（空）、書き写しの無いページは None（2026-12-13）
+        inp = inputs.Inputs()
+        self.assertEqual(ks.page_danraku(inp, "pt:toshimaster/honpen-01/3"), [])
+        self.assertIsNone(ks.page_danraku(inp, "pt:toshimaster/honpen-01/999"))
 
     def test_kuzure(self):
         # 日野町健康づくり・食育計画（第4期）概要版の8ページ（SCHEMA.md 7.13 の「読めない字」。2026-12-01）。段落1の頭の
