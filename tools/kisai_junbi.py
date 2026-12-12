@@ -1,0 +1,424 @@
+"""資料の段落と事項の対応（taio/kisai.tsv。SCHEMA.md 7.13）の、まだ読んでいない計画を読むための準備（SCHEMA.md 7.13 の
+「計画の読み取りの続きの準備」。2026-12-12。案）。読み取りそのものは行わない。
+
+使い方：
+  python3 -B tools/kisai_junbi.py                 準備の表（taio/yomi-kisai/junbi/junbi.tsv）を作る
+  python3 -B tools/kisai_junbi.py --kensa         作り直した行が準備の表と同じかを確認する（違えば終了コード 1。書き換えない）
+  python3 -B tools/kisai_junbi.py --zairyo <場所> 読み手に渡す材料（束ごとの本文、テーマごとの論点の一覧、束の記録）を、
+                                                  リポジトリの外の <場所> に書く
+  python3 -B tools/kisai_junbi.py --mitsumori     計画ごと、テーマごとのページ、段落、字、束、候補の論点の数を出す
+  python3 -B tools/kisai_junbi.py --jisshi        実施計画（jisshi）を読むことで出力が変わるかの比較の数を出す
+
+読む計画と、ページごとの候補のテーマ（決め方は SCHEMA.md 7.13。どれも入力から毎回求め、推し量らない）：
+  sogo6       本編 honpen-03〜05 の、分野のページ（sogo6.json の programs のブロックの source で決める）。テーマは、その分野のテーマ
+              （tools/kisai.py の theme_of_bunya）。honpen-02 の16ページと honpen-06 の2ページは、分野㉝のテーマ（b33）
+  toshimaster 本編 honpen-01〜14 の全部のページ。テーマは、sogo6 のメタデータの sogo で相手の id がこの計画の分野のテーマ
+  youho       本編（令和8年6月一部改正のあとの版）の全部のページと、令和7年3月策定の版のうち、本文が新しい版のどのページとも
+              同じでないページ。テーマは hoiku（分野①）
+  senryaku2   本編のうち、総合戦略の取り組み（torikumi の programs のブロック）の出典のページ。テーマは、そのブロックの取り組みの
+              分野（taio/kensho-bunya.tsv）のテーマ
+段落：sogo6 と toshimaster は、もとの資料から取り出した文字が無いので、入力の OCR の下書き（data/ocr）のページを、
+tools/kisai.py の danraku で分ける（案。SCHEMA.md 3.1・7.13）。ほかは data/text_raw のページを同じ関数で分ける。
+束：テーマと計画の組ごとに、ページの順に、字の数 60,000 字まで、ページ 100 までで分ける（2026-11-28 の束の大きさに合わせた）。
+束の番号は、taio/yomi-kisai/taba-<分野>.json の使った番号の次から振る。
+"""
+import argparse
+import csv
+import io
+import json
+import os
+import re
+import sys
+import unicodedata
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+sys.path.insert(0, HERE)
+
+import inputs  # noqa: E402
+import jiko  # noqa: E402
+import kisai as ks  # noqa: E402
+
+JUNBI_DIR = os.path.join(inputs.ROOT, "taio", "yomi-kisai", "junbi")
+PATH = os.path.join(JUNBI_DIR, "junbi.tsv")
+COLS = ["keikaku", "shiryo", "theme", "taba", "moto", "danraku", "ji", "sha256", "riyu"]
+KEIKAKU = ("sogo6", "toshimaster", "youho", "senryaku2")      # 読む順（取りまとめ役の決定 2026-12-12）
+OCR, RAW = "ocr", "text_raw"
+JI_MAX, PAGE_MAX = 60000, 100
+SOGO_BUNYA_FILES = ("honpen-03", "honpen-04", "honpen-05")
+SOGO_B33 = (("honpen-02", 16), ("honpen-06", 2))              # SCHEMA.md 7.13 の、行政運営にかかわる字のあるページ
+RE_SRC = re.compile(r"(\S+) p\.([0-9]+)(?:-([0-9]+))?")
+YOUHO_SHIN, YOUHO_KYU = "honpen", "honpen-202503"
+
+
+class JunbiError(Exception):
+    pass
+
+
+def pages_of(text):
+    """ファイルの字 → ページの字の並び（改ページで区切る。最後の空のページは除く）。"""
+    ps = text.split("\f")
+    if ps and not ps[-1].strip():
+        ps = ps[:-1]
+    return ps
+
+
+def files_of(inp, pid):
+    """計画の資料の台帳（sources_index.tsv）の、その計画の PDF のファイルの名前（拡張子を除く）の並び（台帳の順）。"""
+    return [r["file"][:-4] for r in inp.sources_index() if r["id"] == pid and r["file"].endswith(".pdf")]
+
+
+def text_of(inp, pid, name, moto):
+    t = inp.pt_text(pid, name, moto)
+    if t is None:
+        raise JunbiError(f"{pid}/{name} の {moto} が入力に無い")
+    return pages_of(t)
+
+
+def sogo_pages(plan):
+    """sogo6.json → (ファイル, ページ) → 分野の番号。programs のブロックのうち分野が1つのものの source の範囲と、その前の
+    ページ（前の分野の source の終わりの次から。ファイルの最初の分野は source の始めの1つ前から）を、その分野とする。"""
+    out = {}
+    for f in SOGO_BUNYA_FILES:
+        srcs = []
+        for t in plan["tabs"]:
+            for b in t["blocks"]:
+                m = RE_SRC.fullmatch(b.get("source") or "")
+                if b.get("type") != "programs" or not m or m.group(1) != f or len(b["groups"]) != 1:
+                    continue
+                srcs.append((int(m.group(2)), int(m.group(3) or m.group(2)), b["groups"][0]["no"]))
+        prev = None
+        for a, z, no in sorted(srcs):
+            for p in range(a - 1 if prev is None else prev + 1, z + 1):
+                if (f, p) in out:
+                    raise JunbiError(f"sogo6 {f} の {p} ページが2つの分野に当たる")
+                out[(f, p)] = no
+            prev = z
+    return out
+
+
+def kanren_bunya(inp, pid):
+    """sogo6 のメタデータの sogo で、相手の id が pid の分野の番号の並び（総合計画の並びの順。重ねない）。"""
+    m = inp.metas().get(ks.SOGO6) or {}
+    return list(dict.fromkeys(it["bunya_no"] for it in m.get("sogo") or [] if it["aite"].get("id") == pid))
+
+
+def kensho_bunya(path=None):
+    """taio/kensho-bunya.tsv → 取り組みの key（e001 など）→ 分野の番号の並び（表の順）。"""
+    path = path or os.path.join(inputs.ROOT, "taio", "kensho-bunya.tsv")
+    with open(path, encoding="utf-8") as f:
+        rows = inputs.read_tsv(f.read(), os.path.relpath(path, inputs.ROOT))
+    out = {}
+    for r in rows:
+        k = r["torikumi"].rsplit("/", 1)[-1]
+        if r["bunya"] not in out.setdefault(k, []):
+            out[k].append(r["bunya"])
+    return out
+
+
+def senryaku_pages(inp, kb):
+    """senryaku2.json の torikumi の programs のブロック → (ファイル, PDF のページ) → 分野の番号の並び。"""
+    plan = inp.plan("senryaku2")
+    out = {}
+    for t in plan["tabs"]:
+        if t["id"] != "torikumi":
+            continue
+        for b in t["blocks"]:
+            if b.get("type") != "programs":
+                continue
+            m = RE_SRC.fullmatch(b.get("source") or "")
+            if not m:
+                raise JunbiError(f"senryaku2 の取り組みのブロックの source の形が違う（{b.get('source')}）")
+            keys = [i["key"] for g in b["groups"] for sg in g.get("subgroups", []) for i in sg.get("items", [])]
+            keys += [i["key"] for g in b["groups"] for i in g.get("items", [])]
+            nos = list(dict.fromkeys(no for k in keys for no in kb.get(k, [])))
+            for p in sorted(ks.pdf_pages(plan, m.group(1), b["source"])):
+                xs = out.setdefault((m.group(1), p), [])
+                xs += [no for no in nos if no not in xs]
+    return out
+
+
+def no_theme(no):
+    return ks.theme_of_bunya(f"{ord(no) - 0x2460 + 1:02d}" if no <= "⑳" else f"{ord(no) - 0x3251 + 21:02d}")
+
+
+def pages(inp):
+    """読むページの並び。ページごとに dict(keikaku, file, page, moto, themes=[(テーマ, 理由)])。KEIKAKU の順、ファイルの台帳の順、
+    ページの順。"""
+    out = []
+    # sogo6
+    sp = sogo_pages(inp.plan(ks.SOGO6))
+    for f in files_of(inp, ks.SOGO6):
+        ps = text_of(inp, ks.SOGO6, f, OCR)
+        for p in range(1, len(ps) + 1):
+            if (f, p) in sp:
+                no = sp[(f, p)]
+                out.append(dict(keikaku=ks.SOGO6, file=f, page=p, moto=OCR,
+                                themes=[(no_theme(no), f"総合計画の分野{no}のページ")]))
+            elif (f, p) in SOGO_B33:
+                out.append(dict(keikaku=ks.SOGO6, file=f, page=p, moto=OCR,
+                                themes=[("b33", "行政運営にかかわる字のあるページ（SCHEMA.md 7.13）")]))
+    # toshimaster
+    nos = kanren_bunya(inp, "toshimaster")
+    if not nos:
+        raise JunbiError("sogo6 のメタデータの sogo に、相手の id が toshimaster の項目が無い")
+    for f in files_of(inp, "toshimaster"):
+        if not f.startswith("honpen"):
+            continue
+        for p in range(1, len(text_of(inp, "toshimaster", f, OCR)) + 1):
+            out.append(dict(keikaku="toshimaster", file=f, page=p, moto=OCR,
+                            themes=[(no_theme(no), f"総合計画の分野{no}の関連する個別計画") for no in nos]))
+    # youho
+    shin = text_of(inp, "youho", YOUHO_SHIN, RAW)
+    keys = {page_key(x) for x in shin}
+    for f, ps in ((YOUHO_SHIN, shin), (YOUHO_KYU, text_of(inp, "youho", YOUHO_KYU, RAW))):
+        for p, t in enumerate(ps, 1):
+            if f == YOUHO_KYU and page_key(t) in keys:
+                continue
+            if not t.strip():
+                continue
+            out.append(dict(keikaku="youho", file=f, page=p, moto=RAW,
+                            themes=[("hoiku", "テーマ hoiku の作り直しの題材（割り当ての案）" if f == YOUHO_SHIN
+                                     else "令和7年3月策定の版で、本文が新しい版のどのページとも同じでないページ（割り当ての案）")]))
+    # senryaku2
+    sk = senryaku_pages(inp, kensho_bunya())
+    for (f, p), nos in sorted(sk.items(), key=lambda x: (x[0][0], x[0][1])):
+        out.append(dict(keikaku="senryaku2", file=f, page=p, moto=RAW,
+                        themes=[(no_theme(no), f"取り組みの分野{no}（taio/kensho-bunya.tsv）") for no in nos]))
+    return out
+
+
+def ks_nz(t):
+    return re.sub(r"\s", "", t)
+
+
+def page_key(t):
+    """ページの本文を比較する字：行ごとに NFKC にして空白を除き、数字だけの行（印刷のページ番号）を除いてつなぐ。"""
+    ls = [unicodedata.normalize("NFKC", l).strip() for l in t.split("\n")]
+    return "".join(re.sub(r"\s", "", l) for l in ls if l and not re.fullmatch(r"[0-9]+", l))
+
+
+def taba_used():
+    """taio/yomi-kisai/taba-<分野>.json → 分野の2桁 → 使った束の番号の最大。"""
+    out = {}
+    for t in ks.read_taba():
+        if t["keikaku"]:
+            b, n = t["ki"].split("-")
+            out[b] = max(out.get(b, -1), int(n))
+    return out
+
+
+def theme_bunya2(theme):
+    no = ks.bunya_of_theme(theme)
+    return f"{ord(no) - 0x2460 + 1:02d}" if no <= "⑳" else f"{ord(no) - 0x3251 + 21:02d}"
+
+
+def make_rows(inp):
+    """準備の表の行（KEIKAKU の順、テーマの順〔分野の番号の順〕、ページの順）と、束ごとのページの並び。"""
+    ps = pages(inp)
+    used = taba_used()
+    rows = []
+    for kk in KEIKAKU:
+        themes = sorted({th for p in ps if p["keikaku"] == kk for th, _ in p["themes"]}, key=theme_bunya2)
+        for th in themes:
+            b2 = theme_bunya2(th)
+            cur, ji, n = [], 0, None
+            for p in ps:
+                if p["keikaku"] != kk:
+                    continue
+                riyu = next((r for t, r in p["themes"] if t == th), None)
+                if riyu is None:
+                    continue
+                pg = text_of(inp, kk, p["file"], p["moto"])[p["page"] - 1]
+                paras = ks.danraku(pg)
+                j = sum(len(x) for x in paras)
+                if n is None or len(cur) >= PAGE_MAX or (cur and ji + j > JI_MAX):
+                    used[b2] = used.get(b2, -1) + 1
+                    n, cur, ji = used[b2], [], 0
+                cur.append(p)
+                ji += j
+                rows.append(dict(keikaku=kk, shiryo=f"pt:{kk}/{p['file']}/{p['page']}", theme=th, taba=f"{b2}-{n}",
+                                 moto=p["moto"], danraku=str(len(paras)), ji=str(j), sha256=ks.sha(paras), riyu=riyu))
+    return rows
+
+
+def dumps(rows):
+    buf = io.StringIO()
+    w = csv.writer(buf, delimiter="\t", lineterminator="\n", quoting=csv.QUOTE_NONE, escapechar=None)
+    w.writerow(COLS)
+    for r in rows:
+        w.writerow([r[c] for c in COLS])
+    return buf.getvalue()
+
+
+def read(path=PATH):
+    with open(path, encoding="utf-8") as f:
+        return inputs.read_tsv(f.read(), os.path.relpath(path, inputs.ROOT), COLS)
+
+
+def ronten_ichiran(jiko_rows, theme, kihon_names):
+    """テーマの論点の一覧の字（読み手に渡す）。分野のテーマは、基本施策ごとの見出しの下に、基本施策そのものの論点を先に並べる。"""
+    rows = jiko.of_theme(jiko_rows, theme)
+    L = [f"# 論点の一覧（テーマ {theme}。{len(rows)}）", ""]
+    if jiko.is_bunya(theme):
+        no = ks.bunya_of_theme(theme)
+        ks_ = sorted({k for r in rows for k in jiko.kihon_of(r) if k.startswith(no)}, key=lambda k: kihon_names and
+                     list(kihon_names).index(k) if k in kihon_names else 999)
+        done = set()
+        for k in ks_:
+            L.append(f"## {k} {kihon_names.get(k, '')}")
+            xs = [r for r in rows if k in jiko.kihon_of(r) and r["id"] not in done]
+            xs.sort(key=lambda r: r["name"] != kihon_names.get(k))
+            L += [f"- {r['name']}" for r in xs]
+            done |= {r["id"] for r in xs}
+            L.append("")
+        rest = [r for r in rows if r["id"] not in done]
+        if rest:
+            L.append("## そのほか")
+            L += [f"- {r['name']}" for r in rest]
+    else:
+        L += [f"- {r['name']}" for r in rows]
+    return "\n".join(L).rstrip() + "\n"
+
+
+def zairyo(inp, rows, out):
+    """読み手に渡す材料を out に書く。束ごとの本文 honbun-<束>.txt、テーマごとの論点の一覧 ronten-<テーマ>.txt、
+    分野ごとの束の記録 taba-<分野>.json（taio/yomi-kisai/taba-<分野>.json に足す形。足すのは読み取りのあと）。"""
+    os.makedirs(out, exist_ok=True)
+    jrows = jiko.read()
+    kn = jiko.kihon_names_of(inp)
+    by = {}
+    for r in rows:
+        by.setdefault(r["taba"], []).append(r)
+    taba = {}
+    for tb, rs in by.items():
+        fn = f"honbun-{tb}.txt"
+        L = [f"# 束 {tb}（テーマ {rs[0]['theme']}。計画 {rs[0]['keikaku']}。ページ {len(rs)}）", ""]
+        for r in rs:
+            _, kk, f, p = re.match(r"pt:([^/]+)/([^/]+)/([0-9]+)", r["shiryo"]).group(0, 1, 2, 3)
+            paras = ks.danraku(text_of(inp, kk, f, r["moto"])[int(p) - 1])
+            if ks.sha(paras) != r["sha256"]:
+                raise JunbiError(f"{r['shiryo']} の段落が、準備の表と違う")
+            moto = "OCR の下書き（読み違いを含む）" if r["moto"] == OCR else "もとの資料から取り出した文字"
+            L.append(f"## {r['shiryo']}（段落 {r['danraku']}。段落の字のもと：{moto}）")
+            L += [f"[{i}] {x}" for i, x in enumerate(paras, 1)]
+            L.append("")
+        with open(os.path.join(out, fn), "w", encoding="utf-8") as f:
+            f.write("\n".join(L))
+        b2, n = tb.split("-")
+        taba.setdefault(b2, {})[int(n)] = [dict(shiryo=r["shiryo"], danraku=int(r["danraku"]), sha256=r["sha256"],
+                                               ji=int(r["ji"]), hyo=len(ks.shihyo_of(inp, r["shiryo"])), file=fn) for r in rs]
+    for b2, xs in taba.items():
+        with open(os.path.join(out, f"taba-{b2}.json"), "w", encoding="utf-8") as f:
+            json.dump([xs.get(i) for i in range(max(xs) + 1)], f, ensure_ascii=False, indent=1)
+    for th in sorted({r["theme"] for r in rows}):
+        with open(os.path.join(out, f"ronten-{th}.txt"), "w", encoding="utf-8") as f:
+            f.write(ronten_ichiran(jrows, th, kn))
+    return len(by)
+
+
+def mitsumori(rows, jiko_rows):
+    """計画ごと、テーマごとの数の行。"""
+    L = ["計画\tテーマ\tページ\t段落\t字\t束\t候補の論点"]
+    for kk in KEIKAKU:
+        rs = [r for r in rows if r["keikaku"] == kk]
+        for th in dict.fromkeys(r["theme"] for r in rs):
+            x = [r for r in rs if r["theme"] == th]
+            L.append(f"{kk}\t{th}\t{len(x)}\t{sum(int(r['danraku']) for r in x)}\t{sum(int(r['ji']) for r in x)}\t"
+                     f"{len({r['taba'] for r in x})}\t{len(jiko.of_theme(jiko_rows, th))}")
+        L.append(f"{kk}\t計\t{len({r['shiryo'] for r in rs})}（重ねない）\t{sum(int(r['danraku']) for r in rs)}\t"
+                 f"{sum(int(r['ji']) for r in rs)}\t{len({r['taba'] for r in rs})}\t"
+                 f"{len({j['id'] for th in {r['theme'] for r in rs} for j in jiko.of_theme(jiko_rows, th)})}（重ねない）")
+    return "\n".join(L)
+
+
+RE_KINGAKU = re.compile(r"^[○〇\s]*[0-9,]*$")
+MIDASHI = ("事業の概要", "実施計画年度", "めざす姿単位")
+
+
+def jisshi_hikaku(inp):
+    """実施計画の本編のページの段落を分ける → (数の dict, 分けた段落の並び [(ページ, 種類, 字)])。種類は、
+    事業（実施計画の事業の名前を含む段落）、事業の続き（同じページで、事業の段落か事業の続きのすぐ後の、見出しの字の無い段落。
+    事業の説明の2つめの文）、年度と事業費（○と数だけ）、見出し（「事業の概要」「実施計画年度」「めざす姿単位」を含む段落。政策と分野の名前と
+    めざす姿、表の見出し）、そのほか（表紙と裏表紙）。"""
+    plan = inp.plan("jisshi")
+    items = [i for t in plan["tabs"] for b in t["blocks"] if b.get("type") == "programs"
+             for g in b["groups"] for sg in g.get("subgroups", []) for i in sg.get("items", [])]
+    items += [i for t in plan["tabs"] for b in t["blocks"] if b.get("type") == "programs"
+              for g in b["groups"] for i in g.get("items", [])]
+    nzn = [ks_nz(i["name"]) for i in items if i.get("name")]
+    ps = text_of(inp, "jisshi", "honpen", RAW)
+    n = dict(pages=len(ps), danraku=0, jigyo_kazu=len(items))
+    out, prev = [], None
+    for p, t in enumerate(ps, 1):
+        prev = None
+        for x in ks.danraku(t):
+            y = ks_nz(x)
+            if any(nm in y for nm in nzn):
+                k = "事業"
+            elif RE_KINGAKU.match(x.strip()):
+                k = "年度と事業費"
+            elif any(m in y for m in MIDASHI):
+                k = "見出し"
+            elif prev in ("事業", "事業の続き"):
+                k = "事業の続き"
+            else:
+                k = "そのほか"
+            if k != "年度と事業費":
+                prev = k
+            n["danraku"] += 1
+            n[k] = n.get(k, 0) + 1
+            n[k + "の字"] = n.get(k + "の字", 0) + len(y)
+            out.append((p, k, x))
+    return n, out
+
+
+def main(argv=None):
+    ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    g = ap.add_mutually_exclusive_group()
+    g.add_argument("--kensa", action="store_true")
+    g.add_argument("--zairyo")
+    g.add_argument("--mitsumori", action="store_true")
+    g.add_argument("--jisshi", action="store_true")
+    a = ap.parse_args(argv)
+    try:
+        inp = inputs.Inputs()
+        if a.jisshi:
+            n, xs = jisshi_hikaku(inp)
+            print(json.dumps(n, ensure_ascii=False))
+            for p, k, x in xs:
+                if k in ("見出し", "そのほか", "事業の続き"):
+                    print(f"{p}\t{k}\t{x[:150]}")
+            return 0
+        rows = make_rows(inp)
+    except (inputs.InputError, JunbiError, ks.KisaiError) as e:
+        print(f"止めた：{e}", file=sys.stderr)
+        return 1
+    if a.kensa:
+        if not os.path.exists(PATH):
+            print(f"止めた：{os.path.relpath(PATH, inputs.ROOT)} が無い", file=sys.stderr)
+            return 1
+        old = read()
+        new = inputs.read_tsv(dumps(rows), "作り直した行", COLS)
+        if old != new:
+            bad = [f"{i}: {o} → {n_}" for i, (o, n_) in enumerate(zip(old, new), 2) if o != n_][:20]
+            print(f"止めた：準備の表が、作り直した行と違う（前 {len(old)} 行、作り直し {len(new)} 行）", file=sys.stderr)
+            print("\n".join("  - " + b for b in bad), file=sys.stderr)
+            return 1
+        print(f"準備の表：作り直した行と同じ（{len(rows)} 行、束 {len({r['taba'] for r in rows})}）")
+        return 0
+    if a.zairyo:
+        n = zairyo(inp, rows, a.zairyo)
+        print(f"材料を書いた：{a.zairyo}（束 {n}）")
+        return 0
+    if a.mitsumori:
+        print(mitsumori(rows, jiko.read()))
+        return 0
+    os.makedirs(JUNBI_DIR, exist_ok=True)
+    with open(PATH, "w", encoding="utf-8") as f:
+        f.write(dumps(rows))
+    print(f"書いた：{os.path.relpath(PATH, inputs.ROOT)}（{len(rows)} 行、束 {len({r['taba'] for r in rows})}）")
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())
