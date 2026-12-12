@@ -101,6 +101,21 @@ class TestNaoshi(unittest.TestCase):
         with self.assertRaises(ichi.IchiError):
             ichi.naoshi_tasu(t0, z0, texts, ["p1"], "")
 
+    def test_naoshi_shinki(self):
+        # 対象に新しく入った論点（どの束にも無い論点）は、読み直しの束に入れてよい。材料が変わった論点と同じ束にしてよい（2026-12-13）
+        texts = {"p1": "## p1 a\n", "p2": "## p2 b\n", "p3": "## p3 c\n"}
+        t0 = dict(kyotsu=ichi.sha256_of("k"), ban={}, taba=[dict(n=1, jiko=["p1", "p2"], sha256=ichi.sha256_of(ichi.taba_ji(texts, ["p1", "p2"])))])
+        z0 = [dict(taba="1", jiko=j, sha256=ichi.sha256_of(texts[j])) for j in ("p1", "p2")]
+        self.assertIn("対象の論点 p3 が、taba.json に無い", ichi.check_zairyo(t0, z0, "k", texts, ["p1", "p2", "p3"]))
+        self.assertEqual(ichi.check_zairyo(t0, z0, "k", texts, ["p1", "p2", "p3"], {"p3"}), [])
+        t, z = ichi.naoshi_tasu(t0, z0, texts, ["p3"], "論点を足した")
+        self.assertEqual(ichi.check_zairyo(t, z, "k", texts, ["p1", "p2", "p3"]), [])
+        texts2 = dict(texts, p2="## p2 B\n")
+        t, z = ichi.naoshi_tasu(t0, z0, texts2, ["p2", "p3"], "論点を足し、材料が変わった")
+        self.assertEqual(ichi.check_zairyo(t, z, "k", texts2, ["p1", "p2", "p3"]), [])
+        with self.assertRaises(ichi.IchiError):
+            ichi.naoshi_tasu(t0, z0, texts2, ["p1", "p2", "p3"], "材料が変わった論点に、ほかの読み直しの論点をまぜる")
+
     def test_naoshi_kawatta(self):
         # 材料が変わった論点を読み直しの束にする（SCHEMA.md 7.17。2026-11-30）
         mae = {"p1": "## p1 a\n", "p2": "## p2 b\n", "p3": "## p3 c\n"}
