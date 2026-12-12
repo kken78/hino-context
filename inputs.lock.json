@@ -8,17 +8,19 @@
     "files": ["public/data/index-manifest.json", "public/data/index/*.json", "data/ippan.tsv", "data/shitsugi.tsv", "public/data/gian.json", "dict/variants.json", "dict/synonyms.json"]
   },
   "shiga-hino-plans": {
-    "sha": "4121cade8832621ba141b8d2c52f306b16d1ed9d",
+    "sha": "df9faf0d4bc05e40801faa5e1ddeb3705c230e88",
     "files": ["data/plans/*.json", "data/sources_index.tsv", "data/text/*/*.txt", "data/text_raw/*/*.txt",
               "data/audit_log/*.tsv", "data/fuhyo/*.json", "data/meta/*.json",
-              "data/hyo/*/*.json", "data/hyo_gazo/*/*.png"]
+              "data/hyo/*/*.json", "data/hyo_gazo/*/*.png", "data/ocr/*/*.txt"]
   },
   "hino-town-docs": {
-    "sha": "8335b965b51ad968c653043103bd8901cfd1b072",
+    "sha": "fae1bcd962dcd87ef8184c10ddb193d8070c5782",
     "files": ["data/sources.tsv", "data/text/*.txt", "data/text_raw/*.txt", "data/struct/senryaku-sheet.tsv",
               "data/struct/senryaku-kpi.tsv", "data/struct/senryaku-bun.tsv", "data/struct/senryaku-tantou.tsv",
               "data/struct/audit/senryaku.tsv", "data/struct/hosei-kai.tsv", "data/struct/hosei-maru.tsv",
-              "data/struct/hosei-jiko.tsv", "data/struct/hosei-shiryo.tsv", "data/struct/audit/hosei-r*.tsv"]
+              "data/struct/hosei-jiko.tsv", "data/struct/hosei-shiryo.tsv", "data/struct/audit/hosei-r*.tsv",
+              "data/ocr/*.txt", "data/struct/kansa-kekka.tsv", "data/struct/kansa-jiko.tsv", "data/struct/audit/kansa.tsv",
+              "data/struct/kessan-*.tsv", "data/struct/audit/kessan.tsv", "data/struct/audit/kessan-iken.tsv"]
   },
   "hino-ronten": {
     "sha": "1c34ba0d1a39fe701f2d0086f1d0e2542cc55137",

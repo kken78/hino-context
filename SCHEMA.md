@@ -37,6 +37,7 @@
 - hino-town-docs の版を 6720b3c に上げた（2026-11-29）。依頼者の決定により、列 tantou のときにシートの行に人の確認があり、担当部署の欄の字を「・」でつないだ字が前の列 tantou の字と同じシートの、担当部署の欄の行40に、前の人の確認を引き継いだ版である（DOCS_SCHEMA.md §13.17）。b900906 からの違いは、検収の台帳の担当部署の欄の行40の reviewer、date、note と、入力の文書だけ。表と資料の台帳と文字は変わっていない。lock の files は変えていない。
 - hino-town-docs の版を b0b7c4a に上げた（2026-12-03）。第6次日野町総合計画後期基本計画（素案）（jigyo-sogo6koki-keikakuan-202611。85ページ）と、素案の概要（jigyo-sogo6koki-gaiyou-202611）、序論・基本構想（案）（jigyo-sogo6koki-kousouan-202611）の台帳の行と文字が入った版である（hino-town-docs PR 45）。素案の文字（data/text）から、総合計画の分野ごとの素案のページを求める（7.18）。6720b3c からの違いのうち、lock の files に当たるのは、資料の台帳（data/sources.tsv。この3つの行と、広報ひの 2026年11月号・12月号の記事22本の行、チョイソコひのの利用状況（令和8年10月末まで）の行の追加と、令和8年9月末までの行の removed_judgment）と、これらの文字（data/text、data/text_raw）だけ。施策検証シートと補正予算の表と検収の台帳は変わっていない。lock の files は変えていない（data/text/*.txt と data/text_raw/*.txt に入っている）。版を上げただけでは、MCP の応答は変わらなかった（組 17027 のどれも同じ）。
 - hino-town-docs の版を 8335b96（PR #55 がマージされた main）に上げた（2026-12-11。リポジトリ全体の整理で、入力の版をそろえるため）。b0b7c4a から66コミット（PR #46〜#55）で、lock の files に当たるファイルのうち、足されたもの88（町長コラムなどの新しい資料の文字）、変わったもの31（台帳、施策検証シートの KPI の表と検収の台帳、広報ひの No.796・797 の14本の文字の作り直し）。KPI の行の note に、括弧の字を除いた単位の注と、人が画像で決めた単位の注が入ったので、7.12 の note の形を合わせた。施策検証結果一覧表（data/struct/senryaku-ichiran.tsv。PR #51）は、files に足していない（足す前に比較する決まり）。
+- shiga-hino-plans の版を df9faf0（PR #128 がマージされた main）に、hino-town-docs の版を fae1bcd（PR #58 がマージされた main）に上げ、lock の files に、OCR の下書き（shiga-hino-plans の `data/ocr/*/*.txt`。30ファイル・331ページ。PLAN_SCHEMA.md §10.4。hino-town-docs の `data/ocr/*.txt`。1,254ファイル。DOCS_SCHEMA.md §10）と、hino-town-docs の監査の結果の表（`data/struct/kansa-kekka.tsv`、`data/struct/kansa-jiko.tsv`）、決算の表と決算審査の意見の表（`data/struct/kessan-*.tsv`。kessan-kai、kessan-gaku、kessan-uchiwake、kessan-iken）、その検収の台帳（`data/struct/audit/kansa.tsv`、`data/struct/audit/kessan.tsv`、`data/struct/audit/kessan-iken.tsv`）を足した（2026-12-12。リポジトリ全体の整理で、全数の調査で分かった欠けを直すため。依頼者の指示「再構築なので、分かった欠けは後に残さず直す」）。足したファイルを使うのは、いまは入力の検索（tools/nyuryoku.py）だけで、ページと応答を作るツールは読まない。OCR の下書きの扱いは 3.1。4121cad からの違いのうち、前の files に当たるのは4つ（資料の台帳 data/sources_index.tsv に列 ocr_method・ocr_date を text_date の後ろに足したこと、計画の JSON の taishin の札の時点の字と tokutei-jigyo の図の種類、tokutei-jigyo の検収の台帳）。8335b96 からの違いのうち、前の files に当たるものは無い。版を上げても、MCP の応答（組 17048）は前と同じで、画面は「論点ノートについて」の読んだ資料の版の字だけが変わった（変更の前と後で作って比較した）。
 - 予算の事業と事項の対応（7.16。2026-11-28）のために、lock の files に、hino-town-docs の補正予算の表（data/struct/hosei-kai.tsv、hosei-maru.tsv、hosei-jiko.tsv、hosei-shiryo.tsv）と検収の台帳（data/struct/audit/hosei-r*.tsv。DOCS_SCHEMA.md §13.6）、shiga-hino-plans の当初予算の附表（data/fuhyo/*.json。読むのは fuhyo-r<数>.json で、検査用の見本 _fuhyotest.json は読まない。PLAN_SCHEMA.md §9）、hino-ronten の年度をまたぐ同じ附表の事業の台帳（links/fuhyo-years.tsv。status が confirmed の行だけ）を足した。入力の版は変えていない（どのファイルも、lock の版にあることを確認した）。実施計画（data/plans/jisshi.json）と附表の検収の台帳（data/audit_log/jisshi.tsv、fuhyo-r*.tsv）は、いまの files で読める。
 - hino-ronten から読むのは、題材の定義（ref/themes.tsv）、施設の参照表（ref/shisetsu.tsv）、系列の表（ref/lineage.tsv）、事柄の記録（records/kotogara.tsv）、過程の記録（records/katei.tsv）、問いと事項の対応（records/taio.tsv）、施設の記録（records/shisetsu.tsv）、計画の章立て（ref/taikei.tsv）、つながりの記録（records/tsunagari.tsv。2つは 2026-11-27 に追加。tools/jiko.py が読む）、構造にしていない記載（records/kisai.tsv。2026-11-28 に追加。7.14）である。records の表は、status が confirmed の行だけを使う。題材の定義と施設の参照表には status の列が無く、依頼者が決めた行だけが入っている（施設の参照表は 2026-10-27 と 2026-11-05 に依頼者が確定した。hino-ronten DESIGN.md ADR-23）。
 - 過程の記録の確定済みの行のうち、ページと MCP の応答を作る検査で止まる10行（kaigo の step 2・4・5・6・9・12 と chiiki の step 8 は from が空、kaigo の step 8 と chiiki の step 6・10 は sources に議案の ID（gi:）がある）は、出さない（2026-11-27。4つのテーマを MCP に出すときの指示。入力は読むだけなので、行を直さない）。出さない行と理由は tools/ronten.py の1か所に書き、行がその理由に当たらなくなったら、ページと応答を作らずに止まる。出さずに済ませるか、行の出し方を決めるかは、依頼者が決める。
@@ -92,6 +93,16 @@
 - 合わない引用、相手の本文が無い引用（ファイルやページが無い、ID の形が違う）は「合わなかった」とする。合わなかった行が1件でもあれば、ツールはページを作らずに止まり、件数と行を示す。
 - 段落の ID は、その発言に、その番号の段落があることを確認する。無ければ同じく止まる。
 - 引用の無い記述（資料の ID が空、名前か url が作れない資料）も、出さずに止まる。
+
+### 3.1 OCR の下書き（2026-12-12）
+
+- 入力の OCR の下書き（shiga-hino-plans の `data/ocr/<id>/<名前>.txt`、hino-town-docs の `data/ocr/<id>.txt`）は、もとの資料のページの画像を NDLOCR-Lite で機械で読んだ字である。もとの資料から取り出した文字（`data/text`、`data/text_raw`）とは別の物として持ち、まぜない。ページは改ページ `\f` で区切り、n 番目の区切りの前が PDF の n ページ目（もとの資料から取り出した文字と同じ）。
+- 読み違いを含む（hino-town-docs の抜き取りでは、16ページで数字の読み違いが94か所あった。桁の違い、罫線を「1」や「0」と読むもの。DOCS_SCHEMA.md §10、PLAN_SCHEMA.md §10.4）。
+- 引用の照合の相手（§3）にしない。OCR の下書きにだけある字は、照合で「合った」としない。
+- 数値の出典に使わない。数値と内容の表（6.2）の行の出典にも、字の確認にも使わない。
+- 引用に使えるのは、別の読み（生成AIの読み手が、もとの資料のページの画像から書き写した字）と一致した所に限る。一致しない所と、別の読みの無い所は、引用にしない。一致の決まり（何と何が、どの単位で同じなら使うか）、別の読みの置き場所、照合するツールは、まだ無い。作るときに、この節を先に改める。
+- いまの使い道は、入力の検索（`python3 -B tools/nyuryoku.py --honbun`。結果に OCR の下書きであることを示す）だけ。ページと MCP の応答を作るツールは、OCR の下書きを読まない。資料の段落と事項の対応（7.13）の読み手の材料に使うかどうかは、決まっていない。
+- 画面と MCP の応答で、OCR の下書きをもとにした引用を見分ける形は、案として docs/design.md 4節の「OCR の下書きをもとにした引用の見分け方（案）」に書く。いまは、画面と応答に OCR の下書きの字を出していない。
 
 ## 4. 出典の名前と url
 
@@ -1041,6 +1052,7 @@ docs/hoshin.md 4.2 の関係「資料が、事項について記す」（4.4 の
 - 図の中の字（日野町人材育成基本方針の 4、12、13ページの図）は、もとの資料から取り出した文字の並びのまま段落になり、文として読めないことがある。読み手は、そうした段落に付けなくてよい。そうした段落を出すときの言葉は、docs/design.md 4節（issue の2）に書く。
 - 計画ライブラリの資料（pt）のうち、もとの資料から取り出した文字が字になっている計画は、data/text_raw/<id>/<名前>.txt の、そのページを同じ決まりで分ける。
 - 第6次日野町総合計画（pt:sogo6）は、もとの資料から取り出した文字が字になっていないので、入力の sogo6.json の、出典（source）が「<ファイル> p.<ページ>」の1ページだけのブロックの字を、ブロックの並びの順に段落にする：programs は項目ごとに「<no> <name>」と、desc を改行で分けた1行ずつ、intro は h と b をそれぞれ1つ。narrative は text を改行で分けた1行ずつ。bullets は項目ごとに1つ。aims は項目ごとに「<no> <title>」と desc をそれぞれ1つ。table（指標の表など）とほかの型は使わない（表の値は、数値と内容の表 6.2 で持つ）。出典が「p.2-3」のように2ページ以上のブロックは、ページを決められないので、使わない。
+- 入力に、総合計画の本編の OCR の下書き（3.1。shiga-hino-plans の `data/ocr/sogo6/`）が入った（2026-12-12）が、総合計画のページの段落の作り方は変えていない。
 - 最初の読み取りで読む総合計画のページは、分野㉝行政運営の基本施策のページ（pt:sogo6/honpen-05/24。段落8）だけにした（2026-11-28）。行政運営にかかわる字は、ほかに honpen-02 の16ページ（総合計画の効果を高める仕組み。「行政の部署別の機動性発揮と横連携の促進」）と honpen-06 の2ページ（計画の進行管理と評価）の sogo6.json の字にもあるが、narrative の字に「…でなければならないとしています」「…などを例示しています」のように、計画ライブラリがページの中身を説明した文があり、計画の字のままか分からないので読まない。読むかどうかは、総合計画の PDF でページを確認してから決める。
 - 読み手に渡したページの段落の字は、束の並び（下の taba.json）に、ページごとの段落の数と、段落の字を改行でつないだものの sha256 を持つ。ツールは、入力の lock の版で段落を作り直し、数と sha256 が同じであることを確認する。違えば止まる（入力の版を上げて字が変わったときに、番号のずれた段落を出さないため）。
 
