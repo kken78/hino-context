@@ -229,8 +229,8 @@ class TestReal(unittest.TestCase):
         self.assertEqual(sum(1 for k in o["facility"] if "page" not in k), 13)
         # 2026-11-28 に2つと、施策検証結果報告書（令和7年度）と、「いま、私たちができること 2025」と、日野町人材育成基本方針を足した
         # 計画の読み取り（2026-11-28）で、読んだ計画の資料 33 を足した。施策検証の令和3〜6年度（2026-11-28）で、
-        # 施策検証結果報告書（令和３年度）を足した
-        self.assertEqual(sum(1 for k in o["document"] if re.fullmatch(r"document=[^&]+", k)), 65)
+        # 施策検証結果報告書（令和３年度）を足した。計画の読み取りの続き（2026-12-13）で、plan:toshimaster を足した
+        self.assertEqual(sum(1 for k in o["document"] if re.fullmatch(r"document=[^&]+", k)), 66)
         self.assertEqual(sum(1 for k in o["document"] if re.fullmatch(r"document=[^&]+&table=[0-9]+", k)), 17)
         # 続きの1は、続きを付けない組と同じ
         for v in o.values():
