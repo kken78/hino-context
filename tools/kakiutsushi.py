@@ -21,6 +21,8 @@
   4. OCR の下書きは、一致した行と3字以上違う所を見つけるのに使う（字は文字と数字だけを数え、記号は数えない。数え方は ocr_chigai）。
      その行は画像で確認し、判定を ocr-chigai.tsv に書く。判定が「書き写しが合う」でない行（画像で確認していない「未確認」を含む）は、
      出さない。
+段落の字（SCHEMA.md 7.13 の「書き写しの段落」）：一致した行の a の字。ただし、2人の字が、番号の記号・点・ダッシュのそろえ方の違いだけで
+分かれる所は、ページの画像の字に合うほうの字にする（種類ごとに画像で決めた字は kigou.tsv。画像で決まらない種類と、表に無い種類は a の字）。
 """
 import argparse
 import difflib
@@ -51,6 +53,24 @@ SHASHIN = "（写真）"
 CHIGAI_MIN = 3
 CHIGAI_COLS = ["keikaku", "shiryo", "gyo", "kind", "ji", "ocr", "chigai", "hantei", "memo"]
 NOZOKU_COLS = ["keikaku", "shiryo", "riyu"]
+KIGOU_PATH = os.path.join(DIR, "kigou.tsv")
+KIGOU_COLS = ["keikaku", "shurui", "gazo", "kakunin", "memo"]
+# 種類 → 画像の字の値 → その字の形か（字の並び → bool）。「決まらない」は、どの字も選ばない（a の字）
+KIGOU_KATACHI = {
+    "政策の番号": {"黒丸の数字": lambda s: bool(re.fullmatch(r"[❶-➓⓫-⓿]", s)),
+               "白丸の数字": lambda s: bool(re.fullmatch(r"[①-⑳]", s)),
+               "決まらない": lambda s: False},
+    "括弧の番号": {"半角の括弧": lambda s: bool(re.fullmatch(r"\([0-9]{1,2}\)", s)),
+               "括弧の数字の1字": lambda s: bool(re.fullmatch(r"[⑴-⒇]", s)),
+               "決まらない": lambda s: False},
+    "点": {"・・・": lambda s: bool(re.fullmatch(r"・{2,}", s)),
+          "…": lambda s: bool(re.fullmatch(r"[…‥]+", s)),
+          "決まらない": lambda s: False},
+    "ダッシュ": {"決まらない": lambda s: False},
+}
+# そろえ方の違いの所を見つける字の形（番号は、括弧の番号と、丸の数字）
+RE_KIGOU = re.compile(r"(?P<kakko>\([0-9]{1,2}\)|（[0-9０-９]{1,2}）|[⑴-⒇])|(?P<maru>[①-⑳❶-➓⓫-⓿])"
+                      r"|(?P<ten>[・.]{2,}|[…‥]+)|(?P<dash>[‐‑‒–—―−─━－-]+)")
 HANTEI_OK = "書き写しが合う"
 HANTEI = (HANTEI_OK, "OCR の下書きが合う", "どちらも合わない", "未確認")
 
@@ -156,6 +176,61 @@ def icchi(la, lb):
     return out
 
 
+def _kugiri(s):
+    """字 → [(種類か None, 字)]。種類は「政策の番号」「括弧の番号」「点」「ダッシュ」と、丸の数字で政策の番号でないもの「丸の数字」。"""
+    out, pos = [], 0
+    for m in RE_KIGOU.finditer(s):
+        if m.start() > pos:
+            out.append((None, s[pos:m.start()]))
+        k = m.lastgroup
+        if k == "maru":
+            k = "政策の番号" if re.search(r"(政策|基本施策)\s*$", s[:m.start()]) else "丸の数字"
+        else:
+            k = {"kakko": "括弧の番号", "ten": "点", "dash": "ダッシュ"}[k]
+        out.append((k, m.group()))
+        pos = m.end()
+    if pos < len(s):
+        out.append((None, s[pos:]))
+    return out
+
+
+def erabu(kk, A, B, kigou=None):
+    """一致した行の a の字 A と b の字 B → 段落の字と、b の字を使った所の数。2人の字が、番号の記号・点・ダッシュの所の
+    そろえ方の違いだけで分かれるとき、その所は、kigou.tsv でその計画のその種類の画像の字に合うほうを使う（合うのが b だけのとき
+    b の字）。ほかの字は a の字。所の数や並び、ほかの字が違えば、a の字のまま。"""
+    if A == B:
+        return A, 0
+    kigou = _kigou() if kigou is None else kigou
+    sa, sb = _kugiri(A), _kugiri(B)
+    if len(sa) != len(sb):
+        return A, 0
+    out, n = [], 0
+    for (ka, xa), (kb, xb) in zip(sa, sb):
+        if (ka is None) != (kb is None) or norm(xa) != norm(xb):
+            return A, 0
+        g = kigou.get((kk, ka)) if ka == kb and ka else None
+        f = KIGOU_KATACHI.get(ka, {}).get(g) if g else None
+        if f and xa != xb and f(xb) and not f(xa):
+            out.append(xb)
+            n += 1
+        else:
+            out.append(xa)
+    return "".join(out), n
+
+
+def read_kigou(path=KIGOU_PATH):
+    if not os.path.exists(path):
+        return []
+    with open(path, encoding="utf-8") as f:
+        return inputs.read_tsv(f.read(), os.path.relpath(path, inputs.ROOT), KIGOU_COLS)
+
+
+def _kigou():
+    if "kigou" not in _CACHE:
+        _CACHE["kigou"] = {(r["keikaku"], r["shurui"]): r["gazo"] for r in read_kigou()}
+    return _CACHE["kigou"]
+
+
 def read_nozoku(path=NOZOKU_PATH):
     if not os.path.exists(path):
         return []
@@ -194,7 +269,9 @@ def page_gyo(kk, f, p):
         x["icchi"] = y is not None
         x["how"] = y["how"] if y else ""
         x["kazu"] = bool(y and x["kind"] in SUJI_KINDS and y["b"] is not None and not x["jun"] and not lb[y["b"]]["jun"]
-                         and shiryo_id(kk, f, p) not in nozoku and cells(x["ji"]) == cells(lb[y["b"]]["ji"]))
+                         and not (x["kind"] == "グラフ" and shiryo_id(kk, f, p) in nozoku)
+                         and cells(x["ji"]) == cells(lb[y["b"]]["ji"]))
+        x["ji_dasu"], x["b_ji"] = (erabu(kk, x["ji"], lb[y["b"]]["ji"]) if y and y["b"] is not None else (x["ji"], 0))
         x["dasu"] = x["icchi"] and not x["chuki"] and x["ji"] != SHASHIN and not (
             x["kind"] == "欄外" and re.fullmatch(r"[0-9]+", x["n"]))
     _CACHE[k] = la
@@ -222,7 +299,8 @@ def _hantei():
 def paragraphs(kk, f, p):
     """ページの段落（引用に出せる字）の並び。段落ごとに dict(gyo, kind, ji, kazu)。ページが無ければ None。
     一致した行のうち、読み手の説明だけの行、（写真）、欄外の数だけの行（印刷のページ番号）を除き、OCR の下書きと違う行の一覧で
-    判定が「書き写しが合う」でない行（判定が空の行を含む）を除く。"""
+    判定が「書き写しが合う」でない行（判定が空の行を含む）を除く。ji は段落の字（erabu。番号の記号・点・ダッシュの所は、kigou.tsv の
+    画像の字に合うほう）、b_ji は b の字を使った所の数。"""
     la = page_gyo(kk, f, p)
     if la is None:
         return None
@@ -237,7 +315,7 @@ def paragraphs(kk, f, p):
             continue
         if h is None and (sid, str(x["gyo"])) in _chigai_keys():
             continue
-        out.append(dict(gyo=x["gyo"], kind=x["kind"], ji=x["ji"], kazu=x["kazu"]))
+        out.append(dict(gyo=x["gyo"], kind=x["kind"], ji=x["ji_dasu"], kazu=x["kazu"], b_ji=x["b_ji"]))
     return out
 
 
@@ -389,6 +467,7 @@ def kazu(inp=None):
             n["icchi"] += sum(x["icchi"] for x in la)
             n["danraku"] += len(ps)
             n["kazu"] += sum(x["kazu"] for x in ps)
+            n["b_ji"] = n.get("b_ji", 0) + sum(x["b_ji"] > 0 for x in ps)
             n["suji_gyo"] += sum(x["kind"] in SUJI_KINDS for x in la)
             for x in la:
                 b = by.setdefault(x["kind"] or "印なし", [0, 0])
@@ -423,6 +502,21 @@ def kensa(inp):
         m = re.fullmatch(r"pt:([^/]+)/([^/]+)/([0-9]+)", r["shiryo"])
         if not m or (m.group(1), m.group(2), int(m.group(3))) not in fs or not r["riyu"]:
             bad.append(f"suji-nozoku.tsv：ページが書き写しに無いか、riyu が空（{r['shiryo']}）")
+    seen = set()
+    for i, r in enumerate(read_kigou(), 2):
+        k = (r["keikaku"], r["shurui"])
+        if r["keikaku"] not in KEIKAKU or r["shurui"] not in KIGOU_KATACHI or r["gazo"] not in KIGOU_KATACHI[r["shurui"]]:
+            bad.append(f"kigou.tsv {i} 行目：keikaku、shurui（{'・'.join(KIGOU_KATACHI)}）か gazo の値が違う")
+        if k in seen:
+            bad.append(f"kigou.tsv {i} 行目：計画と種類の組が重なっている")
+        seen.add(k)
+        ps = r["kakunin"].split()
+        for s_ in ps:
+            m = re.fullmatch(r"pt:([^/]+)/([^/]+)/([0-9]+)", s_)
+            if not m or (m.group(1), m.group(2), int(m.group(3))) not in fs or m.group(1) != r["keikaku"]:
+                bad.append(f"kigou.tsv {i} 行目：確認したページ {s_} が、その計画の書き写しに無い")
+        if not ps:
+            bad.append(f"kigou.tsv {i} 行目：確認したページ（kakunin）が空")
     old = read_chigai()
     new = chigai_rows(inp)
     key = lambda r: [r[c] for c in CHIGAI_COLS if c not in ("hantei", "memo")]  # noqa: E731
@@ -478,7 +572,7 @@ def main(argv=None):
             c = [r for r in cr if r["keikaku"] == kk]
             hs = {h: sum(r["hantei"] == h for r in c) for h in HANTEI}
             print(f"{kk}：ページ {n['page']}、行（読み手 a）{n['gyo']}、一致 {n['icchi']}、出せる段落 {n['danraku']}"
-                  f"（数値に使える印 {n['kazu']}）、OCR の下書きと3字以上違う行 {len(c)}"
+                  f"（数値に使える印 {n['kazu']}。記号の所に b の字を使った段落 {n.get('b_ji', 0)}）、OCR の下書きと3字以上違う行 {len(c)}"
                   f"（{'、'.join(f'{h} {v}' for h, v in hs.items())}）")
             print("  種類ごとの行と一致：" + "、".join(f"{k} {v[1]}/{v[0]}" for k, v in
                                                sorted(n["shurui"].items(), key=lambda x: -x[1][0])))

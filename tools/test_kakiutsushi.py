@@ -76,6 +76,32 @@ class TestOcr(unittest.TestCase):
         self.assertGreaterEqual(K.ocr_chigai("日野椀・合薬を携えて", K.norm("日野柳・台業を携えて")), 2)
 
 
+class TestErabu(unittest.TestCase):
+    KIGOU = {("sogo6", "政策の番号"): "黒丸の数字", ("sogo6", "点"): "・・・", ("sogo6", "ダッシュ"): "決まらない",
+             ("toshimaster", "括弧の番号"): "半角の括弧"}
+
+    def test_seisaku(self):
+        # 政策の番号は画像の字（黒丸の数字）のほう。ほかの字（空白）は a の字
+        self.assertEqual(K.erabu("sogo6", "政策⑦　災害", "政策❼\t災害", self.KIGOU), ("政策❼　災害", 1))
+        self.assertEqual(K.erabu("sogo6", "政策❼　災害", "政策⑦　災害", self.KIGOU), ("政策❼　災害", 0))
+
+    def test_seisaku_igai(self):
+        # 政策の番号でない丸の数字は、表に無い種類なので a の字
+        self.assertEqual(K.erabu("sogo6", "①\t派遣型研修", "❶\t派遣型研修", self.KIGOU), ("①\t派遣型研修", 0))
+
+    def test_ten_dash(self):
+        self.assertEqual(K.erabu("sogo6", "※ごみ…家庭", "※ごみ・・・家庭", self.KIGOU), ("※ごみ・・・家庭", 1))
+        self.assertEqual(K.erabu("sogo6", "―　平均", "――　平均", self.KIGOU), ("―　平均", 0))
+
+    def test_kakko(self):
+        self.assertEqual(K.erabu("toshimaster", "⑴ 策定", "(1) 策定", self.KIGOU), ("(1) 策定", 1))
+        self.assertEqual(K.erabu("sogo6", "⑴ 策定", "(1) 策定", self.KIGOU), ("⑴ 策定", 0))
+
+    def test_hoka_no_chigai(self):
+        # 記号のほかの字が違えば a の字のまま
+        self.assertEqual(K.erabu("sogo6", "政策⑦ 災害", "政策❼ 火災", self.KIGOU), ("政策⑦ 災害", 0))
+
+
 class TestReal(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
@@ -85,13 +111,20 @@ class TestReal(unittest.TestCase):
     def test_kazu(self):
         # 2026-12-12 の数（SCHEMA.md 7.13）
         n = {kk: (x["page"], x["gyo"], x["icchi"], x["danraku"]) for kk, x in K.kazu()}
-        self.assertEqual(n, {"sogo6": (155, 4334, 4095, 3099), "toshimaster": (117, 2953, 2892, 1797)})
+        self.assertEqual(n, {"sogo6": (155, 4334, 4095, 3133), "toshimaster": (117, 2953, 2892, 1884)})
 
     def test_radar(self):
         # レーダー図のページのグラフの行には、数値に使える印を付けない
         ps = K.paragraphs("sogo6", "honpen-04", 17)
         self.assertTrue(ps)
         self.assertFalse(any(x["kazu"] for x in ps if x["kind"] == "グラフ"))
+
+    def test_kigou_jitsubutsu(self):
+        # 2026-12-12：総合計画の政策の番号の13段落は、画像の字（黒丸の数字）
+        ps = K.paragraphs("sogo6", "honpen-05", 1)
+        self.assertIn("政策❼　災害や危機への備えの強化", [x["ji"] for x in ps])
+        n = {kk: x["b_ji"] for kk, x in K.kazu()}
+        self.assertEqual(n, {"sogo6": 13, "toshimaster": 0})
 
     def test_chigai_dasanai(self):
         # OCR の下書きと違う行の一覧で、判定が「書き写しが合う」でない行は段落にしない
