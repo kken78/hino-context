@@ -1,0 +1,6 @@
+keikaku	shurui	gazo	kakunin	memo
+sogo6	政策の番号	黒丸の数字	pt:sogo6/honpen-03/21 pt:sogo6/honpen-04/1 pt:sogo6/honpen-04/3 pt:sogo6/honpen-04/17 pt:sogo6/honpen-04/23 pt:sogo6/honpen-04/25 pt:sogo6/honpen-05/1 pt:sogo6/honpen-05/5 pt:sogo6/honpen-05/7 pt:sogo6/honpen-05/13 pt:sogo6/honpen-05/19 pt:sogo6/honpen-05/21	分野のページの「政策」と「基本施策」の番号は、どのページも色の地に白く塗りつぶした丸の中に数字（❶〜❿の形）。指標の表の行の番号は線だけの丸（①の形）で、政策の番号ではない
+toshimaster	括弧の番号	半角の括弧	pt:toshimaster/honpen-01/1	目次の「(1)」〜「(5)」。括弧と数字の幅が漢字1字分より広く、半角の括弧と数字の形
+sogo6	点	・・・	pt:sogo6/honpen-04/24	指標の表の下の注「※資源ごみ・・・」「※可燃ごみ・・・」。点は字の高さの中ほどに、字の間をあけて3つ並ぶ（中黒の形）
+toshimaster	点	・・・	pt:toshimaster/honpen-03/14	空家率の図の凡例「・・・4.0%未満」など。点は字の高さの中ほどに、字の間をあけて3つ並ぶ（中黒の形）
+sogo6	ダッシュ	決まらない	pt:sogo6/honpen-04/17	レーダー図の凡例「― この県の市町の平均は 50」の線は、図の線で字ではなく、1つか2つかを画像で決められない

@@ -24,8 +24,12 @@ teigi/kisai-kouho.tsv（資料の段落の候補の名前と扱いの対応の�
   （teigi/jiko.tsv）の、読んだテーマの行の name から ID を引く。指標の表の段落（その段落を付けた読み手の行が、どれも hyo が 1）
   は、hyo が 1 の行に分ける。手で行を書かない。
 段落は、町の資料は hino-town-docs の data/text_raw のページを danraku で分け、計画は shiga-hino-plans の data/text_raw の
-ページを同じ決まりで分け、第6次日野町総合計画（pt:sogo6）は sogo6.json の、出典が1ページのブロックの字から sogo6_danraku で
-作る。読み手に渡した段落と同じであることを、束の記録の段落の数と sha256 で確認する。
+ページを同じ決まりで分ける。もとの資料の文字が無い第6次日野町総合計画（pt:sogo6）と都市計画マスタープラン（pt:toshimaster）は、
+ページの画像から2人の読み手が書き写した字の一致した行（tools/kakiutsushi.py の danraku。SCHEMA.md 3.1・7.13。2026-12-12）を段落に
+する。ただし、行政運営の読み取り（taba.json）で読んだ第6次日野町総合計画のページは、そのとき読み手に渡した、sogo6.json の出典が
+1ページのブロックの字（sogo6_danraku）で作る（束の記録の moto が無いページ。字を確認した記録が無いので、その行は出さない）。
+読み手に渡した段落と同じであることを、束の記録の段落の数と sha256 で確認する。束の記録の moto（kakiutsushi）は、その段落の作り方で
+渡したことを示す。
 """
 import argparse
 import csv
@@ -42,6 +46,7 @@ sys.path.insert(0, HERE)
 
 import inputs  # noqa: E402
 import jiko  # noqa: E402
+import kakiutsushi  # noqa: E402
 
 YOMI_DIR = os.path.join(inputs.ROOT, "taio", "yomi-kisai")
 PATH = os.path.join(inputs.ROOT, "taio", "kisai.tsv")
@@ -59,6 +64,8 @@ THEME = "b33"                 # 行政運営の読み取り（2026-11-28 の最�
 # 計画の読み取りで、分野の論点の一覧ではなく、テーマの論点の一覧を使った分野（4つのテーマの中心の分野。SCHEMA.md 7.13）
 THEME_OF_BUNYA = {"01": "hoiku", "18": "kaigo", "30": "chiiki", "32": "kokyo"}
 SOGO6 = "sogo6"
+KAKI_KEIKAKU = kakiutsushi.KEIKAKU   # もとの資料の文字が無く、書き写しの一致した行を段落にする計画
+KAKI, JSON = "kakiutsushi", "json"  # 束の記録の moto（段落の作り方）
 RE_SHIRYO = re.compile(r"^(doc:([a-z0-9-]+)|pt:([a-z0-9][a-z0-9-]*)/([A-Za-z0-9_.-]+))/([0-9]+)$")
 RE_HANI = re.compile(r"^([0-9]+)(?:-([0-9]+))?$")
 RE_TABA = re.compile(r"^taba-([0-9]{2})\.json$")
@@ -72,7 +79,8 @@ TOJI = "」』》）)】≫"
 HIRAKI = "「『《（(【≪"
 
 # 段落の字を確認した記録（「人が PDF で確認」か「生成AIが画像を2回読んで一致」）がある段落（SCHEMA.md 7.13）。
-# 記録の持ち方は、記録を作るときに決める。いまは無いので、第6次日野町総合計画の段落の行は出さない
+# 行政運営の読み取り（taba.json）で sogo6.json の字の段落を読んだ第6次日野町総合計画のページには、記録が無いので、その行は出さない。
+# 書き写しの一致した行の段落（2026-12-12）は、生成AIが画像を2回読んで一致した字なので出す
 KAKUNIN = {}
 
 
@@ -184,24 +192,44 @@ def bunsho_of(shiryo, ids=None):
 _CACHE = {}
 
 
-def page_danraku(inp, shiryo):
-    """資料のページの ID → 段落の字の並び。ページか文字が無ければ None。入力ごとに覚えておく。"""
-    k = (id(inp), shiryo)
+def kyu_pages(yomi_dir=None):
+    """行政運営の読み取り（taba.json）で読んだ、第6次日野町総合計画のページの ID の集まり（sogo6.json の字の段落で読んだページ）。"""
+    path = os.path.join(yomi_dir or YOMI_DIR, "taba.json")
+    k = ("kyu", path)
     if k not in _CACHE:
-        _CACHE[k] = _page_danraku(inp, shiryo)
+        out = set()
+        if os.path.exists(path):
+            with open(path, encoding="utf-8") as f:
+                out = {p["shiryo"] for p in json.load(f) if p["shiryo"].startswith(f"pt:{SOGO6}/")}
+        _CACHE[k] = out
     return _CACHE[k]
 
 
-def _page_danraku(inp, shiryo):
+def page_danraku(inp, shiryo, moto=None):
+    """資料のページの ID → 段落の字の並び。ページか文字が無ければ None。入力ごとに覚えておく。moto は束の記録の段落の作り方
+    （書き写しの計画だけに効く。省くと、行政運営の読み取りで読んだ第6次日野町総合計画のページは json、ほかは kakiutsushi）。"""
+    k = (id(inp), shiryo, moto)
+    if k not in _CACHE:
+        _CACHE[k] = _page_danraku(inp, shiryo, moto)
+    return _CACHE[k]
+
+
+def _page_danraku(inp, shiryo, moto=None):
     m = RE_SHIRYO.match(shiryo)
     if not m:
         return None
     p = int(m.group(5))
     if m.group(2):
         t = inp.doc_text(m.group(2), "text_raw")
-    elif m.group(3) == SOGO6:
-        plan = inp.plan(SOGO6)
-        return (sogo6_danraku(plan, m.group(4), p) or None) if plan else None
+    elif m.group(3) in KAKI_KEIKAKU:
+        if moto is None:
+            moto = JSON if shiryo in kyu_pages() else KAKI
+        if moto == JSON and m.group(3) == SOGO6:
+            plan = inp.plan(SOGO6)
+            return (sogo6_danraku(plan, m.group(4), p) or None) if plan else None
+        if moto != KAKI:
+            return None
+        return kakiutsushi.danraku(m.group(3), m.group(4), p) or None
     else:
         t = inp.pt_text(m.group(3), m.group(4), "text_raw")
     if t is None:
@@ -218,8 +246,9 @@ def sha(paras):
 
 def kakunin_ari(shiryo):
     """段落の字を、出してよいか（SCHEMA.md 7.13）。町の資料と、文字が字になっている計画は、もとの資料の文字なので出す。
-    第6次日野町総合計画は、字を確認した記録があるページだけ。"""
-    return not shiryo.startswith(f"pt:{SOGO6}/") or shiryo in KAKUNIN
+    書き写しの計画（第6次日野町総合計画、都市計画マスタープラン）は、2人の書き写しが一致した行の段落なので出す。ただし、行政運営の
+    読み取りで sogo6.json の字の段落を読んだページは、字を確認した記録があるページだけ。"""
+    return shiryo not in kyu_pages() or shiryo in KAKUNIN
 
 
 def bangou(hani):
@@ -340,8 +369,12 @@ def check_taba(inp, taba):
             if k in seen:
                 bad.append(f"{t['ki']}：{p['shiryo']} を、同じテーマ {t['theme']} の束 {seen[k]} でも読んでいる")
             seen[k] = t["ki"]
-    for s, p in taba_pages(taba).items():
-        ps = page_danraku(inp, s)
+    seen_m = {}
+    for t in taba:                         # 同じページでも、段落の作り方（moto）の違う記録は、それぞれ確認する
+        for p in t["pages"]:
+            seen_m.setdefault((p["shiryo"], p.get("moto")), p)
+    for (s, mo), p in seen_m.items():
+        ps = page_danraku(inp, s, mo)
         if ps is None:
             bad.append(f"束の記録：{s} のページか文字が、入力に無い")
         elif len(ps) != p["danraku"] or sha(ps) != p["sha256"]:
