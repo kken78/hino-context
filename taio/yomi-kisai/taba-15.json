@@ -1,0 +1,22 @@
+[
+ [
+  {
+   "shiryo": "pt:sogo6/honpen-04/13",
+   "danraku": 15,
+   "sha256": "734a1452b944444eeb57cd1f744a41e70f3b98b85e7df94cfdabf21584272b20",
+   "ji": 347,
+   "hyo": 0,
+   "file": "honbun-15-0.txt",
+   "moto": "kakiutsushi"
+  },
+  {
+   "shiryo": "pt:sogo6/honpen-04/14",
+   "danraku": 17,
+   "sha256": "617b88779001ed960099df90d25877f6c9aca4a35ec1a7687cfaa84c226cd8e1",
+   "ji": 475,
+   "hyo": 0,
+   "file": "honbun-15-0.txt",
+   "moto": "kakiutsushi"
+  }
+ ]
+]

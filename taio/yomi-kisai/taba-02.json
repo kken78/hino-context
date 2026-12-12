@@ -505,5 +505,34 @@
    "hyo": 0,
    "file": "/home/claude/yomi/keikaku/honbun-02-1.txt"
   }
+ ],
+ [
+  {
+   "shiryo": "pt:sogo6/honpen-03/7",
+   "danraku": 16,
+   "sha256": "5ea1f4bd31558dcd74a25161033f1478a4a892fe37c3cd9134a9d22bb83d3b27",
+   "ji": 628,
+   "hyo": 0,
+   "file": "honbun-02-2.txt",
+   "moto": "kakiutsushi"
+  },
+  {
+   "shiryo": "pt:sogo6/honpen-03/8",
+   "danraku": 31,
+   "sha256": "2fd6e2d5b08fdbaf765a918a87226400213963087b0fe8fe9e9108a97c3156a0",
+   "ji": 865,
+   "hyo": 0,
+   "file": "honbun-02-2.txt",
+   "moto": "kakiutsushi"
+  },
+  {
+   "shiryo": "pt:sogo6/honpen-03/9",
+   "danraku": 25,
+   "sha256": "78e3f00f08562323eeb7ebeca000811fa4fca83be7e3b9f7b977b29782b8beb0",
+   "ji": 556,
+   "hyo": 0,
+   "file": "honbun-02-2.txt",
+   "moto": "kakiutsushi"
+  }
  ]
 ]

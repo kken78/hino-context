@@ -1034,5 +1034,1082 @@
    "hyo": 1,
    "file": "/home/claude/yomi/keikaku/honbun-24-1.txt"
   }
+ ],
+ [
+  {
+   "shiryo": "pt:sogo6/honpen-05/5",
+   "danraku": 16,
+   "sha256": "5c3157dc9a11a853cfc97cd570831c5d3663a730052069d8a50c25251ecfcf87",
+   "ji": 521,
+   "hyo": 0,
+   "file": "honbun-24-2.txt",
+   "moto": "kakiutsushi"
+  },
+  {
+   "shiryo": "pt:sogo6/honpen-05/6",
+   "danraku": 21,
+   "sha256": "b94f07d8a706672917dee919fd867f03bbdc766e5aadf2bdba10c83b7f42b577",
+   "ji": 938,
+   "hyo": 0,
+   "file": "honbun-24-2.txt",
+   "moto": "kakiutsushi"
+  }
+ ],
+ [
+  {
+   "shiryo": "pt:toshimaster/honpen-01/1",
+   "danraku": 49,
+   "sha256": "126b594f0f82c550586d1a7c823f413dfd6886629df59e97fc77f4314d9b19ee",
+   "ji": 679,
+   "hyo": 0,
+   "file": "honbun-24-3.txt",
+   "moto": "kakiutsushi"
+  },
+  {
+   "shiryo": "pt:toshimaster/honpen-01/2",
+   "danraku": 45,
+   "sha256": "99c54e13be81418f55ae75d26b41873030f16ed47cc5ea03f23938aed1041d3f",
+   "ji": 840,
+   "hyo": 0,
+   "file": "honbun-24-3.txt",
+   "moto": "kakiutsushi"
+  },
+  {
+   "shiryo": "pt:toshimaster/honpen-01/3",
+   "danraku": 0,
+   "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+   "ji": 0,
+   "hyo": 0,
+   "file": "honbun-24-3.txt",
+   "moto": "kakiutsushi"
+  },
+  {
+   "shiryo": "pt:toshimaster/honpen-02/1",
+   "danraku": 9,
+   "sha256": "aee8c0afe1124d1382c80eef27e76630ba0b0dce78b9e2afb58c4af22f9ca6f2",
+   "ji": 521,
+   "hyo": 0,
+   "file": "honbun-24-3.txt",
+   "moto": "kakiutsushi"
+  },
+  {
+   "shiryo": "pt:toshimaster/honpen-02/2",
+   "danraku": 19,
+   "sha256": "2e5854767b0fa0f40055c741cfd4c5697e11fa01966a9138ab2aeaea8f0284b0",
+   "ji": 215,
+   "hyo": 0,
+   "file": "honbun-24-3.txt",
+   "moto": "kakiutsushi"
+  },
+  {
+   "shiryo": "pt:toshimaster/honpen-02/3",
+   "danraku": 22,
+   "sha256": "9dbe1d43ece701138e5b6d1222c0e44d960c9cd517395f695e1b35254828b020",
+   "ji": 296,
+   "hyo": 0,
+   "file": "honbun-24-3.txt",
+   "moto": "kakiutsushi"
+  },
+  {
+   "shiryo": "pt:toshimaster/honpen-02/4",
+   "danraku": 11,
+   "sha256": "edbb85fae87e878bf763f3d7762cb02c93dce3d78b53c2ebb378356f91cdd82b",
+   "ji": 144,
+   "hyo": 0,
+   "file": "honbun-24-3.txt",
+   "moto": "kakiutsushi"
+  },
+  {
+   "shiryo": "pt:toshimaster/honpen-03/1",
+   "danraku": 18,
+   "sha256": "3118c5662981e1d031b80575896d4ac4f7fb56651a0314bc510e44919fffb9c8",
+   "ji": 738,
+   "hyo": 1,
+   "file": "honbun-24-3.txt",
+   "moto": "kakiutsushi"
+  },
+  {
+   "shiryo": "pt:toshimaster/honpen-03/2",
+   "danraku": 5,
+   "sha256": "6a8044a85d6f5d6824040cf23d72763add6a357d8ffb6208fab23997dfbea6d5",
+   "ji": 53,
+   "hyo": 1,
+   "file": "honbun-24-3.txt",
+   "moto": "kakiutsushi"
+  },
+  {
+   "shiryo": "pt:toshimaster/honpen-03/3",
+   "danraku": 17,
+   "sha256": "17abdd276368b04c0efe346604b4b6c7c286f76eb9c897971dfa95e92320be9f",
+   "ji": 490,
+   "hyo": 0,
+   "file": "honbun-24-3.txt",
+   "moto": "kakiutsushi"
+  },
+  {
+   "shiryo": "pt:toshimaster/honpen-03/4",
+   "danraku": 12,
+   "sha256": "2fcb0294983325563a6abc88f3c9b0d2b9a68493c8811fa25bd22c051abe70b3",
+   "ji": 236,
+   "hyo": 0,
+   "file": "honbun-24-3.txt",
+   "moto": "kakiutsushi"
+  },
+  {
+   "shiryo": "pt:toshimaster/honpen-03/5",
+   "danraku": 26,
+   "sha256": "333d95da498b8cb97f184ddb1ae5c00ff269c5a33000c4c24763e3624af6c4c0",
+   "ji": 879,
+   "hyo": 0,
+   "file": "honbun-24-3.txt",
+   "moto": "kakiutsushi"
+  },
+  {
+   "shiryo": "pt:toshimaster/honpen-03/6",
+   "danraku": 18,
+   "sha256": "1ed9956df9e8512e11dd0a555541ea1dae08b286898de1f0792ef2831513d096",
+   "ji": 252,
+   "hyo": 0,
+   "file": "honbun-24-3.txt",
+   "moto": "kakiutsushi"
+  },
+  {
+   "shiryo": "pt:toshimaster/honpen-03/7",
+   "danraku": 13,
+   "sha256": "ce1dd6b3ca415dfeddb897b7749c5ce5af6a4127629f64d20674611d0aeb8be6",
+   "ji": 464,
+   "hyo": 0,
+   "file": "honbun-24-3.txt",
+   "moto": "kakiutsushi"
+  },
+  {
+   "shiryo": "pt:toshimaster/honpen-03/8",
+   "danraku": 9,
+   "sha256": "7b80be3966c22f0f3d84ac7d10f43177964d20a3d439751fbdac9a554745e0c2",
+   "ji": 40,
+   "hyo": 0,
+   "file": "honbun-24-3.txt",
+   "moto": "kakiutsushi"
+  },
+  {
+   "shiryo": "pt:toshimaster/honpen-03/9",
+   "danraku": 13,
+   "sha256": "35bd20693d6d50616dc469d3e8e4012fd446f2774d72893c7e37e93d7ec20caa",
+   "ji": 377,
+   "hyo": 0,
+   "file": "honbun-24-3.txt",
+   "moto": "kakiutsushi"
+  },
+  {
+   "shiryo": "pt:toshimaster/honpen-03/10",
+   "danraku": 3,
+   "sha256": "62d3ad64dec44672fd1fd4cdcee9cd85739a19ce4dc557ff660748a105bf15bc",
+   "ji": 30,
+   "hyo": 0,
+   "file": "honbun-24-3.txt",
+   "moto": "kakiutsushi"
+  },
+  {
+   "shiryo": "pt:toshimaster/honpen-03/11",
+   "danraku": 42,
+   "sha256": "115d960e10ef6c4b55a3dd74ccab60950dbac83743a9e1983482775242b6fafd",
+   "ji": 2230,
+   "hyo": 0,
+   "file": "honbun-24-3.txt",
+   "moto": "kakiutsushi"
+  },
+  {
+   "shiryo": "pt:toshimaster/honpen-03/12",
+   "danraku": 24,
+   "sha256": "b533bb768efdf18ff66d4c0170cc790c467ce6dd574973fb183549119c016243",
+   "ji": 221,
+   "hyo": 0,
+   "file": "honbun-24-3.txt",
+   "moto": "kakiutsushi"
+  },
+  {
+   "shiryo": "pt:toshimaster/honpen-03/13",
+   "danraku": 15,
+   "sha256": "2af9b8f51d475d7aa886953150dd2be44b506a1191147564dba66787b1680f2e",
+   "ji": 400,
+   "hyo": 0,
+   "file": "honbun-24-3.txt",
+   "moto": "kakiutsushi"
+  },
+  {
+   "shiryo": "pt:toshimaster/honpen-03/14",
+   "danraku": 14,
+   "sha256": "9a09a7645e58fed136bb6e9a4e1e5377ef5d7ffd38929e544f511724cc193dcd",
+   "ji": 194,
+   "hyo": 0,
+   "file": "honbun-24-3.txt",
+   "moto": "kakiutsushi"
+  },
+  {
+   "shiryo": "pt:toshimaster/honpen-04/1",
+   "danraku": 13,
+   "sha256": "3afb094a500f41c99d405d1b3ef68efaa0ecbe8154b1286288fa60afc9beb271",
+   "ji": 664,
+   "hyo": 0,
+   "file": "honbun-24-3.txt",
+   "moto": "kakiutsushi"
+  },
+  {
+   "shiryo": "pt:toshimaster/honpen-04/2",
+   "danraku": 7,
+   "sha256": "41d4ff8f444aaeefc64e6e3150d08ecf0201c7f74b7129332f00b6d3b601d6a9",
+   "ji": 52,
+   "hyo": 0,
+   "file": "honbun-24-3.txt",
+   "moto": "kakiutsushi"
+  },
+  {
+   "shiryo": "pt:toshimaster/honpen-04/3",
+   "danraku": 9,
+   "sha256": "d2ce9a1b790ab3f463fcdd77df97ebc50c67cac1665aeeafbde22461bf273747",
+   "ji": 361,
+   "hyo": 0,
+   "file": "honbun-24-3.txt",
+   "moto": "kakiutsushi"
+  },
+  {
+   "shiryo": "pt:toshimaster/honpen-04/4",
+   "danraku": 10,
+   "sha256": "4489e7f787b357d52cd82cc33f0d555422039eb127e0e6f78df9790345647003",
+   "ji": 56,
+   "hyo": 0,
+   "file": "honbun-24-3.txt",
+   "moto": "kakiutsushi"
+  },
+  {
+   "shiryo": "pt:toshimaster/honpen-04/5",
+   "danraku": 25,
+   "sha256": "36b83aead06fb823abb7caf0a6a92c0886b9bf98e9ee80891d63b4879b03c802",
+   "ji": 1217,
+   "hyo": 0,
+   "file": "honbun-24-3.txt",
+   "moto": "kakiutsushi"
+  },
+  {
+   "shiryo": "pt:toshimaster/honpen-04/6",
+   "danraku": 16,
+   "sha256": "24d5193643ab67f80e22fda91b80cf27d94ef490a37e7c9cdf5df8c23e6e81a2",
+   "ji": 518,
+   "hyo": 0,
+   "file": "honbun-24-3.txt",
+   "moto": "kakiutsushi"
+  },
+  {
+   "shiryo": "pt:toshimaster/honpen-04/7",
+   "danraku": 15,
+   "sha256": "bed0c4275ca2e8a1915e68ca3805f2ab90850f631f59a9f18dbe31c74362b31e",
+   "ji": 309,
+   "hyo": 0,
+   "file": "honbun-24-3.txt",
+   "moto": "kakiutsushi"
+  },
+  {
+   "shiryo": "pt:toshimaster/honpen-04/8",
+   "danraku": 30,
+   "sha256": "6b630507c6a4495cfaebef6dcdcad9eb87665020f766b8f4dae26bd0fd7e1bf8",
+   "ji": 629,
+   "hyo": 0,
+   "file": "honbun-24-3.txt",
+   "moto": "kakiutsushi"
+  },
+  {
+   "shiryo": "pt:toshimaster/honpen-04/9",
+   "danraku": 7,
+   "sha256": "9e9872c708855ab8b3fa7a4dca66161773ab36f286e665f56b6d21db56f67968",
+   "ji": 42,
+   "hyo": 0,
+   "file": "honbun-24-3.txt",
+   "moto": "kakiutsushi"
+  },
+  {
+   "shiryo": "pt:toshimaster/honpen-04/10",
+   "danraku": 21,
+   "sha256": "521505a9adb2628fcd06571b73d379e73d8931c758cb007f5e4890c55fc85b58",
+   "ji": 452,
+   "hyo": 0,
+   "file": "honbun-24-3.txt",
+   "moto": "kakiutsushi"
+  },
+  {
+   "shiryo": "pt:toshimaster/honpen-04/11",
+   "danraku": 9,
+   "sha256": "d77e3dda56d497f74b25d13c8e285f845019b1edae250c184b2a5a9a9057ce9c",
+   "ji": 294,
+   "hyo": 0,
+   "file": "honbun-24-3.txt",
+   "moto": "kakiutsushi"
+  },
+  {
+   "shiryo": "pt:toshimaster/honpen-04/12",
+   "danraku": 11,
+   "sha256": "6e60e65579bc37dd33867feeb185ac47a481c25f8c4d153a11833994bfbb7b64",
+   "ji": 441,
+   "hyo": 0,
+   "file": "honbun-24-3.txt",
+   "moto": "kakiutsushi"
+  },
+  {
+   "shiryo": "pt:toshimaster/honpen-04/13",
+   "danraku": 12,
+   "sha256": "cba22e7ba0ac4e3f21a81e7744169450fbd92e0627e5765d3e91797ec1d74f8f",
+   "ji": 212,
+   "hyo": 0,
+   "file": "honbun-24-3.txt",
+   "moto": "kakiutsushi"
+  },
+  {
+   "shiryo": "pt:toshimaster/honpen-05/1",
+   "danraku": 7,
+   "sha256": "9cef705494aa7e7b783729387e6a7d51c44923ead3d4ce78c344d21f6d1479d3",
+   "ji": 394,
+   "hyo": 0,
+   "file": "honbun-24-3.txt",
+   "moto": "kakiutsushi"
+  },
+  {
+   "shiryo": "pt:toshimaster/honpen-05/2",
+   "danraku": 158,
+   "sha256": "f5b3099cba310152ec3365ebbeec726f2d73f97d089b6ebe0526af928690b9d3",
+   "ji": 2667,
+   "hyo": 0,
+   "file": "honbun-24-3.txt",
+   "moto": "kakiutsushi"
+  },
+  {
+   "shiryo": "pt:toshimaster/honpen-05/3",
+   "danraku": 7,
+   "sha256": "f871a80ba1cf99971b1d08b1f6749cfa2dd7439dfa4ed1acf8b6a1d599b16561",
+   "ji": 38,
+   "hyo": 0,
+   "file": "honbun-24-3.txt",
+   "moto": "kakiutsushi"
+  },
+  {
+   "shiryo": "pt:toshimaster/honpen-05/4",
+   "danraku": 26,
+   "sha256": "34f1fe9c3f184c0caec68bdc27e688c6bc0bafe74c1fb4c932cc0435d655e767",
+   "ji": 403,
+   "hyo": 0,
+   "file": "honbun-24-3.txt",
+   "moto": "kakiutsushi"
+  },
+  {
+   "shiryo": "pt:toshimaster/honpen-05/5",
+   "danraku": 14,
+   "sha256": "ca7cd63cc3e92e69c57b7f0f76edc9c5dbf121c4edf2db682c4301e1e5f44c9c",
+   "ji": 294,
+   "hyo": 0,
+   "file": "honbun-24-3.txt",
+   "moto": "kakiutsushi"
+  },
+  {
+   "shiryo": "pt:toshimaster/honpen-05/6",
+   "danraku": 16,
+   "sha256": "e5040f5e55969d34e28c4cda3a56aba3ab638526eb3e165ce7b2a03988d94bd9",
+   "ji": 134,
+   "hyo": 0,
+   "file": "honbun-24-3.txt",
+   "moto": "kakiutsushi"
+  },
+  {
+   "shiryo": "pt:toshimaster/honpen-05/7",
+   "danraku": 14,
+   "sha256": "1513d82ab7b0becca1087bca65e60d5db762c28fbda6ebdac654b89de8e6ebfc",
+   "ji": 219,
+   "hyo": 0,
+   "file": "honbun-24-3.txt",
+   "moto": "kakiutsushi"
+  },
+  {
+   "shiryo": "pt:toshimaster/honpen-05/8",
+   "danraku": 24,
+   "sha256": "7ae15a6ae987487f3f79f37f25b348f07ee1d00e33d3ff7c828675ee26280f4b",
+   "ji": 644,
+   "hyo": 0,
+   "file": "honbun-24-3.txt",
+   "moto": "kakiutsushi"
+  },
+  {
+   "shiryo": "pt:toshimaster/honpen-05/9",
+   "danraku": 6,
+   "sha256": "04bcb602fd27b33aae3e5d48a491ecf1f62ad959bb236837d3b7c6865a980329",
+   "ji": 29,
+   "hyo": 0,
+   "file": "honbun-24-3.txt",
+   "moto": "kakiutsushi"
+  },
+  {
+   "shiryo": "pt:toshimaster/honpen-05/10",
+   "danraku": 21,
+   "sha256": "914217e07fe73751f4f5a80abcfd4c9e134c8290e3c5720fe3b34c5c00ecb246",
+   "ji": 888,
+   "hyo": 0,
+   "file": "honbun-24-3.txt",
+   "moto": "kakiutsushi"
+  },
+  {
+   "shiryo": "pt:toshimaster/honpen-05/11",
+   "danraku": 18,
+   "sha256": "dc44aca8ca409ab158449a0dd771f2eb652571b7919e82e7b62d60c38badde34",
+   "ji": 357,
+   "hyo": 0,
+   "file": "honbun-24-3.txt",
+   "moto": "kakiutsushi"
+  },
+  {
+   "shiryo": "pt:toshimaster/honpen-06/1",
+   "danraku": 20,
+   "sha256": "51ab842b0fd962c23e4171d79408295d11a07360c92787bf1c7c43ded6b2f585",
+   "ji": 559,
+   "hyo": 0,
+   "file": "honbun-24-3.txt",
+   "moto": "kakiutsushi"
+  },
+  {
+   "shiryo": "pt:toshimaster/honpen-06/2",
+   "danraku": 19,
+   "sha256": "0e7db142e45349d51bd28cc249a1ab03c2955973e10e2f524559697997ef95d4",
+   "ji": 273,
+   "hyo": 0,
+   "file": "honbun-24-3.txt",
+   "moto": "kakiutsushi"
+  },
+  {
+   "shiryo": "pt:toshimaster/honpen-06/3",
+   "danraku": 6,
+   "sha256": "7c2b4b378d52b0d20ccc4115e36ab8a4fe7014863e943c1e5c7a33a33c918e76",
+   "ji": 111,
+   "hyo": 0,
+   "file": "honbun-24-3.txt",
+   "moto": "kakiutsushi"
+  },
+  {
+   "shiryo": "pt:toshimaster/honpen-06/4",
+   "danraku": 27,
+   "sha256": "eb3b4bafda83239f65bb7f510aee29f5cbaba123f65a76ad7823c1b51267e02f",
+   "ji": 700,
+   "hyo": 0,
+   "file": "honbun-24-3.txt",
+   "moto": "kakiutsushi"
+  },
+  {
+   "shiryo": "pt:toshimaster/honpen-06/5",
+   "danraku": 18,
+   "sha256": "34f02a949e915226e945bebc8f6d44478169eff6eab8d80aa91351dee555445a",
+   "ji": 464,
+   "hyo": 1,
+   "file": "honbun-24-3.txt",
+   "moto": "kakiutsushi"
+  },
+  {
+   "shiryo": "pt:toshimaster/honpen-06/6",
+   "danraku": 10,
+   "sha256": "385c89f0e41505baa61f671b406f568f31042391d4dd1801e3278f423f98a7ab",
+   "ji": 299,
+   "hyo": 0,
+   "file": "honbun-24-3.txt",
+   "moto": "kakiutsushi"
+  },
+  {
+   "shiryo": "pt:toshimaster/honpen-06/7",
+   "danraku": 24,
+   "sha256": "4dc50ac1488a3d2e88ec1ada4fa9d87ccdffbff90e40828c490953cb02aa4355",
+   "ji": 375,
+   "hyo": 0,
+   "file": "honbun-24-3.txt",
+   "moto": "kakiutsushi"
+  },
+  {
+   "shiryo": "pt:toshimaster/honpen-06/8",
+   "danraku": 23,
+   "sha256": "7e2851a3d015dafe2a174004bbc6adcfb02cc22beb96f703a7235f6c8b7b0512",
+   "ji": 350,
+   "hyo": 0,
+   "file": "honbun-24-3.txt",
+   "moto": "kakiutsushi"
+  },
+  {
+   "shiryo": "pt:toshimaster/honpen-06/9",
+   "danraku": 22,
+   "sha256": "6e23ef5c64f64a3cdb5c1c30fca4c1611e48f48c991f7aeb9064548d4a73d555",
+   "ji": 432,
+   "hyo": 0,
+   "file": "honbun-24-3.txt",
+   "moto": "kakiutsushi"
+  },
+  {
+   "shiryo": "pt:toshimaster/honpen-06/10",
+   "danraku": 23,
+   "sha256": "5f9eacda52f3186147f4b4de4b02be1df771b38ed585f0c65c4d1cd5c2a6d0b6",
+   "ji": 435,
+   "hyo": 0,
+   "file": "honbun-24-3.txt",
+   "moto": "kakiutsushi"
+  },
+  {
+   "shiryo": "pt:toshimaster/honpen-06/11",
+   "danraku": 14,
+   "sha256": "c3a1c1e21cdf66be6fcade1f2230ee3d4a750bce1ff6905d168c7842b3b633a9",
+   "ji": 371,
+   "hyo": 0,
+   "file": "honbun-24-3.txt",
+   "moto": "kakiutsushi"
+  },
+  {
+   "shiryo": "pt:toshimaster/honpen-06/12",
+   "danraku": 7,
+   "sha256": "e50cac83d07eec7ee4978247d18e2a1d4cedb8e0856292dc20cf9842a0eb89ce",
+   "ji": 237,
+   "hyo": 0,
+   "file": "honbun-24-3.txt",
+   "moto": "kakiutsushi"
+  },
+  {
+   "shiryo": "pt:toshimaster/honpen-07/1",
+   "danraku": 20,
+   "sha256": "d204aaed087ee58cd1fc79d9007470e6cbd7a12074112cf6c7980c15f093fb36",
+   "ji": 580,
+   "hyo": 0,
+   "file": "honbun-24-3.txt",
+   "moto": "kakiutsushi"
+  },
+  {
+   "shiryo": "pt:toshimaster/honpen-07/2",
+   "danraku": 7,
+   "sha256": "069740c481186287fc734ab4c445458944683139ecc86620d7c60297f8f38e28",
+   "ji": 3397,
+   "hyo": 0,
+   "file": "honbun-24-3.txt",
+   "moto": "kakiutsushi"
+  },
+  {
+   "shiryo": "pt:toshimaster/honpen-07/3",
+   "danraku": 9,
+   "sha256": "53430572b524b1927dfa9a3b3bb3461196209e3a2b6b7dbffdd9b826a47a0faf",
+   "ji": 125,
+   "hyo": 0,
+   "file": "honbun-24-3.txt",
+   "moto": "kakiutsushi"
+  },
+  {
+   "shiryo": "pt:toshimaster/honpen-07/4",
+   "danraku": 10,
+   "sha256": "4e834f950dffc1642e571b701ae2894b70d05f9c91053ef5c34e4c81fd620919",
+   "ji": 1157,
+   "hyo": 0,
+   "file": "honbun-24-3.txt",
+   "moto": "kakiutsushi"
+  },
+  {
+   "shiryo": "pt:toshimaster/honpen-07/5",
+   "danraku": 10,
+   "sha256": "b5e1e0f4e48d909899ee31a6ed0b89a247fcc18d737ec02183c5c1c350aaa890",
+   "ji": 932,
+   "hyo": 0,
+   "file": "honbun-24-3.txt",
+   "moto": "kakiutsushi"
+  },
+  {
+   "shiryo": "pt:toshimaster/honpen-07/6",
+   "danraku": 5,
+   "sha256": "9e544a2ff1273a9497bf4195c908c07ee075ce4090ddfaaa3d7e8b8f7f20893a",
+   "ji": 419,
+   "hyo": 0,
+   "file": "honbun-24-3.txt",
+   "moto": "kakiutsushi"
+  },
+  {
+   "shiryo": "pt:toshimaster/honpen-08/1",
+   "danraku": 21,
+   "sha256": "c10402f34f6e8026f2062681d114c528fe0754660c566a24b865794150f4244a",
+   "ji": 801,
+   "hyo": 0,
+   "file": "honbun-24-3.txt",
+   "moto": "kakiutsushi"
+  },
+  {
+   "shiryo": "pt:toshimaster/honpen-08/2",
+   "danraku": 20,
+   "sha256": "b356c85a5b4ccc9ee851b08da58d384f6258823fe2fcfe96a08ff029acc8bde8",
+   "ji": 745,
+   "hyo": 0,
+   "file": "honbun-24-3.txt",
+   "moto": "kakiutsushi"
+  },
+  {
+   "shiryo": "pt:toshimaster/honpen-08/3",
+   "danraku": 8,
+   "sha256": "ba090e055c3cd2b58f2735367962b9e99427a7d1e92f4baead6ba258756e05de",
+   "ji": 165,
+   "hyo": 1,
+   "file": "honbun-24-3.txt",
+   "moto": "kakiutsushi"
+  },
+  {
+   "shiryo": "pt:toshimaster/honpen-08/4",
+   "danraku": 16,
+   "sha256": "33aa883e826e3a27fd9681206271e288b89d01031a6e86207f9668e44c6dc35e",
+   "ji": 1076,
+   "hyo": 0,
+   "file": "honbun-24-3.txt",
+   "moto": "kakiutsushi"
+  },
+  {
+   "shiryo": "pt:toshimaster/honpen-08/5",
+   "danraku": 10,
+   "sha256": "b418af6653964402dbfdd4ba2e396a810adacd4e805cfee89fc87a18d61c88bd",
+   "ji": 264,
+   "hyo": 0,
+   "file": "honbun-24-3.txt",
+   "moto": "kakiutsushi"
+  },
+  {
+   "shiryo": "pt:toshimaster/honpen-08/6",
+   "danraku": 14,
+   "sha256": "beb76e1d9e5037618233c0cbd7f7b80a44bdefdb32feffc4ee25c22a1835d432",
+   "ji": 952,
+   "hyo": 0,
+   "file": "honbun-24-3.txt",
+   "moto": "kakiutsushi"
+  },
+  {
+   "shiryo": "pt:toshimaster/honpen-08/7",
+   "danraku": 6,
+   "sha256": "4159a6a61f29979e55c5a2671278a5251394ecda5c34179f9352faf07054a469",
+   "ji": 53,
+   "hyo": 0,
+   "file": "honbun-24-3.txt",
+   "moto": "kakiutsushi"
+  },
+  {
+   "shiryo": "pt:toshimaster/honpen-09/1",
+   "danraku": 20,
+   "sha256": "562bcbc01b2315a0a7ea3a59dfca16abec8a5d4db647d9ae3337e93a924c5d34",
+   "ji": 849,
+   "hyo": 0,
+   "file": "honbun-24-3.txt",
+   "moto": "kakiutsushi"
+  },
+  {
+   "shiryo": "pt:toshimaster/honpen-09/2",
+   "danraku": 19,
+   "sha256": "77a018d6f72887fabcea0fc1c933fcabfe0eeb532cff6967f7a7151c1a420abd",
+   "ji": 699,
+   "hyo": 0,
+   "file": "honbun-24-3.txt",
+   "moto": "kakiutsushi"
+  },
+  {
+   "shiryo": "pt:toshimaster/honpen-09/3",
+   "danraku": 18,
+   "sha256": "31da681fcf767c3dfdcbf9a3e346f97b25f8df1bda7b446005b8e84a048c4f0d",
+   "ji": 679,
+   "hyo": 0,
+   "file": "honbun-24-3.txt",
+   "moto": "kakiutsushi"
+  },
+  {
+   "shiryo": "pt:toshimaster/honpen-09/4",
+   "danraku": 14,
+   "sha256": "2c6adedc02c4bf95c89be49b3ea914eb83374521d25830b16467030797c713f4",
+   "ji": 641,
+   "hyo": 0,
+   "file": "honbun-24-3.txt",
+   "moto": "kakiutsushi"
+  },
+  {
+   "shiryo": "pt:toshimaster/honpen-09/5",
+   "danraku": 11,
+   "sha256": "fbd933f4f00cbcc250a5ee78e660598d4607dfe2ea8aa0ad70696591f3fb4659",
+   "ji": 317,
+   "hyo": 0,
+   "file": "honbun-24-3.txt",
+   "moto": "kakiutsushi"
+  },
+  {
+   "shiryo": "pt:toshimaster/honpen-09/6",
+   "danraku": 4,
+   "sha256": "7a509241cfb07d647557de41c324a23d9956c5d71d45f9aa02e447be73fae500",
+   "ji": 18,
+   "hyo": 0,
+   "file": "honbun-24-3.txt",
+   "moto": "kakiutsushi"
+  },
+  {
+   "shiryo": "pt:toshimaster/honpen-09/7",
+   "danraku": 15,
+   "sha256": "aa7f4f402efd90d970436fa38a9a4bdad7f8175e26819e92cae10e7182dfcfe8",
+   "ji": 629,
+   "hyo": 0,
+   "file": "honbun-24-3.txt",
+   "moto": "kakiutsushi"
+  },
+  {
+   "shiryo": "pt:toshimaster/honpen-09/8",
+   "danraku": 4,
+   "sha256": "6e5dfd228b0adaa780bc9f2d0544e537e34c249e0b68d180debe41891bc51311",
+   "ji": 20,
+   "hyo": 0,
+   "file": "honbun-24-3.txt",
+   "moto": "kakiutsushi"
+  },
+  {
+   "shiryo": "pt:toshimaster/honpen-09/9",
+   "danraku": 9,
+   "sha256": "ad66caaa9828d08a1b26c0e19e4bcf0ddb743221a3ef296fe68b424f13527d87",
+   "ji": 323,
+   "hyo": 0,
+   "file": "honbun-24-3.txt",
+   "moto": "kakiutsushi"
+  },
+  {
+   "shiryo": "pt:toshimaster/honpen-09/10",
+   "danraku": 5,
+   "sha256": "82a9dfd8feed8ee34b5ad0a7f15a994d0ad3831a31f242ba6670dfa2605e53bf",
+   "ji": 26,
+   "hyo": 0,
+   "file": "honbun-24-3.txt",
+   "moto": "kakiutsushi"
+  },
+  {
+   "shiryo": "pt:toshimaster/honpen-10/1",
+   "danraku": 21,
+   "sha256": "0828c5779ab60e5dd53c6a52ea229cff35c0f47553f8f67ac778ae541805129a",
+   "ji": 783,
+   "hyo": 0,
+   "file": "honbun-24-3.txt",
+   "moto": "kakiutsushi"
+  },
+  {
+   "shiryo": "pt:toshimaster/honpen-10/2",
+   "danraku": 7,
+   "sha256": "a754c20efe9280f2b60b8915782350adf2d605170454cfc675974caafeef9b46",
+   "ji": 133,
+   "hyo": 0,
+   "file": "honbun-24-3.txt",
+   "moto": "kakiutsushi"
+  },
+  {
+   "shiryo": "pt:toshimaster/honpen-10/3",
+   "danraku": 20,
+   "sha256": "89eac293f6af91a76ac6b8f309aecfd7f2811fa8e6f2bdbccbb75ef6488ed63c",
+   "ji": 700,
+   "hyo": 0,
+   "file": "honbun-24-3.txt",
+   "moto": "kakiutsushi"
+  },
+  {
+   "shiryo": "pt:toshimaster/honpen-10/4",
+   "danraku": 8,
+   "sha256": "47a21515fc0e73d836ec0fdbf9cdc8b5019ad262ce405a24f64e08e4ffad33ba",
+   "ji": 70,
+   "hyo": 0,
+   "file": "honbun-24-3.txt",
+   "moto": "kakiutsushi"
+  },
+  {
+   "shiryo": "pt:toshimaster/honpen-10/5",
+   "danraku": 16,
+   "sha256": "f8e550d8de16e39af26bdd2cd852a19ea57adca89e2fe0f6a9445c4c9e6b6646",
+   "ji": 586,
+   "hyo": 0,
+   "file": "honbun-24-3.txt",
+   "moto": "kakiutsushi"
+  },
+  {
+   "shiryo": "pt:toshimaster/honpen-10/6",
+   "danraku": 14,
+   "sha256": "ec73fb433fd0aae7aad8c22f443149cd7bf8f6fc8ecb852d2a7bce63c51bd8ac",
+   "ji": 414,
+   "hyo": 0,
+   "file": "honbun-24-3.txt",
+   "moto": "kakiutsushi"
+  },
+  {
+   "shiryo": "pt:toshimaster/honpen-10/7",
+   "danraku": 10,
+   "sha256": "b8b2e5bb997236224f286a17f634e39a2125c59edc08c7d11b6020892864023e",
+   "ji": 336,
+   "hyo": 0,
+   "file": "honbun-24-3.txt",
+   "moto": "kakiutsushi"
+  },
+  {
+   "shiryo": "pt:toshimaster/honpen-10/8",
+   "danraku": 10,
+   "sha256": "90923a67e6fe5b529199db886731eb672437691cf59e8b061f5b75969fe719f3",
+   "ji": 217,
+   "hyo": 0,
+   "file": "honbun-24-3.txt",
+   "moto": "kakiutsushi"
+  },
+  {
+   "shiryo": "pt:toshimaster/honpen-10/9",
+   "danraku": 10,
+   "sha256": "14b8edfcaa44dcaf4a9546d00f729cb54bbf5e94bf4aacd51b9b851923f7c338",
+   "ji": 211,
+   "hyo": 0,
+   "file": "honbun-24-3.txt",
+   "moto": "kakiutsushi"
+  },
+  {
+   "shiryo": "pt:toshimaster/honpen-10/10",
+   "danraku": 19,
+   "sha256": "831bd263e1bd195664eef1571b42b7e72b008fcfc19e4d945198db76d97531d7",
+   "ji": 810,
+   "hyo": 0,
+   "file": "honbun-24-3.txt",
+   "moto": "kakiutsushi"
+  },
+  {
+   "shiryo": "pt:toshimaster/honpen-10/11",
+   "danraku": 11,
+   "sha256": "f1ec1c45adda52775c7d8ae9dd5e8543553e19124d92847c89fd5a42dba5304c",
+   "ji": 715,
+   "hyo": 0,
+   "file": "honbun-24-3.txt",
+   "moto": "kakiutsushi"
+  },
+  {
+   "shiryo": "pt:toshimaster/honpen-11/1",
+   "danraku": 15,
+   "sha256": "32a457a6ed184c9012039392777786af76bfbc8be8c04c59960b4a504693d117",
+   "ji": 459,
+   "hyo": 0,
+   "file": "honbun-24-3.txt",
+   "moto": "kakiutsushi"
+  },
+  {
+   "shiryo": "pt:toshimaster/honpen-11/2",
+   "danraku": 15,
+   "sha256": "b9c9c3e308f7246d6f5e8b2b971e6aa891e0526bedbf69770e231d77f0e547ec",
+   "ji": 502,
+   "hyo": 0,
+   "file": "honbun-24-3.txt",
+   "moto": "kakiutsushi"
+  },
+  {
+   "shiryo": "pt:toshimaster/honpen-11/3",
+   "danraku": 19,
+   "sha256": "44b355d4aa35004cc4ceab0e66e40b2ea87faa30b82ef8e2ddd8390d32806401",
+   "ji": 912,
+   "hyo": 0,
+   "file": "honbun-24-3.txt",
+   "moto": "kakiutsushi"
+  },
+  {
+   "shiryo": "pt:toshimaster/honpen-11/4",
+   "danraku": 10,
+   "sha256": "51f64c57fdfd91782d97d160772289d11b014d604a935e22771180142ef27eb3",
+   "ji": 731,
+   "hyo": 0,
+   "file": "honbun-24-3.txt",
+   "moto": "kakiutsushi"
+  },
+  {
+   "shiryo": "pt:toshimaster/honpen-11/5",
+   "danraku": 25,
+   "sha256": "5568aa9c6799b83a04b66f60b9f12728c8ee06f710d19bbb1da6c5ea98c85776",
+   "ji": 633,
+   "hyo": 0,
+   "file": "honbun-24-3.txt",
+   "moto": "kakiutsushi"
+  },
+  {
+   "shiryo": "pt:toshimaster/honpen-11/6",
+   "danraku": 17,
+   "sha256": "76fb480925c5158ffe4221bc432390aa12e0d1bae5ac8cbe0e256ef6646be86d",
+   "ji": 754,
+   "hyo": 0,
+   "file": "honbun-24-3.txt",
+   "moto": "kakiutsushi"
+  },
+  {
+   "shiryo": "pt:toshimaster/honpen-11/7",
+   "danraku": 14,
+   "sha256": "48dc0a46f3c534803b0dc2083b292910e39ba5c8dfd8d8336e091d38c98a15cd",
+   "ji": 635,
+   "hyo": 0,
+   "file": "honbun-24-3.txt",
+   "moto": "kakiutsushi"
+  },
+  {
+   "shiryo": "pt:toshimaster/honpen-11/8",
+   "danraku": 13,
+   "sha256": "a8ae2ae9238dd65abb4f914d50799b543641d48e8952db285157521599559ad8",
+   "ji": 288,
+   "hyo": 0,
+   "file": "honbun-24-3.txt",
+   "moto": "kakiutsushi"
+  },
+  {
+   "shiryo": "pt:toshimaster/honpen-12/1",
+   "danraku": 13,
+   "sha256": "749ce7b17f332eed1b501110a726ca122e35b07266f66220d9d32c0bb247049f",
+   "ji": 446,
+   "hyo": 0,
+   "file": "honbun-24-3.txt",
+   "moto": "kakiutsushi"
+  }
+ ],
+ [
+  {
+   "shiryo": "pt:toshimaster/honpen-12/2",
+   "danraku": 10,
+   "sha256": "7f2ccc55b95da5a307b85e2ac9896eafb0f8ef43ce10a0475119cb559abaae39",
+   "ji": 367,
+   "hyo": 0,
+   "file": "honbun-24-4.txt",
+   "moto": "kakiutsushi"
+  },
+  {
+   "shiryo": "pt:toshimaster/honpen-12/3",
+   "danraku": 10,
+   "sha256": "250185d1bd0e11b5935abf17a0a14520f5251721eaedea38ff83d710f2d78be6",
+   "ji": 536,
+   "hyo": 0,
+   "file": "honbun-24-4.txt",
+   "moto": "kakiutsushi"
+  },
+  {
+   "shiryo": "pt:toshimaster/honpen-12/4",
+   "danraku": 24,
+   "sha256": "68a89851e4d3e170ded8a2f227116f748ce812bdba15b0a150f4d565eba15ec6",
+   "ji": 598,
+   "hyo": 0,
+   "file": "honbun-24-4.txt",
+   "moto": "kakiutsushi"
+  },
+  {
+   "shiryo": "pt:toshimaster/honpen-12/5",
+   "danraku": 15,
+   "sha256": "25d9fe5cc0230c7ee041d38de25347f6c5b618d6cdac6d9ab0c4151a6b5f84e5",
+   "ji": 620,
+   "hyo": 0,
+   "file": "honbun-24-4.txt",
+   "moto": "kakiutsushi"
+  },
+  {
+   "shiryo": "pt:toshimaster/honpen-12/6",
+   "danraku": 9,
+   "sha256": "80183250f09ad328a8567d95edae726a7d831a7c3cea2c11c07fa856e3cdaa71",
+   "ji": 326,
+   "hyo": 0,
+   "file": "honbun-24-4.txt",
+   "moto": "kakiutsushi"
+  },
+  {
+   "shiryo": "pt:toshimaster/honpen-12/7",
+   "danraku": 11,
+   "sha256": "e6b81e43f009462892d4a3e3f2d6a82fea69b3138c0136b5f5e6bd60ac1257f3",
+   "ji": 205,
+   "hyo": 0,
+   "file": "honbun-24-4.txt",
+   "moto": "kakiutsushi"
+  },
+  {
+   "shiryo": "pt:toshimaster/honpen-13/1",
+   "danraku": 13,
+   "sha256": "69d868bf1c891f13e670c7c71b20230e9f8fbf90a8975cc837ccaa88b6891cbb",
+   "ji": 380,
+   "hyo": 0,
+   "file": "honbun-24-4.txt",
+   "moto": "kakiutsushi"
+  },
+  {
+   "shiryo": "pt:toshimaster/honpen-13/2",
+   "danraku": 17,
+   "sha256": "a0b93ae7f7a8cd198d237345dde0c5ceef679802cac9a381c5c5bfab707759c6",
+   "ji": 760,
+   "hyo": 0,
+   "file": "honbun-24-4.txt",
+   "moto": "kakiutsushi"
+  },
+  {
+   "shiryo": "pt:toshimaster/honpen-13/3",
+   "danraku": 10,
+   "sha256": "7f09462faf210094ac0baf605b0c3cce918d887cfed4e198d1b0cb82b97e0bd8",
+   "ji": 496,
+   "hyo": 0,
+   "file": "honbun-24-4.txt",
+   "moto": "kakiutsushi"
+  },
+  {
+   "shiryo": "pt:toshimaster/honpen-13/4",
+   "danraku": 25,
+   "sha256": "f12b4d7bfa8f4019982940999e222c01aa5d2a0014bc258e2319e6c309c2ca63",
+   "ji": 645,
+   "hyo": 0,
+   "file": "honbun-24-4.txt",
+   "moto": "kakiutsushi"
+  },
+  {
+   "shiryo": "pt:toshimaster/honpen-13/5",
+   "danraku": 21,
+   "sha256": "f40947b5a013410f73fba82397a5e2544bf70911c72af84ab6ae2e403b06f926",
+   "ji": 758,
+   "hyo": 0,
+   "file": "honbun-24-4.txt",
+   "moto": "kakiutsushi"
+  },
+  {
+   "shiryo": "pt:toshimaster/honpen-13/6",
+   "danraku": 5,
+   "sha256": "c68eaa69779507d12597ecfd842867160ebc0abbe4733000685bba605611b5b0",
+   "ji": 33,
+   "hyo": 0,
+   "file": "honbun-24-4.txt",
+   "moto": "kakiutsushi"
+  },
+  {
+   "shiryo": "pt:toshimaster/honpen-14/1",
+   "danraku": 13,
+   "sha256": "6ac109c4a5d6cd246d7017f5c1c9a9bc85fb5abdc7a726d8869aa75dfe165fb6",
+   "ji": 614,
+   "hyo": 0,
+   "file": "honbun-24-4.txt",
+   "moto": "kakiutsushi"
+  },
+  {
+   "shiryo": "pt:toshimaster/honpen-14/2",
+   "danraku": 14,
+   "sha256": "8df94c77a73646363db8336b20f68a95d75639c35b990cf3f2463ccd70cef1cb",
+   "ji": 777,
+   "hyo": 0,
+   "file": "honbun-24-4.txt",
+   "moto": "kakiutsushi"
+  },
+  {
+   "shiryo": "pt:toshimaster/honpen-14/3",
+   "danraku": 10,
+   "sha256": "30872b4e47dc1d5af9fe5a5f1b9e697185fe923e3a89c9839beac082864c0393",
+   "ji": 465,
+   "hyo": 0,
+   "file": "honbun-24-4.txt",
+   "moto": "kakiutsushi"
+  },
+  {
+   "shiryo": "pt:toshimaster/honpen-14/4",
+   "danraku": 14,
+   "sha256": "c32e7a927ab7932219a9493d12e415b24cd9668c87c930e8fa60dce866295e24",
+   "ji": 637,
+   "hyo": 0,
+   "file": "honbun-24-4.txt",
+   "moto": "kakiutsushi"
+  },
+  {
+   "shiryo": "pt:toshimaster/honpen-14/5",
+   "danraku": 8,
+   "sha256": "8841e8de42b75f2b95717bcc61fd4edb831e4bc3ce39206bd235163f1abe335b",
+   "ji": 111,
+   "hyo": 0,
+   "file": "honbun-24-4.txt",
+   "moto": "kakiutsushi"
+  }
  ]
 ]
