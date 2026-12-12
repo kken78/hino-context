@@ -4,8 +4,13 @@
 使い方：
   python3 -B tools/kisai_junbi.py                 準備の表（taio/yomi-kisai/junbi/junbi.tsv）を作る
   python3 -B tools/kisai_junbi.py --kensa         作り直した行が準備の表と同じかを確認する（違えば終了コード 1。書き換えない）
-  python3 -B tools/kisai_junbi.py --zairyo <場所> 読み手に渡す材料（束ごとの本文、テーマごとの論点の一覧、束の記録）を、
-                                                  リポジトリの外の <場所> に書く
+  python3 -B tools/kisai_junbi.py --zairyo <場所> [--taba <束,束,…>]
+                                                  読み手に渡す材料（束ごとの本文、テーマごとの論点の一覧、束の記録）を、
+                                                  リポジトリの外の <場所> に書く。--taba で束を選ぶ（省くと全部）
+  python3 -B tools/kisai_junbi.py --torikomi <場所> [--taba <束,束,…>]
+                                                  読み手 a と b の出力（<場所>/<読み手>/<分野>-<束>-<読み手>.tsv）を確認し、
+                                                  taio/yomi-kisai/ に写して、束の記録 taba-<分野>.json に束を足す
+                                                  （taio/kisai.tsv は作らない。SCHEMA.md 7.13 の「読みの材料と取り込み」）
   python3 -B tools/kisai_junbi.py --mitsumori     計画ごと、テーマごとのページ、段落、字、束、候補の論点の数を出す
   python3 -B tools/kisai_junbi.py --jisshi        実施計画（jisshi）を読むことで出力が変わるかの比較の数を出す
 
@@ -14,14 +19,16 @@
               （tools/kisai.py の theme_of_bunya）。honpen-02 の16ページと honpen-06 の2ページは、分野㉝のテーマ（b33）
   toshimaster 本編 honpen-01〜14 の全部のページ。テーマは、sogo6 のメタデータの sogo で相手の id がこの計画の分野のテーマ
   youho       本編（令和8年6月一部改正のあとの版）の全部のページと、令和7年3月策定の版のうち、本文が新しい版のどのページとも
-              同じでないページ。テーマは hoiku（分野①）
+              同じでないページ。テーマは、割り当ての表（taio/yomi-kisai/wariate.tsv）の youho の行の分野のテーマ（2026-12-13 は
+              ①の hoiku だけ。依頼者の決定）
   senryaku2   本編のうち、総合戦略の取り組み（torikumi の programs のブロック）の出典のページ。テーマは、そのブロックの取り組みの
               分野（taio/kensho-bunya.tsv）のテーマ
 段落：sogo6 と toshimaster は、もとの資料から取り出した文字が無いので、ページの画像から2人の読み手が書き写した字の一致した行
 （tools/kakiutsushi.py の danraku。taio/yomi-kakiutsushi/。SCHEMA.md 3.1・7.13。依頼者の決定 2026-12-12）を段落にする。
 ほかは data/text_raw のページを tools/kisai.py の danraku で分ける。
 束：テーマと計画の組ごとに、ページの順に、字の数 60,000 字まで、ページ 100 までで分ける（2026-11-28 の束の大きさに合わせた）。
-束の番号は、taio/yomi-kisai/taba-<分野>.json の使った番号の次から振る。
+束の番号は、taio/yomi-kisai/taba-<分野>.json の使った番号のうち、いまの準備の表の束を除いたものの次から振る（取り込んだあとも
+番号が変わらないようにするため。2026-12-13）。
 """
 import argparse
 import csv
@@ -188,7 +195,10 @@ def pages(inp):
         for p in range(1, n + 1):
             out.append(dict(keikaku="toshimaster", file=f, page=p, moto=KAKI,
                             themes=[(no_theme(no), f"総合計画の分野{no}の関連する個別計画") for no in nos]))
-    # youho
+    # youho（テーマは割り当ての表の youho の行。依頼者の決定 2026-12-13）
+    yno = [r["bunya"] for r in ks.read_wariate() if r["plan"] == "youho"]
+    if not yno:
+        raise JunbiError("割り当ての表（taio/yomi-kisai/wariate.tsv）に youho の行が無い")
     shin = text_of(inp, "youho", YOUHO_SHIN, RAW)
     keys = {page_key(x) for x in shin}
     for f, ps in ((YOUHO_SHIN, shin), (YOUHO_KYU, text_of(inp, "youho", YOUHO_KYU, RAW))):
@@ -198,8 +208,9 @@ def pages(inp):
             if not t.strip():
                 continue
             out.append(dict(keikaku="youho", file=f, page=p, moto=RAW,
-                            themes=[("hoiku", "テーマ hoiku の作り直しの題材（割り当ての案）" if f == YOUHO_SHIN
-                                     else "令和7年3月策定の版で、本文が新しい版のどのページとも同じでないページ（割り当ての案）")]))
+                            themes=[(no_theme(no), f"割り当ての表の youho の行（分野{no}。依頼者の決定 2026-12-13）" if f == YOUHO_SHIN
+                                     else f"令和7年3月策定の版で、本文が新しい版のどのページとも同じでないページ（割り当ての表の youho の行。"
+                                     f"分野{no}）") for no in yno]))
     # senryaku2
     sk = senryaku_pages(inp, kensho_bunya())
     for (f, p), nos in sorted(sk.items(), key=lambda x: (x[0][0], x[0][1])):
@@ -218,11 +229,14 @@ def page_key(t):
     return "".join(re.sub(r"\s", "", l) for l in ls if l and not re.fullmatch(r"[0-9]+", l))
 
 
-def taba_used():
-    """taio/yomi-kisai/taba-<分野>.json → 分野の2桁 → 使った束の番号の最大。"""
+def taba_used(nozoku=None):
+    """taio/yomi-kisai/taba-<分野>.json → 分野の2桁 → 使った束の番号の最大。nozoku（束の名前の集まり）の束は数えない。省くと、
+    いまの準備の表（junbi.tsv）の束を除く（取り込んだ束で番号がずれないようにする。SCHEMA.md 7.13。2026-12-13）。"""
+    if nozoku is None:
+        nozoku = {r["taba"] for r in read()} if os.path.exists(PATH) else set()
     out = {}
     for t in ks.read_taba():
-        if t["keikaku"]:
+        if t["keikaku"] and t["ki"] not in nozoku:
             b, n = t["ki"].split("-")
             out[b] = max(out.get(b, -1), int(n))
     return out
@@ -300,9 +314,28 @@ def ronten_ichiran(jiko_rows, theme, kihon_names):
     return "\n".join(L).rstrip() + "\n"
 
 
+def erabu(rows, taba):
+    """準備の表の行のうち、束の名前の並び taba（None なら全部）の行。準備の表に無い束があれば JunbiError。"""
+    if taba is None:
+        return rows
+    have = {r["taba"] for r in rows}
+    nai = [t for t in taba if t not in have]
+    if nai:
+        raise JunbiError(f"準備の表に無い束（{'、'.join(nai)}）")
+    return [r for r in rows if r["taba"] in set(taba)]
+
+
+def taba_kiroku(inp, rs):
+    """束の準備の表の行 → 束の記録（taio/yomi-kisai/taba-<分野>.json の束の番号の位置に置くページの並び）。"""
+    fn = f"honbun-{rs[0]['taba']}.txt"
+    return [dict(shiryo=r["shiryo"], danraku=int(r["danraku"]), sha256=r["sha256"], ji=int(r["ji"]),
+                 hyo=len(ks.shihyo_of(inp, r["shiryo"])), file=fn, **({"moto": KAKI} if r["moto"] == KAKI else {}))
+            for r in rs]
+
+
 def zairyo(inp, rows, out):
     """読み手に渡す材料を out に書く。束ごとの本文 honbun-<束>.txt、テーマごとの論点の一覧 ronten-<テーマ>.txt、
-    分野ごとの束の記録 taba-<分野>.json（taio/yomi-kisai/taba-<分野>.json に足す形。足すのは読み取りのあと）。"""
+    分野ごとの束の記録 taba-<分野>.json（taio/yomi-kisai/taba-<分野>.json に足す形。足すのは読み取りのあと。--torikomi）。"""
     os.makedirs(out, exist_ok=True)
     jrows = jiko.read()
     kn = jiko.kihon_names_of(inp)
@@ -330,9 +363,7 @@ def zairyo(inp, rows, out):
         with open(os.path.join(out, fn), "w", encoding="utf-8") as f:
             f.write("\n".join(L))
         b2, n = tb.split("-")
-        taba.setdefault(b2, {})[int(n)] = [dict(shiryo=r["shiryo"], danraku=int(r["danraku"]), sha256=r["sha256"],
-                                               ji=int(r["ji"]), hyo=len(ks.shihyo_of(inp, r["shiryo"])), file=fn,
-                                               **({"moto": KAKI} if r["moto"] == KAKI else {})) for r in rs]
+        taba.setdefault(b2, {})[int(n)] = taba_kiroku(inp, rs)
     for b2, xs in taba.items():
         with open(os.path.join(out, f"taba-{b2}.json"), "w", encoding="utf-8") as f:
             json.dump([xs.get(i) for i in range(max(xs) + 1)], f, ensure_ascii=False, indent=1)
@@ -340,6 +371,89 @@ def zairyo(inp, rows, out):
         with open(os.path.join(out, f"ronten-{th}.txt"), "w", encoding="utf-8") as f:
             f.write(ronten_ichiran(jrows, th, kn))
     return len(by)
+
+
+def torikomi(inp, rows, src, taba=None, yomi_dir=None):
+    """読み手 a と b の出力（src/<読み手>/<分野>-<束>-<読み手>.tsv）を確認して、yomi_dir（省くと taio/yomi-kisai/）に写し、
+    束の記録 taba-<分野>.json の束の番号の位置に束を足す（SCHEMA.md 7.13 の「読みの材料と取り込み」）。taba を省くと、a と b の
+    両方の出力がある束の全部。合わないものが1つでもあれば、何も書かずに JunbiError。→ 取り込んだ束の名前の並び。"""
+    yomi_dir = yomi_dir or ks.YOMI_DIR
+    by = {}
+    for r in rows:
+        by.setdefault(r["taba"], []).append(r)
+    ari = {}
+    for y in ks.YOMITE:
+        d = os.path.join(src, y)
+        for fn in (sorted(os.listdir(d)) if os.path.isdir(d) else []):
+            m = ks.RE_FILE.match(fn)
+            if not m or m.group(3) != y:
+                raise JunbiError(f"出力のファイルの名前の形が違う（{y}/{fn}）")
+            ari.setdefault(f"{m.group(1)}-{m.group(2)}", set()).add(y)
+    if taba is None:
+        katahou = sorted(t for t, ys in ari.items() if ys != set(ks.YOMITE))
+        if katahou:
+            raise JunbiError(f"片方の読み手の出力しか無い束（{'、'.join(katahou)}）")
+        taba = sorted(ari)
+    bad, kaku, kiroku = [], {}, {}
+    for tb in taba:
+        if tb not in by:
+            bad.append(f"束 {tb} が準備の表に無い")
+            continue
+        if ari.get(tb, set()) != set(ks.YOMITE):
+            bad.append(f"束 {tb} の、読み手 {'・'.join(sorted(set(ks.YOMITE) - ari.get(tb, set())))} の出力が無い")
+            continue
+        rec = taba_kiroku(inp, by[tb])
+        pages = {p["shiryo"]: p for p in rec}
+        for y in ks.YOMITE:
+            fn = f"{tb}-{y}.tsv"
+            with open(os.path.join(src, y, fn), encoding="utf-8", newline="") as f:
+                ji = f.read()
+            rd = csv.DictReader(io.StringIO(ji), delimiter="\t", quoting=csv.QUOTE_NONE)
+            if rd.fieldnames != ks.FILE_COLS_KEIKAKU:
+                bad.append(f"{y}/{fn} の列が違う（{rd.fieldnames}）")
+                continue
+            for g, r in enumerate(rd, 2):
+                w = f"{y}/{fn} {g} 行目"
+                if None in r or any(v is None for v in r.values()):
+                    bad.append(f"{w}：列の数が違う")
+                    continue
+                if r["shiryo"] not in pages:
+                    bad.append(f"{w}：shiryo が束のページに無い（{r['shiryo']}）")
+                    continue
+                try:
+                    ns = ks.bangou(r["hani"])
+                except ks.KisaiError as e:
+                    bad.append(f"{w}：{e}")
+                    continue
+                if not ns or ns[0] < 1 or ns[-1] > pages[r["shiryo"]]["danraku"]:
+                    bad.append(f"{w}：{r['shiryo']} に無い段落がある（{r['hani']}）")
+            saki = os.path.join(yomi_dir, fn)
+            if os.path.exists(saki):
+                with open(saki, encoding="utf-8", newline="") as f:
+                    if f.read() != ji:
+                        bad.append(f"{os.path.relpath(saki, inputs.ROOT)} がすでにあり、字が出力と違う")
+            kaku[saki] = ji
+        b2, n = tb.split("-")
+        path = os.path.join(yomi_dir, f"taba-{b2}.json")
+        if path not in kiroku:
+            kiroku[path] = []
+            if os.path.exists(path):
+                with open(path, encoding="utf-8") as f:
+                    kiroku[path] = json.load(f)
+        xs = kiroku[path]
+        xs += [None] * (int(n) + 1 - len(xs))
+        if xs[int(n)] is not None and xs[int(n)] != rec:
+            bad.append(f"{os.path.relpath(path, inputs.ROOT)} の束の番号 {n} の位置に、別の記録がある")
+        xs[int(n)] = rec
+    if bad:
+        raise JunbiError(f"取り込めない（{len(bad)} 件）\n" + "\n".join("  - " + b for b in bad[:200]))
+    for saki, ji in kaku.items():
+        with open(saki, "w", encoding="utf-8", newline="") as f:
+            f.write(ji)
+    for path, xs in kiroku.items():
+        with open(path, "w", encoding="utf-8") as f:
+            json.dump(xs, f, ensure_ascii=False, indent=1)
+    return list(taba)
 
 
 def mitsumori(rows, jiko_rows):
@@ -405,7 +519,10 @@ def main(argv=None):
     g.add_argument("--zairyo")
     g.add_argument("--mitsumori", action="store_true")
     g.add_argument("--jisshi", action="store_true")
+    g.add_argument("--torikomi")
+    ap.add_argument("--taba", help="束の名前を「,」でつなぐ（--zairyo と --torikomi で使う）")
     a = ap.parse_args(argv)
+    sel = [t for t in a.taba.split(",") if t] if a.taba else None
     try:
         inp = inputs.Inputs()
         if a.jisshi:
@@ -432,8 +549,20 @@ def main(argv=None):
             return 1
         print(f"準備の表：作り直した行と同じ（{len(rows)} 行、束 {len({r['taba'] for r in rows})}）")
         return 0
+    if a.torikomi:
+        try:
+            xs = torikomi(inp, rows, a.torikomi, sel)
+        except (JunbiError, OSError, UnicodeDecodeError) as e:
+            print(f"止めた：{e}", file=sys.stderr)
+            return 1
+        print(f"取り込んだ：束 {len(xs)}（{'、'.join(xs)}）")
+        return 0
     if a.zairyo:
-        n = zairyo(inp, rows, a.zairyo)
+        try:
+            n = zairyo(inp, erabu(rows, sel), a.zairyo)
+        except JunbiError as e:
+            print(f"止めた：{e}", file=sys.stderr)
+            return 1
         print(f"材料を書いた：{a.zairyo}（束 {n}）")
         return 0
     if a.mitsumori:

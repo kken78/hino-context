@@ -469,10 +469,21 @@ def read_wariate(path=None):
         return inputs.read_tsv(f.read(), os.path.relpath(path, inputs.ROOT), WARIATE_COLS)
 
 
-def check_wariate(rows, taba, kanren):
+def junbi_kumi(path=None):
+    """準備の表（taio/yomi-kisai/junbi/junbi.tsv。SCHEMA.md 7.13 の「計画の読み取りの続きの準備」）で読む（計画, 分野の番号）の組の
+    集まり。表が無ければ空。"""
+    path = path or os.path.join(YOMI_DIR, "junbi", "junbi.tsv")
+    if not os.path.exists(path):
+        return set()
+    with open(path, encoding="utf-8") as f:
+        rows = inputs.read_tsv(f.read(), os.path.relpath(path, inputs.ROOT))
+    return {(r["keikaku"], bunya_of_theme(r["theme"])) for r in rows}
+
+
+def check_wariate(rows, taba, kanren, junbi=frozenset()):
     """割り当ての表の検査 → 問題の並び。kanren は、分野の番号（入力の字）→ 総合計画の関連する個別計画に結び付いた計画の id の
     集まり。計画の読み取りの束で読んだ（計画, 分野）の組は、関連する個別計画か、割り当ての表のどちらかにあること。割り当ての表の
-    行は、読んだ組で、関連する個別計画に無いこと。"""
+    行は、読んだ組か、準備の表で読む組（junbi。まだ取り込んでいない組。2026-12-13）で、関連する個別計画に無いこと。"""
     bad, yonda = [], set()
     for t in taba:
         if t["keikaku"]:
@@ -484,8 +495,8 @@ def check_wariate(rows, taba, kanren):
         if k in wa or not r["riyu"].strip():
             bad.append(f"wariate.tsv {i} 行目：plan と bunya の組が重なっているか、riyu が空")
         wa.add(k)
-        if k not in yonda:
-            bad.append(f"wariate.tsv {i} 行目：{r['plan']} を分野 {r['bunya']} で読んだ束が無い")
+        if k not in yonda and k not in junbi:
+            bad.append(f"wariate.tsv {i} 行目：{r['plan']} を分野 {r['bunya']} で読んだ束も、準備の表で読む組も無い")
         if r["plan"] in kanren.get(r["bunya"], set()):
             bad.append(f"wariate.tsv {i} 行目：{r['plan']} は、分野 {r['bunya']} の関連する個別計画に結び付いている")
     for p, b in sorted(yonda - wa):
@@ -830,7 +841,7 @@ def main(argv=None):
     names = {th: {r["name"] for r in jiko.of_theme(jiko_rows, th)} for th in themes}
     jids = {th: {r["id"] for r in jiko.of_theme(jiko_rows, th)} for th in themes}
     bad = check_taba(inp, taba) + check_yomi(yomi, taba, names) + check_kouho(kouho_rows, yomi, jids) \
-        + check_wariate(wariate, taba, kanren)
+        + check_wariate(wariate, taba, kanren, junbi_kumi())
     if bad:
         print(f"止めた：合わないものがある（{len(bad)} 件）", file=sys.stderr)
         print("\n".join("  - " + b for b in bad[:200]), file=sys.stderr)

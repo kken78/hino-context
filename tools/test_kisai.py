@@ -86,6 +86,11 @@ class TestParts(unittest.TestCase):
         self.assertEqual(len(ks.check_wariate([], taba, {})), 2)
         self.assertEqual(len(ks.check_wariate(rows + [dict(plan="midori", bunya="⑳", riyu="x")], taba, {"⑳": {"bunbetsu"}})), 1)
         self.assertEqual(len(ks.check_wariate(rows, taba, {"⑳": {"bunbetsu", "kankyo"}})), 1)
+        # 準備の表で読む組（まだ取り込んでいない組）の行は、読んだ束が無くてもよい（2026-12-13）
+        yh = [dict(plan="youho", bunya="①", riyu="依頼者の決定")]
+        self.assertEqual(len(ks.check_wariate(rows + yh, taba, {"⑳": {"bunbetsu"}})), 1)
+        self.assertEqual(ks.check_wariate(rows + yh, taba, {"⑳": {"bunbetsu"}}, {("youho", "①")}), [])
+        self.assertEqual(len(ks.check_wariate(rows + yh, taba, {"⑳": {"bunbetsu"}}, {("youho", "②")})), 1)
 
     def test_kakunin(self):
         # 総合計画の段落は、字を確認した記録が無い間は出さない
@@ -161,7 +166,7 @@ class TestReal(unittest.TestCase):
         bunsho = [r["bunsho"] for r in brows]
         kr = ks.read_kouho()
         self.assertEqual(ks.check_kouho(kr, yomi, {th: {r["id"] for r in jiko.of_theme(jiko_rows, th)} for th in themes}), [])
-        self.assertEqual(ks.check_wariate(ks.read_wariate(), taba, ks.kanren_plans(inp, brows)), [])
+        self.assertEqual(ks.check_wariate(ks.read_wariate(), taba, ks.kanren_plans(inp, brows), ks.junbi_kumi()), [])
         rows = ks.make_rows(yomi, taba, jiko_rows, bunsho, kr)
         with open(ks.PATH, encoding="utf-8") as f:
             self.assertEqual(ks.dumps(rows), f.read())
