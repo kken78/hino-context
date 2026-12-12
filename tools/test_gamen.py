@@ -641,7 +641,8 @@ class TestJijitsu(unittest.TestCase):
             self.assertIn(w, t)
         h = R.ichiran_html()
         self.assertIn(gamen.E(G.K.bun("gamen-nb-sum")), h)
-        self.assertIn("8ページ", h)
+        # 2026-12-13：再編整備計画の記述が hoiku11 に付いたので、資料の並びの根拠は、再編整備計画の章立ての要素の文とページになった（前は「8ページ」）
+        self.assertIn("26ページ", h)
 
 
 class TestSideMei(unittest.TestCase):
@@ -1010,12 +1011,15 @@ class TestKihonNarabi(unittest.TestCase):
                 D = gk.sagasu_data(f.read())
         out, kazu = gk.narabi_kensa(D)
         self.assertEqual(out, [])
-        self.assertEqual((kazu["jishin"], kazu["kei"], kazu["kei_basho"], kazu["sonota"], kazu["sonota_basho"]), (57, 137, 27, 164, 46))
+        self.assertEqual((kazu["jishin"], kazu["kei"], kazu["kei_basho"], kazu["sonota"], kazu["sonota_basho"]), (57, 148, 28, 183, 57))   # 2026-12-13：再編整備計画の章立ての論点が11・1か所増えた（33・5か所 → 44・6か所。足した論点と、再編整備計画の記述が付いた論点）、そのほかが19・11か所増えた（足した論点。都市計画マスタープランの章立てに入れた論点は、この形ではページが無いので数に入らない）。前は (57, 137, 27, 164, 46)
         N = gk.kihon_narabi(D)
         b = N[("①", "3")]["bloc"]
         self.assertEqual([(t, n, len(v)) for t, n, v in b[:2]],
-                         [("k", "日野町幼児教育保育施設再編整備計画", 20), ("k", "日野町公共施設等総合管理計画", 1)])
-        self.assertEqual([t for t, _, _ in b[2:]], ["g"] * 16)
+                         [("k", "日野町幼児教育保育施設再編整備計画", 26), ("k", "日野町公共施設等総合管理計画", 1)])   # 2026-12-13：①(3)の再編整備計画の章立ての論点が6増えた。前は 20
+        # 2026-12-13：グループの数は前と同じ16。基本施策そのものとして足した hoiku161（幼児教育・保育の充実）は、
+        # ID がテーマの形なので基本施策そのものの印（j）が付かず、どのグループにも入らないので「そのほか」に出る（SCHEMA.md 7.9）。前は ["g"] * 16
+        self.assertEqual([t for t, _, _ in b[2:]], ["g"] * 16 + ["s"])
+        self.assertEqual(b[-1][2], ["hoiku161"])
         b = N[("㉓", "1")]["bloc"]
         self.assertEqual(b[0], ("j", "", ["b23-k1"]))
         self.assertEqual(D["R"]["b23-k1"]["n"], "災害に強いまちづくりの推進")

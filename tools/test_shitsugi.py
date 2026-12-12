@@ -125,12 +125,12 @@ class TestRepo(unittest.TestCase):
         x = st.tsukuru(inp)
         self.assertEqual(len(x["qs"]), 520)
         sh_, kn = x["shudai"], x["konkyo"]
-        self.assertEqual((len(sh_), sum(r["yomi"] == "一致" for r in sh_)), (5335, 3281))   # 読み直しの前は (5209, 3256)。読み直し（その2。2026-11-29）の前は (5128, 3216)
+        self.assertEqual((len(sh_), sum(r["yomi"] == "一致" for r in sh_)), (5645, 3490))   # 2026-12-13：①⑱㉜の基本施策そのものの論点（7.9）に、読み手の行が付いた（310。一致 209）。前は (5335, 3281)。 読み直しの前は (5209, 3256)。読み直し（その2。2026-11-29）の前は (5128, 3216)
         self.assertEqual(len({(r["question"], r["n"]) for r in sh_}), 1012)   # 読み直しの前は 1027。読み直し（その2）の前は 1010
-        self.assertEqual(len(kn), 775)   # 読み直しの前は 798。読み直し（その2）の前は 810
-        self.assertEqual(sum(bool(st.ji_of_chu(r["chu"])) for r in sh_), 18)   # 読み直しの前は 234。読み直し（その2）の前は 16
+        self.assertEqual(len(kn), 792)   # 2026-12-13：①⑱㉜の基本施策そのものの論点に付いた質疑が取り上げた資料と出来事の行（17）。前は 775。 読み直しの前は 798。読み直し（その2）の前は 810
+        self.assertEqual(sum(bool(st.ji_of_chu(r["chu"])) for r in sh_), 20)   # 2026-12-13：①⑱㉜の基本施策そのものの論点に付いた行のうち2つに、字は別の議案の話と書いた読み手がいる。前は 18。 読み直しの前は 234。読み直し（その2）の前は 16
         # 入れなかった読み手の行（2026-11-28）：中心の分野①⑱㉜の基本施策の行、分野に無い話題、入れ先なし
-        self.assertEqual({k: sum(v.values()) for k, v in x["nai"].items()}, dict(kihon_nashi=441, wadai=182, nashi=149))   # 読み直しの前は 493、200、141。読み直し（その2）の前は 450、192、141
+        self.assertEqual({k: sum(v.values()) for k, v in x["nai"].items()}, dict(kihon_nashi=0, wadai=182, nashi=149))   # 2026-12-13：①⑱㉜の基本施策そのものの論点（7.9）ができたので、基本施策の行の置き先ができた（読み手の行 441 → 0。まとめて 310 行）。前は 441。 読み直しの前は 493、200、141。読み直し（その2）の前は 450、192、141
         self.assertEqual(len(x["nai"]["nashi"]), 23)   # 読み直しの前は 14。読み直し（その2）の前は 16
         # 台帳が直った区切りの読み直し（2026-11-28）：36区切りを束72〜79で読み直し、前の束（31）のその区切りの読みは使わない
         # 読み直し（その2。2026-11-29）：87区切りを束80〜94で読み直した。前は (36, 31)

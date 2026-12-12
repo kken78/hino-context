@@ -247,8 +247,8 @@ class TestHyo(unittest.TestCase):
         # 束9 で読み直して、行629（一致539、1回だけ90）。置かない論点0。束10・11（公共施設の論点に章立てを入れた）のあとは
         # 行625（一致537）。束12（kokyo61・kokyo71）と束13（P5 の改定。施設類型の節の論点8）のあとは、行636（一致543、1回だけ93）
         rows = self.rows
-        self.assertEqual(len({r["jiko"] for r in rows}), 423)
-        self.assertEqual((len(rows), sum(r["yomi"] == ichi.ICCHI for r in rows)), (636, 543))
+        self.assertEqual(len({r["jiko"] for r in rows}), 445)   # 2026-12-13：対象に入った論点22（足した論点21と、theme に chiiki を足した b11-16）。前は 423
+        self.assertEqual((len(rows), sum(r["yomi"] == ichi.ICCHI for r in rows)), (663, 565))   # 2026-12-13：束14〜16 のあと。足した論点の行が加わった。前は (636, 543)
         # 束13：複数の施設をまとめた論点は、施設が使われる分野の全部と㉜に置く（SKILL.md 4.12 の P5。2026-11-30）。保健・福祉施設は、
         # 2人とも高齢者福祉の分野（⑱）と㉜(1) に置いた
         k80 = [(r["oku"], r["yomi"]) for r in rows if r["jiko"] == "kokyo80"]
