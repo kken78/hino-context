@@ -44,10 +44,21 @@ def source_texts(inp, key):
         out = [r["ji"] for r in inp.gaibu() if r["id"] == g[0] and r["page"] == g[1]]
     elif kind == "pt":
         out = [page_of(inp.pt_text(g[0], g[1], layer), int(g[2])) for layer in ("text", "text_raw")]
+        out.append(kaki_text(g[0], g[1], int(g[2])))
     else:
         return None
     out = [t for t in out if t is not None]
     return out or None
+
+
+def kaki_text(pid, name, page):
+    """もとの資料の文字が無い計画（tools/kakiutsushi.py の KEIKAKU）のページの、2人の書き写しの一致した行（段落）を改行でつないだ字。
+    書き写しの計画でないか、ページが無ければ None（SCHEMA.md §3。2026-12-13）。OCR の下書きは使わない。"""
+    import kakiutsushi
+    if pid not in kakiutsushi.KEIKAKU:
+        return None
+    ps = kakiutsushi.danraku(pid, name, page)
+    return None if not ps else "\n".join(ps)
 
 
 @dataclass

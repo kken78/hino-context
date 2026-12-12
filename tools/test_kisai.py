@@ -99,6 +99,15 @@ class TestParts(unittest.TestCase):
         # 総合計画の段落は、字を確認した記録が無い間は出さない
         self.assertTrue(ks.kakunin_ari("doc:jinji-ikusei-hoshin/14"))
         self.assertFalse(ks.kakunin_ari("pt:sogo6/honpen-05/24"))
+        self.assertTrue(ks.kakunin_ari("pt:youho/honpen/3"))
+        # 書き写しの段落のページは、見分け方と検索が決まるまで出さない（SCHEMA.md 7.13。2026-12-13）
+        self.assertFalse(ks.KAKI_DASU)
+        self.assertTrue(ks.kaki_page("pt:sogo6/honpen-03/8"))
+        self.assertTrue(ks.kaki_page("pt:toshimaster/honpen-02/3"))
+        self.assertFalse(ks.kaki_page("pt:sogo6/honpen-05/24"))   # 行政運営の読み取りで sogo6.json の字の段落を読んだページ
+        self.assertFalse(ks.kaki_page("pt:youho/honpen/3"))
+        self.assertFalse(ks.kakunin_ari("pt:sogo6/honpen-03/8"))
+        self.assertFalse(ks.kakunin_ari("pt:toshimaster/honpen-02/3"))
 
     def test_make_rows(self):
         jiko_rows = [dict(id="b33-07", theme="b33", name="職員研修とOJT"), dict(id="b33-09", theme="b33", name="人事評価")]
@@ -154,6 +163,19 @@ class TestParts(unittest.TestCase):
                              yomi, {"b33-07", "b33-72"})
         self.assertEqual(len(bad), 3)
 
+    def test_kouho_jiko_nashi(self):
+        # 「事項にしない」の候補の段落は、どの事項の段落にもしない。saki は空（SCHEMA.md 7.13。2026-12-13）
+        jiko_rows = [dict(id="b33-07", theme="b33", name="職員研修とOJT")]
+        kr = [dict(theme="b33", namae="進行管理", atsukai="事項にしない", saki="", chu="")]
+        yomi = [gyo("a", "", "3-4", kouho="進行管理"), gyo("b", "職員研修とOJT", "3")]
+        self.assertEqual(ks.check_kouho(kr, yomi, {"b33-07"}), [])
+        rows = ks.make_rows(yomi, taba1(), jiko_rows, ["doc:jinji-ikusei-hoshin"], kr)
+        self.assertEqual([(r["jiko"], r["hani"], r["yomi"]) for r in rows], [("b33-07", "3", "1回だけ")])
+        bad = ks.check_kouho([dict(kr[0], saki="b33-07")], yomi, {"b33-07"})
+        self.assertEqual(len(bad), 1)
+        bad = ks.check_kouho([dict(kr[0], atsukai="出さない")], yomi, {"b33-07"})
+        self.assertEqual(len(bad), 1)
+
     def test_check_yomi(self):
         taba = taba1()
         bad = ks.check_yomi([gyo("a", "職員研修とOJT", "3-9"), gyo("a", "無い論点", "1"),
@@ -185,12 +207,27 @@ class TestReal(unittest.TestCase):
         # 出す記述の字は、もとの資料の文字と照合して合う（§3。ページ番号の除去はしない）。行政運営の読み取りで sogo6.json の
         # 字の段落を読んだ総合計画のページの行は出さない（書き写しの段落で読んだページの行は、数えない。2026-12-13）
         out, dasanai = ks.kijutsu(inp, rows, ks.bunsho_hiduke(), ks.wariate_set())
-        self.assertEqual(dasanai, sum(r["shiryo"] in ks.kyu_pages() for r in rows))
+        self.assertEqual(dasanai, sum(r["shiryo"] in ks.kyu_pages() or ks.kaki_page(r["shiryo"]) for r in rows))
+        self.assertFalse(any(ks.kaki_page(x["source"]) for x in out))
         import shogo
         res = shogo.check_quotes(inp, [dict(where="", source=x["source"], quote=x["quote"]) for x in out], page_bango=False)
         self.assertEqual(res.mismatched, [])
         # 2026-11-28 の数
         self.assertEqual((len(rows), sum(r["hyo"] == "1" for r in rows)), (5176, 146))
+
+    def test_kaki_shogo(self):
+        # 書き写しの一致した行は、引用の照合の相手になる（SCHEMA.md §3。2026-12-13）。OCR の下書きにだけある字は合わない
+        import shogo
+        inp = inputs.Inputs()
+        ok = shogo.check_quotes(inp, [dict(where="", source="pt:sogo6/honpen-03/8", quote="●読書活動の推進"),
+                                      dict(where="", source="pt:toshimaster/honpen-02/3",
+                                           quote="本計画の目標年次は、令和4年度から令和13年度までの10か年の計画とします。")],
+                                page_bango=False)
+        self.assertEqual((ok.matched, ok.mismatched), (2, []))
+        ng = shogo.check_quotes(inp, [dict(where="", source="pt:sogo6/honpen-03/8", quote="無い字の並びです")], page_bango=False)
+        self.assertEqual(len(ng.mismatched), 1)
+        self.assertIsNone(shogo.kaki_text("youho", "honpen", 3))
+        self.assertIsNone(shogo.kaki_text("sogo6", "honpen-03", 999))
 
     def test_kaki_kara(self):
         # 書き写しの一致した行が無いページは段落の無いページ（空）、書き写しの無いページは None（2026-12-13）
