@@ -173,9 +173,10 @@ class TestReal(unittest.TestCase):
         rows = ks.make_rows(yomi, taba, jiko_rows, bunsho, kr)
         with open(ks.PATH, encoding="utf-8") as f:
             self.assertEqual(ks.dumps(rows), f.read())
-        # 出す記述の字は、もとの資料の文字と照合して合う（§3。ページ番号の除去はしない）。総合計画の行は出さない
+        # 出す記述の字は、もとの資料の文字と照合して合う（§3。ページ番号の除去はしない）。行政運営の読み取りで sogo6.json の
+        # 字の段落を読んだ総合計画のページの行は出さない（書き写しの段落で読んだページの行は、数えない。2026-12-13）
         out, dasanai = ks.kijutsu(inp, rows, ks.bunsho_hiduke(), ks.wariate_set())
-        self.assertEqual(dasanai, sum(r["shiryo"].startswith("pt:sogo6/") for r in rows))
+        self.assertEqual(dasanai, sum(r["shiryo"] in ks.kyu_pages() for r in rows))
         import shogo
         res = shogo.check_quotes(inp, [dict(where="", source=x["source"], quote=x["quote"]) for x in out], page_bango=False)
         self.assertEqual(res.mismatched, [])
