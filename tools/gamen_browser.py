@@ -660,6 +660,14 @@ JS_PR_OVER = """([tate,yoko]) => {const o=[],oy=[];const l0=document.querySelect
   if(e.closest('.ln-yoko,[data-ln-fit=c]')){if(e.closest('[data-ln-fit=b]')&&r.right-l0>yoko+1)oy.push(e.tagName);return;}
   if(r.right-l0>tate+1)o.push(e.tagName+'.'+e.className+' '+Math.round(r.right-l0));});
  return {n:o.length,over:o.slice(0,3),yoko:oy.length};}"""
+# 印刷の終わり（docs/design.md 4節の「印刷の終わり」。2026-12-13）：印刷のメディアで、まとまり（.ln-prowari）が1つだけ見えていて、
+# 見えているほかの要素（ページの上と下の欄を除く本文）のどれよりも下にある
+JS_PR_OWARI = """() => {const vis=e=>getComputedStyle(e).display!=='none'&&e.getClientRects().length>0;
+ const o=[...document.querySelectorAll('.ln-prowari')].filter(vis);if(o.length!==1)return ['ln-prowari の数 '+o.length];
+ const top=o[0].getBoundingClientRect().top+window.scrollY;
+ const shita=[...document.querySelectorAll('body *')].filter(e=>!o[0].contains(e)&&!e.contains(o[0])&&vis(e)&&e.getBoundingClientRect().height>0
+   &&e.getBoundingClientRect().bottom+window.scrollY>top+1);
+ return shita.slice(0,3).map(e=>'まとまりの下にある要素 '+e.tagName+'.'+e.className)}"""
 JS_PR_MIENAI = """() => ['.ln-bar','.ln-side','#ln-insbtn','#ln-insp','.ln-foot','#s-about'].map(s=>{const e=document.querySelector(s);
  return [s,!e||getComputedStyle(e).display==='none'||!e.getClientRects().length]})"""
 
@@ -749,6 +757,7 @@ def insatsu_kakunin(b, d, pdf_dir=""):
         pg.emulate_media(media="print")
         mienai = pg.evaluate(JS_PR_MIENAI)
         bad = [s for s, ok in mienai if not ok]
+        bad += pg.evaluate(JS_PR_OWARI)
         ov = pg.evaluate(JS_PR_OVER, [tate, yoko])
         pdf = pg.pdf(prefer_css_page_size=True, print_background=True)
         if pdf_dir:
@@ -863,6 +872,7 @@ def bunya_insatsu_kakunin(b, d, pdf_dir=""):
         pg.emulate_media(media="print")
         mienai = pg.evaluate(JS_BP_MIENAI)
         bad = [s for s, ok in mienai if not ok]
+        bad += pg.evaluate(JS_PR_OWARI)
         # 分野の目標の字の所は、印刷の1ページめの頭（題の下、論点の一覧の前）に出す（2026-12-13）
         mz = pg.evaluate("""()=>{const m=document.getElementById('mezasu'),p=document.getElementById('ln-prhead');
           return !m.hidden&&m.getBoundingClientRect().height>0&&m.getBoundingClientRect().bottom<=p.getBoundingClientRect().top+1}""")
@@ -969,6 +979,7 @@ def top_insatsu_kakunin(b, d, pdf_dir=""):
     n = pg.evaluate("window.LN_INSATSU.junbi()")
     pg.emulate_media(media="print")
     bad = [s for s, ok in pg.evaluate(JS_TOP_MIENAI) if not ok] + [s for s, ok in pg.evaluate(JS_TOP_MIERU) if not ok]
+    bad += pg.evaluate(JS_PR_OWARI)
     ov = pg.evaluate(JS_PR_OVER, [tate, yoko])
     pdf = pg.pdf(prefer_css_page_size=True, print_background=True)
     if pdf_dir:

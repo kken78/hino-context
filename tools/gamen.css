@@ -391,6 +391,14 @@ details.ln-abd>.in .ln-h3{margin-top:var(--ln-sp2)}
 .ln-insl input{width:20px;height:20px;margin:0;flex:none;accent-color:var(--ln-ai)}
 .ln-insb{display:flex;flex-wrap:wrap;gap:var(--ln-sp1);margin:var(--ln-sp2) 0 var(--ln-sp1)}
 .ln-insp p.ln-hosoku{margin:0}
+/* 印刷の終わりの「この印刷について」（docs/design.md 4節の「論点のページの印刷」の「印刷の終わり」と5節の印刷の「項目｜内容」の行。
+   3つの印刷で同じ形。2026-12-13）。印刷だけの欄（.ln-pr）で、画面には出さない */
+@media print{
+ .ln-prowari{margin:14pt 0 0;padding:5pt 8pt;background:#F6F8FB;border-radius:3pt;break-inside:avoid}
+ .ln-prowari .ln-prowari-h{margin:0 0 2pt;font-size:var(--ln-pfs-sub);font-weight:700;color:var(--ln-ink);line-height:1.4}
+ .ln-prowari .ln-dl{max-width:none;margin:0;padding:0;gap:1pt 8pt;grid-template-columns:8em minmax(0,1fr);background:none}
+ .ln-prowari .ln-dl dt,.ln-prowari .ln-dl dd{font-size:var(--ln-pfs-sub);margin:0;padding:0;line-height:1.45}
+}
 /* LN-MADO-MADE */
 /* 「印刷する」を押したときに表の幅を測る間（スクリプトが html に .ln-sokutei を付け、測ったら外す。画面には描かれない）と、印刷のときの表 */
 .ln-sokutei .ln-pr{display:block!important}
@@ -432,8 +440,6 @@ details.ln-abd>.in .ln-h3{margin-top:var(--ln-sp2)}
  .ln-rp .ln-prwaku .l{display:block;font-size:var(--ln-pfs-sub);color:var(--ln-muted)}
  .ln-rp .ln-prwaku .v{display:block;font-size:var(--ln-pfs-ko);font-weight:700}
  .ln-rp .ln-prwaku .s{display:block;font-size:var(--ln-pfs-sub);color:var(--ln-muted)}
- .ln-rp .ln-prhead .ln-dl{max-width:none;margin:0;gap:1pt 8pt;grid-template-columns:7em minmax(0,1fr)}
- .ln-rp .ln-prhead p{margin:2pt 0 0;font-size:var(--ln-pfs-sub);color:var(--ln-muted)}
  /* 領域と見出し */
  .ln-rp .ln-sec{margin:14pt 0 0}
  .ln-rp .ln-wrapmain>.ln-sec:first-child{margin-top:8pt}
@@ -508,8 +514,8 @@ details.ln-abd>.in .ln-h3{margin-top:var(--ln-sp2)}
  .ln-ip .ln-wrapmain{padding:0}
  .ln-ip .ln-ibun{max-width:none;margin:2pt 0 8pt;font-size:var(--ln-pfs)}
  .ln-ip .ln-ipr{display:block}
- .ln-ip .ln-ipr .ln-dl{max-width:none;margin:0 0 10pt;padding:5pt 8pt;gap:1pt 8pt;grid-template-columns:8em minmax(0,1fr);background:#F6F8FB;border-radius:3pt}
- .ln-ip .ln-ipr .ln-dl dt,.ln-ip .ln-ipr .ln-dl dd{font-size:var(--ln-pfs-sub);margin:0;padding:0}
+ .ln-ip .ln-ipr>.ln-dl{max-width:none;margin:0 0 10pt;padding:5pt 8pt;gap:1pt 8pt;grid-template-columns:8em minmax(0,1fr);background:#F6F8FB;border-radius:3pt}
+ .ln-ip .ln-ipr>.ln-dl dt,.ln-ip .ln-ipr>.ln-dl dd{font-size:var(--ln-pfs-sub);margin:0;padding:0}
  .ln-ip .ln-ipr h2{font-size:var(--ln-pfs-ryoiki);line-height:1.4;margin:0 0 2pt;padding:3pt 8pt;background:var(--ln-ai-ink);color:#fff;border-radius:3pt}
  .ln-ip .ln-iprl{font-size:var(--ln-pfs-sub);color:var(--ln-muted);margin:0 0 4pt}
  .ln-ip .ln-iprc{columns:2;column-gap:8mm}
@@ -519,7 +525,7 @@ details.ln-abd>.in .ln-h3{margin-top:var(--ln-sp2)}
  .ln-ip .ln-iprp ul{list-style:none;margin:0;padding:0}
  .ln-ip .ln-iprp li{display:flex;justify-content:space-between;gap:6pt;padding:1pt 2pt 1pt 9pt;border-bottom:1px solid var(--ln-line);font-size:var(--ln-pfs)}
  .ln-ip .ln-iprp li .k{font-size:var(--ln-pfs-sub);color:var(--ln-muted);white-space:nowrap}
- .ln-ip .ln-iprf{font-size:var(--ln-pfs-sub);color:var(--ln-muted);margin:8pt 0 0}
+ .ln-ip .ln-ipr .ln-prowari{margin-top:6pt}
 }
 /* LN-DS-KARA：画面の組み方（docs/design.md 4節の「画面の組み方の見直し」と5節の「画面の組み方」。2026-12-04 の依頼者の指摘による
    見直しの案。依頼者の承認の前）。印刷で使った形を画面の基準にする。画面だけに効かせ（@media screen）、印刷の形は変えない。
