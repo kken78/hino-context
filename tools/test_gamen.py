@@ -647,6 +647,35 @@ class TestJijitsu(unittest.TestCase):
         # 2026-12-13：再編整備計画の記述が hoiku11 に付いたので、資料の並びの根拠は、再編整備計画の章立ての要素の文とページになった（前は「8ページ」）
         self.assertIn("26ページ", h)
 
+    def test_zero(self):
+        # 質問が0件の論点（docs/design.md 4節の論点のページの6の「質問が0件の論点」。2026-12-13）：領域は gamen-gikai-zero の1行、
+        # 件数とすべて開く・閉じるを出さない。読んだ範囲の行は、節の頭の文から作る
+        import gamen_kensa as gk
+        import gamen_ronten as mr
+        G = gamen.Data()
+        K = G.K
+        R = mr.Ronten(G, "b24-121", {"b24-121": "ronten-b24-121.html"}, {}, yoten_mode=False)
+        h = R.html()
+        self.assertEqual(gk.zero_kensa(h, K), ([], True))
+        self.assertIn(f'<p class="ln-zero">{gamen.E(K.bun("gamen-gikai-zero"))}</p>', h)
+        self.assertNotIn("data-akeru", h)
+        # 見出しの横、左のメニュー、印刷の窓に「0件」が無い（町の資料の一覧の「議会で取り上げられた質問 0件」は別）
+        self.assertNotIn(f'<span class="ln-hosoku">{gamen.E(K.bun("gamen-kazu-shitsumon", n=0))}</span>', h)
+        self.assertNotIn(gamen.E(K.bun("gamen-kazu-shurui", shu=R.N["gikai"], n=0)), h)
+        self.assertNotIn(f'<span class="ln-hosoku">{gamen.E(K.bun("gamen-kazu", n=0))}</span>', h)
+        self.assertNotIn(gamen.E(K.bun("gamen-sx-bubun").partition("｜")[2]), h)
+        self.assertNotIn(gamen.E(K.bun("gamen-yo-insatsu")), h)
+        t = "".join(a + b for a, b, _ in R.hani_rows())
+        for w in ("87", "2017年3月〜2026年6月", "520", "2017年3月〜2026年7月"):
+            self.assertIn(w, t)
+        # 件数とすべて開くが残っていると止まる
+        x = h.replace('<h2 id="s-gikai-h">', '<span class="ln-tools"><button data-akeru="1"></button></span><h2 id="s-gikai-h">')
+        self.assertTrue(gk.zero_kensa(x, K)[0])
+        self.assertTrue(gk.zero_kensa(h.replace(gamen.E(K.bun("gamen-gikai-zero")), "x"), K)[0])
+        # 質問のあるページには、gamen-gikai-zero の文が無い
+        R2 = mr.Ronten(G, "hoiku02", {"hoiku02": "ronten-hoiku02.html"}, {}, yoten_mode=False)
+        self.assertEqual(gk.zero_kensa(R2.html(), K), ([], False))
+
 
 class TestSideMei(unittest.TestCase):
     """左のメニューの論点の名前には、計画の名前を添えない（同じ名前になるときだけ添える）。docs/design.md 4節。"""
@@ -1287,7 +1316,8 @@ class TestInsatsu(unittest.TestCase):
         R = types.SimpleNamespace(D=G, iid="x1", title="論点の名前", K=gamen.Kesu(G), N=mr.section_names(G))
         R.sec = lambda k: S if k == "gikai" else None
         R.yoten = types.SimpleNamespace(soto=None)
-        for f in ("q_parts", "is_shitsugi", "gikai_kinds", "name", "keika_rows", "keika_html", "insatsu_html", "count", "owari_html"):
+        for f in ("q_parts", "is_shitsugi", "gikai_kinds", "name", "keika_rows", "keika_html", "insatsu_html", "count", "owari_html",
+                  "shitsumon_ari"):
             setattr(R, f, getattr(mr.Ronten, f).__get__(R))
         return R
 
