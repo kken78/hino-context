@@ -201,13 +201,13 @@ class TestReal(unittest.TestCase):
         issue = [k for k in o["issue"] if "page" not in k and ":" not in k and not re.fullmatch(r"issue=b[0-9]{2}-.+", k)]
         # 幼保57、介護47、公共施設56、地域のあり方41（共通の事項4は、公共施設で作る。2回めの読み取りのあと。2026-11-28）。
         # 介護の2（課題2 地域包括ケアシステムの明確化、日常生活圏域の設定）は、構造にしていない記載（SCHEMA.md 7.14）でできた
-        self.assertEqual(len(issue), 432)   # 2026-12-13：4つのテーマのページのある論点が15増えた（幼保11、介護2、公共施設1、地域のあり方1）。地域のあり方の1は b11-16 で、issue は前から b11 にあるので、増えた issue は14。前は 418   # 議案への質疑の読み取りの論点を入れたあと（2026-11-28）。前は 357、その前は 201。読み直し（その2。2026-11-29）の前は 419（介護保険特別会計への繰出金 kaigo75 の行が無くなった）
+        self.assertEqual(len(issue), 438)   # 2026-12-13：書き写しの段落の記述を出して、4つのテーマのページのある論点が増えた（hoiku154、hoiku156、kaigo89、kokyo135、kokyo136、chiiki51。SCHEMA.md 7.13）。その前は 432。4つのテーマのページのある論点が15増えた（幼保11、介護2、公共施設1、地域のあり方1）。地域のあり方の1は b11-16 で、issue は前から b11 にあるので、増えた issue は14。前は 418   # 議案への質疑の読み取りの論点を入れたあと（2026-11-28）。前は 357、その前は 201。読み直し（その2。2026-11-29）の前は 419（介護保険特別会計への繰出金 kaigo75 の行が無くなった）
         # まとまりの ID（見出しの ID とまとまりの名前を「:」でつないだ字。2026-11-28）も issue で引く
         self.assertEqual(sum(1 for k in o["issue"] if "page" not in k and ":" in k), 367)   # 議案への質疑の論点のまとまり 20 を足した（2026-11-28）。前は 347   # 2026-11-28 に資料の段落の候補のまとまり3を足した（268）。計画の読み取りの候補のまとまり 77 を足した
         self.assertIn("b33-k1:職員の育成と人事評価", d["tools"][1]["args"][0]["erabu"])
         # 総合計画の分野の論点（2026-11-28）は 1176。ID は b と分野の番号で始まる
         self.assertEqual(sum(1 for k in o["issue"] if "page" not in k and ":" not in k and re.fullmatch(r"issue=b[0-9]{2}-.+", k)),
-                         2102)   # 読み直し（その2。2026-11-29）の前は 2103（セルフメディケーション税制 b34-93 の行が無くなった）。議案への質疑の読み取りの論点と行を入れて 1868 → 2103（2026-11-28）。2026-11-28 に資料の段落の候補から18の論点の issue ができた（広域行政と行政評価は、出す記述が無い）。
+                         2170)   # 2026-12-13：書き写しの段落の記述を出して68増えた（その前は 2102）。読み直し（その2。2026-11-29）の前は 2103（セルフメディケーション税制 b34-93 の行が無くなった）。議案への質疑の読み取りの論点と行を入れて 1868 → 2103（2026-11-28）。2026-11-28 に資料の段落の候補から18の論点の issue ができた（広域行政と行政評価は、出す記述が無い）。
         # 計画の読み取りの候補から足した論点などで 1194 → 1868（2026-11-28）
         ev = sorted(k for k in o["event"] if "page" not in k and not re.fullmatch(r"event=b[0-9]{2}-.+", k))
         self.assertEqual(len(ev), 49)    # 2026-12-13：kaigo90〜92 に付いた議案への質疑の行から、出来事 kaigo-e04（知事要望）が加わった。前は 48。 議案への質疑の読み取りの出来事を足した（2026-11-28）。前は 33。台帳が直った区切りの読み直しの前は 51。読み直し（その2。2026-11-29）の前は 49
@@ -678,7 +678,7 @@ class TestReal(unittest.TestCase):
         # テーマの応答の論点の一覧（事項の表があるテーマ）：計画の章立ての要素ごとに、章立ての順にまとめ、種類を出す。
         # 記録のある論点は名前と ID、記録の無い論点は、ID を付けずに、まだ入れていないことの文（2026-11-27）
         T = bm.read_notes(self.inp)["hoiku"]
-        self.assertEqual((len(T["topics"]), len(T["junbi"]), len(T["jiko"])), (161, 0, 163))   # 2026-12-13：幼保の論点13を足した（再編整備計画と総合計画の候補9、基本施策そのもの4）。ページのあるもの 161。前は (150, 0, 150)   # 議案への質疑の論点24を足した。計画の読み取りの前は 57（2026-11-28）
+        self.assertEqual((len(T["topics"]), len(T["junbi"]), len(T["jiko"])), (163, 0, 163))   # 2026-12-13：書き写しの段落の記述を出して、2つ増えた（hoiku154、hoiku156）。その前は 161。幼保の論点13を足した（再編整備計画と総合計画の候補9、基本施策そのもの4）。ページのあるもの 161。前は (150, 0, 150)   # 議案への質疑の論点24を足した。計画の読み取りの前は 57（2026-11-28）
         t = "\n".join(self.data["bun"][i] for k, i in sorted(self.data["outou"]["theme"].items())
                       if k.startswith("theme=hoiku&page="))
         # 続きの応答の頭の、節の見出しの続きの見出し（docs/design.md 4節の MCP の応答。2026-11-30）は、つなぐときに除く
@@ -702,7 +702,7 @@ class TestReal(unittest.TestCase):
         # 生成AIの2回の読み取りの行を入れたので、全部に ID がある（2026-11-28。候補から足した11と2と、2回めの読み取りの候補から
         # 足した7と、計画の読み取りの候補から足した69を含む）
         # 2026-12-13：足した13のうち、記録のあるもの11に ID がある（前は 150 の全部）
-        self.assertEqual(sum("（issue：" in x for x in gyo), 161)
+        self.assertEqual(sum("（issue：" in x for x in gyo), 163)   # 2026-12-13：書き写しの段落の記述を出して2増えた（その前は 161）
         for i in range(37, 57):
             self.assertIn(f"issue=hoiku{i}", self.data["outou"]["issue"])
         # 章立てに入らない論点のうち、資料の外のまとまりがあるものは、まとまりの名前の見出しにまとめる（2026-11-28）
@@ -725,8 +725,8 @@ class TestReal(unittest.TestCase):
                       + "\n- 子育て施策の情報発信（issue：hoiku48）　種類：取り組み　質問 ", hoka)
         self.assertTrue(any(x.startswith("- 給食のアレルギー対応（issue：hoiku40）　種類：取り組み　質問 ") for x in gyo))
         # 2026-12-13：足した論点のうち、記述が総合計画の書き写しの段落だけの2つ（hoiku154 子育て支援施設等利用率、hoiku156 災害時の保育サービスの維持）は、
-        # 書き写しの記述を出さない（SCHEMA.md 7.13）ので、まだ掲載していないの文になる。前は 0
-        self.assertEqual(sum(x.endswith(f"（{D.bun('ronten-mada')}）") for x in gyo), 2)
+        # 書き写しの記述を出す（SCHEMA.md 7.13。依頼者の決定 2026-12-13）ので、まだ掲載していないの文にならない。前は 2
+        self.assertEqual(sum(x.endswith(f"（{D.bun('ronten-mada')}）") for x in gyo), 0)
         self.assertTrue(any(x.startswith("- 新こども園の定員（issue：teiin）　種類：数・時期・場所・費用") for x in gyo))
         # 論点ごとに、質問の数と、いちばん古い日といちばん新しい日を添える（2026-11-28）
         self.assertTrue(all(re.search("　質問 [0-9]+件（[0-9]+年[0-9]+月[0-9]+日(〜[0-9]+年[0-9]+月[0-9]+日)?）$", x)
@@ -803,7 +803,7 @@ class TestReal(unittest.TestCase):
         notes = bm.read_notes(self.inp)
         self.assertEqual(list(notes), ["chiiki", "hoiku", "kaigo", "kokyo"])          # テーマの定義の順
         self.assertEqual({th: len(T["topics"]) for th, T in notes.items()},
-                         dict(hoiku=161, kaigo=86, kokyo=138, chiiki=56))   # 2026-12-13：ページのある論点。前は 150、84、137、55        # 議案への質疑の論点を入れたあと（2026-11-28）。前は 126、68、122、48、その前は 57、47、56、45。読み直し（その2。2026-11-29）の前は kaigo 85
+                         dict(hoiku=163, kaigo=87, kokyo=140, chiiki=57))   # 2026-12-13：書き写しの段落の記述を出して増えた（その前は 161、86、138、56）。ページのある論点。前は 150、84、137、55        # 議案への質疑の論点を入れたあと（2026-11-28）。前は 126、68、122、48、その前は 57、47、56、45。読み直し（その2。2026-11-29）の前は kaigo 85
         self.assertEqual({th: len(T["junbi"]) for th, T in notes.items()}, dict(hoiku=0, kaigo=0, kokyo=0, chiiki=0))
         slugs = [slug for T in notes.values() for _, slug, _, _ in T["topics"]]
         # ID がテーマをまたいで重なるのは、公共施設の再編と地域のあり方に共通の事項の4つだけ（2026-11-28。kokyo38 は2回めの
@@ -943,8 +943,8 @@ class TestReal(unittest.TestCase):
         self.assertNotIn(D.bun("ronten-matome-nashi"), part)
         self.assertIn("#### 学校の施設（issue：kokyo:学校の施設）\n" + D.bun("ronten-matome-setsumei") + "\n", part)
         # 2026-12-13：足した論点のうち、記述が総合計画の書き写しの段落だけの2つ（公共施設の有効利用、公共施設のあり方の検討）は、
-        # 書き写しの記述を出さない（SCHEMA.md 7.13）ので、まだ掲載していないの文になる。前は 0
-        self.assertEqual(part.count(f"（{D.bun('ronten-mada')}）"), 2)   # 計画の読み取りで、記録の無い論点4にも記述が付いた（2026-11-28）
+        # 書き写しの記述を出す（SCHEMA.md 7.13。依頼者の決定 2026-12-13）ので、まだ掲載していないの文にならない。前は 2
+        self.assertEqual(part.count(f"（{D.bun('ronten-mada')}）"), 0)   # 計画の読み取りで、記録の無い論点4にも記述が付いた（2026-11-28）
         # 共通の事項は、テーマごとに違うまとまりに入る（事項の表の matome の「<テーマ>=<名前>」の形）
         c = self.setsu(self.bun("theme", "theme=chiiki"), f"## {D.bun('mcp-midashi-ronten')}")
         self.assertIn(D.bun("mcp-ronten-setsumei-matome"), c)
@@ -1103,7 +1103,7 @@ class TestReal(unittest.TestCase):
         self.assertIn(D.bun("narabi-ue-joui", keikaku="日野町文化財保存活用地域計画", aite="「第６次日野町総合計画」「第３期 日野町教育振興基本計画」",
                             basho="「序章 はじめに」6・7ページ"), first[a:z])
         self.assertIn(D.bun("narabi-saki", keikaku="日野町文化財保存活用地域計画"), first[a:z])
-        self.assertEqual([g.split("（document：")[1].split("）")[0] for g in gyo], ["plan:bunkazai", "plan:kyoiku4", "plan:kyoiku3"])
+        self.assertEqual([g.split("（document：")[1].split("）")[0] for g in gyo], ["plan:bunkazai", "plan:kyoiku4", "plan:kyoiku3", "plan:sogo6"])   # 2026-12-13：総合計画の書き写しの段落の記述を出した
         # 記述の数は、taio/kisai.tsv の b06-k2 の行の範囲（「,」で区切った続いた段落）の数
         import kisai as ks
         kazu = {}

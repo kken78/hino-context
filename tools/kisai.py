@@ -81,10 +81,11 @@ HIRAKI = "「『《（(【≪"
 
 # 段落の字を確認した記録（「人が PDF で確認」か「生成AIが画像を2回読んで一致」）がある段落（SCHEMA.md 7.13）。
 # 行政運営の読み取り（taba.json）で sogo6.json の字の段落を読んだ第6次日野町総合計画のページには、記録が無いので、その行は出さない。
-# 書き写しの一致した行の段落（2026-12-12）は、生成AIが画像を2回読んで一致した字だが、画面と応答での見分け方と検索を依頼者が
-# 決めるまで出さない（KAKI_DASU。SCHEMA.md 7.13 の「書き写しの段落の記述を出すまでの扱い」。2026-12-13）
+# 書き写しの一致した行の段落（2026-12-12）は、生成AIが画像を2回読んで一致した字で、記述ごとに見分けの文を添えて出し、論点を探すの
+# 検索の本文にも入れる（KAKI_DASU、KAKI_KENSAKU。SCHEMA.md 7.13 の「書き写しの段落の記述の出し方」。依頼者の決定 2026-12-13）
 KAKUNIN = {}
-KAKI_DASU = False
+KAKI_DASU = True
+KAKI_KENSAKU = True
 
 
 class KisaiError(ValueError):
@@ -249,8 +250,8 @@ def sha(paras):
 
 def kakunin_ari(shiryo):
     """段落の字を、出してよいか（SCHEMA.md 7.13）。町の資料と、文字が字になっている計画は、もとの資料の文字なので出す。
-    書き写しの計画（第6次日野町総合計画、都市計画マスタープラン）は、2人の書き写しが一致した行の段落で、画面と応答での見分け方と
-    検索が決まるまで出さない（KAKI_DASU。2026-12-13）。行政運営の読み取りで sogo6.json の字の段落を読んだページは、字を確認した
+    書き写しの計画（第6次日野町総合計画、都市計画マスタープラン）は、2人の書き写しが一致した行の段落で、見分けの文を添えて出す
+    （KAKI_DASU。SCHEMA.md 7.13 の「書き写しの段落の記述の出し方」。2026-12-13）。行政運営の読み取りで sogo6.json の字の段落を読んだページは、字を確認した
     記録があるページだけ。"""
     if kaki_page(shiryo) and not KAKI_DASU:
         return False
@@ -717,7 +718,7 @@ def kijutsu(inp, rows, hiduke, wariate=None):
     記述は、jiko、source（資料のページの ID）、quote、source_date（資料の一覧の表の hiduke）、value（空）、yomi、hani、
     jun（並べる順に使う、資料の ID、ページ、範囲の始めの段落）、bunsho（資料の一覧の表の ID）、hyo（指標の表の段落の行なら、
     そのページの指標の表の並び（shihyo_of）。ページで結べなければ空の並び。ほかは None）、wariate（読んだ分野を作成者が
-    決めた計画なら、その計画の id。ほかは空）。wariate は、(計画の id, 分野の番号) の集まり。
+    決めた計画なら、その計画の id。ほかは空）、kaki（書き写しの段落の記述か。KAKI_DASU のときだけ真になる）。wariate は、(計画の id, 分野の番号) の集まり。
     → (記述の並び, 出さない行の数)"""
     out, dasanai, seen = [], 0, set()
     ids = set(hiduke)
@@ -737,7 +738,8 @@ def kijutsu(inp, rows, hiduke, wariate=None):
             out.append(dict(jiko=r["jiko"], source=r["shiryo"], quote="\n".join(ps[a - 1:z]),
                             source_date=hiduke.get(b, ""), value="", kind="", yomi=r["yomi"],
                             hani=f"{a}" if a == z else f"{a}-{z}", jun=(b, page_of(r["shiryo"]), a), bunsho=b,
-                            hyo=shihyo_of(inp, r["shiryo"]) if r.get("hyo") == "1" else None, wariate=wa))
+                            hyo=shihyo_of(inp, r["shiryo"]) if r.get("hyo") == "1" else None, wariate=wa,
+                            kaki=kaki_page(r["shiryo"])))
     # 指標の表の段落で、表の字を出す記述は、事項と表（2ページ以上を出典とする表は、どのページでも同じ表）ごとに1つにする
     # （同じ表を2回出さない）。記述のページは、最初のページ。同じページの段落の範囲はつなぎ、読みの言葉は、
     # どれかが「一致」なら「一致」。引用の照合に使う quote は、最初の範囲の字（2026-11-28）
@@ -873,12 +875,11 @@ def main(argv=None):
     s = dumps(rows)
     n = {y: sum(r["yomi"] == y for r in rows) for y in YOMI}
     nd = sum(not kakunin_ari(r["shiryo"]) and not kaki_page(r["shiryo"]) for r in rows)
-    nk = sum(kaki_page(r["shiryo"]) for r in rows) if not KAKI_DASU else 0
     ko = kouho(yomi)
     print(f"資料の段落と事項の対応 {len(rows)} 行（一致 {n[ICCHI]}、1回だけ {n[IKKAI]}。指標の表の段落の行 "
           f"{sum(r['hyo'] == '1' for r in rows)}）。ページ {len({r['shiryo'] for r in rows})}、"
-          f"事項 {len({r['jiko'] for r in rows})}。字を確認した記録が無いので出さない行 {nd}。書き写しの段落なので、見分け方が"
-          f"決まるまで出さない行 {nk}。候補の名前 {len(ko)}（事項に入れた "
+          f"事項 {len({r['jiko'] for r in rows})}。字を確認した記録が無いので出さない行 {nd}。書き写しの段落の記述の行 "
+          f"{sum(kaki_page(r['shiryo']) for r in rows)}（出す：{'はい' if KAKI_DASU else 'いいえ'}）。候補の名前 {len(ko)}（事項に入れた "
           f"{sum(r['atsukai'] == JIKO_NI for r in kouho_rows)}、事項にしない {sum(r['atsukai'] == JIKO_NASHI for r in kouho_rows)}）")
     for th in themes:
         rs = [r for r in rows if r["theme"] == th]

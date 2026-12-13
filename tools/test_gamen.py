@@ -1052,7 +1052,7 @@ class TestKihonNarabi(unittest.TestCase):
                 D = gk.sagasu_data(f.read())
         out, kazu = gk.narabi_kensa(D)
         self.assertEqual(out, [])
-        self.assertEqual((kazu["jishin"], kazu["kei"], kazu["kei_basho"], kazu["sonota"], kazu["sonota_basho"]), (67, 148, 28, 177, 51))   # 2026-12-13（その2）：4つの題材の分野の基本施策そのものの論点10（ページのあるもの。kaigo92 はページが無い）に印を付けた。基本施策そのものが 57 → 67、そのほかが6・6か所減った（hoiku159〜162、kaigo90、kokyo137。kaigo91、chiiki01、chiiki02、kokyo10 はグループから移った）。前は (57, 148, 28, 183, 57)。2026-12-13：再編整備計画の章立ての論点が11・1か所増えた（33・5か所 → 44・6か所。足した論点と、再編整備計画の記述が付いた論点）、そのほかが19・11か所増えた（足した論点。都市計画マスタープランの章立てに入れた論点は、この形ではページが無いので数に入らない）。前は (57, 137, 27, 164, 46)
+        self.assertEqual((kazu["jishin"], kazu["kei"], kazu["kei_basho"], kazu["sonota"], kazu["sonota_basho"]), (71, 175, 30, 202, 60))   # 2026-12-13（その3）：書き写しの段落の記述を出して、ページのある論点が増えた（その前は 67, 148, 28, 177, 51）。2026-12-13（その2）：4つの題材の分野の基本施策そのものの論点10（ページのあるもの。kaigo92 はページが無い）に印を付けた。基本施策そのものが 57 → 67、そのほかが6・6か所減った（hoiku159〜162、kaigo90、kokyo137。kaigo91、chiiki01、chiiki02、kokyo10 はグループから移った）。前は (57, 148, 28, 183, 57)。2026-12-13：再編整備計画の章立ての論点が11・1か所増えた（33・5か所 → 44・6か所。足した論点と、再編整備計画の記述が付いた論点）、そのほかが19・11か所増えた（足した論点。都市計画マスタープランの章立てに入れた論点は、この形ではページが無いので数に入らない）。前は (57, 137, 27, 164, 46)
         N = gk.kihon_narabi(D)
         # 2026-12-13：①(3)の再編整備計画の章立ての論点が6増えた。前は 20
         # 2026-12-13（その2）：基本施策そのものとして足した hoiku161（幼児教育・保育の充実）は、ID はテーマの形だが、名前と置いた先
@@ -1061,7 +1061,8 @@ class TestKihonNarabi(unittest.TestCase):
         self.assertEqual(b[0], ("j", "", ["hoiku161"]))
         self.assertEqual([(t, n, len(v)) for t, n, v in b[1:3]],
                          [("k", "日野町幼児教育保育施設再編整備計画", 26), ("k", "日野町公共施設等総合管理計画", 1)])
-        self.assertEqual([t for t, _, _ in b[3:]], ["g"] * 16)
+        # 2026-12-13（その3）：書き写しの段落の記述を出して、グループに入っていない論点（hoiku154、hoiku156）のページができ、終わりに「そのほか」が付いた
+        self.assertEqual([t for t, _, _ in b[3:]], ["g"] * 16 + ["s"])
         # 4つの題材の分野の基本施策そのものの論点（kaigo92 はページが無い）。グループにあった論点も、基本施策の頭に移る
         for k, i in ((("①", "1"), "hoiku159"), (("①", "2"), "hoiku160"), (("①", "4"), "hoiku162"), (("⑱", "1"), "kaigo90"),
                      (("⑱", "2"), "kaigo91"), (("㉚", "1"), "chiiki01"), (("㉚", "2"), "kokyo10"), (("㉚", "3"), "chiiki02"),
@@ -1071,9 +1072,10 @@ class TestKihonNarabi(unittest.TestCase):
         # テーマの論点として出る、ほかの分野（この分野のそのほかの論点）は前のまま
         self.assertIn("kokyo10", [i for _, _, v in N[("④", "x")]["bloc"] for i in v])
         # 見出しが基本施策の全体とそのほかだけの基本施策（そのほかを開いて出す。2026-12-13）
-        self.assertEqual(kazu["ake"], 4)
+        # 2026-12-13（その3）：書き写しの段落の記述を出して、⑦(3) にそのほかの論点のページができた（その前は 4）
+        self.assertEqual(kazu["ake"], 5)
         self.assertEqual(sorted(k for k, x in N.items() if [t for t, _, _ in x["bloc"]] == ["j", "s"]),
-                         [("②", "7"), ("⑤", "2"), ("⑪", "4"), ("㉘", "1")])
+                         [("②", "7"), ("⑤", "2"), ("⑦", "3"), ("⑪", "4"), ("㉘", "1")])
         self.assertTrue(all(len(v) == 1 for x in N.values() for t, _, v in x["bloc"] if t == "j"))   # 2つ以上の基本施策は、いまは無い
         # b11-k3（経営基盤の強化）は、名前が⑪(3)と同じだが kihon が2つなので、基本施策そのものではない（グループに残る）
         self.assertFalse(any(t == "j" and "b11-k3" in v for x in N.values() for t, _, v in x["bloc"]))

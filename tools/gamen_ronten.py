@@ -145,6 +145,9 @@ class Ronten:
         """質問の数の文（「質問 N件（一般質問 N件、議案への質疑 N件）」。docs/design.md 4節の「件数の書き方」）。"""
         K = self.D.K
         uchi = "、".join(K.bun("gamen-kazu-shurui", shu=k, n=v) for k, v in self.gikai_kinds().items() if v)
+        if not uchi:
+            # 内訳が無い（質問が0件の）論点は、空の括弧を出さない（docs/design.md 4節の「件数の書き方」。2026-12-13）
+            return K.bun("gamen-kazu-shitsumon", n=n)
         return K.bun("gamen-kazu-shitsumon-uchi", n=n, uchi=uchi)
 
     def waku_html(self):

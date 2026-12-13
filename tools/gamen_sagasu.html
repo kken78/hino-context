@@ -583,7 +583,7 @@ function hbHtml(hit){
   const pos=HB.pos[hit.x.id];
   const rs=[...cnt.keys()].sort((a,b)=>(only.get(b)||0)-(only.get(a)||0)||cnt.get(b)-cnt.get(a)||(HB.rows[b][2]>HB.rows[a][2]?1:HB.rows[b][2]<HB.rows[a][2]?-1:0)||pos.get(a)-pos.get(b));
   const li=rs.slice(0,HBMAX).map(r=>{const [k,,,w]=HB.rows[r];
-    return `<li><p class="ln-hbm">${esc(k==="s"?fmt(K["sagasu-hb-s"],{w}):k==="y"?fmt(K["sagasu-hb-y"],{w}):w)}</p><p class="ln-hbt"><span class="inyo">${hbSnip(r,hit.ts)}</span></p></li>`;}).join("");
+    return `<li><p class="ln-hbm">${esc(k==="s"?fmt(K["sagasu-hb-s"],{w}):k==="w"?fmt(K["sagasu-hb-kaki"],{w}):k==="y"?fmt(K["sagasu-hb-y"],{w}):w)}</p><p class="ln-hbt"><span class="inyo">${hbSnip(r,hit.ts)}</span></p></li>`;}).join("");
   const more=rs.length>HBMAX?`<p class="ln-hbm">${esc(fmt(K["sagasu-hb-hoka"],{n:rs.length-HBMAX}))}</p>`:"";
   return `<div class="ln-hb"><ul class="ln-hbl">${li}</ul>${more}</div>`;}
 function hbSnip(r,ts){

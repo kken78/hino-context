@@ -100,14 +100,14 @@ class TestParts(unittest.TestCase):
         self.assertTrue(ks.kakunin_ari("doc:jinji-ikusei-hoshin/14"))
         self.assertFalse(ks.kakunin_ari("pt:sogo6/honpen-05/24"))
         self.assertTrue(ks.kakunin_ari("pt:youho/honpen/3"))
-        # 書き写しの段落のページは、見分け方と検索が決まるまで出さない（SCHEMA.md 7.13。2026-12-13）
-        self.assertFalse(ks.KAKI_DASU)
+        # 書き写しの段落のページは、見分けの文を添えて出す（SCHEMA.md 7.13。依頼者の決定 2026-12-13）
+        self.assertTrue(ks.KAKI_DASU)
         self.assertTrue(ks.kaki_page("pt:sogo6/honpen-03/8"))
         self.assertTrue(ks.kaki_page("pt:toshimaster/honpen-02/3"))
         self.assertFalse(ks.kaki_page("pt:sogo6/honpen-05/24"))   # 行政運営の読み取りで sogo6.json の字の段落を読んだページ
         self.assertFalse(ks.kaki_page("pt:youho/honpen/3"))
-        self.assertFalse(ks.kakunin_ari("pt:sogo6/honpen-03/8"))
-        self.assertFalse(ks.kakunin_ari("pt:toshimaster/honpen-02/3"))
+        self.assertTrue(ks.kakunin_ari("pt:sogo6/honpen-03/8"))
+        self.assertTrue(ks.kakunin_ari("pt:toshimaster/honpen-02/3"))
 
     def test_make_rows(self):
         jiko_rows = [dict(id="b33-07", theme="b33", name="職員研修とOJT"), dict(id="b33-09", theme="b33", name="人事評価")]
@@ -205,10 +205,11 @@ class TestReal(unittest.TestCase):
         with open(ks.PATH, encoding="utf-8") as f:
             self.assertEqual(ks.dumps(rows), f.read())
         # 出す記述の字は、もとの資料の文字と照合して合う（§3。ページ番号の除去はしない）。行政運営の読み取りで sogo6.json の
-        # 字の段落を読んだ総合計画のページの行は出さない（書き写しの段落で読んだページの行は、数えない。2026-12-13）
+        # 字の段落を読んだ総合計画のページの行は出さない。書き写しの段落で読んだページの行は、印 kaki を付けて出す（2026-12-13）
         out, dasanai = ks.kijutsu(inp, rows, ks.bunsho_hiduke(), ks.wariate_set())
-        self.assertEqual(dasanai, sum(r["shiryo"] in ks.kyu_pages() or ks.kaki_page(r["shiryo"]) for r in rows))
-        self.assertFalse(any(ks.kaki_page(x["source"]) for x in out))
+        self.assertEqual(dasanai, sum(r["shiryo"] in ks.kyu_pages() for r in rows))
+        self.assertTrue(any(ks.kaki_page(x["source"]) for x in out))
+        self.assertTrue(all(x["kaki"] == ks.kaki_page(x["source"]) for x in out))
         import shogo
         res = shogo.check_quotes(inp, [dict(where="", source=x["source"], quote=x["quote"]) for x in out], page_bango=False)
         self.assertEqual(res.mismatched, [])
