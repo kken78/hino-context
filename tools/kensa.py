@@ -43,6 +43,9 @@
   3.5 設計の物と関係に当たる表の検査（tools/sekkei.py。当たる表が無い物と関係の数と名前を出す）
   3.55 数値にかかわる列の表の検査（tools/retsu.py。teigi/retsu.tsv の列が、表の列名の行と同じ並びで、kubun と sasu の決まりに
        合うこと。入力の表は lock に行がある repo だけを照合し、無い repo は名前と行の数を出す。SCHEMA.md 7.20。2026-12-13）
+  3.56 記述と統計の対応の照合し直し（tools/kijutsu_tokei.py --kensa。入力の hino-tokei の taio/kijutsu-tokei.tsv の形を検査し、
+       行ごとに、版が lock と同じで、引用が lock の版の本文にあるかを照合する。合わない行は使わずに数と行を出し、使える行のうち論点に
+       付いた記述の行と論点の数を出す。SCHEMA.md 7.21。2026-12-13）
   3.6 物の種類をまたいで ID が重ならないことの検査（tools/kasanari.py。SCHEMA.md §2。2026-11-29）
   4. 試作のページの作成（tools/build_note.py hoiku、kaigo、kokyo、chiiki）と、分野の試作のページの作成（tools/build_bunya.py）
   4.5 論点ノートの画面の作成（tools/build_gamen.py。全部の論点のページ、論点を探す、目次）と、質問項目のページの例の作成
@@ -100,6 +103,7 @@ STEPS = [
     ("総合計画の分野の目標の字とページの検査", PY + [os.path.join(TOOLS, "mezasu.py"), "--kensa"]),
     ("設計の物と関係に当たる表の検査", PY + [os.path.join(TOOLS, "sekkei.py")]),
     ("数値にかかわる列の表の検査", PY + [os.path.join(TOOLS, "retsu.py")]),
+    ("記述と統計の対応の照合し直し", PY + [os.path.join(TOOLS, "kijutsu_tokei.py"), "--kensa"]),
     ("物の種類をまたいで ID が重ならないことの検査", PY + [os.path.join(TOOLS, "kasanari.py")]),
     ("試作のページの作成（幼保）", PY + [os.path.join(TOOLS, "build_note.py"), "hoiku"]),
     ("試作のページの作成（高齢者福祉・介護）", PY + [os.path.join(TOOLS, "build_note.py"), "kaigo"]),

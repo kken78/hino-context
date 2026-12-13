@@ -1,7 +1,7 @@
 """入力の場所と lock の確認、入力の読み込み（SCHEMA.md §1）。
 
 入力は読むだけ。lock の SHA の、files に当たるファイルだけを `git show <SHA>:<path>` で読む。
-読む前に、5つの入力の作業ツリーの HEAD が lock の SHA と同じかを確認し、違えば止める（InputError）。
+読む前に、6つの入力の作業ツリーの HEAD が lock の SHA と同じかを確認し、違えば止める（InputError）。
 """
 import csv
 import io
@@ -19,7 +19,10 @@ SP = "shiga-hino-plans"
 TD = "hino-town-docs"
 CD = "council-dashboard"
 RT = "hino-ronten"
-REPOS = (CD, HS, SP, TD, RT)
+TK = "hino-tokei"
+REPOS = (CD, HS, SP, TD, RT, TK)
+# 論点ノートの画面（「論点ノートについて」の読んだ資料の版）に出す入力。統計（hino-tokei）は、まだ画面と応答に出していないため、除く。
+GAMEN_REPOS = (CD, HS, SP, TD, RT)
 # hino-ronten の施設の参照表と施設の記録（SCHEMA.md §1・§2）
 SHISETSU = "ref/shisetsu.tsv"
 SHISETSU_COLUMNS = ["key", "name", "aliases", "district", "source", "reviewer", "date", "note"]
@@ -46,7 +49,7 @@ def repo_dir(repo):
 
 
 def load_lock(path=LOCK_PATH):
-    """lock を読み、5つの入力・40桁の sha・files の形を確認する。"""
+    """lock を読み、6つの入力・40桁の sha・files の形を確認する。"""
     try:
         with open(path, encoding="utf-8") as f:
             lock = json.load(f)
@@ -77,7 +80,7 @@ def _git(repo, *args):
 
 
 def check_heads(lock):
-    """5つの入力の作業ツリーの HEAD が lock の SHA と同じか。違う入力・HEAD の取れない入力を全部示して止める。"""
+    """6つの入力の作業ツリーの HEAD が lock の SHA と同じか。違う入力・HEAD の取れない入力を全部示して止める。"""
     bad = []
     for repo in REPOS:
         if not os.path.isdir(repo_dir(repo)):

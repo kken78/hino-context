@@ -13,6 +13,7 @@ import gamen  # noqa: E402
 import gamen_kensa as gk  # noqa: E402
 import gamen_tsukai as gt  # noqa: E402
 import gamen_yoten as gy  # noqa: E402
+import inputs  # noqa: E402
 
 
 def ichi_rei(hyo=None):
@@ -330,6 +331,10 @@ class TestKokai(unittest.TestCase):
             self.assertEqual((H["commit"], H["henko"]), ("0" * 40, False))
             self.assertRegex(H["hi"], r"^\d{4}年\d{1,2}月\d{1,2}日$")
             self.assertEqual([r for r, _ in H["lock"]][0], "council-dashboard")
+            # 画面に出す入力は5つで、統計（hino-tokei）は出さない（2026-12-13。tools/inputs.py の GAMEN_REPOS）
+            self.assertEqual([r for r, _ in H["lock"]], ["council-dashboard", "hino-council-search", "shiga-hino-plans",
+                                                         "hino-town-docs", "hino-ronten"])
+            self.assertIn("hino-tokei", inputs.load_lock())
             gamen._HAN.clear()
             os.environ["HINO_CONTEXT_COMMIT"] = "abc"
             with self.assertRaises(SystemExit):
