@@ -37,6 +37,8 @@
        作り直して、teigi/taikei.tsv の toshimaster の行と事項の表の taikei と同じであることを確認する。SCHEMA.md 7.9。2026-12-13）
   3.496 足した論点のグループの読み取りの検査（tools/matome_yomi.py --kensa。taio/yomi-matome/ の読みと読みと違う置き方の表から
        置き方を決め、事項の表の matome と同じであることを確認する。SCHEMA.md 7.9。2026-12-13）
+  3.4965 足した論点の読み取りの検査（tools/tashita_taio.py --kensa。対象の一覧、束の並びを入力から作り直した字、読み手の
+       出力の形と範囲、まだの論点の表との合いを確認する。SCHEMA.md 7.10。2026-12-14）
   3.497 計画の案の表と、後期基本計画（素案）の分野のページの検査（tools/soan.py --kensa。素案の文字から分野ごとの
        ページを求め、34の分野の全部が順に1回ずつあり、範囲がページ数の中で重ならないこと。SCHEMA.md 7.18）
   3.498 総合計画の分野の目標の字とページの検査（tools/mezasu.py --kensa。入力の総合計画の字が34の分野に1つずつあり、
@@ -100,6 +102,7 @@ STEPS = [
     ("テーマの論点と分野の対応の表の検査", PY + [os.path.join(TOOLS, "ichi.py"), "--kensa"]),
     ("都市計画マスタープランの章立てに入れる論点の検査", PY + [os.path.join(TOOLS, "taikei_toshi.py"), "--kensa"]),
     ("足した論点のグループの読み取りの検査", PY + [os.path.join(TOOLS, "matome_yomi.py"), "--kensa"]),
+    ("足した論点の読み取りの検査", PY + [os.path.join(TOOLS, "tashita_taio.py"), "--kensa"]),
     ("計画の案の表と、後期基本計画（素案）の分野のページの検査", PY + [os.path.join(TOOLS, "soan.py"), "--kensa"]),
     ("総合計画の分野の目標の字とページの検査", PY + [os.path.join(TOOLS, "mezasu.py"), "--kensa"]),
     ("設計の物と関係に当たる表の検査", PY + [os.path.join(TOOLS, "sekkei.py")]),

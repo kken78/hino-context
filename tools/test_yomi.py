@@ -140,7 +140,7 @@ class TestMada(unittest.TestCase):
 
     def test_repo(self):
         mada = ym.read_mada()
-        self.assertEqual(len(mada), 77)   # 2026-12-13 に足した論点（論点の一覧に無い話題の候補から）
+        self.assertEqual(len(mada), 63)   # 2026-12-13 に足した論点（論点の一覧に無い話題の候補から）77 のうち、2026-12-14 に足した論点の読み取りでテーマ b24 の束を取り込んだ14を外した
         jr = {r["id"]: r for r in ym.jiko.read()}
         self.assertTrue(all("論点の一覧に無い話題の候補を論点に足す" in jr[r["jiko"]]["chu"] for r in mada))
         self.assertEqual(ym.check_mada(mada, set(jr), ym.read()), [])
@@ -159,14 +159,15 @@ class TestRepo(unittest.TestCase):
                  "b17", "b19", "b20", "b21", "b22", "b23", "b24", "b25", "b26", "b27", "b28", "b29", "b31", "b33", "b34"]
         self.assertEqual(ym.themes(), ["hoiku", "kaigo", "kokyo", "chiiki"] + bunya)
         # 議案への質疑の読み取りの行（2026-11-28。tools/shitsugi.py）は、一般質問の行のあとに置く。一般質問の行は前と同じ
-        self.assertEqual(len(rows), 12788)   # 2026-12-13：議案への質疑の行が310増えた（①⑱㉜の基本施策そのものの論点）。前は 12478。 台帳が直った区切りの読み直しの前は 12352。読み直し（その2。2026-11-29）の前は 12271
-        sq = rows[7143:]
+        self.assertEqual(len(rows), 12819)   # 2026-12-14：足した論点の読み取り（テーマ b24 の束17・18）の行が31増えた。前は 12788。2026-12-13：議案への質疑の行が310増えた（①⑱㉜の基本施策そのものの論点）。前は 12478。 台帳が直った区切りの読み直しの前は 12352。読み直し（その2。2026-11-29）の前は 12271
+        sq = rows[7174:]
         self.assertTrue(all(r["question"].startswith("sq:") and r["n"] for r in sq))
         self.assertEqual((len(sq), sum(r["yomi"] == "一致" for r in sq)), (5645, 3490))   # 2026-12-13：①⑱㉜の基本施策そのものの論点に議案への質疑の行が付いた（310。一致 209）。前は (5335, 3281)。 台帳が直った区切りの読み直しの前は (5209, 3256)。読み直し（その2。2026-11-29）の前は (5128, 3216)
-        rows = rows[:7143]
+        rows = rows[:7174]
         self.assertTrue(all(r["question"].startswith("iq:") for r in rows))
         bu_rows = [r for r in rows if ym.jiko.is_bunya(r["theme"])]
-        self.assertEqual((len(bu_rows), sum(r["yomi"] == "一致" for r in bu_rows)), (5730, 2953))
+        # 2026-12-14：足した論点の読み取り（テーマ b24）の31行（一致20）を含む。前は (5730, 2953)
+        self.assertEqual((len(bu_rows), sum(r["yomi"] == "一致" for r in bu_rows)), (5761, 2973))
         self.assertTrue(all(r["n"] for r in bu_rows))
         # 4つのテーマの行は、分野の読み取りを入れる前と同じ（題の番号の列 n は空）
         rows = [r for r in rows if not ym.jiko.is_bunya(r["theme"])]

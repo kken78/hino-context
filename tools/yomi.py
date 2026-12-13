@@ -54,6 +54,7 @@ SHITSUGI = "shitsugi"        # taio/yomi-shitsugi/ は、議案への質疑の�
 ICHI = "ichi"                # taio/yomi-ichi/ は、テーマの論点を総合計画の分野と基本施策に置く読み取り（tools/ichi.py。SCHEMA.md 7.17）で、テーマではない
 KAKIUTSUSHI = "kakiutsushi"  # taio/yomi-kakiutsushi/ は、もとの資料の文字が無い計画のページの書き写し（tools/kakiutsushi.py。SCHEMA.md 7.13。2026-12-12）で、テーマではない
 KISAI_HYO = "kisai-hyo"      # taio/yomi-kisai-hyo/ は、記述と表の対応の読み取り（tools/kisai_hyo_taio.py。SCHEMA.md 7.13。2026-12-11）で、テーマではない
+TASHITA = "tashita"          # taio/yomi-tashita/ は、足した論点を質問に付ける読み取り（tools/tashita_taio.py。2026-12-13。案。取り込みはまだ無い）で、テーマではない
 MATOME = "matome"            # taio/yomi-matome/ は、足した論点のグループの読み取り（tools/matome_yomi.py。SCHEMA.md 7.9。2026-12-13）で、テーマではない
 PATH = os.path.join(inputs.ROOT, "taio", "shudai.tsv")
 NAMAE_PATH = os.path.join(inputs.ROOT, "teigi", "konkyo-namae.tsv")
@@ -98,7 +99,7 @@ def themes(jiko_rows=None):
                  if d.startswith(YOMI_HEAD) and os.path.isdir(os.path.join(TAIO_DIR, d))
                  and d not in (YOMI_HEAD + BUNYA, YOMI_HEAD + KENSHO, YOMI_HEAD + KISAI, YOMI_HEAD + YOSAN,
                                YOMI_HEAD + SHITSUGI, YOMI_HEAD + ICHI, YOMI_HEAD + KISAI_HYO,
-                               YOMI_HEAD + KAKIUTSUSHI, YOMI_HEAD + MATOME))
+                               YOMI_HEAD + KAKIUTSUSHI, YOMI_HEAD + MATOME, YOMI_HEAD + TASHITA))
     bad = [t for t in ths if t not in jun]
     if bad:
         raise YomiError(f"読み取りの結果の保存先のテーマが、事項の表に無い（{'、'.join(bad)}）")
@@ -447,6 +448,22 @@ def konkyo_rows(yomi, namae_rows, hiduke=None, theme="", tsuki=None):
     return rows
 
 
+def tashita_awase(rows, tr, jiko_rows):
+    """テーマごとの行 rows に、足した論点の読み取りの行 tr を合わせ、テーマごとに shudai_rows と同じ並べ方で並べ直す。
+    テーマの並びは rows のまま（tr にしか無いテーマは最後）。"""
+    ths = list(dict.fromkeys([r["theme"] for r in rows] + [r["theme"] for r in tr]))
+    out = []
+    for th in ths:
+        blk = [r for r in rows if r["theme"] == th]
+        add = [r for r in tr if r["theme"] == th]
+        if add:
+            jun = {r["id"]: i for i, r in enumerate(jiko.of_theme(jiko_rows, th))}
+            blk = sorted(blk + add, key=lambda r: (r["question"], _n(r["n"]), jun[r["jiko"]], YOMI.index(r["yomi"]),
+                                                     r["chu"]))
+        out += blk
+    return out
+
+
 def _n(n):
     """題の番号の並べ方（空はいちばん前。数は数の順）。"""
     return (0, 0) if not n else (1, int(n))
@@ -561,6 +578,12 @@ def main(argv=None):
         r, b = shudai_rows(per[th][0], jiko.of_theme(jiko_rows, th), per[th][2], th)
         rows += r
         bad += [f"{th}：{x}" for x in b]
+    # 足した論点の読み取りの行（SCHEMA.md 7.10。2026-12-14）。そのテーマの行に合わせて並べ直す
+    import tashita_taio as tt
+    tr, tb = tt.gyo(jiko_rows)
+    bad += [f"足した論点の読み取り：{x}" for x in tb]
+    if tr:
+        rows = tashita_awase(rows, tr, jiko_rows)
     # 議案への質疑の読み取りの行（SCHEMA.md 7.10。2026-11-28）。読み手は全部の分野を読んだので、どのテーマの行も置ける
     import shitsugi as st
     try:
