@@ -1,0 +1,6 @@
+# 印刷の見本の言葉（作業用。tools/gamen.py の INSATSU_AN）。形が決まったら docs/design.md 3節に移し、このファイルは消す
+owari-midashi	この印刷について
+owari-hanni	印刷の範囲｜{bun}
+owari-kakunin	もとの資料｜内容は、もとの資料で確認してください
+owari-id-tsukai	論点の ID｜論点の名前のあとの ID を、検索の欄に入力すると、その論点のページを探せます
+ab-mk-mezasu	めざす姿｜総合計画の分野のページの画像から、生成AIが2回、別々に書き写し、一致した字。人は未確認

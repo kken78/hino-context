@@ -541,6 +541,10 @@ class Ronten:
         waku.append((self.N["yosan"], K.bun("gamen-kazu", n=n) if n else nashi, ""))
         li = "".join(f'<li><span class="l">{E(a)}</span><span class="v">{E(b)}</span>'
                      + (f'<span class="s">{E(c)}</span>' if c else "") + "</li>" for a, b, c in waku)
+        if gamen.INSATSU_AN:
+            # 見本（tools/gamen.py の INSATSU_AN）：1ページめの頭は、件数の3つの枠だけ。ID・URL・もとの資料・印刷の範囲・作成日・
+            # 非公式と作成者は、終わりの「この印刷について」（owari_html）に1回だけ出す
+            return f'<div class="ln-pr ln-prhead"><ul class="ln-prwaku">{li}</ul></div>' + gamen.insatsu_hi_migi(K)
         rows = [gamen.gyo(K, "gamen-insatsu-id", id=self.iid),
                 gamen.gyo(K, "gamen-insatsu-url", url="\0", naiyo=f'<span class="ln-prurl">{E(K.bun("gamen-kokai-url") + file_name(self.iid))}</span>'),
                 gamen.gyo(K, "gamen-insatsu-moto"),
@@ -550,6 +554,18 @@ class Ronten:
             ps += f'<p>{E(K.bun("gamen-yo-insatsu"))}</p>'
         ps += f'<p>{E(K.bun("gamen-foot-sakusei"))}</p>'
         return f'<div class="ln-pr ln-prhead"><ul class="ln-prwaku">{li}</ul>{gamen.dl(rows)}{ps}</div>'
+
+    def owari_html(self):
+        """見本の、印刷の終わりの「この印刷について」（tools/gamen.py の insatsu_owari）。前のままのときは空。"""
+        if not gamen.INSATSU_AN:
+            return ""
+        K = self.D.K
+        rows = [gamen.gyo(K, "gamen-insatsu-id", id=self.iid),
+                gamen.gyo(K, "gamen-insatsu-url", url="\0", naiyo=f'<span class="ln-prurl">{E(K.bun("gamen-kokai-url") + file_name(self.iid))}</span>'),
+                gamen.gyo(K, "gamen-insatsu-moto")]
+        if self.sec("gikai") is not None and self.yoten is not None:
+            rows.append(gamen.an_gyo("owari-hanni", bun=K.bun("gamen-yo-insatsu")))
+        return gamen.insatsu_owari(K, rows)
 
     # ---- 関連する論点 ----
 
@@ -906,7 +922,7 @@ class Ronten:
         about = self.about_html(all_text, P, body_text)
         crumb = gamen.crumb_html(self.bas, self.iid, K, self.F)
         zen = self.iid if self.yoten is not None and self.yoten.soto else None
-        return gamen.page(K, name, "", f'<span class="namae">{E(name)}</span>', "".join(body) + about,
+        return gamen.page(K, name, "", f'<span class="namae">{E(name)}</span>', "".join(body) + about + self.owari_html(),
                           crumb=crumb, h1extra=h1extra, zen=zen, side=self.side_html(menu), notice=notice, body_cls="ln-rp")
 
     def zen_js(self):

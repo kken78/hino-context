@@ -80,6 +80,11 @@ def top_insatsu(K, kk, per):
         li = "".join(f'<li data-bunya="{E(x["no"])}"><span class="namae">{E(x["no"])} {E(x["name"])}</span>'
                      f'<span class="k">{E(K.bun("gamen-kazu", n=per.get(x["no"], 0)))}</span></li>' for x in h["bunya"])
         hashira.append(f'<div class="ln-iprp p{hi}"><h3><span class="no">{E(str(h["no"]))}</span>{E(h["name"])}</h3><ul>{li}</ul></div>')
+    if gamen.INSATSU_AN:
+        # 見本（tools/gamen.py の INSATSU_AN）：終わりの行を、3つの印刷で同じ「この印刷について」にする
+        return (f'<div class="ln-pr ln-ipr" id="ln-ipr">{gamen.insatsu_hi_migi(K)}{gamen.dl(rows)}<h2>{E(K.bun("gamen-i-bunya"))}</h2>'
+                f'<p class="ln-iprl">{E(K.bun("gamen-i-insatsu-kazu"))}</p><div class="ln-iprc">{"".join(hashira)}</div>'
+                + gamen.insatsu_owari(K, [gamen.an_gyo("owari-kakunin")], hi=False).replace('class="ln-pr ln-prowari"', 'class="ln-prowari"') + '</div>')
     return (f'<div class="ln-pr ln-ipr" id="ln-ipr">{gamen.dl(rows)}<h2>{E(K.bun("gamen-i-bunya"))}</h2>'
             f'<p class="ln-iprl">{E(K.bun("gamen-i-insatsu-kazu"))}</p><div class="ln-iprc">{"".join(hashira)}</div>'
             f'<p class="ln-iprf">{E(K.bun("gamen-foot-sakusei"))}{E(K.bun("gamen-i-insatsu-kakunin"))}</p></div>')
@@ -211,7 +216,7 @@ def about_html(G, ichi, hyo=None):
             gamen.gyo(K, "gamen-ab-mk-itchi"), gamen.gyo(K, "gamen-sx-ikkai"), gamen.gyo(K, "gamen-sx-hito-m"), gamen.gyo(K, "gamen-sx-an-m", an=an),
             gamen.gyo(K, "gamen-sx-bubun"), gamen.gyo(K, "gamen-ab-mk-yoten"), gamen.gyo(K, "gamen-ab-mk-futoji"), gamen.gyo(K, "gamen-ab-mk-sentaku"),
             gamen.gyo(K, "gamen-ab-mk-kensu"), gamen.gyo(K, "gamen-ab-mk-shitsumon"), gamen.gyo(K, "gamen-ab-mk-kasho"), gamen.gyo(K, "gamen-sx-kensu"),
-            gamen.gyo(K, "gamen-ab-mk-obi"), gamen.gyo(K, "gamen-ab-mk-bunya"), gamen.gyo(K, "gamen-sx-group"), gamen.gyo(K, "gamen-sx-bango"),
+            gamen.gyo(K, "gamen-ab-mk-obi"), gamen.gyo(K, "gamen-ab-mk-bunya"), *([gamen.an_gyo("ab-mk-mezasu")] if gamen.INSATSU_AN else []), gamen.gyo(K, "gamen-sx-group"), gamen.gyo(K, "gamen-sx-bango"),
             gamen.gyo(K, "gamen-ab-mk-shiryo"), gamen.gyo(K, "gamen-ab-mk-kankei"), gamen.gyo(K, "gamen-ab-mk-gikai"),
             gamen.gyo(K, "gamen-sx-gaku"), gamen.gyo(K, "gamen-sx-shihyo"), gamen.gyo(K, "gamen-ab-mk-hyo"), gamen.gyo(K, "gamen-ab-mk-hyo-ai2"),
             gamen.gyo(K, "gamen-ab-mk-hyo-hito"), gamen.gyo(K, "gamen-ab-mk-hyo-link"), gamen.gyo(K, "gamen-ab-mk-hyo-mitei"),

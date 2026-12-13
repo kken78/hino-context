@@ -665,10 +665,19 @@ function prJunbi(){
   const secs=kihon?[kSel(b)]:b.secs.filter(s=>s.code!=="x"||s.ids.length);
   const n=kihon?secs[0].ids.length:b.ids.length;
   const url=(/^https?:$/.test(location.protocol)?location.href.split("#")[0]:K["gamen-kokai-url"]+"sagasu.html")+decodeURIComponent(H(kihon?{b:b.no,k:secs[0].code}:{b:b.no}));
+  const AN=typeof LN_AN!=="undefined"?LN_AN:null;
+  if(AN){
+    /* sample (tools/gamen.py INSATSU_AN): the head is the title, the goal and the count only; the URL, the date, how to use the ID and
+       the unofficial line are at the end, once ("owari") */
+    $("#ln-prhead").innerHTML=`<p class="ln-prichiran">${esc(K["sagasu-insatsu-ichiran"])}<span class="ln-hosoku">${esc(fmt(K["gamen-kazu"],{n:num(n)}))}</span></p>`;
+    $("#ln-prb").innerHTML=secs.map(s=>prSec(b,s)).join("")+AN.owari;
+    $("#ln-prb .ln-prurl").textContent=url;
+    if(AN.hi)$("#ln-prhead").insertAdjacentHTML("beforeend",AN.hi);
+  }else{
   $("#ln-prhead").innerHTML=`<p class="ln-prichiran">${esc(K["sagasu-insatsu-ichiran"])}<span class="ln-hosoku">${esc(fmt(K["gamen-kazu"],{n:num(n)}))}</span></p>`
     +`<dl class="ln-dl">${prGyo(fmt(K["sagasu-insatsu-url"],{url}))}${prGyo(fmt(K["gamen-insatsu-hi"],{hi:D.hi}))}</dl>`
     +`<p class="ln-hosoku">${esc(K["sagasu-insatsu-id-tsukai"])}</p><p class="ln-hosoku">${esc(K["gamen-foot-sakusei"])}</p>`;
-  $("#ln-prb").innerHTML=secs.map(s=>prSec(b,s)).join("");
+  $("#ln-prb").innerHTML=secs.map(s=>prSec(b,s)).join("");}
   if(!PR.st){PR.st=document.createElement("style");document.head.appendChild(PR.st);}
   PR.st.textContent="@page ln-bp{"+lnHako(PR.P.dataset,fmt(K["sagasu-insatsu-shita"],{bunya:b.no+" "+b.n}))+"}";
   document.body.classList.add("ln-bp");PR.on=true;

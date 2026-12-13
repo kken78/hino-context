@@ -577,7 +577,9 @@ def mezasu_of(C):
             continue
         a = (f'<a href="{html.escape(y["url"])}" target="_blank" rel="noopener">{y["kei"]}　{y["page"]}<span class="ln-nt" aria-hidden="true"></span>'
              f'<span class="ln-sr">{html.escape(nt)}</span></a>')
-        x = gamen.dl([(y["midashi"], y["ji"], True), (y["moto"], a, True)]) + f'<p class="ln-hosoku">{y["chu"]}</p>'
+        x = gamen.dl([(y["midashi"], y["ji"], True), (y["moto"], a, True)])
+        if not gamen.INSATSU_AN:  # 見本（tools/gamen.py の INSATSU_AN）では、注の文を分野の表示から外し、使い方のページに1行を置く
+            x += f'<p class="ln-hosoku">{y["chu"]}</p>'
         probs = bn.kotoba_problems(x, ng, ok)
         if probs:
             raise SystemExit(f"止めた：{no} の分野の目標の字の所に、使わない言葉がある（{[p[1] for p in probs]}）")
@@ -600,7 +602,18 @@ def insatsu_css():
     """分野の表示の印刷の CSS のうち、論点のページと同じ部品の所：窓とリンクの CSS（tools/gamen.css の LN-MADO の間）と、用紙と余白
     （tools/gamen.py の PAPER。名前付きのページ ln-bp）。"""
     P = gamen.PAPER
-    return (f"<style>\n{gamen.mado_css()}@page ln-bp{{size:A4 portrait;margin:{P['ue']}mm {P['hidari']}mm}}\n</style>")
+    an = gamen.AN_CSS if gamen.INSATSU_AN else ""
+    return (f"<style>\n{gamen.mado_css()}@page ln-bp{{size:A4 portrait;margin:{P['ue']}mm {P['hidari']}mm}}\n{an}</style>")
+
+
+def an_script(K):
+    """見本（tools/gamen.py の INSATSU_AN）の、分野の表示の印刷の頭と終わりの HTML（スクリプトが使う）。前のままのときは null。"""
+    if not gamen.INSATSU_AN:
+        return ""
+    rows = [gamen.gyo(K, "sagasu-insatsu-url", url="\0", naiyo='<span class="ln-prurl"></span>'), gamen.an_gyo("owari-id-tsukai"),
+            gamen.an_gyo("owari-kakunin")]
+    v = dict(owari=gamen.insatsu_owari(K, rows), hi=gamen.insatsu_hi_migi(K))
+    return "\nvar LN_AN=" + json.dumps(v, ensure_ascii=False).replace("</", "<\\/") + ";\n"
 
 
 def kaku(C, out, page_dir):
@@ -676,7 +689,7 @@ def kaku(C, out, page_dir):
             # 論点のページと同じ部品（tools/gamen.py）。窓の CSS は tools/gamen.css の LN-MADO の間を写す。用紙は PAPER から作る
             "<!--LN-INSBTN-->": gamen.insatsu_btn(G.K), "<!--LN-INSP-->": insatsu_mado(G), "<!--LN-INSATSU-CSS-->": insatsu_css(),
             "<!--LN-DS-CSS-->": f"<style>\n{gamen.ds_css()}</style>",
-            "/*LN-HAKO-SCRIPT*/": gamen.HAKO_SCRIPT}
+            "/*LN-HAKO-SCRIPT*/": gamen.HAKO_SCRIPT + an_script(G.K)}
     for k in waku:
         if tpl.count(k) != 1:
             raise SystemExit(f"止めた：gamen_sagasu.html の {k} が1か所でない")

@@ -1532,6 +1532,63 @@ WAKU_SCRIPT = """
 # 表ごとの幅の調整（そのまま、(a) 欄の余白を詰めて字を下げる、(b) A4 の横のページ、(c) はみ出しを許す）を、「印刷する」を押したときと
 # beforeprint で行い（junbi）、afterprint で戻す（modosu）。確認では window.print を呼ばずに window.LN_INSATSU.junbi を呼ぶ
 PAPER = dict(tate=210, yoko=297, ue=16, hidari=15)  # A4 の幅と高さ（mm）、上下の余白と左右の余白（mm）
+
+# 印刷の1ページめの頭と、終わりの「この印刷について」の見本（作業用。2026-12-13 の依頼者の指摘による案。依頼者が形を決める前）。
+# 環境変数 HINO_CONTEXT_INSATSU_AN が空なら前のまま。"1" は案1（頭は題と中身に要るものだけ。URL・作成日・ID の使い方・非公式の行は
+# 終わりに1回）、"2" は案2（案1 に加えて、1ページめのパンくずの行の右の端に作成日）。どちらも、分野の表示のめざす姿の注を画面と
+# 印刷から外し、使い方のページの「表示の見方」に1行を足す。言葉は形が決まったら docs/design.md 3節に移す（それまでは下の AN_KOTOBA）。
+INSATSU_AN = os.environ.get("HINO_CONTEXT_INSATSU_AN", "")
+if INSATSU_AN not in ("", "1", "2"):
+    raise SystemExit(f"止めた：HINO_CONTEXT_INSATSU_AN は空か 1 か 2：{INSATSU_AN}")
+AN_KOTOBA_PATH = os.path.join(HERE, "insatsu_an.tsv")
+
+
+def _an_kotoba():
+    with open(AN_KOTOBA_PATH, encoding="utf-8") as f:
+        return dict(l.rstrip("\n").split("\t", 1) for l in f if l.strip() and not l.startswith("#"))
+
+
+AN_KOTOBA = _an_kotoba() if INSATSU_AN else {}
+
+
+def an_gyo(key, naiyo=None, **kw):
+    """AN_KOTOBA の「項目｜内容」→ (項目の字, 内容の HTML)。見本だけで使う。"""
+    a, _, z = AN_KOTOBA[key].format(**kw).partition("｜")
+    return a, (naiyo if naiyo is not None else E(z))
+
+
+# 見本の CSS（3つの印刷で同じ形）。INSATSU_AN のときだけ、ページの head に入れる（gamen.css は前のまま）
+AN_CSS = """@media print{
+ .ln-prowari{display:block;margin:14pt 0 0;padding:5pt 8pt;background:#F6F8FB;border-radius:3pt;break-inside:avoid}
+ .ln-prowari .ln-prowari-h{margin:0 0 2pt;font-size:var(--ln-pfs-sub);font-weight:700;color:var(--ln-ink);line-height:1.4}
+ .ln-prowari .ln-dl,.ln-pr .ln-dl.ln-prdl,.ln-mezasu .ln-dl{max-width:none;margin:0;gap:1pt 8pt;grid-template-columns:8em minmax(0,1fr)}
+ .ln-prowari .ln-dl dt,.ln-prowari .ln-dl dd{font-size:var(--ln-pfs-sub);margin:0;padding:0;line-height:1.45}
+ .ln-bp .ln-mezasu .ln-dl{grid-template-columns:8em minmax(0,1fr)}
+ .ln-ip .ln-ipr .ln-prowari{margin-top:6pt}
+ .ln-ip .ln-ipr .ln-prowari .ln-dl{background:none;padding:0;margin:0}
+ .ln-bp .ln-mezasu{margin-top:4pt}
+ .ln-bp .ln-prichiran{margin-top:8pt}
+ .ln-page:has(.ln-prhi){position:relative}
+ .ln-prhi{display:block!important;position:absolute;right:0;top:6pt;margin:0;font-size:var(--ln-pfs-sub);color:var(--ln-muted);line-height:1.5}
+ .ln-ip .ln-prhi{top:24pt}
+}
+"""
+
+
+def insatsu_owari(K, rows, hi=True):
+    """印刷の終わりの「この印刷について」（印刷だけの欄。見本）：見出しと「項目｜内容」の行。rows のあとに、作成日、非公式、作成者を足す。
+    hi が偽のとき（トップページ。1枚で、上の欄に作成日があり、1枚に収めるため）は、作成日の行を置かない。"""
+    rows = list(rows) + ([gyo(K, "gamen-insatsu-hi", hi=han()["hi"])] if hi else []) + [gyo(K, "gamen-ab-sk-1"), gyo(K, "gamen-ab-sk-2")]
+    return f'<div class="ln-pr ln-prowari"><p class="ln-prowari-h">{E(AN_KOTOBA["owari-midashi"])}</p>{dl(rows)}</div>'
+
+
+def insatsu_hi_migi(K):
+    """案2 の、1ページめの右の端の作成日（印刷だけ）。案1 と前のままでは空。"""
+    if INSATSU_AN != "2":
+        return ""
+    return f'<p class="ln-pr ln-prhi">{E(K.bun("gamen-insatsu-ue-hi", hi=han()["hi"]))}</p>'
+
+
 def insatsu_btn(K):
     """「印刷・PDF に保存」のリンクの形のボタン（gamen-insatsu-btn。スクリプトが動くときだけ出すので、初めは hidden）。
     論点のページと分野の表示で同じもの（docs/design.md 4節の「論点のページの印刷」と「分野の表示の印刷」）。"""
@@ -1714,7 +1771,7 @@ def page_css(inline=False):
     if inline:
         with open(CSS_PATH, encoding="utf-8") as f:
             return f"<style>{f.read()}</style>"
-    return f'<link rel="stylesheet" href="{CSS_NAME}">'
+    return f'<link rel="stylesheet" href="{CSS_NAME}">' + (f"<style>{AN_CSS}</style>" if INSATSU_AN else "")
 
 
 def page(K, title, area, h1, body, current="", lead="", crumb="", h1extra="", inline_css=False, zen=None, side="",
