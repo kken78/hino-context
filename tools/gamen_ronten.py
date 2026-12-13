@@ -4,6 +4,7 @@
 ページは tools/build_gamen.py がまとめて作る（論点のページどうしのリンクと、論点を探すと同じ置き先を使うため）。
 """
 import collections
+import os
 import re
 
 import gamen
@@ -15,6 +16,10 @@ SHIRYO_MISERU = 1  # 町の資料で、資料ごとに初めから出す記述�
 OPEN_Q = 3  # 初めから開いておく質問のカードの数（2026-11-30 の依頼者の決定。2026-12-04 の依頼者の決定で5から3に）
 KEIKA_MISERU = 3  # 「これまでの経過」で、たたまずに出す質問の行（一般質問の質問項目、議案への質疑の議案）の数（2026-12-04 の依頼者の決定。5件から3件に）
 KANREN_MAX = 3  # 「予算の事業があります」に挙げる関連する論点の数の上限
+# 質問が0件の論点の議会での質問と答弁の出し方（docs/design.md 4節の論点のページの6の「質問が0件の論点」。2026-12-13）。
+# A：領域を出し、中身を gamen-gikai-zero の1行にする。B：領域と左のメニューの項目を出さない（比較の画像のための作業用の値。
+# 依頼者が決めたら消す）
+ZERO_KATA = os.environ.get("LN_GIKAI_ZERO", "A")
 
 # 領域の並び（docs/design.md 4節の論点のページの6。2026-12-01）。同じグループの論点と同じ質問項目で取り上げられた論点は、
 # 関連する論点の領域にまとめる
@@ -128,6 +133,11 @@ class Ronten:
         if k == "gikai":
             return len(s.groups[""].items)
         return s.count()
+
+    def shitsumon_ari(self):
+        """議会での質問と答弁に、質問が1件以上あるか。"""
+        s = self.sec("gikai")
+        return s is not None and bool(s.groups[""].items)
 
     def gikai_kinds(self):
         """議会での質問の、一般質問と議案への質疑の数（質問の行の2つめの字）。"""
@@ -264,8 +274,14 @@ class Ronten:
                 "mcp-issue-hani-bunya-hoka": [K.ji("gamen-hn-bunya-hoka")],
                 "mcp-issue-hani-shitsugi-yomi": [K.ji("gamen-hn-shitsugi")]}
         ippan = ("keisai-yomi", "keisai-yomi-theme", "mcp-issue-keisai", "mcp-issue-owari")
+        g0 = s.groups[""]
+        lines = g0.post
+        if not g0.items:
+            # 質問が0件の節は、範囲の文も節の頭にある（docs/design.md 4節の「質問が0件の論点」。2026-12-13）
+            ippan += ("mcp-issue-gikai-setsumei", "mcp-issue-gikai-tsuzuki")
+            lines = g0.pre + g0.post
         rows = []
-        for l in s.groups[""].post:
+        for l in lines:
             if gamen.katachi_yomu(T, list(ippan), l):
                 continue
             x = gamen.katachi_yomu(T, list(kata), l)
@@ -390,6 +406,9 @@ class Ronten:
         self.about_add("gikai", gamen.p_html(g0.pre, self.F, ""))
         self.about_add("gikai", g0.post)
         out = []
+        if not g0.items:
+            # 質問が0件の論点（docs/design.md 4節の論点のページの6の「質問が0件の論点」。2026-12-13）
+            return f'<p class="ln-zero">{E(K.bun("gamen-gikai-zero"))}</p>'
         # 年度の帯（印刷だけ。docs/design.md 4節の「論点のページの印刷」と「これまでの経過の年度」）：年度が変わるカードの前に置く。
         # その年度のカードが議案への質疑だけのときは、「一般質問だけ」を選んだ印刷で出さない（data-shitsugi）
         nen_ippan = collections.defaultdict(bool)
@@ -553,7 +572,7 @@ class Ronten:
         rows = [gamen.gyo(K, "gamen-insatsu-id", id=self.iid),
                 gamen.gyo(K, "gamen-insatsu-url", url="\0", naiyo=f'<span class="ln-prurl">{E(K.bun("gamen-kokai-url") + file_name(self.iid))}</span>'),
                 gamen.gyo(K, "gamen-insatsu-moto")]
-        if self.sec("gikai") is not None and self.yoten is not None:
+        if self.shitsumon_ari() and self.yoten is not None:
             rows.append(gamen.gyo(K, "gamen-insatsu-hanni", bun=K.bun("gamen-yo-insatsu")))
         return gamen.insatsu_owari(K, rows)
 
@@ -703,7 +722,7 @@ class Ronten:
             mikata.append(gamen.gyo(K, "gamen-sx-ikkai"))
         if kakutei in all_text:
             mikata.append(gamen.gyo(K, "gamen-sx-hito-m"))
-        if s_g is not None and self.yoten is not None:
+        if self.shitsumon_ari() and self.yoten is not None:
             mikata += [gamen.gyo(K, "gamen-sx-bubun"), gamen.gyo(K, "gamen-sx-futoji"), gamen.gyo(K, "gamen-sx-yoten")]
         mikata.append(gamen.gyo(K, "gamen-sx-kensu"))
         if K.ji("mcp-issue-chu").split("{chu}")[0] in body_text:
@@ -882,6 +901,13 @@ class Ronten:
                 inner = self.ichiran_html() + self.generic(k, s, P)
                 cnt = K.bun("gamen-kazu-kijutsu", n=s.count())
                 mt = K.bun("gamen-kazu-shiryo-kasho", n=s.count())
+            elif k == "gikai" and not self.count(k, s):
+                # 質問が0件の論点（docs/design.md 4節の論点のページの6の「質問が0件の論点」。2026-12-13）：件数と、すべて開く・閉じるを出さない
+                if ZERO_KATA == "B":
+                    continue
+                inner = self.gikai(s)
+                cnt = ""
+                mt = nm
             elif k == "gikai":
                 inner = self.gikai(s)
                 cnt = self.shitsumon_kazu(self.count(k, s))
@@ -898,7 +924,7 @@ class Ronten:
             regions.append((k, nm))
             menu.append((f"s-{k}", mt))
             body.append(gamen.sec(f"s-{k}", nm, cnt, inner, migi=migi))
-            ryoiki.append((f"s-{k}", nm, ryoiki_kazu(K, k, self.count(k, s))))
+            ryoiki.append((f"s-{k}", nm, ryoiki_kazu(K, k, self.count(k, s)) if self.count(k, s) else ""))
         kh = self.kanren_html(P)
         if kh:
             regions.append(("kanren", K.bun("gamen-r-kanren")))
