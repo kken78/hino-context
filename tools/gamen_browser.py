@@ -36,6 +36,9 @@
    もの、紙の幅からのはみ出し、PDF のページの数、検索結果の表示にリンクが出ないこと、戻したあとの画面。8 と同じに --insatsu で行う。
 10. トップページの印刷（docs/design.md 4節の「トップページの印刷」。2026-12-04）：リンク（幅 390・1280px。押すと印刷の画面を開く）、
    印刷で見えないものと見えるもの、紙の幅からのはみ出し、PDF が1ページであること、戻したあとの画面。8 と同じに --insatsu で行う。
+11. 質問が0件の論点（docs/design.md 4節の論点のページの6の「質問が0件の論点」。2026-12-13）：b24-121、hoiku154 で、幅 1280・390px の画面と
+   印刷の形で、議会での質問と答弁の領域に gamen-gikai-zero の1行が見え、すべて開く・閉じるが無く、左のメニューの項目が領域の名前だけ。
+   8 と同じに --insatsu でも行う。
 抜き取りの選び方：例の論点（teiin、b33-07、b06-k2、hoiku03、kaigo01、kokyo03、hiyo、b02-k6、hoiku28、hoiku11、b34-k1）と、
 グループの論点がいちばん多い論点、質問と答弁の無い論点、
 町の資料の記述だけの論点、資料が12を超える論点、質問項目が100を超える論点、名前に記号がある論点、案の論点、
@@ -1127,6 +1130,42 @@ def chuo_kakunin(b, d):
     return mondai
 
 
+# 質問が0件の論点（docs/design.md 4節の論点のページの6の「質問が0件の論点」。2026-12-13）
+ZERO_REI = ["b24-121", "hoiku154"]
+
+
+def zero_kakunin(b, d):
+    """質問が0件の論点の確認 → 問題の並び。幅 1280px と 390px の画面と、印刷の形（junbi のあと）で、議会での質問と答弁の領域に
+    gamen-gikai-zero の1行が見えていて、領域の中にすべて開く・閉じるが無く、左のメニューの項目の字が領域の名前だけであること。"""
+    mondai = []
+    zero = gamen.Data().K.bun("gamen-gikai-zero")
+    js = """() => {const s=document.getElementById('s-gikai');if(!s)return null;
+      const vis=e=>e&&getComputedStyle(e).display!=='none'&&e.getClientRects().length>0;const p=s.querySelector('.ln-zero');
+      const m=document.querySelector('.ln-side a[href="#s-gikai"]');
+      return {zero:p?p.textContent:'',mieru:vis(p),akeru:s.querySelectorAll('[data-akeru]').length,
+        menu:m?m.textContent:'',h2:s.querySelector('h2').textContent,ue:p?Math.round(p.getBoundingClientRect().height):0}}"""
+    for iid in ZERO_REI:
+        fn = f"ronten-{iid}.html"
+        if not os.path.exists(os.path.join(d, fn)):
+            mondai.append(f"質問が0件の論点 {fn} が無い")
+            continue
+        for w, pr in ((1280, False), (390, False), (round((gamen.PAPER["tate"] - 2 * gamen.PAPER["hidari"]) * MM), True)):
+            pg = b.new_page(viewport={"width": w, "height": 900})
+            errs = []
+            pg.on("pageerror", lambda e: errs.append(str(e)))
+            pg.goto("file://" + os.path.join(d, fn))
+            pg.wait_for_timeout(100)
+            if pr:
+                pg.evaluate("window.LN_INSATSU.junbi()")
+                pg.emulate_media(media="print")
+            x = pg.evaluate(js)
+            pg.close()
+            print(f"質問が0件 {fn} 幅{w}{'（印刷）' if pr else ''}：{x}、エラー {len(errs)}")
+            if not x or x["zero"] != zero or not x["mieru"] or x["akeru"] or (not pr and x["menu"] != x["h2"]) or errs:
+                mondai.append(f"質問が0件の論点 {fn} 幅{w}{'（印刷）' if pr else ''}：{x} {errs[:2]}")
+    return mondai
+
+
 def main(argv=None):
     import argparse
     from playwright.sync_api import sync_playwright
@@ -1157,6 +1196,7 @@ def main(argv=None):
         with sync_playwright() as p:
             b = p.chromium.launch(executable_path=CHROME, args=["--no-sandbox"])
             mondai = insatsu_kakunin(b, d, a.pdf)
+            mondai += zero_kakunin(b, d)
             mondai += bunya_insatsu_kakunin(b, d, a.pdf)
             mondai += top_insatsu_kakunin(b, d, a.pdf)
             b.close()
@@ -1244,6 +1284,7 @@ def main(argv=None):
         mondai += chuo_kakunin(b, d)
         mondai += tsukai_kakunin(b, d, habas)
         mondai += insatsu_kakunin(b, d, a.pdf)
+        mondai += zero_kakunin(b, d)
         mondai += bunya_insatsu_kakunin(b, d, a.pdf)
         mondai += top_insatsu_kakunin(b, d, a.pdf)
         # 論点を探す：検索の例と時間、# の状態

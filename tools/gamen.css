@@ -71,6 +71,8 @@ p.ln-hosoku{margin:4px 0 0}
 h2 .ln-hosoku,h3 .ln-hosoku{margin-left:var(--ln-sp1)}
 .ln-page .ln-kazu{margin-top:var(--ln-sp1)}
 .ln-hline{margin:0 0 var(--ln-sp1)!important}
+/* 質問が0件の論点の議会での質問と答弁の1行（docs/design.md 4節の論点のページの6。2026-12-13） */
+.ln-zero{margin:0}
 .ln-secb{background:var(--ln-card);border:1px solid var(--ln-line);border-top:0;border-radius:0 0 6px 6px;padding:var(--ln-sp2)}
 .ln-lead{max-width:40em;margin:0 0 var(--ln-sp2);font-size:var(--ln-fs-sub);color:var(--ln-muted)}
 .ln-h3{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px var(--ln-sp2);font-size:var(--ln-fs-ko);margin:var(--ln-sp3) 0 var(--ln-sp1);padding-bottom:4px;border-bottom:1px solid var(--ln-line);line-height:1.4}
