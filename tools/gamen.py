@@ -1412,7 +1412,7 @@ def han():
     d = datetime.datetime.now(ZoneInfo("Asia/Tokyo")).date()
     lock = inputs.load_lock()
     _HAN.update(commit=commit, henko=henko, hi=f"{d.year}年{d.month}月{d.day}日",
-                lock=[(r, lock[r]["sha"]) for r in inputs.REPOS])
+                lock=[(r, lock[r]["sha"]) for r in inputs.GAMEN_REPOS])
     return _HAN
 
 

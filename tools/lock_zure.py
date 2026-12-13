@@ -9,7 +9,7 @@ inputs.lock.json の SHA と、各入力の main の先頭（origin/main）を�
       入力の場所は tools/inputs.py と同じ（環境変数 HINO_CONTEXT_INPUTS・HINO_CONTEXT_RONTEN）。--no-fetch は git fetch をしない。
       --summary は、同じ中身を Markdown の表にしてファイルの終わりに足す（GitHub Actions の GITHUB_STEP_SUMMARY に使う）。
   python3 -B tools/lock_zure.py --clone <場所>
-      5つの入力を、公開のリポジトリから <場所>/<名前> に clone し、lock の SHA を HEAD にする（GitHub Actions の検査のため。
+      6つの入力を、公開のリポジトリから <場所>/<名前> に clone し、lock の SHA を HEAD にする（GitHub Actions の検査のため。
       HINO_CONTEXT_INPUTS=<場所>、HINO_CONTEXT_RONTEN=<場所>/hino-ronten として使う）。
 
 終了コード：0 比較できた（ずれがあっても 0。ずれは出力で示す）／2 入力か lock を読めない。
@@ -40,7 +40,7 @@ def git(d, *args):
 
 
 def clone(basho, lock):
-    """5つの入力を clone し、lock の SHA を HEAD にする。"""
+    """6つの入力を clone し、lock の SHA を HEAD にする。"""
     os.makedirs(basho, exist_ok=True)
     for repo in inputs.REPOS:
         d = os.path.join(basho, repo)

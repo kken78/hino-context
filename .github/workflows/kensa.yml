@@ -2,7 +2,7 @@
 # プルリクエストでは、画面と試作のページの作成を除いた検査（tools/kensa.py --hayai。約10分）を行う。
 # main への push と、手で動かしたときは、全部の検査（tools/kensa.py。約20分。Playwright と Chrome で使い方のページの画像を撮る）を行う。
 # マージの前の検査は、これとは別に、手元で build/ を消して tools/kensa.py を通す決まりのまま（CLAUDE.md）。
-# 入力の5つのリポジトリ（公開）は、inputs.lock.json の SHA で clone する（tools/lock_zure.py --clone）。
+# 入力の6つのリポジトリ（公開）は、inputs.lock.json の SHA で clone する（tools/lock_zure.py --clone）。
 name: kensa
 
 on:

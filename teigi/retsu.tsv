@@ -27,21 +27,24 @@ hino-tokei	teigi/komoku.tsv	id	項目の ID
 hino-tokei	teigi/komoku.tsv	name	項目の名前			
 hino-tokei	teigi/komoku.tsv	nani	何を数えた数値か			測度
 hino-tokei	teigi/komoku.tsv	tani	単位			単位
+hino-tokei	teigi/komoku.tsv	iikata	資料での言い方			
 hino-tokei	teigi/komoku.tsv	toki	時点の決め方			
 hino-tokei	teigi/komoku.tsv	chiiki	数値のある地域			
+hino-tokei	teigi/komoku.tsv	chui	注意			
 hino-tokei	teigi/komoku.tsv	kettei	決定の日。決めていなければ「案」			
 hino-tokei	data/atai/*.tsv	suji	何を数えた数値か	teigi/komoku.tsv#id		測度
 hino-tokei	data/atai/*.tsv	chiiki	どの地域の数値か		日野町;滋賀県;全国;滋賀県（県分）;滋賀県（市町村合計）;滋賀県（合計）;滋賀県（県内市町の集計）	対象の地域
 hino-tokei	data/atai/*.tsv	jiten	いつの数値か。資料の字			対象の時期
-hino-tokei	data/atai/*.tsv	nendo	並べるための年			
+hino-tokei	data/atai/*.tsv	nen	並べるための年。暦年、産の年、年度のどれも入る			
 hino-tokei	data/atai/*.tsv	atai	数値。資料の字のまま			観測値
-hino-tokei	data/atai/*.tsv	shurui	資料に書かれた種類の字。無ければ空			
+hino-tokei	data/atai/*.tsv	shurui	統計の資料の一覧の列 han の頭にある種類の字（確報、確定数、暫定版など）。数値のそばの字ではない。無ければ空			
 hino-tokei	data/atai/*.tsv	jotai	数値があるか		数値がある;欄が空;数値を示さない説明がある;調べた範囲に見つからない	
-hino-tokei	data/atai/*.tsv	shiryo	数値が書かれている統計の資料	data/shutten/*.tsv#id		引用のもと（PROV）
+hino-tokei	data/atai/*.tsv	shiryo	tk: を付けた資料の id。1行に1つ。「調べた範囲に見つからない」の行は空	tk:data/shutten/*.tsv#id		引用のもと（PROV）
 hino-tokei	data/atai/*.tsv	basho	資料の中の場所（シート、行、列）			
-hino-tokei	data/atai/*.tsv	inyo	資料の字			
+hino-tokei	data/atai/*.tsv	ran	資料の表の、行と列の見出しと数値をつないだ字			
+hino-tokei	data/atai/*.tsv	hani	「調べた範囲に見つからない」の行だけ。調べた資料の ID（「；」で複数）と範囲			
 hino-tokei	data/atai/*.tsv	kakunin	確認した日			
-hino-tokei	data/atai/*.tsv	chu	注			
+hino-tokei	data/atai/*.tsv	chu	注。確認の状態の決まった字は持たない			
 hino-tokei	data/shutten/*.tsv	id	統計の資料の ID			
 hino-tokei	data/shutten/*.tsv	name	資料の題			
 hino-tokei	data/shutten/*.tsv	hakkou	発行者			
