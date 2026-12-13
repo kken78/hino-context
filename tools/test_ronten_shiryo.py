@@ -101,12 +101,12 @@ class TestReal(unittest.TestCase):
         """依頼者の指摘（2026-11-30）の論点。日野町文化財保存活用地域計画が先頭。"""
         T, pg = self.pages["b06"]
         R = pg.ronten("歴史遺産の保存・継承・活用の推進")
-        self.assertEqual([d["bunsho"] for d in R["shiryo"]], ["plan:bunkazai", "plan:kyoiku4", "plan:kyoiku3"])
+        self.assertEqual([d["bunsho"] for d in R["shiryo"]], ["plan:bunkazai", "plan:kyoiku4", "plan:kyoiku3", "plan:sogo6"])   # 2026-12-13：総合計画の書き写しの段落の記述を出した
         self.assertGreater(R["shiryo"][0]["shitsumon"], 0)
         # 計画の関係で決まる（日野町文化財保存活用地域計画が、上位計画に第3期の教育振興基本計画を挙げている）。策定中の質問を数える
         self.assertEqual((R["narabi_riyu"]["kimari"], R["narabi_riyu"]["shu"]), ("計画の関係", ["bunkazai"]))
         self.assertGreater(R["shiryo"][0]["sakuteichu"], 0)
-        self.assertEqual([d["dan"] for d in R["shiryo"]], [1, 3, 3])
+        self.assertEqual([d["dan"] for d in R["shiryo"]], [1, 3, 3, 3])
 
     def test_shotate(self):
         """章立てから取った論点は、その計画が先頭（取りまとめ役の決定の5。2026-11-30）。"""

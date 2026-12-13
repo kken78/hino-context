@@ -25,8 +25,7 @@ import jiko  # noqa: E402
 import yosan as ys  # noqa: E402
 
 REPO = os.path.dirname(HERE)
-# 比較のための作業用の形（環境変数 HINO_CONTEXT_KAKI。docs/design.md 4節）では、その形で作った応答を HINO_CONTEXT_OUTOU で指定する
-OUTOU = os.environ.get("HINO_CONTEXT_OUTOU") or os.path.join(REPO, "mcp", "data", "outou.json.gz")
+OUTOU = os.path.join(REPO, "mcp", "data", "outou.json.gz")
 CSS_PATH = os.path.join(HERE, "gamen.css")
 KIHON_PATH = os.path.join(HERE, "gamen_kihon.css")
 SAGASU_TPL = os.path.join(HERE, "gamen_sagasu.html")

@@ -203,8 +203,7 @@ def atsumeru(inp, rows=None):
                 x["matome"][th] = r["matome"]
             P = r["name"]
             kij = [(k["source"], k["quote"]) for k in model["ko"] if k["point"] == P]
-            # 書き写しの段落の記述は、材料に入れない（比較のための作業用の形でも。SCHEMA.md 7.13 の「書き写しの段落の記述を
-            # 出すまでの扱い」。2026-12-13）
+            # 書き写しの段落の記述は、材料に入れない（SCHEMA.md 7.13 の「書き写しの段落の記述の出し方」。依頼者の決定 2026-12-13）
             kij += [(k["source"], k.get("quote", "")) for k in model["kisai"] if k["point"] == P and not k.get("kaki")]
             for src, q in kij:
                 if q and (src, q) not in x["kijutsu"]:
