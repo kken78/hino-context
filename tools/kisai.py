@@ -82,9 +82,15 @@ HIRAKI = "「『《（(【≪"
 # 段落の字を確認した記録（「人が PDF で確認」か「生成AIが画像を2回読んで一致」）がある段落（SCHEMA.md 7.13）。
 # 行政運営の読み取り（taba.json）で sogo6.json の字の段落を読んだ第6次日野町総合計画のページには、記録が無いので、その行は出さない。
 # 書き写しの一致した行の段落（2026-12-12）は、生成AIが画像を2回読んで一致した字だが、画面と応答での見分け方と検索を依頼者が
-# 決めるまで出さない（KAKI_DASU。SCHEMA.md 7.13 の「書き写しの段落の記述を出すまでの扱い」。2026-12-13）
+# 決めるまで出さない（KAKI_DASU。SCHEMA.md 7.13 の「書き写しの段落の記述を出すまでの扱い」。2026-12-13）。
+# 比較のための作業用の形（2026-12-13。どれも案）：環境変数 HINO_CONTEXT_KAKI が A か B のときだけ出す。B は、論点を探すの検索の
+# 本文にも入れる（KAKI_KENSAKU。docs/design.md 4節の「OCR の下書きをもとにした引用の見分け方（案）」）
 KAKUNIN = {}
-KAKI_DASU = False
+KAKI_KATACHI = os.environ.get("HINO_CONTEXT_KAKI", "")
+if KAKI_KATACHI not in ("", "A", "B"):
+    raise SystemExit(f"止めた：環境変数 HINO_CONTEXT_KAKI の値が違う（{KAKI_KATACHI}。空か A か B）")
+KAKI_DASU = KAKI_KATACHI in ("A", "B")
+KAKI_KENSAKU = KAKI_KATACHI == "B"
 
 
 class KisaiError(ValueError):
@@ -717,7 +723,7 @@ def kijutsu(inp, rows, hiduke, wariate=None):
     記述は、jiko、source（資料のページの ID）、quote、source_date（資料の一覧の表の hiduke）、value（空）、yomi、hani、
     jun（並べる順に使う、資料の ID、ページ、範囲の始めの段落）、bunsho（資料の一覧の表の ID）、hyo（指標の表の段落の行なら、
     そのページの指標の表の並び（shihyo_of）。ページで結べなければ空の並び。ほかは None）、wariate（読んだ分野を作成者が
-    決めた計画なら、その計画の id。ほかは空）。wariate は、(計画の id, 分野の番号) の集まり。
+    決めた計画なら、その計画の id。ほかは空）、kaki（書き写しの段落の記述か。KAKI_DASU のときだけ真になる）。wariate は、(計画の id, 分野の番号) の集まり。
     → (記述の並び, 出さない行の数)"""
     out, dasanai, seen = [], 0, set()
     ids = set(hiduke)
@@ -737,7 +743,8 @@ def kijutsu(inp, rows, hiduke, wariate=None):
             out.append(dict(jiko=r["jiko"], source=r["shiryo"], quote="\n".join(ps[a - 1:z]),
                             source_date=hiduke.get(b, ""), value="", kind="", yomi=r["yomi"],
                             hani=f"{a}" if a == z else f"{a}-{z}", jun=(b, page_of(r["shiryo"]), a), bunsho=b,
-                            hyo=shihyo_of(inp, r["shiryo"]) if r.get("hyo") == "1" else None, wariate=wa))
+                            hyo=shihyo_of(inp, r["shiryo"]) if r.get("hyo") == "1" else None, wariate=wa,
+                            kaki=kaki_page(r["shiryo"])))
     # 指標の表の段落で、表の字を出す記述は、事項と表（2ページ以上を出典とする表は、どのページでも同じ表）ごとに1つにする
     # （同じ表を2回出さない）。記述のページは、最初のページ。同じページの段落の範囲はつなぎ、読みの言葉は、
     # どれかが「一致」なら「一致」。引用の照合に使う quote は、最初の範囲の字（2026-11-28）

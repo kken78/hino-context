@@ -327,6 +327,9 @@ _CACHE = {}
 
 
 def _page_text(inp, shiryo):
+    kd = kaki_dan(shiryo)
+    if kd is not None:
+        return "\n".join(kd)
     m = ks.RE_SHIRYO.match(shiryo)
     p = int(m.group(5))
     t = inp.doc_text(m.group(2), "text_raw") if m.group(2) else inp.pt_text(m.group(3), m.group(4), "text_raw")
@@ -336,10 +339,25 @@ def _page_text(inp, shiryo):
     return pages[p - 1] if 1 <= p <= len(pages) else None
 
 
+def kaki_dan(shiryo):
+    """書き写しの段落の記述を出すとき（tools/kisai.py の KAKI_DASU）の、書き写しの段落のページ → 段落の並び（1段落を1行とする。
+    SCHEMA.md 7.13 の「書き写しの段落の記述を出すまでの扱い」の表とグラフの字の並びの案）。ほかのページは None。"""
+    if not (ks.KAKI_DASU and ks.kaki_page(shiryo)):
+        return None
+    import kakiutsushi
+    m = ks.RE_SHIRYO.match(shiryo)
+    return kakiutsushi.danraku(m.group(3), m.group(4), int(m.group(5))) or None
+
+
 def page_gyo(inp, shiryo):
-    """資料のページの ID → 段落ごとの行の並び（kisai.danraku_gyo）。総合計画のページと、文字の無いページは None。"""
+    """資料のページの ID → 段落ごとの行の並び（kisai.danraku_gyo）。総合計画のページと、文字の無いページは None。
+    書き写しの段落の記述を出すときの書き写しの段落のページは、段落1つを1行とした並び（kaki_dan）。"""
     k = ("gyo", id(inp), shiryo)
     if k not in _CACHE:
+        kd = kaki_dan(shiryo)
+        if kd is not None:
+            _CACHE[k] = [[d] for d in kd]
+            return _CACHE[k]
         m = ks.RE_SHIRYO.match(shiryo)
         t = None if not m or m.group(3) == ks.SOGO6 else _page_text(inp, shiryo)
         _CACHE[k] = ks.danraku_gyo(t) if t and t.strip() else None
@@ -384,7 +402,7 @@ def kouho(inp, shiryo):
         return _CACHE[k]
     out = []
     m = ks.RE_SHIRYO.match(shiryo)
-    if m and m.group(3) and m.group(3) != ks.SOGO6:
+    if m and m.group(3) and (m.group(3) != ks.SOGO6 or kaki_dan(shiryo) is not None):
         pid, file, pg = m.group(3), m.group(4), int(m.group(5))
         path = f"data/plans/{pid}.json"
         text = _page_text(inp, shiryo)

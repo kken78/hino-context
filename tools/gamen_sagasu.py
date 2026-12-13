@@ -86,6 +86,9 @@ class Moji:
         self.giin = T["kaigiroku-giin"].split("{shimei}")[1]
         self.toben = T["kaigiroku-toben"].split("{shimei}")[1]
         self.yomi = tuple(v for k, v in A.items() if k.endswith("yomi が「一致」") or k.endswith("yomi が「1回だけ」"))
+        # 書き写しの段落の記述の、引用の下の行（比較のための作業用の形。docs/design.md 4節の「OCR の下書きをもとにした引用の
+        # 見分け方（案）」。2026-12-13）
+        self.kaki = "  - " + T["kisai-kaki-chu"]
 
 
 def ichi_path():
@@ -916,6 +919,13 @@ def honbun_tsukuru(MJ, ids, pages):
                     m = MJ.re_moto_doc.match(mo)
                     if not m:
                         raise SystemExit(f"{i}：{sec} の引用の下の、資料の行の形が違う：{mo[:80]}")
-                    add(("s", t, m.group(3)), ["s", t, ymd(*md.groups()) if md else "", f"{m.group(1)}　{m.group(2)}{MJ.page}"], i)
+                    # 書き写しの段落の記述は、案A では本文に入れず、案B では該当箇所の行の種類を w にする（sagasu-hb-kaki）
+                    shu = "s"
+                    if MJ.kaki in sb:
+                        import kisai as ks
+                        if not ks.KAKI_KENSAKU:
+                            continue
+                        shu = "w"
+                    add((shu, t, m.group(3)), [shu, t, ymd(*md.groups()) if md else "", f"{m.group(1)}　{m.group(2)}{MJ.page}"], i)
                 n_sec[sec] += 1
     return rows, dict(per), n_sec

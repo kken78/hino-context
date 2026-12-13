@@ -954,6 +954,11 @@ class Tsukuru:
             lines = [f"- 「{q.replace(chr(10), chr(10) + '  ')}」"]
             if n:
                 lines.append("  - " + E(D.bun("moji-kuzure-chu", shirushi=D.bun("moji-kuzure"))))
+            if x.get("kaki"):
+                D.dasanai("資料の段落と事項の対応の表 shiryo が書き写しの段落のページ")
+                # 書き写しの段落の記述（比較のための作業用の形。SCHEMA.md 7.13 の「書き写しの段落の記述を出すまでの扱い」、
+                # docs/design.md 4節の「OCR の下書きをもとにした引用の見分け方（案）」。2026-12-13）
+                lines.append("  - " + E(D.bun("kisai-kaki-chu")))
             for t in hyo:
                 lines += bn.hyo_md(D, t, "  ")
         if x.get("iken"):
