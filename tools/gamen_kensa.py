@@ -549,6 +549,17 @@ def insatsu_kensa(h, K, T):
         if E(K.bun(k)) not in d:
             out.append(f"印刷の窓に {k} の字が無い")
     out += mado_data_kensa(a, K)
+    # (5) 印刷の終わり（2026-12-13）と、1ページめの頭に非公式と作成者の文が無いこと
+    iid = re.search(r'<span class="ln-prurl">([^<]*)</span>', b)
+    mi = re.search(r"ronten-(.+)\.html$", html.unescape(iid.group(1))) if iid else None
+    rows = [("gamen-insatsu-id", {"id": unquote(mi.group(1)) if mi else ""}),
+            ("gamen-insatsu-url", {"url": html.unescape(iid.group(1)) if iid else ""}), ("gamen-insatsu-moto", {})]
+    if 'id="s-gikai"' in b:
+        rows.append(("gamen-insatsu-hanni", {"bun": K.bun("gamen-yo-insatsu")}))
+    out += owari_kensa(b, K, rows, hi_of(a, K))
+    ph = re.search(r'<div class="ln-pr ln-prhead">(.*?)</div>', b, re.S)
+    if ph and E(K.bun("gamen-foot-sakusei")) in ph.group(1):
+        out.append("印刷の1ページめの頭に、gamen-foot-sakusei の文がある")
     # (2) 領域の行
     gyo = re.findall(r'<input type="checkbox" checked data-ryoiki="([^"]+)"><span>(.*?)</span>', d)
     secs = re.findall(r'<section class="ln-sec[^"]*" id="(s-[a-z]+)" aria-labelledby="[^"]+"><div class="ln-sech"><h2 id="[^"]+">(.*?)</h2>', b)
@@ -653,9 +664,38 @@ def mado_data_kensa(a, K):
     return out
 
 
+def owari_kensa(x, K, rows, hi):
+    """印刷の終わりの「この印刷について」（docs/design.md 4節の「論点のページの印刷」の「印刷の終わり」。2026-12-13）→ 問題の並び。
+    x の中に、まとまり（ln-prowari）が1つあり、見出しが gamen-insatsu-owari で、「項目｜内容」の行が、rows（言葉の表の ID と、
+    {…} に入れる字の組の並び）、作成日（hi が空でないとき。gamen-insatsu-hi）、位置づけ（gamen-insatsu-ichizuke。作業用の値
+    HINO_CONTEXT_ICHIZUKE が mijikai のときは「（」の前まで）の順で、言葉の表の文から作ったものと同じ。"""
+    m = re.findall(r'<div class="(?:ln-pr )?ln-prowari"><p class="ln-prowari-h">(.*?)</p><dl class="ln-dl">(.*?)</dl></div>', x, re.S)
+    if len(m) != 1:
+        return [f"印刷の終わり（ln-prowari）が1つでない：{len(m)}"]
+    out = []
+    if m[0][0] != E(K.bun("gamen-insatsu-owari")):
+        out.append(f"印刷の終わりの見出しが gamen-insatsu-owari でない：{m[0][0]}")
+    want = [K.bun(k, **kw).partition("｜")[::2] for k, kw in rows]
+    if hi:
+        want.append(K.bun("gamen-insatsu-hi", hi=hi).partition("｜")[::2])
+    a, z = K.bun("gamen-insatsu-ichizuke").partition("｜")[::2]
+    want.append((a, z.split("（")[0] if gamen.ICHIZUKE == "mijikai" else z))
+    got = [(html.unescape(a), html.unescape(re.sub(r"<[^>]+>", "", z))) for a, z in re.findall(r"<dt>(.*?)</dt><dd>(.*?)</dd>", m[0][1], re.S)]
+    if got != [tuple(w) for w in want]:
+        out.append(f"印刷の終わりの行が、言葉の表の文と違う：{got}")
+    return out
+
+
+def hi_of(a, K):
+    """窓の data-hi（gamen-insatsu-ue-hi）→ 作成日の字。"""
+    m = re.search(r'data-hi="([^"]*)"', a)
+    p, _, s = K.ji("gamen-insatsu-ue-hi").partition("{hi}")
+    t = re.fullmatch(re.escape(p) + "(.+)" + re.escape(s), html.unescape(m.group(1))) if m else None
+    return t.group(1) if t else ""
+
+
 # 分野の表示の印刷（docs/design.md 4節の「分野の表示の印刷」。2026-12-03）：型のスクリプトが使う言葉の行
-BUNYA_INSATSU_K = ("sagasu-insatsu-ichiran", "sagasu-insatsu-url", "sagasu-insatsu-id-tsukai", "sagasu-insatsu-id",
-                   "sagasu-insatsu-shita", "gamen-insatsu-hi", "gamen-foot-sakusei", "gamen-kokai-url", "gamen-kazu")
+BUNYA_INSATSU_K = ("sagasu-insatsu-ichiran", "sagasu-insatsu-id", "sagasu-insatsu-shita", "gamen-kokai-url", "gamen-kazu")
 
 
 def bunya_insatsu_kensa(h, K):
@@ -690,6 +730,13 @@ def bunya_insatsu_kensa(h, K):
     for k in BUNYA_INSATSU_K:
         if D["K"].get(k) != K.h2[k]:
             out.append(f"スクリプトが使う言葉 {k} が、言葉の表の文と違う")
+    # 印刷の終わりの型（2026-12-13）。分野の表示の URL は、印刷の準備でスクリプトが入れるので、型では空
+    tp = re.findall(r'<template id="ln-prowari-t">(.*?)</template>', b, re.S)
+    if len(tp) != 1:
+        out.append(f"印刷の終わりの型（ln-prowari-t）が1つでない：{len(tp)}")
+    else:
+        out += owari_kensa(tp[0], K, [("sagasu-insatsu-url", {"url": ""}), ("sagasu-insatsu-id-gyo", {}), ("gamen-insatsu-kakunin-gyo", {})],
+                           D.get("hi", ""))
     if not D.get("hi") or f'data-hi="{E(K.bun("gamen-insatsu-ue-hi", hi=D["hi"]))}"' not in a:
         out.append(f"作成日（データの hi）が、各ページの上の欄の作成日と違う：{D.get('hi')}")
     P = gamen.PAPER
@@ -717,7 +764,7 @@ def top_insatsu_kensa(index_h, K, n_bunya):
     if not re.search(r'<div class="ln-ibh"><h2 id="s-bunya-h">' + re.escape(E(K.bun("gamen-i-bunya"))) + r'</h2><button type="button" '
                      r'class="ln-plink" id="ln-itopbtn" hidden>' + re.escape(bt) + "</button></div>", b):
         out.append("「総合計画の分野」の見出しの行に、印刷のリンク（gamen-insatsu-btn。初めは hidden）が無い")
-    pr = re.findall(r'<div class="ln-pr ln-ipr" id="ln-ipr">(.*?)</div><p class="ln-iprf">(.*?)</p></div>', b, re.S)
+    pr = re.findall(r'<div class="ln-pr ln-ipr" id="ln-ipr">(.*?</div>)(<div class="ln-prowari">.*?</dl></div>)</div>', b, re.S)
     if len(pr) != 1:
         return out + [f"印刷だけの欄（ln-ipr）が1つでない：{len(pr)}"], 0
     x, foot = pr[0]
@@ -727,7 +774,7 @@ def top_insatsu_kensa(index_h, K, n_bunya):
         a, _, z = K.h2[k].partition("｜")
         want.append((a, z.replace("{url}", url + (gamen.ABOUT if k == "gamen-i-insatsu-tsukai" else ""))))
     got = [(html.unescape(a), html.unescape(re.sub(r"<[^>]+>", "", z)))
-           for a, z in re.findall(r"<dt>(.*?)</dt><dd>(.*?)</dd>", x, re.S)]
+           for a, z in re.findall(r"<dt>(.*?)</dt><dd>(.*?)</dd>", x.split("<h2>")[0], re.S)]
     if got != want:
         out.append(f"印刷の欄の「項目｜内容」の行が、言葉の表の文と違う：{got}")
     if not re.search(r'<span data-ln-url="">' + re.escape(E(url)) + "</span>", x) or \
@@ -735,8 +782,10 @@ def top_insatsu_kensa(index_h, K, n_bunya):
         out.append("印刷の欄の URL の字に、開いている場所に替える印（data-ln-url）が無い")
     if f'<h2>{E(K.bun("gamen-i-bunya"))}</h2><p class="ln-iprl">{E(K.bun("gamen-i-insatsu-kazu"))}</p>' not in x:
         out.append("印刷の欄の見出し（gamen-i-bunya）と補足（gamen-i-insatsu-kazu）が無い")
-    if foot != E(K.bun("gamen-foot-sakusei")) + E(K.bun("gamen-i-insatsu-kakunin")):
-        out.append("印刷の欄の終わりの行が、gamen-foot-sakusei と gamen-i-insatsu-kakunin でない")
+    # 印刷の終わり（2026-12-13）。トップページは1枚で、上の欄に作成日があるので、作成日の行を置かない
+    out += owari_kensa(foot, K, [("gamen-insatsu-kakunin-gyo", {})], "")
+    if E(K.bun("gamen-foot-sakusei")) in x:
+        out.append("トップページの印刷の欄に、gamen-foot-sakusei の文がある")
     # (3) 画面の分野の一覧と、印刷の欄の分野
     t = [E(y) for y in K.bun("gamen-kazu", n="\0").split("\0")]
     gamen_b = re.findall(r'<a class="pm p\d" href="' + re.escape(gamen.SAGASU) + r'#b=[^"]+"><span class="namae">(.*?)</span>'

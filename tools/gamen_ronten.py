@@ -528,7 +528,7 @@ class Ronten:
 
     def prhead_html(self):
         """印刷の1ページめの頭の欄（印刷だけ）：件数の3つの枠（議会での質問と答弁、町の資料に書かれていること、予算の事業。無いものは
-        gamen-insatsu-nashi）と、論点の ID、論点のページ、もとの資料、先に表示している文の断り、非公式であることと作成者、作成日。"""
+        gamen-insatsu-nashi）。論点の ID などは、印刷の終わり（owari_html。2026-12-13）。"""
         K = self.D.K
         nashi = K.bun("gamen-insatsu-nashi")
         waku = []
@@ -544,15 +544,18 @@ class Ronten:
         waku.append((self.N["yosan"], K.bun("gamen-kazu", n=n) if n else nashi, ""))
         li = "".join(f'<li><span class="l">{E(a)}</span><span class="v">{E(b)}</span>'
                      + (f'<span class="s">{E(c)}</span>' if c else "") + "</li>" for a, b, c in waku)
+        return f'<div class="ln-pr ln-prhead"><ul class="ln-prwaku">{li}</ul></div>'
+
+    def owari_html(self):
+        """印刷の終わりの「この印刷について」（docs/design.md 4節の「論点のページの印刷」の「印刷の終わり」。2026-12-13）：論点の ID、
+        論点のページ、もとの資料、印刷の範囲（議会での質問と答弁に先に表示する文があるときだけ）、作成日、位置づけ。"""
+        K = self.D.K
         rows = [gamen.gyo(K, "gamen-insatsu-id", id=self.iid),
                 gamen.gyo(K, "gamen-insatsu-url", url="\0", naiyo=f'<span class="ln-prurl">{E(K.bun("gamen-kokai-url") + file_name(self.iid))}</span>'),
-                gamen.gyo(K, "gamen-insatsu-moto"),
-                gamen.gyo(K, "gamen-insatsu-hi", hi=gamen.han()["hi"])]
-        ps = ""
+                gamen.gyo(K, "gamen-insatsu-moto")]
         if self.sec("gikai") is not None and self.yoten is not None:
-            ps += f'<p>{E(K.bun("gamen-yo-insatsu"))}</p>'
-        ps += f'<p>{E(K.bun("gamen-foot-sakusei"))}</p>'
-        return f'<div class="ln-pr ln-prhead"><ul class="ln-prwaku">{li}</ul>{gamen.dl(rows)}{ps}</div>'
+            rows.append(gamen.gyo(K, "gamen-insatsu-hanni", bun=K.bun("gamen-yo-insatsu")))
+        return gamen.insatsu_owari(K, rows)
 
     # ---- 関連する論点 ----
 
@@ -909,7 +912,7 @@ class Ronten:
         about = self.about_html(all_text, P, body_text)
         crumb = gamen.crumb_html(self.bas, self.iid, K, self.F)
         zen = self.iid if self.yoten is not None and self.yoten.soto else None
-        return gamen.page(K, name, "", f'<span class="namae">{E(name)}</span>', "".join(body) + about,
+        return gamen.page(K, name, "", f'<span class="namae">{E(name)}</span>', "".join(body) + about + self.owari_html(),
                           crumb=crumb, h1extra=h1extra, zen=zen, side=self.side_html(menu), notice=notice, body_cls="ln-rp")
 
     def zen_js(self):

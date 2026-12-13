@@ -739,11 +739,12 @@ class TestBunyaInsatsu(unittest.TestCase):
         hi = gamen.han()["hi"]
         KD = {k: K.h2[k] for k in gk.BUNYA_INSATSU_K}
 
-        def page(mado, kd=KD, hi=hi, btn=None):
+        def page(mado, kd=KD, hi=hi, btn=None, owari=None):
             btn = gamen.insatsu_btn(K) if btn is None else btn
+            owari = gs.prowari_html(K) if owari is None else owari
             return (f'<html><head><style>x</style>{gs.insatsu_css()}</head><body>'
                     f'<div class="ln-kazurow" id="kazurow"><p class="ln-hosoku" id="hosoku"></p>{btn}</div>'
-                    '<div class="ln-pr ln-prhead" id="ln-prhead"></div><div class="ln-pr" id="ln-prb"></div>'
+                    '<div class="ln-pr ln-prhead" id="ln-prhead"></div><div class="ln-pr" id="ln-prb"></div>' + owari +
                     f'{mado}<script>{gamen.HAKO_SCRIPT}</script><script>\nconst D=' + json.dumps(dict(K=kd, hi=hi), ensure_ascii=False)
                     + ';\n</script></body></html>')
         m = gs.insatsu_mado(G)
@@ -755,6 +756,29 @@ class TestBunyaInsatsu(unittest.TestCase):
         kd = dict(KD, **{"sagasu-insatsu-id": "ID {id}"})
         self.assertTrue(any("sagasu-insatsu-id" in x for x in gk.bunya_insatsu_kensa(page(m, kd=kd), K)))
         self.assertTrue(any("作成日" in x for x in gk.bunya_insatsu_kensa(page(m, hi="2000年1月1日"), K)))
+        # 印刷の終わり（2026-12-13）：型が無い、行の字が違う
+        self.assertTrue(any("ln-prowari-t" in x for x in gk.bunya_insatsu_kensa(page(m, owari=""), K)))
+        o = gs.prowari_html(K).replace(gamen.E(K.bun("gamen-insatsu-ichizuke").partition("｜")[2]), "x")
+        self.assertTrue(any("印刷の終わりの行" in x for x in gk.bunya_insatsu_kensa(page(m, owari=o), K)))
+
+    def test_owari(self):
+        # 印刷の終わり（docs/design.md 4節の「印刷の終わり」。2026-12-13）：3つの印刷で同じ部品。行の並びは、固有の行、作成日、位置づけ
+        K = gamen.Data().K
+        x = gamen.insatsu_owari(K, [gamen.gyo(K, "gamen-insatsu-kakunin-gyo")])
+        self.assertEqual(gk.owari_kensa(x, K, [("gamen-insatsu-kakunin-gyo", {})], gamen.han()["hi"]), [])
+        self.assertEqual(x.count("<dt>"), 3)
+        self.assertNotIn(gamen.E(K.bun("gamen-foot-sakusei")), x)
+        # トップページは作成日の行を置かない
+        y = gamen.insatsu_owari(K, [gamen.gyo(K, "gamen-insatsu-kakunin-gyo")], hi=False)
+        self.assertEqual(y.count("<dt>"), 2)
+        self.assertEqual(gk.owari_kensa(y, K, [("gamen-insatsu-kakunin-gyo", {})], ""), [])
+        self.assertTrue(gk.owari_kensa(y, K, [("gamen-insatsu-kakunin-gyo", {})], gamen.han()["hi"]))
+        self.assertTrue(gk.owari_kensa(x + x, K, [("gamen-insatsu-kakunin-gyo", {})], gamen.han()["hi"]))
+        # 位置づけの行は、言葉の表の文のまま（作業用の値が空のとき）
+        a, _, z = K.bun("gamen-insatsu-ichizuke").partition("｜")
+        self.assertEqual(gamen.ichizuke_gyo(K), (a, gamen.E(z)))
+        # CSS は1か所（tools/gamen.css の LN-MADO の間。分野の表示にも写す）
+        self.assertIn(".ln-prowari{", gamen.mado_css())
 
     def test_print_wakeru(self):
         # ページの中の <style> では、@media print の中だけ印刷の文字の大きさを使ってよい
@@ -1196,8 +1220,11 @@ class TestTopInsatsu(unittest.TestCase):
         self.assertTrue(gk.top_insatsu_kensa(h, K, 34)[0])
         self.assertTrue(gk.top_insatsu_kensa(h.replace(gamen.top_btn(K), ""), K, 3)[0])
         self.assertTrue(gk.top_insatsu_kensa(h.replace(gamen.top_hako_css(K), ""), K, 3)[0])
-        x = h.replace(gamen.E(K.bun("gamen-i-insatsu-kakunin")), "")
-        self.assertTrue(any("終わりの行" in y for y in gk.top_insatsu_kensa(x, K, 3)[0]))
+        # 印刷の終わり（2026-12-13）：行の字が違うと止まる。1ページめの欄に非公式と作成者の文があると止まる
+        x = h.replace(gamen.E(K.bun("gamen-insatsu-kakunin-gyo").partition("｜")[2]), "x")
+        self.assertTrue(any("印刷の終わりの行" in y for y in gk.top_insatsu_kensa(x, K, 3)[0]))
+        x = h.replace('<h2>', '<p>' + gamen.E(K.bun("gamen-foot-sakusei")) + '</p><h2>', 1)
+        self.assertTrue(gk.top_insatsu_kensa(x, K, 3)[0])
 
 
 class TestInsatsu(unittest.TestCase):
@@ -1256,7 +1283,8 @@ class TestInsatsu(unittest.TestCase):
         S = types.SimpleNamespace(groups={"": types.SimpleNamespace(items=[types.SimpleNamespace(text=t, kids=[]) for t in gyo])})
         R = types.SimpleNamespace(D=G, iid="x1", title="論点の名前", K=gamen.Kesu(G), N=mr.section_names(G))
         R.sec = lambda k: S if k == "gikai" else None
-        for f in ("q_parts", "is_shitsugi", "gikai_kinds", "name", "keika_rows", "keika_html", "insatsu_html", "count"):
+        R.yoten = types.SimpleNamespace(soto=None)
+        for f in ("q_parts", "is_shitsugi", "gikai_kinds", "name", "keika_rows", "keika_html", "insatsu_html", "count", "owari_html"):
             setattr(R, f, getattr(mr.Ronten, f).__get__(R))
         return R
 
@@ -1277,10 +1305,13 @@ class TestInsatsu(unittest.TestCase):
         cards = "".join(f'<article class="ln-qa"{" data-shitsugi=\"1\"" if sg in t else ""}><header id="q-{i}"><h3><span class="namae">'
                         f'{gamen.E(t.split("　")[2])}</span></h3></header></article>' for i, t in enumerate(gyo, 1))
         btn, dlg = R.insatsu_html([("s-keika", K.bun("gamen-insatsu-keika"), ""), ("s-gikai", nm, K.bun("gamen-kazu", n=5))])
-        h = R.keika_html() + gamen.sec("s-gikai", nm, "", cards) + btn + dlg
+        h = R.keika_html() + gamen.sec("s-gikai", nm, "", cards) + btn + dlg + R.owari_html()
         mondai, n = gk.insatsu_kensa(h, K, T)
         self.assertEqual(mondai, [])
         self.assertEqual(n, 2)
+        # 印刷の終わり（2026-12-13）が無い、行が違う（印刷の範囲の行が無い）と止まる
+        self.assertTrue(any("印刷の終わり" in x for x in gk.insatsu_kensa(h.replace(R.owari_html(), ""), K, T)[0]))
+        self.assertTrue(any("印刷の終わりの行" in x for x in gk.insatsu_kensa(h.replace(gamen.E(K.bun("gamen-yo-insatsu")), "x"), K, T)[0]))
         self.assertIn('data-ippan="1"', dlg)
         # 経過の表の行を1つ消すと、数が合わない
         h2 = h.replace(gamen.E(K.bun("gamen-kazu-shitsumon", n=2)), gamen.E(K.bun("gamen-kazu-shitsumon", n=1)))
@@ -1331,7 +1362,7 @@ class TestInsatsu(unittest.TestCase):
         cards = "".join(f'<article class="ln-qa"{" data-shitsugi=\"1\"" if sg in t else ""}><header id="q-{i}"><h3><span class="namae">'
                         f'{gamen.E(t.split("　")[2])}</span></h3></header></article>' for i, t in enumerate(gyo, 1))
         btn, dlg = R.insatsu_html([("s-keika", K.bun("gamen-insatsu-keika"), ""), ("s-gikai", nm, K.bun("gamen-kazu", n=8))])
-        x = h + gamen.sec("s-gikai", nm, "", cards) + btn + dlg
+        x = h + gamen.sec("s-gikai", nm, "", cards) + btn + dlg + R.owari_html()
         mondai, n = gk.insatsu_kensa(x, K, T)
         self.assertEqual(mondai, [])
         self.assertEqual(n, 3)
@@ -1374,7 +1405,7 @@ class TestInsatsu(unittest.TestCase):
         cards = "".join(f'<article class="ln-qa"{" data-shitsugi=\"1\"" if sg in t else ""}><header id="q-{i}"><h3><span class="namae">'
                         f'{gamen.E(t.split("　")[2])}</span></h3></header></article>' for i, t in enumerate(gyo, 1))
         btn, dlg = R.insatsu_html([("s-keika", K.bun("gamen-insatsu-keika"), ""), ("s-gikai", nm, K.bun("gamen-kazu", n=5))])
-        x = h + gamen.sec("s-gikai", nm, "", cards) + btn + dlg
+        x = h + gamen.sec("s-gikai", nm, "", cards) + btn + dlg + R.owari_html()
         self.assertEqual(gk.insatsu_kensa(x, K, T)[0], [])
         self.assertTrue(gk.insatsu_kensa(x.replace(' ln-k-nosg">', '">'), K, T)[0])
         # 経過の全部に議案への質疑が無い論点は、列そのものが無いので印を付けない

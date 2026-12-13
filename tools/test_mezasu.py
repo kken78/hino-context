@@ -121,7 +121,9 @@ class TestReal(unittest.TestCase):
             u = html.unescape(re.search(r'href="([^"]+)"', dds[1]).group(1))
             self.assertTrue(bm.owari(items[1]).endswith("　" + u), no)
             self.assertTrue(bm.owari(items[1]).startswith(dts[1] + "："), no)
-            self.assertIn(html.unescape(re.search(r'<p class="ln-hosoku">(.*?)</p>', h).group(1)), bm.owari(head[1]))
+            # 注の文（bunya-mezasu-chu）は MCP の応答には残し、画面には置かない（使い方のページの gamen-ab-mk-mezasu。2026-12-13）
+            self.assertIn(C["G"].K.ji("bunya-mezasu-chu").split("{keikaku}")[0], bm.owari(head[1]))
+            self.assertNotIn('<p class="ln-hosoku">', h)
             self.assertNotIn("<", "".join(items))
 
 

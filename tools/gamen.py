@@ -1532,6 +1532,28 @@ WAKU_SCRIPT = """
 # 表ごとの幅の調整（そのまま、(a) 欄の余白を詰めて字を下げる、(b) A4 の横のページ、(c) はみ出しを許す）を、「印刷する」を押したときと
 # beforeprint で行い（junbi）、afterprint で戻す（modosu）。確認では window.print を呼ばずに window.LN_INSATSU.junbi を呼ぶ
 PAPER = dict(tate=210, yoko=297, ue=16, hidari=15)  # A4 の幅と高さ（mm）、上下の余白と左右の余白（mm）
+# 印刷の終わりの位置づけの行の短い形（作業用の値。依頼者に見せて決めるまでの見本。2026-12-13）。HINO_CONTEXT_ICHIZUKE が mijikai の
+# ときは、gamen-insatsu-ichizuke の内容の「（」の前まで（「試用版」）にする。既定は空で、言葉の表の文のまま
+ICHIZUKE = os.environ.get("HINO_CONTEXT_ICHIZUKE", "")
+if ICHIZUKE not in ("", "mijikai"):
+    raise SystemExit(f"止めた：HINO_CONTEXT_ICHIZUKE は空か mijikai：{ICHIZUKE}")
+
+
+def ichizuke_gyo(K):
+    """印刷の終わりの位置づけの行（gamen-insatsu-ichizuke）→ (項目の字, 内容の HTML)。"""
+    a, _, z = K.bun("gamen-insatsu-ichizuke").partition("｜")
+    return (a, E(z.split("（")[0] if ICHIZUKE == "mijikai" else z))
+
+
+def insatsu_owari(K, rows, hi=True):
+    """印刷の終わりの「この印刷について」（docs/design.md 4節の「論点のページの印刷」の「印刷の終わり」。3つの印刷で同じ部品。
+    2026-12-13）：見出し gamen-insatsu-owari と「項目｜内容」の行。rows（そのページに固有の行）のあとに、作成日と位置づけを足す。
+    hi が偽のとき（トップページ。1枚で、上の欄に作成日があるため）は、作成日の行を置かない。印刷だけの欄（ln-pr）。"""
+    a, _, z = K.bun("gamen-insatsu-hi", hi=han()["hi"]).partition("｜")
+    rows = list(rows) + ([(a, E(z))] if hi else []) + [ichizuke_gyo(K)]
+    return f'<div class="ln-pr ln-prowari"><p class="ln-prowari-h">{E(K.bun("gamen-insatsu-owari"))}</p>{dl(rows)}</div>'
+
+
 def insatsu_btn(K):
     """「印刷・PDF に保存」のリンクの形のボタン（gamen-insatsu-btn。スクリプトが動くときだけ出すので、初めは hidden）。
     論点のページと分野の表示で同じもの（docs/design.md 4節の「論点のページの印刷」と「分野の表示の印刷」）。"""

@@ -69,7 +69,7 @@ def ronten_ids(G):
 
 def top_insatsu(K, kk, per):
     """トップページの印刷だけの欄（ln-ipr。docs/design.md 4節の「トップページの印刷」）：探し方の「項目｜内容」の行、総合計画の分野
-    （政策の柱ごとに、分野の番号と名前と論点の数。per は bunya_ichiran と同じ分野ごとの論点の数）、非公式であることと作成者の行。
+    （政策の柱ごとに、分野の番号と名前と論点の数。per は bunya_ichiran と同じ分野ごとの論点の数）、印刷の終わり（gamen.insatsu_owari。2026-12-13）。
     URL の字は data-ln-url を持ち、http か https で開いたときに、スクリプト（tools/gamen.py の TOP_SCRIPT）が開いている場所に替える。"""
     url = K.bun("gamen-kokai-url")
     rows = [gamen.gyo(K, "gamen-i-insatsu-page", url="\0", naiyo=f'<span data-ln-url="">{E(url)}</span>'),
@@ -82,7 +82,8 @@ def top_insatsu(K, kk, per):
         hashira.append(f'<div class="ln-iprp p{hi}"><h3><span class="no">{E(str(h["no"]))}</span>{E(h["name"])}</h3><ul>{li}</ul></div>')
     return (f'<div class="ln-pr ln-ipr" id="ln-ipr">{gamen.dl(rows)}<h2>{E(K.bun("gamen-i-bunya"))}</h2>'
             f'<p class="ln-iprl">{E(K.bun("gamen-i-insatsu-kazu"))}</p><div class="ln-iprc">{"".join(hashira)}</div>'
-            f'<p class="ln-iprf">{E(K.bun("gamen-foot-sakusei"))}{E(K.bun("gamen-i-insatsu-kakunin"))}</p></div>')
+            + gamen.insatsu_owari(K, [gamen.gyo(K, "gamen-insatsu-kakunin-gyo")], hi=False).replace('class="ln-pr ln-prowari"', 'class="ln-prowari"')
+            + '</div>')
 
 
 def index_html(G, C, files, out):
@@ -211,7 +212,7 @@ def about_html(G, ichi, hyo=None):
             gamen.gyo(K, "gamen-ab-mk-itchi"), gamen.gyo(K, "gamen-sx-ikkai"), gamen.gyo(K, "gamen-sx-hito-m"), gamen.gyo(K, "gamen-sx-an-m", an=an),
             gamen.gyo(K, "gamen-sx-bubun"), gamen.gyo(K, "gamen-ab-mk-yoten"), gamen.gyo(K, "gamen-ab-mk-futoji"), gamen.gyo(K, "gamen-ab-mk-sentaku"),
             gamen.gyo(K, "gamen-ab-mk-kensu"), gamen.gyo(K, "gamen-ab-mk-shitsumon"), gamen.gyo(K, "gamen-ab-mk-kasho"), gamen.gyo(K, "gamen-sx-kensu"),
-            gamen.gyo(K, "gamen-ab-mk-obi"), gamen.gyo(K, "gamen-ab-mk-bunya"), gamen.gyo(K, "gamen-sx-group"), gamen.gyo(K, "gamen-sx-bango"),
+            gamen.gyo(K, "gamen-ab-mk-obi"), gamen.gyo(K, "gamen-ab-mk-bunya"), gamen.gyo(K, "gamen-ab-mk-mezasu"), gamen.gyo(K, "gamen-sx-group"), gamen.gyo(K, "gamen-sx-bango"),
             gamen.gyo(K, "gamen-ab-mk-shiryo"), gamen.gyo(K, "gamen-ab-mk-kankei"), gamen.gyo(K, "gamen-ab-mk-gikai"),
             gamen.gyo(K, "gamen-sx-gaku"), gamen.gyo(K, "gamen-sx-shihyo"), gamen.gyo(K, "gamen-ab-mk-hyo"), gamen.gyo(K, "gamen-ab-mk-hyo-ai2"),
             gamen.gyo(K, "gamen-ab-mk-hyo-hito"), gamen.gyo(K, "gamen-ab-mk-hyo-link"), gamen.gyo(K, "gamen-ab-mk-hyo-mitei"),

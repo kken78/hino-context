@@ -567,7 +567,7 @@ def soan_of(C):
 
 def mezasu_of(C):
     """分野の番号 → 分野の目標の字（tools/mezasu.py）の HTML（docs/design.md 4節の「分野の表示」。SCHEMA.md 7.19。2026-12-13）。
-    中身は MCP の field と同じ関数（tools/build_bunya.py の mezasu_gyo）で作る。「項目｜内容」の行（ln-dl）2つと、補足の文。
+    中身は MCP の field と同じ関数（tools/build_bunya.py の mezasu_gyo）で作る。「項目｜内容」の行（ln-dl）2つ。
     リンクは新しいタブで開く。使わない言葉があれば止まる。資料からの文の印は、検査のあとで外す。"""
     G = C["G"]
     nt = G.K.bun("gamen-shintab")
@@ -579,7 +579,8 @@ def mezasu_of(C):
             continue
         a = (f'<a href="{html.escape(y["url"])}" target="_blank" rel="noopener">{y["kei"]}　{y["page"]}<span class="ln-nt" aria-hidden="true"></span>'
              f'<span class="ln-sr">{html.escape(nt)}</span></a>')
-        x = gamen.dl([(y["midashi"], y["ji"], True), (y["moto"], a, True)]) + f'<p class="ln-hosoku">{y["chu"]}</p>'
+        # 注の文（bunya-mezasu-chu）は、画面と印刷には置かず、使い方のページの「表示の見方」の gamen-ab-mk-mezasu で説明する（2026-12-13）
+        x = gamen.dl([(y["midashi"], y["ji"], True), (y["moto"], a, True)])
         probs = bn.kotoba_problems(x, ng, ok)
         if probs:
             raise SystemExit(f"止めた：{no} の分野の目標の字の所に、使わない言葉がある（{[p[1] for p in probs]}）")
@@ -596,6 +597,14 @@ def insatsu_mado(G):
                  f'<span class="ln-hosoku" id="ln-hani-{v}"></span></label></li>'
                  for v, t in (("zen", K.bun("sagasu-insatsu-zenbu")), ("kihon", K.bun("sagasu-insatsu-kihon"))))
     return gamen.insatsu_mado(K, K.bun("sagasu-insatsu-midashi"), li, gamen.insatsu_data(K, ""))
+
+
+def prowari_html(K):
+    """分野の表示の印刷の終わり（tools/gamen.py の insatsu_owari）の型（template）：分野の表示の URL（中身はスクリプトが入れる）、論点の ID の
+    使い方、もとの資料、作成日、位置づけ。"""
+    rows = [gamen.gyo(K, "sagasu-insatsu-url", url="\0", naiyo='<span class="ln-prurl"></span>'), gamen.gyo(K, "sagasu-insatsu-id-gyo"),
+            gamen.gyo(K, "gamen-insatsu-kakunin-gyo")]
+    return f'<template id="ln-prowari-t">{gamen.insatsu_owari(K, rows)}</template>'
 
 
 def insatsu_css():
@@ -678,7 +687,9 @@ def kaku(C, out, page_dir):
             # 論点のページと同じ部品（tools/gamen.py）。窓の CSS は tools/gamen.css の LN-MADO の間を写す。用紙は PAPER から作る
             "<!--LN-INSBTN-->": gamen.insatsu_btn(G.K), "<!--LN-INSP-->": insatsu_mado(G), "<!--LN-INSATSU-CSS-->": insatsu_css(),
             "<!--LN-DS-CSS-->": f"<style>\n{gamen.ds_css()}</style>",
-            "/*LN-HAKO-SCRIPT*/": gamen.HAKO_SCRIPT}
+            "/*LN-HAKO-SCRIPT*/": gamen.HAKO_SCRIPT,
+            # 印刷の終わり（docs/design.md 4節の「分野の表示の印刷」。2026-12-13）。分野の表示の URL は、印刷の準備でスクリプトが入れる
+            "<!--LN-PROWARI-->": prowari_html(G.K)}
     for k in waku:
         if tpl.count(k) != 1:
             raise SystemExit(f"止めた：gamen_sagasu.html の {k} が1か所でない")
