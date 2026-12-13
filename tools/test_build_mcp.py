@@ -207,7 +207,7 @@ class TestReal(unittest.TestCase):
         self.assertIn("b33-k1:職員の育成と人事評価", d["tools"][1]["args"][0]["erabu"])
         # 総合計画の分野の論点（2026-11-28）は 1176。ID は b と分野の番号で始まる
         self.assertEqual(sum(1 for k in o["issue"] if "page" not in k and ":" not in k and re.fullmatch(r"issue=b[0-9]{2}-.+", k)),
-                         2102)   # 読み直し（その2。2026-11-29）の前は 2103（セルフメディケーション税制 b34-93 の行が無くなった）。議案への質疑の読み取りの論点と行を入れて 1868 → 2103（2026-11-28）。2026-11-28 に資料の段落の候補から18の論点の issue ができた（広域行政と行政評価は、出す記述が無い）。
+                         2170)   # 2026-12-13：書き写しの段落の記述を出して68増えた（その前は 2102）。読み直し（その2。2026-11-29）の前は 2103（セルフメディケーション税制 b34-93 の行が無くなった）。議案への質疑の読み取りの論点と行を入れて 1868 → 2103（2026-11-28）。2026-11-28 に資料の段落の候補から18の論点の issue ができた（広域行政と行政評価は、出す記述が無い）。
         # 計画の読み取りの候補から足した論点などで 1194 → 1868（2026-11-28）
         ev = sorted(k for k in o["event"] if "page" not in k and not re.fullmatch(r"event=b[0-9]{2}-.+", k))
         self.assertEqual(len(ev), 49)    # 2026-12-13：kaigo90〜92 に付いた議案への質疑の行から、出来事 kaigo-e04（知事要望）が加わった。前は 48。 議案への質疑の読み取りの出来事を足した（2026-11-28）。前は 33。台帳が直った区切りの読み直しの前は 51。読み直し（その2。2026-11-29）の前は 49
@@ -702,7 +702,7 @@ class TestReal(unittest.TestCase):
         # 生成AIの2回の読み取りの行を入れたので、全部に ID がある（2026-11-28。候補から足した11と2と、2回めの読み取りの候補から
         # 足した7と、計画の読み取りの候補から足した69を含む）
         # 2026-12-13：足した13のうち、記録のあるもの11に ID がある（前は 150 の全部）
-        self.assertEqual(sum("（issue：" in x for x in gyo), 161)
+        self.assertEqual(sum("（issue：" in x for x in gyo), 163)   # 2026-12-13：書き写しの段落の記述を出して2増えた（その前は 161）
         for i in range(37, 57):
             self.assertIn(f"issue=hoiku{i}", self.data["outou"]["issue"])
         # 章立てに入らない論点のうち、資料の外のまとまりがあるものは、まとまりの名前の見出しにまとめる（2026-11-28）
@@ -725,8 +725,8 @@ class TestReal(unittest.TestCase):
                       + "\n- 子育て施策の情報発信（issue：hoiku48）　種類：取り組み　質問 ", hoka)
         self.assertTrue(any(x.startswith("- 給食のアレルギー対応（issue：hoiku40）　種類：取り組み　質問 ") for x in gyo))
         # 2026-12-13：足した論点のうち、記述が総合計画の書き写しの段落だけの2つ（hoiku154 子育て支援施設等利用率、hoiku156 災害時の保育サービスの維持）は、
-        # 書き写しの記述を出さない（SCHEMA.md 7.13）ので、まだ掲載していないの文になる。前は 0
-        self.assertEqual(sum(x.endswith(f"（{D.bun('ronten-mada')}）") for x in gyo), 2)
+        # 書き写しの記述を出す（SCHEMA.md 7.13。依頼者の決定 2026-12-13）ので、まだ掲載していないの文にならない。前は 2
+        self.assertEqual(sum(x.endswith(f"（{D.bun('ronten-mada')}）") for x in gyo), 0)
         self.assertTrue(any(x.startswith("- 新こども園の定員（issue：teiin）　種類：数・時期・場所・費用") for x in gyo))
         # 論点ごとに、質問の数と、いちばん古い日といちばん新しい日を添える（2026-11-28）
         self.assertTrue(all(re.search("　質問 [0-9]+件（[0-9]+年[0-9]+月[0-9]+日(〜[0-9]+年[0-9]+月[0-9]+日)?）$", x)
