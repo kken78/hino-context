@@ -1539,6 +1539,8 @@ SCHEMA.md 3.1 による。どれも案で、決まっていない。いまは、
   - B：A と同じに出し、論点を探すの検索の本文にも入れる。該当箇所の行の頭は、町の資料の sagasu-hb-s の代わりに sagasu-hb-kaki にする（上の (B)）。
   - 記述ごとの見分け（A と B で同じ）：引用のすぐ下に、kisai-kaki-chu の文を1行置く。画面では、もとの資料から取り出した文字の引用と同じ部品を使い、引用の下の補足の行（読めない字の moji-kuzure-chu と同じ所）のこの1行だけで分ける。MCP の応答でも、引用の下の行に同じ文を置く。文は、上の文の例を、めざす姿の bunya-mezasu-chu（2026-12-13）に合わせて改めたもの。
   - 表とグラフの字の並び：書き写しの段落の記述にも、SCHEMA.md 7.13 の「表とグラフの字の並び」の決まりを当てる（SCHEMA.md 7.13 の「書き写しの段落の記述を出すまでの扱い」の案）。
+  - 作り方：MCP の応答は `HINO_CONTEXT_KAKI=A python3 -B tools/build_mcp.py --out <場所>` で、リポジトリの mcp/data/outou.json.gz とは別の場所に作る（A と B の応答は同じ）。画面は、同じ HINO_CONTEXT_KAKI と、その応答の場所を環境変数 HINO_CONTEXT_OUTOU に指定して、`python3 -B tools/build_gamen.py --out <場所>` で作る（tools/gamen.py が読む応答を替える）。
+  - 使い方のページ：論点 hoiku02 の町の資料の3つめの資料（docs/gamen-tsukai.tsv の 07-hyo の行の `#s-shiryo-3`）は、A と B では総合計画が3つめに入り、子ども・子育て支援事業計画が4つめになる。作業用の形の画面は、この3行を `#s-shiryo-4` にした写しで作った（表には書いていない）。出すと決めたときに、表の行を直す。
 
 ## 5. 部品とスタイル
 
