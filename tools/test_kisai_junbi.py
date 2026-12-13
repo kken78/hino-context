@@ -121,8 +121,8 @@ class TestReal(unittest.TestCase):
             with self.assertRaises(kj.JunbiError):          # 無い段落
                 kj.torikomi(self.inp, self.rows, src, yomi_dir=saki)
             self.assertEqual(os.listdir(saki), [])          # 止まったときは何も書かない
-            kaku("b", b + f"{s1}\t2\t待機児童数\t\t\t\t\n")
-            with self.assertRaises(kj.JunbiError):          # 同じ読み手、ページ、論点の行が2つ（tools/kisai.py の検査）
+            kaku("b", b + f"{s1}\t2\t待機児童数\t\t2\t\t\n")
+            with self.assertRaises(kj.JunbiError):          # mayoi が空か 1 でない（tools/kisai.py の検査）
                 kj.torikomi(self.inp, self.rows, src, yomi_dir=saki)
             kaku("b", b.replace("待機児童数", "無い論点の名前"))
             with self.assertRaises(kj.JunbiError):          # point が論点の一覧の名前に無い

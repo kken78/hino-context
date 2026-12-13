@@ -53,6 +53,7 @@ PATH = os.path.join(inputs.ROOT, "taio", "kisai.tsv")
 KOUHO_PATH = os.path.join(inputs.ROOT, "teigi", "kisai-kouho.tsv")
 KOUHO_COLS = ["theme", "namae", "atsukai", "saki", "chu"]
 JIKO_NI = "事項に入れる"
+JIKO_NASHI = "事項にしない"     # 候補の段落を、どの事項の段落にもしない（依頼者が論点にしないと決めた候補。SCHEMA.md 7.13。2026-12-13）
 COLS = ["shiryo", "theme", "jiko", "hani", "yomi", "hyo", "chu"]
 FILE_COLS = ["shiryo", "hani", "point", "kouho", "mayoi", "riyu"]
 FILE_COLS_KEIKAKU = FILE_COLS + ["hyo"]
@@ -80,8 +81,10 @@ HIRAKI = "「『《（(【≪"
 
 # 段落の字を確認した記録（「人が PDF で確認」か「生成AIが画像を2回読んで一致」）がある段落（SCHEMA.md 7.13）。
 # 行政運営の読み取り（taba.json）で sogo6.json の字の段落を読んだ第6次日野町総合計画のページには、記録が無いので、その行は出さない。
-# 書き写しの一致した行の段落（2026-12-12）は、生成AIが画像を2回読んで一致した字なので出す
+# 書き写しの一致した行の段落（2026-12-12）は、生成AIが画像を2回読んで一致した字だが、画面と応答での見分け方と検索を依頼者が
+# 決めるまで出さない（KAKI_DASU。SCHEMA.md 7.13 の「書き写しの段落の記述を出すまでの扱い」。2026-12-13）
 KAKUNIN = {}
+KAKI_DASU = False
 
 
 class KisaiError(ValueError):
@@ -246,9 +249,19 @@ def sha(paras):
 
 def kakunin_ari(shiryo):
     """段落の字を、出してよいか（SCHEMA.md 7.13）。町の資料と、文字が字になっている計画は、もとの資料の文字なので出す。
-    書き写しの計画（第6次日野町総合計画、都市計画マスタープラン）は、2人の書き写しが一致した行の段落なので出す。ただし、行政運営の
-    読み取りで sogo6.json の字の段落を読んだページは、字を確認した記録があるページだけ。"""
+    書き写しの計画（第6次日野町総合計画、都市計画マスタープラン）は、2人の書き写しが一致した行の段落で、画面と応答での見分け方と
+    検索が決まるまで出さない（KAKI_DASU。2026-12-13）。行政運営の読み取りで sogo6.json の字の段落を読んだページは、字を確認した
+    記録があるページだけ。"""
+    if kaki_page(shiryo) and not KAKI_DASU:
+        return False
     return shiryo not in kyu_pages() or shiryo in KAKUNIN
+
+
+def kaki_page(shiryo):
+    """書き写しの一致した行を段落にするページか（書き写しの計画のページで、行政運営の読み取りで sogo6.json の字の段落を読んだ
+    ページでないもの。SCHEMA.md 7.13）。"""
+    m = RE_SHIRYO.match(shiryo)
+    return bool(m) and m.group(3) in KAKI_KEIKAKU and shiryo not in kyu_pages()
 
 
 def bangou(hani):
@@ -385,8 +398,7 @@ def check_taba(inp, taba):
 def check_yomi(yomi, taba, names):
     """読み手の行の検査 → 問題の並び。names は、テーマ → そのテーマの事項の name の集まり（集まり1つなら、どのテーマも同じ）。"""
     bad = []
-    seen = set()
-    for r in yomi:
+    for r in yomi:                      # 同じ読み手・ページ・論点の行が2つ以上あれば、段落の番号の和（make_rows。SCHEMA.md 7.13）
         w = f"{r.get('file', r['yomite'] + '-kisai.tsv')} {r['gyo']} 行目"
         pages = {p["shiryo"]: p for p in taba[r.get("ki", 0)]["pages"]}
         if r["shiryo"] not in pages:
@@ -404,10 +416,6 @@ def check_yomi(yomi, taba, names):
         hy = r.get("hyo", "")
         if hy not in ("", "1") or (hy == "1" and not pages[r["shiryo"]].get("hyo")):
             bad.append(f"{w}：hyo が空か 1 でないか、指標の表の目印の無いページで 1")
-        key = (r.get("ki", 0), r["yomite"], r["shiryo"], p, k)
-        if key in seen:
-            bad.append(f"{w}：同じ読み手、ページ、論点（候補）の行が2つある")
-        seen.add(key)
         try:
             ns = bangou(r["hani"])
         except KisaiError as e:
@@ -452,8 +460,11 @@ def check_kouho(rows, yomi, jiko_ids):
         seen.add(k)
         if r["theme"] not in jiko_ids:
             bad.append(f"{w}：theme が、読み取りのテーマでない（{r['theme']}）")
-        elif r["atsukai"] != JIKO_NI:
-            bad.append(f"{w}：atsukai が「{JIKO_NI}」でない（{r['atsukai']}）")
+        elif r["atsukai"] not in (JIKO_NI, JIKO_NASHI):
+            bad.append(f"{w}：atsukai が「{JIKO_NI}」か「{JIKO_NASHI}」でない（{r['atsukai']}）")
+        elif r["atsukai"] == JIKO_NASHI:
+            if r["saki"]:
+                bad.append(f"{w}：「{JIKO_NASHI}」の行の saki が空でない（{r['saki']}）")
         elif r["saki"] not in jiko_ids[r["theme"]]:
             bad.append(f"{w}：saki が事項の表の {r['theme']} の行の id に無い（{r['saki']}）")
     yn = {(r.get("theme", THEME), r["kouho"].strip()) for r in yomi if r["kouho"].strip()}
@@ -521,7 +532,7 @@ def make_rows(yomi, taba, jiko_rows, bunsho_jun, kouho_rows=()):
     for r in jiko_rows:
         for th in jiko.themes_of(r):
             ids.setdefault(th, {})[r["name"]] = r["id"]
-    saki = {(r["theme"], r["namae"]): r["saki"] for r in kouho_rows}
+    saki = {(r["theme"], r["namae"]): r["saki"] for r in kouho_rows if r.get("atsukai", JIKO_NI) == JIKO_NI}
     jiko_jun = {r["id"]: i for i, r in enumerate(jiko_rows)}
     theme_jun = {th: i for i, th in enumerate(dict.fromkeys(t["theme"] for t in taba))}
     paras, mayoi, kps, hyo, nohyo = {}, {}, {}, {}, {}
@@ -861,12 +872,14 @@ def main(argv=None):
         return 1
     s = dumps(rows)
     n = {y: sum(r["yomi"] == y for r in rows) for y in YOMI}
-    nd = sum(not kakunin_ari(r["shiryo"]) for r in rows)
+    nd = sum(not kakunin_ari(r["shiryo"]) and not kaki_page(r["shiryo"]) for r in rows)
+    nk = sum(kaki_page(r["shiryo"]) for r in rows) if not KAKI_DASU else 0
     ko = kouho(yomi)
     print(f"資料の段落と事項の対応 {len(rows)} 行（一致 {n[ICCHI]}、1回だけ {n[IKKAI]}。指標の表の段落の行 "
           f"{sum(r['hyo'] == '1' for r in rows)}）。ページ {len({r['shiryo'] for r in rows})}、"
-          f"事項 {len({r['jiko'] for r in rows})}。字を確認した記録が無いので出さない行 {nd}。候補の名前 {len(ko)}"
-          f"（事項に入れた {len(kouho_rows)}）")
+          f"事項 {len({r['jiko'] for r in rows})}。字を確認した記録が無いので出さない行 {nd}。書き写しの段落なので、見分け方が"
+          f"決まるまで出さない行 {nk}。候補の名前 {len(ko)}（事項に入れた "
+          f"{sum(r['atsukai'] == JIKO_NI for r in kouho_rows)}、事項にしない {sum(r['atsukai'] == JIKO_NASHI for r in kouho_rows)}）")
     for th in themes:
         rs = [r for r in rows if r["theme"] == th]
         print(f"  {th}：{len(rs)} 行（一致 {sum(r['yomi'] == ICCHI for r in rs)}、1回だけ {sum(r['yomi'] == IKKAI for r in rs)}）")

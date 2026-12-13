@@ -31,7 +31,8 @@ hoiku17	①(3)	一致
 hoiku18	①(3)	一致		迷い：a
 hoiku19	①(3)	一致		
 hoiku20	①(3)	一致		
-hoiku20	㉜(1)	一致		迷い：a,b
+hoiku20	③(1)	一致		
+hoiku20	㉜(1)	一致		
 hoiku21	①(3)	一致		
 hoiku22	①(3)	一致		
 hoiku23	③(1)	一致		迷い：b
@@ -323,6 +324,7 @@ chiiki41	⑯(1)	一致
 chiiki41	㉚(3)	1回だけ		b
 b11-k3	⑪(3)	一致		
 b11-k3	㉗(1)	一致		迷い：a
+b11-16	㉚(1)	一致		迷い：a
 b27-02	㉗(1)	一致		
 b27-02	㉜(1)	一致		
 hoiku57	①(1)	一致		
@@ -364,8 +366,7 @@ hoiku85	⑬(2)	一致
 hoiku85	⑧(1)	1回だけ		b
 hoiku86	⑬(2)	一致		迷い：a
 hoiku86	⑧(1)	1回だけ		b
-hoiku87	①	1回だけ		a；迷い：a
-hoiku87	①(3)	1回だけ		b；迷い：b
+hoiku87	①(3)	一致		迷い：a,b
 hoiku88	③(1)	一致		
 hoiku89	①(2)	一致		迷い：a,b
 hoiku90	①	一致		
@@ -575,6 +576,24 @@ hoiku147	①(3)	一致
 hoiku147	㉜(1)	一致		
 hoiku148	①(4)	一致		
 hoiku149	①(3)	一致		迷い：a,b
+hoiku150	①(3)	一致		
+hoiku151	①(3)	一致		
+hoiku152	①	1回だけ		b；迷い：b
+hoiku152	①(3)	1回だけ		a；迷い：a
+hoiku153	①	一致		
+hoiku154	①(3)	一致		迷い：a
+hoiku154	③(1)	1回だけ		b；迷い：b
+hoiku155	①(1)	1回だけ		b
+hoiku155	①(3)	1回だけ		a
+hoiku155	③(1)	1回だけ		b
+hoiku156	①(3)	一致		迷い：b
+hoiku156	㉓(1)	1回だけ		a；迷い：a
+hoiku157	①(3)	一致		
+hoiku158	①(3)	一致		
+hoiku159	①(1)	一致		
+hoiku160	①(2)	一致		
+hoiku161	①(3)	一致		
+hoiku162	①(4)	一致		
 b03-55	③(1)	一致		迷い：a,b
 kaigo72	⑱(1)	一致		
 kaigo73	⑱(1)	一致		
@@ -600,6 +619,10 @@ kaigo85	㉞(1)	一致
 kaigo86	⑱(2)	一致		迷い：a
 kaigo87	⑱(2)	一致		
 kaigo88	⑱(2)	一致		迷い：b
+kaigo89	⑱(1)	一致		
+kaigo90	⑱(1)	一致		
+kaigo91	⑱(2)	一致		
+kaigo92	⑱(3)	一致		
 chiiki45	㉚(3)	一致		迷い：a,b
 chiiki46	㉚(3)	一致		
 chiiki47	㉚(2)	一致		
@@ -608,6 +631,7 @@ chiiki49	④(3)	一致
 chiiki49	㉚(2)	一致		
 chiiki49	㉜(1)	一致		
 chiiki50	㉚(3)	一致		迷い：a,b
+chiiki51	㉚(2)	一致		
 kokyo120	④(3)	一致		
 kokyo120	㉜(1)	一致		
 kokyo121	㉜(1)	一致		迷い：b
@@ -635,3 +659,6 @@ kokyo132	⑳(1)	1回だけ		a；迷い：a
 kokyo133	㉜(1)	一致		迷い：a
 kokyo134	⑤(1)	一致		
 kokyo134	㉜(1)	一致		
+kokyo135	㉜(1)	一致		
+kokyo136	㉜(1)	一致		
+kokyo137	㉜(1)	一致		

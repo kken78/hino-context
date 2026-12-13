@@ -101,6 +101,21 @@ class TestNaoshi(unittest.TestCase):
         with self.assertRaises(ichi.IchiError):
             ichi.naoshi_tasu(t0, z0, texts, ["p1"], "")
 
+    def test_naoshi_shinki(self):
+        # 対象に新しく入った論点（どの束にも無い論点）は、読み直しの束に入れてよい。材料が変わった論点と同じ束にしてよい（2026-12-13）
+        texts = {"p1": "## p1 a\n", "p2": "## p2 b\n", "p3": "## p3 c\n"}
+        t0 = dict(kyotsu=ichi.sha256_of("k"), ban={}, taba=[dict(n=1, jiko=["p1", "p2"], sha256=ichi.sha256_of(ichi.taba_ji(texts, ["p1", "p2"])))])
+        z0 = [dict(taba="1", jiko=j, sha256=ichi.sha256_of(texts[j])) for j in ("p1", "p2")]
+        self.assertIn("対象の論点 p3 が、taba.json に無い", ichi.check_zairyo(t0, z0, "k", texts, ["p1", "p2", "p3"]))
+        self.assertEqual(ichi.check_zairyo(t0, z0, "k", texts, ["p1", "p2", "p3"], {"p3"}), [])
+        t, z = ichi.naoshi_tasu(t0, z0, texts, ["p3"], "論点を足した")
+        self.assertEqual(ichi.check_zairyo(t, z, "k", texts, ["p1", "p2", "p3"]), [])
+        texts2 = dict(texts, p2="## p2 B\n")
+        t, z = ichi.naoshi_tasu(t0, z0, texts2, ["p2", "p3"], "論点を足し、材料が変わった")
+        self.assertEqual(ichi.check_zairyo(t, z, "k", texts2, ["p1", "p2", "p3"]), [])
+        with self.assertRaises(ichi.IchiError):
+            ichi.naoshi_tasu(t0, z0, texts2, ["p1", "p2", "p3"], "材料が変わった論点に、ほかの読み直しの論点をまぜる")
+
     def test_naoshi_kawatta(self):
         # 材料が変わった論点を読み直しの束にする（SCHEMA.md 7.17。2026-11-30）
         mae = {"p1": "## p1 a\n", "p2": "## p2 b\n", "p3": "## p3 c\n"}
@@ -232,8 +247,8 @@ class TestHyo(unittest.TestCase):
         # 束9 で読み直して、行629（一致539、1回だけ90）。置かない論点0。束10・11（公共施設の論点に章立てを入れた）のあとは
         # 行625（一致537）。束12（kokyo61・kokyo71）と束13（P5 の改定。施設類型の節の論点8）のあとは、行636（一致543、1回だけ93）
         rows = self.rows
-        self.assertEqual(len({r["jiko"] for r in rows}), 423)
-        self.assertEqual((len(rows), sum(r["yomi"] == ichi.ICCHI for r in rows)), (636, 543))
+        self.assertEqual(len({r["jiko"] for r in rows}), 445)   # 2026-12-13：対象に入った論点22（足した論点21と、theme に chiiki を足した b11-16）。前は 423
+        self.assertEqual((len(rows), sum(r["yomi"] == ichi.ICCHI for r in rows)), (663, 565))   # 2026-12-13：束14〜16 のあと。足した論点の行が加わった。前は (636, 543)
         # 束13：複数の施設をまとめた論点は、施設が使われる分野の全部と㉜に置く（SKILL.md 4.12 の P5。2026-11-30）。保健・福祉施設は、
         # 2人とも高齢者福祉の分野（⑱）と㉜(1) に置いた
         k80 = [(r["oku"], r["yomi"]) for r in rows if r["jiko"] == "kokyo80"]

@@ -343,7 +343,8 @@ def kawatta(taba, zrows, texts):
 
 def check_zairyo(taba, zrows, kyo, texts, ids, yurusu=()):
     """材料の検査（SCHEMA.md 7.17 の検査の1）→ 問題の並び。yurusu は、材料が変わった論点を読み直しの束にするとき
-    （--naoshi）の、読み直す論点の ID。その論点の(2)の違いと、その論点を含む束の材料の字の違いを数えない。"""
+    （--naoshi）の、読み直す論点の ID。その論点の(2)の違いと、その論点を含む束の材料の字の違いを数えない。対象に新しく入った
+    論点（どの束にも無い論点。2026-12-13）を yurusu に入れると、(5)の漏れにも数えない。"""
     bad = []
     kumi = {(str(t["n"]), j) for t in taba["taba"] for j in t["jiko"]}
     rec = {}
@@ -374,7 +375,7 @@ def check_zairyo(taba, zrows, kyo, texts, ids, yurusu=()):
     if taba.get("kyotsu") != sha256_of(kyo):
         bad.append("共通の材料が、lock の版で作り直した共通の材料と違う（読み直しが要る）")
     aru = set(use)
-    bad += [f"対象の論点 {j} が、taba.json に無い" for j in ids if j not in aru]
+    bad += [f"対象の論点 {j} が、taba.json に無い" for j in ids if j not in aru and j not in yurusu]
     bad += [f"taba.json の論点 {j} が、いまの対象の論点に無い" for j in sorted(aru - set(ids))]
     for t in taba["taba"]:
         s = sha256_of(taba_ji(texts, t["jiko"])) if all(j in texts for j in t["jiko"]) else None
@@ -412,12 +413,13 @@ def naoshi_tasu(taba, zrows, texts, jikos, riyu):
     if not riyu:
         raise IchiError("--riyu が空")
     aru = {j for t in taba["taba"] for j in t["jiko"]}
-    nai = [j for j in jikos if j not in aru or j not in texts]
+    shinki = {j for j in jikos if j not in aru and j in texts}    # 対象に新しく入った論点（SCHEMA.md 7.17。2026-12-13）
+    nai = [j for j in jikos if j not in texts]
     if nai or not jikos or len(set(jikos)) != len(jikos):
-        raise IchiError(f"読み直す論点が、束に無いか、重なっている：{nai or jikos}")
+        raise IchiError(f"読み直す論点が、対象に無いか、重なっている：{nai or jikos}")
     kw = kawatta(taba, zrows, texts)
     if set(jikos) & set(kw):
-        if set(jikos) != set(kw):
+        if set(jikos) - shinki != set(kw):
             raise IchiError("材料が変わった論点を読み直すときは、材料が変わった論点の全部を入れ、ほかの論点をまぜない"
                             f"（材料が変わった論点：{','.join(kw)}。読み直す論点：{','.join(jikos)}）")
         mae = [f"{r['jiko']}（束 {r['taba']}）" for r in zrows if r["jiko"] in kw and r["sha256"] == sha256_of(texts[r["jiko"]])]
@@ -449,7 +451,7 @@ SHIJI = """読み手への指示：テーマの論点を、第6次日野町総�
 2. 共通の材料：{kyotsu}（分野34と基本施策の番号と名前、主な取組、関連する個別計画、テーマの定義が挙げている基本施策）。置く先の字は、この材料の番号の字だけを使う。
 3. この束の論点の材料：{taba}（論点 {kazu}。論点ごとに、ID、名前、種類、別名、説明、テーマと関連する論点のグループ、計画の章立ての見出し、事項の表で付いている分野、町の資料の記述の頭、取り上げた質問項目、予算の事業）。ファイルは変えない。
 
-材料だけで決まらないときは、材料にある質問項目や資料の名前から、/tmp/inputs/ の下の入力（会議録の索引、計画の JSON、町の資料の文字）を開いて読んでよい。
+材料だけで決まらないときは、材料にある質問項目や資料の名前から、/tmp/inputs/ の下の入力（会議録の索引、計画の JSON、町の資料の文字）を開いて読んでよい。ただし、第6次日野町総合計画後期基本計画（素案）（jigyo-sogo6koki-keikakuan-202611）は、置く先の根拠に使わない（SKILL.md 4.12 の P12）。
 
 ## 開かないもの
 
@@ -634,7 +636,8 @@ def main(argv=None):
             return 0
         taba = read_taba()
         jikos = [x for x in a.naoshi.split(",") if x] if a.naoshi is not None else []
-        yurusu = set(jikos) & set(kawatta(taba, read_zairyo(), texts))      # 材料が変わった論点の読み直し（SCHEMA.md 7.17）
+        aru = {j for t in taba["taba"] for j in t["jiko"]}
+        yurusu = set(jikos) & (set(kawatta(taba, read_zairyo(), texts)) | (set(ids) - aru))   # 材料が変わった論点と、対象に新しく入った論点（SCHEMA.md 7.17）
         bad = check_zairyo(taba, read_zairyo(), kyo, texts, ids, yurusu)
         if bad:
             raise IchiError(f"材料：{len(bad)} 件\n" + "\n".join(f"  - {m}" for m in bad))
