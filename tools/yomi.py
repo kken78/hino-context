@@ -26,6 +26,9 @@
   読み手が付けた段落として、ほかの段落と合わせてから行を作る（kouho_ni_ireru）。出さない扱いは置かない。
   表に無い候補の名前があれば止まる。
   議案への質疑の読み取り（taio/yomi-shitsugi/）の行は、tools/shitsugi.py が作り、一般質問の行のあとに置く（SCHEMA.md 7.10）。
+
+質問との対応の読み取りがまだの論点の表（taio/shudai-mada.tsv。SCHEMA.md 7.10。2026-12-13）も、--kensa で検査する
+（列、jiko が事項の表にあり重ならないこと、chu が空でないこと、taio/shudai.tsv に行のある論点が表に無いこと）。
 """
 import argparse
 import csv
@@ -61,6 +64,8 @@ ATSUKAI = (JIKO_NI, SHIRYO_NI)       # 出さない扱いは置かない（SCHEM
 COLS = ["question", "n", "theme", "jiko", "hani", "yomi", "chu"]
 NAMAE_COLS = ["theme", "namae", "shu", "id", "setsumei", "kohyo", "betsumei", "chu"]
 CHU_COLS = ["question", "chu"]
+MADA_PATH = os.path.join(inputs.ROOT, "taio", "shudai-mada.tsv")
+MADA_COLS = ["jiko", "chu"]
 YOMITE = ("a", "b")
 ICCHI, IKKAI = "一致", "1回だけ"
 YOMI = (ICCHI, IKKAI)
@@ -491,6 +496,31 @@ def read(path=PATH):
         return inputs.read_tsv(f.read(), os.path.relpath(path, inputs.ROOT), COLS)
 
 
+def read_mada(path=MADA_PATH):
+    """taio/shudai-mada.tsv（質問との対応の読み取りがまだの論点。SCHEMA.md 7.10。2026-12-13）の行。列が違えば InputError。"""
+    with open(path, encoding="utf-8") as f:
+        return inputs.read_tsv(f.read(), os.path.relpath(path, inputs.ROOT), MADA_COLS)
+
+
+def check_mada(mada, jiko_ids, shudai):
+    """質問との対応の読み取りがまだの論点の表の検査 → 合わないものの並び。jiko_ids は事項の表の ID、shudai は taio/shudai.tsv の行。"""
+    out, seen = [], set()
+    aru = {r["jiko"] for r in shudai}
+    for i, r in enumerate(mada, 2):
+        j = r["jiko"]
+        if j not in jiko_ids:
+            out.append(f"taio/shudai-mada.tsv の {i} 行目：事項の表に無い論点 {j}")
+        if j in seen:
+            out.append(f"taio/shudai-mada.tsv の {i} 行目：論点が重なる {j}")
+        seen.add(j)
+        if not r["chu"].strip():
+            out.append(f"taio/shudai-mada.tsv の {i} 行目：chu が空（{j}）")
+        if j in aru:
+            out.append(f"taio/shudai-mada.tsv の {i} 行目：taio/shudai.tsv に行のある論点が残っている {j}"
+                       "（読み取りを取り込んだら、この表から外す）")
+    return out
+
+
 def nashi_dai(theme, rows=None):
     """分野の読み取りで読んだ題（質問と題の番号）のうち、質問と事項の対応の表に、そのテーマで読んだ行が無い題（どの論点に
     関する部分も付かなかった題）。rows は taio/shudai.tsv の行（None なら読む）。"""
@@ -545,6 +575,12 @@ def main(argv=None):
     bad += check_namae(namae, bunsho, hiduke)
     if not bad:
         bad += check(inp, rows, qth, {r["id"]: jiko.themes_of(r) for r in jiko_rows})
+    try:
+        mada = read_mada()
+    except (inputs.InputError, OSError) as e:
+        print(f"止めた：taio/shudai-mada.tsv を読めない\n{e}", file=sys.stderr)
+        return 1
+    bad += check_mada(mada, {r["id"] for r in jiko_rows}, rows)
     if bad:
         print(f"止めた：合わないものがある（{len(bad)} 件）", file=sys.stderr)
         print("\n".join("  - " + b for b in bad), file=sys.stderr)
@@ -591,6 +627,7 @@ def main(argv=None):
     n = {y: sum(r["yomi"] == y for r in rows) for y in YOMI}
     print(f"質問と事項の対応 {len(rows)} 行（一致 {n[ICCHI]}、1回だけ {n[IKKAI]}）")
     f2 = futatsu(rows, "jiko")
+    print(f"質問との対応の読み取りがまだの論点（taio/shudai-mada.tsv）{len(mada)}")
     print(f"2つのテーマの読み取りの行がある、質問と事項の組 {len(f2)}" + (f"：{'、'.join(f'{q} / {j}' for q, j in f2)}" if f2 else ""))
     if a.kensa:
         moto = None

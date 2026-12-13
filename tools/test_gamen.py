@@ -659,10 +659,21 @@ class TestJijitsu(unittest.TestCase):
         import gamen_ronten as mr
         G = gamen.Data()
         K = G.K
+        # b24-100 は taio/shudai-mada.tsv に無い（gamen-gikai-zero）。b24-121 はある（gamen-gikai-mada。SCHEMA.md 7.10。2026-12-13）
+        self.assertNotIn("b24-100", G.taio_mada)
+        self.assertIn("b24-121", G.taio_mada)
+        R0 = mr.Ronten(G, "b24-100", {"b24-100": "ronten-b24-100.html"}, {}, yoten_mode=False)
+        h0 = R0.html()
+        self.assertEqual(gk.zero_kensa(h0, K), ([], True))
+        self.assertIn(f'<p class="ln-zero">{gamen.E(K.bun("gamen-gikai-zero"))}</p>', h0)
+        self.assertNotIn(gamen.E(K.bun("gamen-gikai-mada")), h0)
+        self.assertTrue(gk.zero_kensa(h0, K, True)[0])   # 表にあるはずのページに gamen-gikai-zero があると止まる
         R = mr.Ronten(G, "b24-121", {"b24-121": "ronten-b24-121.html"}, {}, yoten_mode=False)
         h = R.html()
-        self.assertEqual(gk.zero_kensa(h, K), ([], True))
-        self.assertIn(f'<p class="ln-zero">{gamen.E(K.bun("gamen-gikai-zero"))}</p>', h)
+        self.assertEqual(gk.zero_kensa(h, K, True), ([], True))
+        self.assertTrue(gk.zero_kensa(h, K)[0])   # 表に無いはずのページに gamen-gikai-mada があると止まる
+        self.assertIn(f'<p class="ln-zero">{gamen.E(K.bun("gamen-gikai-mada"))}</p>', h)
+        self.assertNotIn(gamen.E(K.bun("gamen-gikai-zero")), h)
         self.assertNotIn("data-akeru", h)
         # 見出しの横、左のメニュー、印刷の窓に「0件」が無い（町の資料の一覧の「議会で取り上げられた質問 0件」は別）
         self.assertNotIn(f'<span class="ln-hosoku">{gamen.E(K.bun("gamen-kazu-shitsumon", n=0))}</span>', h)
@@ -675,11 +686,14 @@ class TestJijitsu(unittest.TestCase):
             self.assertIn(w, t)
         # 件数とすべて開くが残っていると止まる
         x = h.replace('<h2 id="s-gikai-h">', '<span class="ln-tools"><button data-akeru="1"></button></span><h2 id="s-gikai-h">')
-        self.assertTrue(gk.zero_kensa(x, K)[0])
-        self.assertTrue(gk.zero_kensa(h.replace(gamen.E(K.bun("gamen-gikai-zero")), "x"), K)[0])
+        self.assertTrue(gk.zero_kensa(x, K, True)[0])
+        self.assertTrue(gk.zero_kensa(h.replace(gamen.E(K.bun("gamen-gikai-mada")), "x"), K, True)[0])
         # 質問のあるページには、gamen-gikai-zero の文が無い
         R2 = mr.Ronten(G, "hoiku02", {"hoiku02": "ronten-hoiku02.html"}, {}, yoten_mode=False)
-        self.assertEqual(gk.zero_kensa(R2.html(), K), ([], False))
+        h2 = R2.html()
+        self.assertEqual(gk.zero_kensa(h2, K), ([], False))
+        x = h2.replace('<article class="ln-qa"', f'<p>{gamen.E(K.bun("gamen-gikai-mada"))}</p><article class="ln-qa"', 1)
+        self.assertTrue(gk.zero_kensa(x, K)[0])
 
 
 class TestSideMei(unittest.TestCase):

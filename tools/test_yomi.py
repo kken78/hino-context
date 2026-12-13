@@ -126,6 +126,26 @@ class TestParts(unittest.TestCase):
         self.assertEqual(len(ym.check_namae(bad, set(hiduke) | {"pt:k2"}, dict(hiduke, **{"pt:k2": "2025-03"}))), 2)
 
 
+class TestMada(unittest.TestCase):
+    """質問との対応の読み取りがまだの論点の表（taio/shudai-mada.tsv。SCHEMA.md 7.10。2026-12-13）。"""
+
+    def test_check(self):
+        mada = [{"jiko": "x1", "chu": "足した"}, {"jiko": "x2", "chu": "足した"}]
+        self.assertEqual(ym.check_mada(mada, {"x1", "x2"}, []), [])
+        # 事項の表に無い、重なる、chu が空、taio/shudai.tsv に行がある、のどれでも止める
+        self.assertEqual(len(ym.check_mada(mada, {"x1"}, [])), 1)
+        self.assertEqual(len(ym.check_mada(mada + [{"jiko": "x1", "chu": "a"}], {"x1", "x2"}, [])), 1)
+        self.assertEqual(len(ym.check_mada([{"jiko": "x1", "chu": " "}], {"x1"}, [])), 1)
+        self.assertEqual(len(ym.check_mada(mada, {"x1", "x2"}, [{"jiko": "x2"}])), 1)
+
+    def test_repo(self):
+        mada = ym.read_mada()
+        self.assertEqual(len(mada), 77)   # 2026-12-13 に足した論点（論点の一覧に無い話題の候補から）
+        jr = {r["id"]: r for r in ym.jiko.read()}
+        self.assertTrue(all("論点の一覧に無い話題の候補を論点に足す" in jr[r["jiko"]]["chu"] for r in mada))
+        self.assertEqual(ym.check_mada(mada, set(jr), ym.read()), [])
+
+
 class TestRepo(unittest.TestCase):
     def test_repo(self):
         try:
