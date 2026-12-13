@@ -16,7 +16,8 @@
 5. 使い方のページ（docs/design.md 4節。2026-12-02）：番号の印が画像からはみ出さず、重ならないこと（印刷の形でも）。後半の節は
    初めはたたみ、# で指すとその節だけが開くこと。
 7. 分野の表示の基本施策の中の順（docs/design.md 4節の「基本施策の中の順」。2026-12-03）：全部の分野の全部の基本施策（そのほかを
-   含む）を開き、基本施策そのものの行と、その上の小見出し（sagasu-kihon-zentai。2026-12-13）、開け閉めの見出しの字と件数、中の論点（初めに見える行）の並びが、
+   含む）を開き、基本施策そのものの行と、その上の小見出し（sagasu-kihon-zentai。2026-12-13）、開け閉めの見出しの字と件数と初めの
+   状態（見出しが基本施策の全体とそのほかだけの基本施策は、そのほかが開き、ほかは閉じている。2026-12-13）、中の論点（初めに見える行）の並びが、
    tools/gamen_kensa.py の kihon_narabi と同じこと。計画の見出しの中の論点の名前に、計画の名前を添えていないこと。
    基本施策を特定していない論点の節（x）を選んだときは、右の h2 と左のメニューの選んでいる行の字が sagasu-sonota-bunya、
    たたんだ欄の見出しの字が sagasu-sonota-bunya-tatami で、ほかの基本施策では sagasu-sonota-bunya でないこと（2026-12-03）。
@@ -350,6 +351,10 @@ JS_NARABI = """()=>{const v=document.querySelector('#view section.ln-box:not(.ln
   return out;}"""
 
 
+# 基本施策の領域の中の開け閉めの見出しが、初めに開いているか（並びの順。docs/design.md 4節の「基本施策の中の順」。2026-12-13）
+JS_AKE = """()=>[...document.querySelectorAll('#view section.ln-box:not(.ln-soan) > .ln-secb > details.ln-grp')].map(d=>d.open)"""
+
+
 # 分野の表示の右の本文の領域の並び（素案の案内の位置。docs/design.md 4節の「分野の表示」。2026-12-03）
 JS_RYOIKI = """()=>{const v=document.querySelector('#view');const ab=document.querySelector('#about');
   return [[...v.children].map(e=>e.classList.contains('ln-soan')?'soan':e.classList.contains('ln-kanren')?'kanren':e.querySelector('#kihon-h')?'kihon':e.tagName),
@@ -375,7 +380,7 @@ def narabi_kakunin(b, d):
     pg.on("pageerror", lambda e: errs.append(str(e)))
     pg.goto("file://" + os.path.join(d, "sagasu.html"))
     pg.wait_for_timeout(200)
-    n_bloc = n_kihon = n_soan = 0
+    n_bloc = n_kihon = n_soan = n_ake = 0
     for (no, code), x in N.items():
         if not x["ids"]:
             continue
@@ -383,6 +388,7 @@ def narabi_kakunin(b, d):
         pg.evaluate("h=>{location.hash=h;}", "#b=" + quote(no) + "&k=" + quote(code))
         pg.wait_for_timeout(20)
         got = pg.evaluate(JS_NARABI)
+        ake = pg.evaluate(JS_AKE)
         ji = pg.evaluate(JS_SONOTA)
         ry, ab_ato = pg.evaluate(JS_RYOIKI)
         soan_ari = "so" in next(y for h in D["taikei"] for y in h["b"] if y["no"] == no)
@@ -416,12 +422,18 @@ def narabi_kakunin(b, d):
                 or any(len(g[2]) < min(len(e[2]), 12) for g, e in zip(gk_, exp)):
             out.append(f"分野の表示 {no} {code}：並びが kihon_narabi と違う（表示 {[(a, n, len(v)) for a, n, v, _ in gk_]}、"
                        f"決まり {[(a, n, len(v)) for a, n, v, _ in exp]}）")
+        # 見出しが基本施策の全体とそのほかだけの基本施策は、そのほかを開いて出し、ほかの開け閉めは閉じて出す（2026-12-13）
+        kinds = [t for t, _, _ in bloc]
+        ake_k = [kinds == ["j", "s"] and t == "s" for t, _, _ in bloc if t != "j" and not (len(guru) == 1 and t == "s" and len(bloc) == 1)]
+        n_ake += sum(ake)
+        if ake != ake_k:
+            out.append(f"分野の表示 {no} {code}：開け閉めの初めの状態が {ake}（{ake_k} でない）")
         for (a, _n, v, c), (t, n, _v) in zip(got, bloc):
             if t == "k" and any(nm.endswith(K.bun("ronten-keikaku", keikaku=n)) for _, nm in v):
                 out.append(f"分野の表示 {no} {code}：計画の見出し「{n}」の中の論点の名前に、計画の名前を添えている")
     pg.close()
     print(f"分野の表示の基本施策の中の順：基本施策 {n_kihon}、見出しと行のまとまり {n_bloc}、違うもの {len(out)}、エラー {len(errs)}。"
-          f"素案の案内を、関連するほかの分野の下で確認した表示 {n_soan}")
+          f"素案の案内を、関連するほかの分野の下で確認した表示 {n_soan}。初めに開いている「そのほか」{n_ake}")
     return out + [f"分野の表示：{e}" for e in errs]
 
 

@@ -333,7 +333,9 @@ function kihonNaka(b,sel,pr){
   if(sel.jishin.length)r+=`<div class="ln-zentai"><div class="zh"><h3>${esc(K["sagasu-kihon-zentai"])}</h3></div><ul class="ln-rows ln-jishin">${sel.jishin.map(id=>row(id,0,0,null,false,pr)).join("")}</ul></div>`;
   const gs=[...sel.groups.values()];
   if(gs.length===1&&gs[0].mk==="-"&&!sel.jishin.length)r+=rowsHtml(gs[0],sel.code+".-",true,pr);
-  else for(const g of gs){const key=sel.code+"."+g.mk;const open=pr||S.g===key;
+  /* when the headings of the basic measure are only "the whole of the basic measure" and "the rest", "the rest" is shown open (2026-12-13) */
+  const sonotaAke=sel.jishin.length>0&&gs.length===1&&gs[0].mk==="-";
+  if(!(gs.length===1&&gs[0].mk==="-"&&!sel.jishin.length))for(const g of gs){const key=sel.code+"."+g.mk;const open=pr||S.g===key||sonotaAke;
     r+=`<details class="ln-grp"${pr?"":` id="g-${esc(key)}"`}${open?" open":""}><summary><h3><span class="namae">${esc(groupName(g.mk))}</span><span class="ln-hosoku">${esc(fmt(K["gamen-kazu"],{n:num(g.ids.length)}))}</span></h3></summary><div class="in">${g.mk!=="-"&&!g.kei?ghoka(b,g.mk):""}${rowsHtml(g,key,false,pr)}</div></details>`;}
   return r;}
 function renderBunya(out){

@@ -1046,6 +1046,10 @@ class TestKihonNarabi(unittest.TestCase):
             self.assertEqual(sum(v.count(i) for _, _, v in N[k]["bloc"]), 1)
         # テーマの論点として出る、ほかの分野（この分野のそのほかの論点）は前のまま
         self.assertIn("kokyo10", [i for _, _, v in N[("④", "x")]["bloc"] for i in v])
+        # 見出しが基本施策の全体とそのほかだけの基本施策（そのほかを開いて出す。2026-12-13）
+        self.assertEqual(kazu["ake"], 4)
+        self.assertEqual(sorted(k for k, x in N.items() if [t for t, _, _ in x["bloc"]] == ["j", "s"]),
+                         [("②", "7"), ("⑤", "2"), ("⑪", "4"), ("㉘", "1")])
         self.assertTrue(all(len(v) == 1 for x in N.values() for t, _, v in x["bloc"] if t == "j"))   # 2つ以上の基本施策は、いまは無い
         # b11-k3（経営基盤の強化）は、名前が⑪(3)と同じだが kihon が2つなので、基本施策そのものではない（グループに残る）
         self.assertFalse(any(t == "j" and "b11-k3" in v for x in N.values() for t, _, v in x["bloc"]))
@@ -1089,6 +1093,9 @@ class TestKihonNarabi(unittest.TestCase):
         self.assertIn('<div class="ln-zentai"><div class="zh"><h3>${esc(K["sagasu-kihon-zentai"])}</h3></div><ul class="ln-rows ln-jishin">', t)
         self.assertIn('if(gs.length===1&&gs[0].mk==="-"&&!sel.jishin.length)', t)
         self.assertEqual(t.count('K["sagasu-kihon-zentai"]'), 1)
+        # 見出しが基本施策の全体とそのほかだけのときは、そのほかを開いて出す。条件は見出しの組み合わせで、基本施策の番号で決めない（2026-12-13）
+        self.assertIn('const sonotaAke=sel.jishin.length>0&&gs.length===1&&gs[0].mk==="-";', t)
+        self.assertIn("const open=pr||S.g===key||sonotaAke;", t)
 
     def test_bloc_g(self):
         # 計画の見出しの g の値は1か所（gamen.kei_g）で決め、論点を探すの型はデータの kg を使う

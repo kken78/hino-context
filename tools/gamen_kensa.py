@@ -323,7 +323,9 @@ def narabi_kensa(D):
         kei_midashi=sum(1 for x in N.values() for t, _, _ in x["bloc"] if t == "k"),
         sonota=sum(len(v) for x in N.values() for t, _, v in x["bloc"] if t == "s"),
         sonota_basho=sum(1 for x in N.values() if any(t == "s" for t, _, _ in x["bloc"])),
-        kihon=sum(1 for x in N.values() if x["ids"]), nobe=sum(len(x["ids"]) for x in N.values()))
+        kihon=sum(1 for x in N.values() if x["ids"]), nobe=sum(len(x["ids"]) for x in N.values()),
+        # 見出しが基本施策の全体とそのほかだけで、そのほかを開いて出す基本施策（docs/design.md 4節。2026-12-13）
+        ake=sum(1 for x in N.values() if [t for t, _, _ in x["bloc"]] == ["j", "s"]))
     return out, kazu
 
 
@@ -1266,7 +1268,7 @@ def main(argv=None):
         if bad:
             mondai["基本施策の中の順"] += bad
         print(f"基本施策の中の順：基本施策 {nk['kihon']}（論点 延べ {nk['nobe']}）。グループに入っていない論点のうち、基本施策そのもの {nk['jishin']}、"
-              f"計画の章立て 延べ {nk['kei']}・{nk['kei_basho']} か所（見出し {nk['kei_midashi']}）、そのほか 延べ {nk['sonota']}・{nk['sonota_basho']} か所")
+              f"計画の章立て 延べ {nk['kei']}・{nk['kei_basho']} か所（見出し {nk['kei_midashi']}）、そのほか 延べ {nk['sonota']}・{nk['sonota_basho']} か所（見出しが基本施策の全体とそのほかだけで、そのほかを開いて出す基本施策 {nk['ake']}）")
     except (OSError, ValueError) as e:
         mondai["入口からたどり着けない論点のページ"].append(str(e))
     # 質問項目のページ（公開する画面とは別の場所）
