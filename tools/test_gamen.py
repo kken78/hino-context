@@ -659,16 +659,18 @@ class TestJijitsu(unittest.TestCase):
         import gamen_ronten as mr
         G = gamen.Data()
         K = G.K
-        # b24-100 は taio/shudai-mada.tsv に無い（gamen-gikai-zero）。b24-121 はある（gamen-gikai-mada。SCHEMA.md 7.10。2026-12-13）
+        # b24-100 は taio/shudai-mada.tsv に無い（gamen-gikai-zero）。b24-123 はある（gamen-gikai-mada。SCHEMA.md 7.10。2026-12-13）。
+        # b24-121 は 2026-12-14 に足した論点の読み取りを取り込んで表から外した
         self.assertNotIn("b24-100", G.taio_mada)
-        self.assertIn("b24-121", G.taio_mada)
+        self.assertIn("b24-123", G.taio_mada)
+        self.assertNotIn("b24-121", G.taio_mada)
         R0 = mr.Ronten(G, "b24-100", {"b24-100": "ronten-b24-100.html"}, {}, yoten_mode=False)
         h0 = R0.html()
         self.assertEqual(gk.zero_kensa(h0, K), ([], True))
         self.assertIn(f'<p class="ln-zero">{gamen.E(K.bun("gamen-gikai-zero"))}</p>', h0)
         self.assertNotIn(gamen.E(K.bun("gamen-gikai-mada")), h0)
         self.assertTrue(gk.zero_kensa(h0, K, True)[0])   # 表にあるはずのページに gamen-gikai-zero があると止まる
-        R = mr.Ronten(G, "b24-121", {"b24-121": "ronten-b24-121.html"}, {}, yoten_mode=False)
+        R = mr.Ronten(G, "b24-123", {"b24-123": "ronten-b24-123.html"}, {}, yoten_mode=False)
         h = R.html()
         self.assertEqual(gk.zero_kensa(h, K, True), ([], True))
         self.assertTrue(gk.zero_kensa(h, K)[0])   # 表に無いはずのページに gamen-gikai-mada があると止まる
