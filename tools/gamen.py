@@ -1532,17 +1532,12 @@ WAKU_SCRIPT = """
 # 表ごとの幅の調整（そのまま、(a) 欄の余白を詰めて字を下げる、(b) A4 の横のページ、(c) はみ出しを許す）を、「印刷する」を押したときと
 # beforeprint で行い（junbi）、afterprint で戻す（modosu）。確認では window.print を呼ばずに window.LN_INSATSU.junbi を呼ぶ
 PAPER = dict(tate=210, yoko=297, ue=16, hidari=15)  # A4 の幅と高さ（mm）、上下の余白と左右の余白（mm）
-# 印刷の終わりの位置づけの行の短い形（作業用の値。依頼者に見せて決めるまでの見本。2026-12-13）。HINO_CONTEXT_ICHIZUKE が mijikai の
-# ときは、gamen-insatsu-ichizuke の内容の「（」の前まで（「試用版」）にする。既定は空で、言葉の表の文のまま
-ICHIZUKE = os.environ.get("HINO_CONTEXT_ICHIZUKE", "")
-if ICHIZUKE not in ("", "mijikai"):
-    raise SystemExit(f"止めた：HINO_CONTEXT_ICHIZUKE は空か mijikai：{ICHIZUKE}")
 
 
 def ichizuke_gyo(K):
-    """印刷の終わりの位置づけの行（gamen-insatsu-ichizuke）→ (項目の字, 内容の HTML)。"""
+    """印刷の終わりの位置づけの行（gamen-insatsu-ichizuke。括弧つきの形のまま。2026-12-13 の依頼者の決定）→ (項目の字, 内容の HTML)。"""
     a, _, z = K.bun("gamen-insatsu-ichizuke").partition("｜")
-    return (a, E(z.split("（")[0] if ICHIZUKE == "mijikai" else z))
+    return (a, E(z))
 
 
 def insatsu_owari(K, rows, hi=True):

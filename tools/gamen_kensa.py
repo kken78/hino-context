@@ -667,8 +667,7 @@ def mado_data_kensa(a, K):
 def owari_kensa(x, K, rows, hi):
     """印刷の終わりの「この印刷について」（docs/design.md 4節の「論点のページの印刷」の「印刷の終わり」。2026-12-13）→ 問題の並び。
     x の中に、まとまり（ln-prowari）が1つあり、見出しが gamen-insatsu-owari で、「項目｜内容」の行が、rows（言葉の表の ID と、
-    {…} に入れる字の組の並び）、作成日（hi が空でないとき。gamen-insatsu-hi）、位置づけ（gamen-insatsu-ichizuke。作業用の値
-    HINO_CONTEXT_ICHIZUKE が mijikai のときは「（」の前まで）の順で、言葉の表の文から作ったものと同じ。"""
+    {…} に入れる字の組の並び）、作成日（hi が空でないとき。gamen-insatsu-hi）、位置づけ（gamen-insatsu-ichizuke）の順で、言葉の表の文から作ったものと同じ。"""
     m = re.findall(r'<div class="(?:ln-pr )?ln-prowari"><p class="ln-prowari-h">(.*?)</p><dl class="ln-dl">(.*?)</dl></div>', x, re.S)
     if len(m) != 1:
         return [f"印刷の終わり（ln-prowari）が1つでない：{len(m)}"]
@@ -678,8 +677,7 @@ def owari_kensa(x, K, rows, hi):
     want = [K.bun(k, **kw).partition("｜")[::2] for k, kw in rows]
     if hi:
         want.append(K.bun("gamen-insatsu-hi", hi=hi).partition("｜")[::2])
-    a, z = K.bun("gamen-insatsu-ichizuke").partition("｜")[::2]
-    want.append((a, z.split("（")[0] if gamen.ICHIZUKE == "mijikai" else z))
+    want.append(K.bun("gamen-insatsu-ichizuke").partition("｜")[::2])
     got = [(html.unescape(a), html.unescape(re.sub(r"<[^>]+>", "", z))) for a, z in re.findall(r"<dt>(.*?)</dt><dd>(.*?)</dd>", m[0][1], re.S)]
     if got != [tuple(w) for w in want]:
         out.append(f"印刷の終わりの行が、言葉の表の文と違う：{got}")
@@ -980,6 +978,12 @@ def tsukai_kensa(d, h, index_h, K):
     import gamen_tsukai as gt
     out = []
     b = body(h)
+    # 作成者は、フッター（gamen-foot-sakusei）には無く、後半の作成者・ライセンス・連絡先の節（s-renraku）の gamen-ab-sk-2 にある（2026-12-13）
+    sk = re.search(r'id="s-renraku".*?</details>', b, re.S)
+    for k in ("gamen-ab-sk-1", "gamen-ab-sk-2"):
+        a, _, z = K.bun(k).partition("｜")
+        if not sk or f"<dt>{E(a)}</dt><dd>{E(z)}</dd>" not in sk.group(0):
+            out.append(f"使い方のページの作成者・ライセンス・連絡先の節に {k} の行が無い")
     try:
         hyo = gt.Hyo()
         ichi = gt.yomu_ichi(d)

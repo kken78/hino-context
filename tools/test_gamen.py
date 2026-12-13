@@ -403,6 +403,9 @@ class TestWaku(unittest.TestCase):
         foot = h[h.index('<footer class="ln-foot">'):h.index("</footer>")]
         for k in ("gamen-foot-sakusei", "gamen-nav-about", "gamen-nav-tsukai", "gamen-foot-portal"):
             self.assertIn(gamen.E(G.K.bun(k)), foot)
+        # フッターの1行めは括弧を使わない文の形で、作成者の名前を入れない（作成者は使い方のページの gamen-ab-sk-2。2026-12-13）
+        self.assertNotIn("（", G.K.bun("gamen-foot-sakusei"))
+        self.assertNotIn(G.K.bun("gamen-ab-sk-2").partition("｜")[2], foot)
         # リンクの字は行き先で使い分ける：about.html は「使い方」、後半は「論点ノートについて」（docs/design.md 4節。2026-12-02）
         self.assertIn(f'<a href="{gamen.ABOUT}">{gamen.E(G.K.bun("gamen-nav-tsukai"))}</a>', foot)
         self.assertIn(f'<a href="{gamen.ABOUT}#{gamen.ABOUT_ATO}">{gamen.E(G.K.bun("gamen-nav-about"))}</a>', foot)
