@@ -110,9 +110,37 @@ class TestTorikomi(unittest.TestCase):
 
     def test_mada(self):
         mada = [dict(jiko="b24-121", chu="x"), dict(jiko="b24-123", chu="x")]
-        self.assertEqual(len(tt.check_mada(self.TABA, mada, ["b24-121", "b24-123"])), 1)   # 読んだ論点が残っている
-        self.assertEqual(tt.check_mada(self.TABA, mada[1:], ["b24-121", "b24-123"]), [])
-        self.assertEqual(len(tt.check_mada(self.TABA, [], ["b24-121", "b24-123"])), 1)     # 読んでいない論点が無い
+        zen = self.TABA
+        self.assertEqual(len(tt.check_mada(self.TABA, zen, mada, ["b24-121", "b24-123"])), 1)   # 読んだ論点が残っている
+        self.assertEqual(tt.check_mada(self.TABA, zen, mada[1:], ["b24-121", "b24-123"]), [])
+        self.assertEqual(len(tt.check_mada(self.TABA, zen, [], ["b24-121", "b24-123"])), 1)     # 読んでいない論点が無い
+
+
+class TestIchibu(unittest.TestCase):
+    """束の一部だけを取り込んだとき（SCHEMA.md 7.10。2026-12-14）。"""
+    ZEN = [dict(taba=0, ronten=["x", "y"]), dict(taba=1, ronten=["y"]), dict(taba=2, ronten=["z"])]
+
+    def test_yonda(self):
+        self.assertEqual(tt.yonda(self.ZEN[:1], self.ZEN), {"x"})          # y は束1が残っているので読んでいない
+        self.assertEqual(tt.yonda(self.ZEN[:2], self.ZEN), {"x", "y"})
+        self.assertEqual(tt.yonda([self.ZEN[2]], self.ZEN), {"z"})
+
+    def test_hikaku(self):
+        self.assertEqual(tt.hikaku([self.ZEN[1]], self.ZEN), [])
+        self.assertEqual(len(tt.hikaku([dict(taba=1, ronten=["x"])], self.ZEN)), 1)
+        self.assertEqual(len(tt.hikaku([self.ZEN[1], self.ZEN[1]], self.ZEN)), 1)
+
+
+class TestHani(unittest.TestCase):
+    ROWS = [dict(id="b24-125", name="狭あい道路の改善"), dict(id="b09-119", name="農地の保全・維持管理への支援")]
+
+    def test_hani(self):
+        ok = [dict(id="b24-125", atsukai="読まない", go="", chu="x"), dict(id="b09-119", atsukai="語を外す", go="保全", chu="x")]
+        self.assertEqual(tt.check_hani(ok, self.ROWS), [])
+        self.assertEqual([r["id"] for r in tt.yomu_rows(self.ROWS, ok)], ["b09-119"])
+        self.assertEqual(tt.go_hani(self.ROWS[1], ok), ["農地", "維持管理"])
+        ng = [dict(id="b09-119", atsukai="語を外す", go="道路", chu="x"), dict(id="b99", atsukai="読まない", go="", chu="x")]
+        self.assertEqual(len(tt.check_hani(ng, self.ROWS)), 2)
 
 
 class TestAwase(unittest.TestCase):
