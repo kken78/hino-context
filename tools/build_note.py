@@ -1278,6 +1278,9 @@ class Page:
         def kijutsu(x):
             ku = "" if x.get("hyo") or not (self.kisai_bun(x)[2] if x.get("hani") else kuzure_html(D, x["quote"])[1]) else \
                 f"<div class='m'>{E(D.bun('moji-kuzure-chu', shirushi=D.bun('moji-kuzure')))}</div>"
+            # 書き写しの段落の記述（docs/design.md 4節の「書き写しの段落の記述の見分け方」。2026-12-13）
+            if x.get("kaki"):
+                ku += f"<div class='m'>{E(D.bun('kisai-kaki-chu'))}</div>"
             return (f"<div class='now'><div>{self.inyo_html(x)}</div>{ku}{self.iken(x)}<div class='m'>{self.hiduke_ji(x)}　"
                     f"{self.link(x)}{'　' + self.atai(x) if self.atai(x) else ''}"
                     f"{'　' + E(self.kisai_go(x['yomi'])) if x.get('yomi') else ''}</div></div>")

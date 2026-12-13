@@ -327,6 +327,9 @@ _CACHE = {}
 
 
 def _page_text(inp, shiryo):
+    kd = kaki_dan(shiryo)
+    if kd is not None:
+        return "\n".join(kd)
     m = ks.RE_SHIRYO.match(shiryo)
     p = int(m.group(5))
     t = inp.doc_text(m.group(2), "text_raw") if m.group(2) else inp.pt_text(m.group(3), m.group(4), "text_raw")
@@ -336,10 +339,57 @@ def _page_text(inp, shiryo):
     return pages[p - 1] if 1 <= p <= len(pages) else None
 
 
+def kaki_dan(shiryo):
+    """書き写しの段落のページ → 段落の並び（1段落を1行とする。SCHEMA.md 7.13 の「書き写しの段落の記述の出し方」の表とグラフの字の
+    並び）。ほかのページと、記述を出さないとき（tools/kisai.py の KAKI_DASU が偽）は None。"""
+    if not (ks.KAKI_DASU and ks.kaki_page(shiryo)):
+        return None
+    import kakiutsushi
+    m = ks.RE_SHIRYO.match(shiryo)
+    return kakiutsushi.danraku(m.group(3), m.group(4), int(m.group(5))) or None
+
+
+KAKI_NARABI = ("表", "グラフ")   # 並びにする、読み手の部分の印（SCHEMA.md 7.13 の「書き写しの段落の記述の出し方」）
+KAKI_TAB = "mokuhyo"            # 結ぶ先の、総合計画の計画の JSON の tab（同じ所）
+RE_KAKI_RAN = re.compile(r"(?:[RH][0-9]{1,2}\s*:\s*)?([△▲\-－]?[0-9][0-9,]*(?:\.[0-9]+)?)[^0-9]{0,6}")
+
+
+def kaki_shu(shiryo):
+    """書き写しの段落のページ → 段落ごとの読み手の部分の印（kakiutsushi.paragraphs の kind）の並び。ほかは None。"""
+    if kaki_dan(shiryo) is None:
+        return None
+    import kakiutsushi
+    m = ks.RE_SHIRYO.match(shiryo)
+    return [x["kind"] for x in kakiutsushi.paragraphs(m.group(3), m.group(4), int(m.group(5)))]
+
+
+def kaki_kazu(lines):
+    """書き写しの並びの段落 → 並びの数の並び（SCHEMA.md 7.13 の「書き写しの段落の記述の出し方」の並びの数）。段落をタブで欄に
+    分け、最初の欄が数字だけなら行の頭の番号として除き、残りの欄のうち、数の欄（頭の年の字と「:」を除いて、数で始まり、そのあとが
+    数字を含まない6字以内の字だけの欄）の数。"""
+    out = []
+    for l in lines:
+        c = unicodedata.normalize("NFKC", l).split("\t")
+        if len(c) > 1 and re.fullmatch(r"[0-9]+", c[0].strip()):
+            c = c[1:]
+        for x in c:
+            m = RE_KAKI_RAN.fullmatch(x.strip())
+            if m:
+                n = kazu(m.group(1).rstrip(".,"))
+                if n is not None:
+                    out.append(n)
+    return out
+
+
 def page_gyo(inp, shiryo):
-    """資料のページの ID → 段落ごとの行の並び（kisai.danraku_gyo）。総合計画のページと、文字の無いページは None。"""
+    """資料のページの ID → 段落ごとの行の並び（kisai.danraku_gyo）。総合計画のページと、文字の無いページは None。
+    書き写しの段落の記述を出すときの書き写しの段落のページは、段落1つを1行とした並び（kaki_dan）。"""
     k = ("gyo", id(inp), shiryo)
     if k not in _CACHE:
+        kd = kaki_dan(shiryo)
+        if kd is not None:
+            _CACHE[k] = [[d] for d in kd]
+            return _CACHE[k]
         m = ks.RE_SHIRYO.match(shiryo)
         t = None if not m or m.group(3) == ks.SOGO6 else _page_text(inp, shiryo)
         _CACHE[k] = ks.danraku_gyo(t) if t and t.strip() else None
@@ -384,7 +434,9 @@ def kouho(inp, shiryo):
         return _CACHE[k]
     out = []
     m = ks.RE_SHIRYO.match(shiryo)
-    if m and m.group(3) and m.group(3) != ks.SOGO6:
+    kaki = kaki_dan(shiryo) is not None
+    # 書き写しの段落のページは、総合計画の tab mokuhyo の表だけに結ぶ（都市計画マスタープランは結ぶ先を持たない。SCHEMA.md 7.13）
+    if m and m.group(3) and (m.group(3) == ks.SOGO6 if kaki else m.group(3) != ks.SOGO6):
         pid, file, pg = m.group(3), m.group(4), int(m.group(5))
         path = f"data/plans/{pid}.json"
         text = _page_text(inp, shiryo)
@@ -393,6 +445,8 @@ def kouho(inp, shiryo):
             au = audit_block(inp, pid)
             pk = page_kazu(text)
             for t in plan["tabs"]:
+                if kaki and t["id"] != KAKI_TAB:
+                    continue
                 for i, b in enumerate(t["blocks"]):
                     if b.get("type") != "table" or ks.pdf_pages(inp.plan(pid), file, b.get("source")) != {pg}:
                         continue
@@ -931,6 +985,7 @@ class Bunkatsu:
         self.hani, self.dasanai, self.hani_gyo, self.page, self.ran_idx = 0, 0, [], 0, {}   # 範囲の前と後ろに入れた行の数、表組にしない表のあるページで文にした数の多い行の続きの数
         self.link_matometa = 0   # 続いたので1つにした、もとの資料のページへの文の数（link_matome。2026-12-03）
         self.sudake = 0   # 並びと同じに扱った、数だけの行の続きの数（SCHEMA.md 7.13。2026-12-03）
+        self.kaki_kekka = []   # 書き写しの並びごとの、計画の JSON の表に結べたか（SCHEMA.md 7.13 の「書き写しの段落の記述の出し方」）
         self.koyu = {}    # 層の表の key → 固有の欄の字の集まりか None（koyu_ran。検査で ran_dake を同じ条件で見るため。2026-12-10）
         self.taio = None  # 対応の表の記録：None（記録が無い）、「一致」、「分かれた」（taio_kijutsu。2026-12-11）
         self.dasu = None  # 対応の表で決めた、出す表の番号の集まり（一致の記述だけ。dasu_hyo）
@@ -1062,19 +1117,50 @@ def _kumitate(gyo, flat, kind, skip, nokosu=()):
 
 
 def bunkatsu_keikaku(inp, x, gyo, flat, lines, _tables):
-    """層のファイルの無いページ：照合の済んだ計画の表か、もとの資料のページへの文（SCHEMA.md 7.13 の「表とグラフの字の並び」）。"""
-    ns = narabi(lines)
+    """層のファイルの無いページ：照合の済んだ計画の表か、もとの資料のページへの文（SCHEMA.md 7.13 の「表とグラフの字の並び」）。
+    書き写しの段落のページは、読み手の【表】【グラフ】の段落の続きを並びにし、残りの行に、いつもの並びの決まりを用いる（SCHEMA.md 7.13 の
+    「書き写しの段落の記述の出し方」）。"""
+    shu = kaki_shu(x["source"])
+    kaki_ns = []
+    if shu is not None:
+        a0 = int(x["hani"].partition("-")[0])
+        cur = []
+        for i in range(len(lines)):
+            if shu[a0 - 1 + i] in KAKI_NARABI:
+                cur.append(i)
+            elif cur:
+                kaki_ns.append(cur)
+                cur = []
+        if cur:
+            kaki_ns.append(cur)
+    kaki_i = {i for g in kaki_ns for i in g}
+    ns = []
+    for a, z in narabi(lines):
+        cur = []
+        for i in range(a, z + 1):
+            if i in kaki_i:
+                if cur:
+                    ns.append((cur[0], cur[-1]))
+                cur = []
+            else:
+                cur.append(i)
+        if cur:
+            ns.append((cur[0], cur[-1]))
     cands = kouho(inp, x["source"])
     kind = {}   # 並びの始めの行 → 部分の並び
     skip = set()
     shown = []
     n = dict(link=0, hyo=0)
+    kaki_kekka = []   # 書き写しの並びごとの、結べたか（検査の報告）
 
-    def dasu(gi):
-        """並び（行の番号の並び gi）を、照合の済んだ計画の表か、もとの資料のページへの文にする。"""
+    def dasu(gi, kk=False):
+        """並び（行の番号の並び gi）を、照合の済んだ計画の表か、もとの資料のページへの文にする。kk は書き写しの並び。"""
         a = gi[0]
         skip.update(gi)
-        idx, mae = musubu(narabi_kazu([lines[i] for i in gi]), cands, shown)
+        tk = kaki_kazu([lines[i] for i in gi]) if kk else narabi_kazu([lines[i] for i in gi])
+        idx, mae = musubu(tk, cands, shown)
+        if kk:
+            kaki_kekka.append(bool(idx))
         if idx:
             segs = []
             for i in idx:
@@ -1086,15 +1172,16 @@ def bunkatsu_keikaku(inp, x, gyo, flat, lines, _tables):
         else:
             kind[a] = [("link", ())]
             n["link"] += 1
-    for a, z in ns:
-        dasu(list(range(a, z + 1)))
+    for gi, kk in sorted([(g, True) for g in kaki_ns] + [(list(range(a, z + 1)), False) for a, z in ns]):
+        dasu(gi, kk)
     # 替えたあとに残る行の、数だけの行の続きも、並びと同じに扱う（SCHEMA.md 7.13。2026-12-03）
     sd = sudake_nokori(x["source"], lines, [i for i in range(len(lines)) if i not in skip])
     for gi in sd:
         dasu(gi)
     paras, nokori = _kumitate(gyo, flat, kind, skip)
-    r = Bunkatsu(paras, [cands[i] for i in shown], n["link"], n["hyo"], nokori, bool(ns) or bool(sd))
+    r = Bunkatsu(paras, [cands[i] for i in shown], n["link"], n["hyo"], nokori, bool(ns) or bool(sd) or bool(kaki_ns))
     r.sudake = len(sd)
+    r.kaki_kekka = kaki_kekka
     # 表の番号を、出す表の並び（hyo）の番号に替える
     pos = {i: j for j, i in enumerate(shown)}
     r.paras = [[(s[0], pos[s[1]], s[2]) if isinstance(s, tuple) and s[0] == "hyo" else s for s in p] for p in paras]
@@ -1590,11 +1677,15 @@ def kensa(inp, awanai_path=None, kouho_path=None):
     ooi = {}   # 数の多い行の続きが残るページ → dict(sou, kijutsu, gyo, saisho)
     sd_pages = {}   # 数だけの行の続きが残るページ → 同じ形（gyo は数だけの行の数）
     dw, tsukatta_dw = dewanai(), set()
+    kaki_mita, kaki_page = set(), collections.defaultdict(list)   # 書き写しの並びの結び付き（記述の範囲ごとに1回数える）
     for x in out:
         c["記述"] += 1
         b = bunkatsu(inp, x)
         if b is None:
             continue
+        if b.kaki_kekka and (x["source"], x["hani"]) not in kaki_mita:
+            kaki_mita.add((x["source"], x["hani"]))
+            kaki_page[x["source"]] += b.kaki_kekka
         if not sou_kara(inp, x["source"]):
             ooi_ari = sd_ari = False
             # 残った行の続く所をつないで見る（あいだの行を除いて替えたために、字の並びの行が離れて残る所も見つけるため）
@@ -1740,6 +1831,13 @@ def kensa(inp, awanai_path=None, kouho_path=None):
     c["分かれた記述の一覧"] = "、".join(wakareta) or "無し"
     c["2回めの読みで分かれた記述の一覧"] = "、".join(wakareta2) or "無し"
     c["層の表：表組にした表（重ねずに）"] = len(sou_deta)
+    # 書き写しの段落の記述の並び（SCHEMA.md 7.13 の「書き写しの段落の記述の出し方」）
+    c["書き写しの並び：計画の JSON の表に結べた並び（記述の範囲ごと）"] = sum(sum(v) for v in kaki_page.values())
+    c["書き写しの並び：結べずにもとの資料のページへの文にした並び（記述の範囲ごと）"] = sum(len(v) - sum(v) for v in kaki_page.values())
+    yoi = sorted(k for k, v in kaki_page.items() if any(v))
+    warui = sorted(k for k, v in kaki_page.items() if not all(v))
+    c["書き写しの並び：結べた並びのあるページ"] = f"{len(yoi)}（{'、'.join(yoi) or '無し'}）"
+    c["書き写しの並び：結べなかった並びのあるページ"] = f"{len(warui)}（{'、'.join(warui) or '無し'}）"
     c["層の表：画像を添えた表（重ねずに）"] = len(sou_gazo)
     if awanai_path:
         with open(awanai_path, "w", encoding="utf-8") as f:
@@ -1749,7 +1847,9 @@ def kensa(inp, awanai_path=None, kouho_path=None):
     return c, bad
 
 
-KENSA_KOMOKU = ("記述", "対応の表のある記述（重ねずに）", "対応の表で2人の読みが一致した記述（重ねずに）",
+KENSA_KOMOKU = ("記述", "書き写しの並び：計画の JSON の表に結べた並び（記述の範囲ごと）",
+                "書き写しの並び：結べずにもとの資料のページへの文にした並び（記述の範囲ごと）", "書き写しの並び：結べた並びのあるページ",
+                "書き写しの並び：結べなかった並びのあるページ", "対応の表のある記述（重ねずに）", "対応の表で2人の読みが一致した記述（重ねずに）",
                 "対応の表で2人の読みが分かれた記述（重ねずに。いまの計算で出す）", "分かれた記述の一覧", "替えた記述", "表組にした記述", "出した表", "表組にした並び", "文に替えた記述", "文に替えた並び",
                 "もとの資料のページへの文が続いたので1つにした記述", "もとの資料のページへの文が続いたので減らした文",
                 "層のあるページの記述", "層の表を表組にした記述", "層の表を表組にした表", "層の表：表組にした表（重ねずに）",
