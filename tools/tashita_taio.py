@@ -11,15 +11,14 @@ TASHITA_CHU の字がある行）は、質問と事項の対応（taio/shudai.ts
   python3 -B tools/tashita_taio.py --taisho
       taio/yomi-tashita/taisho.tsv を、事項の表と資料の段落と事項の対応（taio/kisai.tsv）から書く
   python3 -B tools/tashita_taio.py --zairyo <フォルダ> [--ronten <id>,<id>...] [--jogen <字の数>]
-      読み手に渡す材料（束ごとの本文、論点の材料、束の並び）をフォルダに書く。--ronten を付けると、その論点のテーマの質問だけで
-      束を作り、論点の材料もその論点だけにする（試しの読み）。リポジトリの中には書かない
+      読み手に渡す材料（束ごとの本文 honbun/taba-<束>.md、テーマごとの論点の材料 ronten-<テーマ>.md、束の並び taba.json、
+      出力の置き場所 out/a・out/b）をフォルダに書く。--ronten を付けると、その論点だけで作る（試しの読み）。
+      リポジトリの中には書かない
 
-読む質問の範囲（案1）：論点のテーマ（事項の表の theme。2つあれば両方）で、すでに読んだ質問。
-  - 総合計画の分野のテーマ（b02〜b34）：taio/yomi-b<分野>/taba.json の題（質問と題の番号）。本文は題の範囲の段落（SCHEMA.md 7.10）
-  - 4つのテーマ（hoiku、kaigo、kokyo、chiiki）：taio/yomi-<テーマ>/taba.json の質問。本文は議員の区切りの全部の段落
-  - 議案への質疑：taio/shudai.tsv で、そのテーマの行がある質疑の区切りと議案（question が sq: の行）。本文は区切りの全部
-    （tools/shitsugi.py の zairyo と同じ字）
-本文は、議員の名前を伏せ（○○）、議長の発言を除く。段落の番号は SCHEMA.md §2 の数え方。
+読む範囲（SCHEMA.md 7.10 の「足した論点の読み取り」。依頼者の決定 2026-12-14）：kouho_hani。前の読み取りの候補の段落のうち、
+候補の名前が論点の名前と同じか、論点の名前の語（go_of）を含むもの。本文は kouho_hon（候補の段落を含む発言の全部と、議員の
+発言に続く答弁の候補の段落）。議員の名前は伏せ（○○）、議長の発言は除く。段落の番号は SCHEMA.md §2 の数え方。
+--ichiran は、2026-12-13 に比較した範囲の案（案1：そのテーマですでに読んだ質問の全部、案2・案3）の数を出す。
 """
 import argparse
 import collections
@@ -42,7 +41,7 @@ TAISHO_COLS = ["id", "theme", "name", "shurui", "kihon", "matome", "kisai", "shi
 TASHITA_CHU = "論点の一覧に無い話題の候補を論点に足す"
 SHUDAI_PATH = os.path.join(inputs.ROOT, "taio", "shudai.tsv")
 KISAI_PATH = os.path.join(inputs.ROOT, "taio", "kisai.tsv")
-JOGEN = 60000          # 1つの束の本文の字の上限の目安（質問1つがこれを超えるときは、その質問だけの束にする）
+JOGEN = 80000          # 1つの束の本文の字の上限の目安（組1つがこれを超えるときは、その組だけの束にする。2026-12-14 の取りまとめ役の指示）
 GIJO_OWARI = ("次に", "終わります", "休憩", "散会", "延会", "日程")   # 議員の区切りの終わりを示す議長の発言の字
 
 
@@ -144,6 +143,34 @@ def go_of(name):
     return [g for g in RE_GO.findall(name) if g not in GO_NOZOKU]
 
 
+def kouho_hani(rows):
+    """読む範囲（2026-12-14 の依頼者の決定）：足した論点ごとに、そのテーマの前の読み取りの読み手の候補（taio/yomi-<テーマ>/ の
+    <読み手>-<束>-kouho.tsv。読み手 a と b の両方）のうち、候補の名前が論点の名前と同じか、論点の名前の語（go_of）を含む行。
+    → {(テーマ, question, n): {"paras": 候補の段落の集まり, "ronten": {論点の ID: 段落の集まり}}}（テーマ、質問、題の番号の順）"""
+    import glob
+    import keys
+    out = {}
+    for r in rows:
+        go = go_of(r["name"])
+        for th in jiko.themes_of(r):
+            for f in sorted(glob.glob(os.path.join(inputs.ROOT, "taio", f"yomi-{th}", "[ab]-*-kouho.tsv"))):
+                for x in read_tsv(f):
+                    if x["namae"] == r["name"] or any(g in x["namae"] for g in go):
+                        k = (th, x["question"], x.get("n", ""))
+                        u = out.setdefault(k, {"paras": set(), "ronten": {}})
+                        ps = set(keys.paras_of(x["hani"]))
+                        u["paras"] |= ps
+                        u["ronten"].setdefault(r["id"], set()).update(ps)
+    jun = themes_of_taisho(rows)
+    return dict(sorted(out.items(), key=lambda kv: (jun.index(kv[0][0]), kv[0][1], int(kv[0][2] or 0))))
+
+
+def matome_hani(paras):
+    """段落の集まり → 段落の ID を「,」でつないだ字（tools/yomi.py の matomeru と同じ）。"""
+    import yomi
+    return yomi.matomeru(paras)
+
+
 # ---- 本文 ----
 
 class Honbun:
@@ -200,8 +227,9 @@ class Honbun:
             out.append(s)
         return out
 
-    def ippan(self, question, n):
-        """一般質問の本文。n が空なら区切りの全部、n があれば題の範囲の段落だけ（ほかの段落は番号ごと出さない）。"""
+    def hatsugen(self, question, n):
+        """一般質問 → (頭の行の並び, [(発言の sid, 話し手, [(段落の番号, 字)])])。n が空なら区切りの全部、n があれば題の範囲の
+        段落だけ。字は議員の名前を伏せたもの。"""
         fr = question[3:]
         if fr not in self.ip:      # テーマの束の sid が台帳の from でないとき（SCHEMA.md 7.10）は、その発言を turns に含む区切り
             fr = (self.inp.ippan_turn().get(fr) or [(None, None)])[0][0]
@@ -213,12 +241,10 @@ class Honbun:
                 "質問の ID：" + question]
         if n:
             head.append(f"題：{dai[n]['title'] or '（題の字が無い）'}")
-            head.append("この題の範囲の段落だけを出す（題の範囲の外の段落は出さない）。")
         else:
             head.append("題：" + "／".join(f"{r['n']} {r['title'] or '（題の字が無い）'}" for r in rs))
-            head.append("この議員の区切りの全部の段落を出す。")
         turns = {t.split(":")[0] for r in rs for t in r["turns"].split(";") if t}
-        out = head + [""]
+        out = []
         for s in self.kugiri(fr):
             x = self.sp[s]
             ps = inputs.paragraphs(x.get("text") or "")
@@ -229,10 +255,57 @@ class Honbun:
                 continue
             ro = x.get("role") or ""
             who = "議員" if s in turns or re.fullmatch(r"\d+番", ro) else ro
+            out.append((s, who, [(i, self.mask(ps[i - 1])) for i in nums]))
+        return head, out
+
+    def ippan(self, question, n):
+        """一般質問の本文。n が空なら区切りの全部、n があれば題の範囲の段落だけ（ほかの段落は番号ごと出さない）。"""
+        head, hs = self.hatsugen(question, n)
+        head.append("この題の範囲の段落だけを出す（題の範囲の外の段落は出さない）。" if n
+                    else "この議員の区切りの全部の段落を出す。")
+        out = head + [""]
+        for s, who, ps in hs:
             out.append(f"## sp:{s}　{who}")
-            out += [f"[{i}] {self.mask(ps[i - 1])}" for i in nums]
+            out += [f"[{i}] {t}" for i, t in ps]
             out.append("")
         return "\n".join(out)
+
+    def kouho_hon(self, question, n, cand, ronten_names):
+        """候補の段落の範囲の本文（SCHEMA.md 7.10 の足した論点の読み取り。2026-12-14 の依頼者の決定）。cand は候補の段落
+        (sid, 番号) の集まり。出すのは、候補の段落を含む発言の全部の段落（題の範囲の中）と、候補の段落を含む発言が議員の発言の
+        ときは、そのあとの答弁の発言（次の議員の発言の前まで）のうち候補の段落。答弁の発言に候補の段落が無いときは、その答弁の
+        発言の全部。候補の段落の頭に ＊ を付ける。→ (本文の字, 出した段落 (sid, 番号) の集まり)"""
+        head, hs = self.hatsugen(question, n)
+        csid = {x for x, _ in cand}
+        take = {}
+        for k, (s, who, ps) in enumerate(hs):
+            if s not in csid:
+                continue
+            take[k] = [i for i, _ in ps]
+            if who == "議員":
+                ans = []
+                for j in range(k + 1, len(hs)):
+                    if hs[j][1] == "議員":
+                        break
+                    ans.append(j)
+                for j in ans:
+                    s2, _, ps2 = hs[j]
+                    c2 = [i for i, _ in ps2 if (s2, i) in cand]
+                    old = set(take.get(j, []))
+                    take[j] = sorted(old | set(c2 or [i for i, _ in ps2]))
+        head.append("この質問で読む論点：" + "、".join(ronten_names))
+        head.append("＊の段落が、読む段落（前の読み取りの候補の段落）。ほかの段落は、文脈を示すために出している。")
+        out = head + [""]
+        shown = set()
+        for k in sorted(take):
+            s, who, ps = hs[k]
+            d = dict(ps)
+            out.append(f"## sp:{s}　{who}")
+            for i in take[k]:
+                out.append(f"{'＊' if (s, i) in cand else ''}[{i}] {d[i]}")
+                shown.add((s, i))
+            out.append("")
+        return "\n".join(out), shown
 
     def shitsugi(self, question, gian):
         """議案への質疑の本文。tools/shitsugi.py の zairyo の字のうち、頭の行と、gian（議案の番号の字）に結び付いた段落だけ。"""
@@ -325,7 +398,6 @@ def main(argv=None):
     g.add_argument("--zairyo")
     p.add_argument("--ronten")
     p.add_argument("--jogen", type=int, default=JOGEN)
-    p.add_argument("--shibori", choices=["go3"], help="go3：読む論点の名前の3字以上の語（go_of）を本文に含む組だけを読む（案3。試しの読み用）")
     a = p.parse_args(sys.argv[1:] if argv is None else argv)
     jiko_rows = jiko.read()
     kisai_rows = read_tsv(KISAI_PATH)
@@ -353,14 +425,14 @@ def main(argv=None):
     shudai_rows = read_tsv(SHUDAI_PATH)
     hb = Honbun(inp)
     ths = themes_of_taisho(rows)
-    size, items = {}, {}
-    for th in ths:
-        its = theme_dai(th) + theme_shitsugi(th, shudai_rows)
-        items[th] = its
-        for k in its:
-            if k not in size:
-                size[k] = len(hb.text(*k))
     if a.ichiran:
+        size, items = {}, {}
+        for th in ths:
+            its = theme_dai(th) + theme_shitsugi(th, shudai_rows)
+            items[th] = its
+            for k in its:
+                if k not in size:
+                    size[k] = len(hb.text(*k))
         kmap = kihon_map(jiko_rows)
         tids = {r["id"] for r in have}
         by_q = collections.defaultdict(set)
@@ -411,36 +483,57 @@ def main(argv=None):
             print(f"{th}\t{c[th]}\t{len(ip)}\t{len(sx)}\t{ci}\t{cs}")
         print(f"計\t{len(rows)}\t\t\t{tot_c}（質問と題・議案の組 {tot_q}）")
         return 0
-    if a.shibori == "go3":
-        for th in ths:
-            go = [g for r in rows if th in jiko.themes_of(r) for g in go_of(r["name"]) if len(g) >= 3]
-            items[th] = [k for k in items[th] if any(g in hb.text(*k) for g in go)]
     d = os.path.abspath(a.zairyo)
     if os.path.commonpath([d, inputs.ROOT]) == inputs.ROOT:
         print("止めた：材料はリポジトリの外に書く", file=sys.stderr)
         return 1
+    kh = kouho_hani(rows)
+    name = {r["id"]: r["name"] for r in rows}
     os.makedirs(os.path.join(d, "honbun"), exist_ok=True)
-    taba = []
+    taba, kazu, soto = [], collections.Counter(), []
     for th in ths:
-        txt, ids = ronten_text(inp, rows, kisai_rows, jiko_rows, th)
+        units = [k for k in kh if k[0] == th]
+        if not units:
+            continue
+        ids_th = [r["id"] for r in rows if any(kh[k]["ronten"].get(r["id"]) for k in units)]
+        txt, _ = ronten_text(inp, [r for r in rows if r["id"] in ids_th], kisai_rows, jiko_rows, th)
         with open(os.path.join(d, f"ronten-{th}.md"), "w", encoding="utf-8") as f:
             f.write(txt)
-        for t in taba_wake(items[th], size, a.jogen):
+        hon = {}
+        for k in units:
+            u = kh[k]
+            ids = [i for i in ids_th if i in u["ronten"]]
+            t, shown = hb.kouho_hon(k[1], k[2], u["paras"], [f"{name[i]}（{i}）" for i in ids])
+            hon[k] = (t, ids, len(shown))
+            for i in ids:
+                kazu[i] += 1
+            nashi = sorted(u["paras"] - shown)
+            if nashi:
+                soto.append((k, nashi))
+        size = {k: len(hon[k][0]) for k in units}
+        for t in taba_wake(units, size, a.jogen):
             no = len(taba)
-            body = []
-            for q, n in t:
-                body.append(hb.text(q, n))
             with open(os.path.join(d, "honbun", f"taba-{no}.md"), "w", encoding="utf-8") as f:
-                f.write(f"<!-- 束 {no}：テーマ {th}。論点の材料は ronten-{th}.md -->\n\n" + "\n\n".join(body) + "\n")
-            taba.append(dict(taba=no, theme=th, ronten=ids, dai=[dict(question=q, n=n) for q, n in t],
-                             ji=sum(size[k] for k in t)))
+                f.write(f"<!-- 束 {no}：テーマ {th}。論点の材料は ronten-{th}.md -->\n\n"
+                        + "\n\n".join(hon[k][0] for k in t) + "\n")
+            taba.append(dict(taba=no, theme=th, ronten=sorted({i for k in t for i in hon[k][1]}, key=ids_th.index),
+                             dai=[dict(question=k[1], n=k[2], ronten=hon[k][1],
+                                       kouho=matome_hani(kh[k]["paras"])) for k in t],
+                             ji=sum(size[k] for k in t), danraku=sum(hon[k][2] for k in t),
+                             kouho=sum(len(kh[k]["paras"]) for k in t)))
     with open(os.path.join(d, "taba.json"), "w", encoding="utf-8") as f:
         json.dump(taba, f, ensure_ascii=False, indent=1)
     for y in ("a", "b"):
         os.makedirs(os.path.join(d, "out", y), exist_ok=True)
-    print(f"束 {len(taba)}、質問と題・議案の組 {sum(len(t['dai']) for t in taba)}、本文の字 {sum(t['ji'] for t in taba)}（{d}）")
+    print(f"束 {len(taba)}、組 {sum(len(t['dai']) for t in taba)}、本文の字 {sum(t['ji'] for t in taba)}、"
+          f"出した段落 {sum(t['danraku'] for t in taba)}（候補の段落 {sum(t['kouho'] for t in taba)}）（{d}）")
+    print("束ごと：" + "、".join(f"{t['taba']}:{t['theme']} 組{len(t['dai'])} {t['ji']}字" for t in taba))
+    print("論点ごとの組の数：" + "、".join(f"{r['id']} {kazu[r['id']]}" for r in rows if kazu[r["id"]]))
+    zero = [f"{r['id']} {r['name']}" for r in rows if not kazu[r["id"]]]
+    print(f"候補が0件の論点 {len(zero)}：" + "、".join(zero))
+    if soto:
+        print(f"候補の段落が本文に出ていない組 {len(soto)}：" + "、".join(f"{k[1]}#{k[2]}（{matome_hani(set(x))}）" for k, x in soto))
     return 0
-
 
 if __name__ == "__main__":
     sys.exit(main())
