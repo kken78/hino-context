@@ -29,6 +29,7 @@ import kensho as ks  # noqa: E402
 import inputs  # noqa: E402
 import jiko  # noqa: E402
 import keys  # noqa: E402
+import mezasu  # noqa: E402
 import soan  # noqa: E402
 import sogo_kanren as sk  # noqa: E402
 import suji as sj  # noqa: E402
@@ -70,7 +71,39 @@ def yomu(inp):
     for x in m["soan"]:
         for no, y in x["bunya"].items():
             y["url"] = soan.page_url(inp, x, no)
+    # 分野の目標の字（tools/mezasu.py。SCHEMA.md 7.19。2026-12-13）
+    try:
+        m["mezasu"] = mezasu.matome(inp, kk)
+    except mezasu.MezasuError as e:
+        return None, [str(e)]
+    for y in m["mezasu"].values():
+        y["url"] = keys.source_url(inp, y["tokoro"])
     return m, []
+
+
+def mezasu_gyo(D, m, fid):
+    """分野の番号 → 分野の目標の字（tools/mezasu.py。docs/design.md 4節の field の2 と分野の表示。SCHEMA.md 7.19）。無ければ None。
+    dict(midashi, ji, chu, moto, kei, page, url, tokoro)。ji は入力の字を「」で囲んだもの（資料からの文に印を付けたもの）、
+    moto は「資料の一覧の表 namae と、shiryo のページ」の言葉、kei は総合計画の名前、page はページの文、url は PDF のそのページ。
+    MCP の応答、分野の試作のページ、論点ノートの画面の分野の表示が、この関数で同じ中身を作る。"""
+    D.dasanai("総合計画の分野のめざす姿")
+    D.dasanai("総合計画の分野のめざす姿のページ")
+    y = (m.get("mezasu") or {}).get(fid)
+    if not y:
+        return None
+    kei = S(m["kk"]["name"])
+    return dict(midashi=E(D.bun("bunya-mezasu-midashi")), ji="「" + S(y["ji"]) + "」",
+                chu=E(D.bun("bunya-mezasu-chu", keikaku=kei)), moto=E(D.kotoba("資料の一覧の表 namae と、shiryo のページ")),
+                kei=kei, page=E(D.bun("page", n=sj.page_no(y["tokoro"]))), url=y["url"], tokoro=y["tokoro"])
+
+
+def mezasu_html(D, m, fid):
+    """分野の試作のページの、分野の目標の字（docs/design.md 4節の field の2。基本施策の前）。"""
+    y = mezasu_gyo(D, m, fid)
+    if not y:
+        return ""
+    return (f"<h2>{y['midashi']}</h2><p class='m'>{y['chu']}</p><ul><li>{y['ji']}</li></ul>"
+            f"<p class='m'>{y['moto']}：<a href='{E(y['url'])}' target='_blank'>{y['kei']}　{y['page']}</a></p>")
 
 
 def soan_gyo(D, m, fid):
@@ -658,6 +691,7 @@ def render(D, m, ronten, today, notes=None):
             t = x["tokoro"]
             pp = bu_page(t) if len(t) == 1 else D.bun("kikan", a=bu_page(t[:1]), z=bu_page(t[-1:]))
             body.append(f"<p class='m'>{S(h['no'] + ' ' + h['name'])}　{S(x['seisaku'][0] + ' ' + x['seisaku'][1])}</p>")
+            body.append(mezasu_html(D, m, fid))
             body.append(f"<h2>{S(x['midashi'])}</h2><p class='m'>{E(D.bun('sogo-gazou', keikaku=kei))}</p><ul>"
                         + "".join(f"<li>{S(no + name)}</li>" for no, name in x["shisaku"]) + "</ul>")
             body.append(f"<p class='m'>{E(D.kotoba('資料の一覧の表 namae と、shiryo のページ'))}："

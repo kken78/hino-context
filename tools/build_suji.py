@@ -109,7 +109,10 @@ KATACHI = {"shiryo が発言": (("数値と内容の表", "shiryo"),),
            "一般質問の台帳と質疑の台帳の member": (),
            # 計画の案の表の、素案の文字から、ツールが求めるもの（SCHEMA.md 7.18。2026-12-03）
            "計画の案の分野のページ": (("計画の案の表", "shiryo"),),
-           "計画の案の分野の名前が、いまの計画の分野の名前と違う": (("計画の案の表", "shiryo"),)}
+           "計画の案の分野の名前が、いまの計画の分野の名前と違う": (("計画の案の表", "shiryo"),),
+           # 入力の総合計画の字と、書き写しの一致した字から、ツールが求めるもの（SCHEMA.md 7.19。tools/mezasu.py。2026-12-13）
+           "総合計画の分野のめざす姿": (),
+           "総合計画の分野のめざす姿のページ": ()}
 # docs/design.md 3節の表を引く、ページを作るツール。表の行は、このどれかが引いていればよい
 PAGE_TOOLS = ("build_suji.py", "build_hyo.py", "build_theme.py", "build_mcp.py", "build_note.py", "build_bunya.py",
               "keikaku_kankei.py", "gamen.py", "gamen_ronten.py", "gamen_yoten.py", "gamen_tsukoku.py", "gamen_sagasu.py",
