@@ -16,7 +16,8 @@
 5. 使い方のページ（docs/design.md 4節。2026-12-02）：番号の印が画像からはみ出さず、重ならないこと（印刷の形でも）。後半の節は
    初めはたたみ、# で指すとその節だけが開くこと。
 7. 分野の表示の基本施策の中の順（docs/design.md 4節の「基本施策の中の順」。2026-12-03）：全部の分野の全部の基本施策（そのほかを
-   含む）を開き、見出しの無い行（基本施策そのもの）、開け閉めの見出しの字と件数、中の論点（初めに見える行）の並びが、
+   含む）を開き、基本施策そのものの行と、その上の小見出し（sagasu-kihon-zentai。2026-12-13）、開け閉めの見出しの字と件数と初めの
+   状態（見出しが基本施策の全体とそのほかだけの基本施策は、そのほかが開き、ほかは閉じている。2026-12-13）、中の論点（初めに見える行）の並びが、
    tools/gamen_kensa.py の kihon_narabi と同じこと。計画の見出しの中の論点の名前に、計画の名前を添えていないこと。
    基本施策を特定していない論点の節（x）を選んだときは、右の h2 と左のメニューの選んでいる行の字が sagasu-sonota-bunya、
    たたんだ欄の見出しの字が sagasu-sonota-bunya-tatami で、ほかの基本施策では sagasu-sonota-bunya でないこと（2026-12-03）。
@@ -343,11 +344,15 @@ def tsukai_kakunin(b, d, habas):
 JS_NARABI = """()=>{const v=document.querySelector('#view section.ln-box:not(.ln-soan) > .ln-secb');const out=[];
   const ids=el=>[...el.querySelectorAll(':scope > li > a.namae')].map(a=>[decodeURIComponent(a.getAttribute('href').replace(/^ronten-|\\.html$/g,'')),a.textContent]);
   for(const el of v.children){
-    if(el.matches('ul.ln-jishin'))out.push(['j','',ids(el),'']);
+    if(el.matches('div.ln-zentai'))out.push(['j',el.querySelector(':scope > .zh > h3').textContent,ids(el.querySelector(':scope > ul.ln-jishin')),'']);
     else if(el.matches('ol.ln-rows'))out.push(['p','',ids(el),'']);
     else if(el.matches('details.ln-grp'))out.push(['d',el.querySelector('summary .namae').textContent,ids(el.querySelector('ol.ln-rows')),
       el.querySelector('summary .ln-hosoku').textContent]);}
   return out;}"""
+
+
+# 基本施策の領域の中の開け閉めの見出しが、初めに開いているか（並びの順。docs/design.md 4節の「基本施策の中の順」。2026-12-13）
+JS_AKE = """()=>[...document.querySelectorAll('#view section.ln-box:not(.ln-soan) > .ln-secb > details.ln-grp')].map(d=>d.open)"""
 
 
 # 分野の表示の右の本文の領域の並び（素案の案内の位置。docs/design.md 4節の「分野の表示」。2026-12-03）
@@ -375,7 +380,7 @@ def narabi_kakunin(b, d):
     pg.on("pageerror", lambda e: errs.append(str(e)))
     pg.goto("file://" + os.path.join(d, "sagasu.html"))
     pg.wait_for_timeout(200)
-    n_bloc = n_kihon = n_soan = 0
+    n_bloc = n_kihon = n_soan = n_ake = 0
     for (no, code), x in N.items():
         if not x["ids"]:
             continue
@@ -383,6 +388,7 @@ def narabi_kakunin(b, d):
         pg.evaluate("h=>{location.hash=h;}", "#b=" + quote(no) + "&k=" + quote(code))
         pg.wait_for_timeout(20)
         got = pg.evaluate(JS_NARABI)
+        ake = pg.evaluate(JS_AKE)
         ji = pg.evaluate(JS_SONOTA)
         ry, ab_ato = pg.evaluate(JS_RYOIKI)
         soan_ari = "so" in next(y for h in D["taikei"] for y in h["b"] if y["no"] == no)
@@ -402,8 +408,8 @@ def narabi_kakunin(b, d):
         exp = []
         for t, n, v in bloc:
             if t == "j":
-                exp.append(("j", "", v, ""))
-            elif len(guru) == 1 and t == "s":
+                exp.append(("j", K.bun("sagasu-kihon-zentai"), v, ""))
+            elif len(guru) == 1 and t == "s" and len(bloc) == 1:
                 exp.append(("p", "", v, ""))
             else:
                 name = {"k": lambda: K.bun("sagasu-keikaku-ronten", keikaku=n), "g": lambda: D["M"][n]["n"],
@@ -416,12 +422,18 @@ def narabi_kakunin(b, d):
                 or any(len(g[2]) < min(len(e[2]), 12) for g, e in zip(gk_, exp)):
             out.append(f"分野の表示 {no} {code}：並びが kihon_narabi と違う（表示 {[(a, n, len(v)) for a, n, v, _ in gk_]}、"
                        f"決まり {[(a, n, len(v)) for a, n, v, _ in exp]}）")
+        # 見出しが基本施策の全体とそのほかだけの基本施策は、そのほかを開いて出し、ほかの開け閉めは閉じて出す（2026-12-13）
+        kinds = [t for t, _, _ in bloc]
+        ake_k = [kinds == ["j", "s"] and t == "s" for t, _, _ in bloc if t != "j" and not (len(guru) == 1 and t == "s" and len(bloc) == 1)]
+        n_ake += sum(ake)
+        if ake != ake_k:
+            out.append(f"分野の表示 {no} {code}：開け閉めの初めの状態が {ake}（{ake_k} でない）")
         for (a, _n, v, c), (t, n, _v) in zip(got, bloc):
             if t == "k" and any(nm.endswith(K.bun("ronten-keikaku", keikaku=n)) for _, nm in v):
                 out.append(f"分野の表示 {no} {code}：計画の見出し「{n}」の中の論点の名前に、計画の名前を添えている")
     pg.close()
     print(f"分野の表示の基本施策の中の順：基本施策 {n_kihon}、見出しと行のまとまり {n_bloc}、違うもの {len(out)}、エラー {len(errs)}。"
-          f"素案の案内を、関連するほかの分野の下で確認した表示 {n_soan}")
+          f"素案の案内を、関連するほかの分野の下で確認した表示 {n_soan}。初めに開いている「そのほか」{n_ake}")
     return out + [f"分野の表示：{e}" for e in errs]
 
 
@@ -731,6 +743,10 @@ BUNYA_MIHON = {"①": 9}  # 見本の PDF のページの数（2026-12-03。比�
 JS_BP_GYO = """() => [...document.querySelectorAll('#ln-prb section.ln-prk')].map(s=>[s.dataset.k,
  [...s.querySelectorAll('li > a.namae')].map(a=>decodeURIComponent(a.getAttribute('href').replace(/^ronten-|\\.html$/g,''))),
  [...s.querySelectorAll('li .ln-prid')].length])"""
+# 印刷の中身の基本施策の節ごとの、小見出し「基本施策の全体」（sagasu-kihon-zentai）の字と、その下の論点（2026-12-13）
+JS_BP_ZENTAI = """() => [...document.querySelectorAll('#ln-prb section.ln-prk')].map(s=>[s.dataset.k,
+ [...s.querySelectorAll('.ln-zentai')].map(z=>[z.querySelector(':scope > .zh > h3').textContent,
+ [...z.querySelectorAll('li > a.namae')].map(a=>decodeURIComponent(a.getAttribute('href').replace(/^ronten-|\\.html$/g,'')))])])"""
 JS_BP_MIENAI = """() => ['.ln-bar','.ln-side','#ln-insbtn','#ln-insp','.ln-foot','#about','#view','.ln-kanren','.ln-soan','.ln-kazurow',
  '.ln-totop'].map(s=>{const e=document.querySelector(s);return [s,!e||getComputedStyle(e).display==='none'||!e.getClientRects().length]})"""
 JS_BP_GAMEN = """() => [document.getElementById('view').innerHTML,document.getElementById('sidenav').innerHTML,document.body.className,
@@ -756,6 +772,7 @@ def bunya_insatsu_kakunin(b, d, pdf_dir=""):
     with open(os.path.join(d, "sagasu.html"), encoding="utf-8") as f:
         D = gk.sagasu_data(f.read())
     N = gk.kihon_narabi(D)
+    K = gamen.Data().K
     tate = (gamen.PAPER["tate"] - 2 * gamen.PAPER["hidari"]) * MM
     yoko = (gamen.PAPER["yoko"] - 2 * gamen.PAPER["hidari"]) * MM
     kazu = {}
@@ -808,6 +825,11 @@ def bunya_insatsu_kakunin(b, d, pdf_dir=""):
         if [(c, v) for c, v, _ in got] != exp or any(len(v) != m for _, v, m in got):
             mondai.append(f"分野の表示の印刷 {no}：印刷の中身の行が kihon_narabi と違う（印刷 {[(c, len(v)) for c, v, _ in got]}、"
                           f"決まり {[(c, len(v)) for c, v in exp]}）")
+        zen = pg.evaluate(JS_BP_ZENTAI)
+        zk = [(c, [[K.bun("sagasu-kihon-zentai"), v] for t, _, v in x["bloc"] if t == "j"])
+              for c, _ in exp for (n, c2), x in N.items() if n == no and c2 == c]
+        if [(c, z) for c, z in zen] != zk:
+            mondai.append(f"分野の表示の印刷 {no}：小見出し「基本施策の全体」と、その下の論点が kihon_narabi と違う（印刷 {zen}、決まり {zk}）")
         ids = {i for _, v, _ in got for i in v}
         if ids != kazu[no]:
             mondai.append(f"分野の表示の印刷 {no}：印刷の中身の論点の集まりが、分野の論点と違う（{len(ids)} と {len(kazu[no])}）")
