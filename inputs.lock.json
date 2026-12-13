@@ -27,5 +27,9 @@
     "files": ["ref/themes.tsv", "ref/shisetsu.tsv", "ref/lineage.tsv", "records/kotogara.tsv", "records/katei.tsv",
               "records/taio.tsv", "records/shisetsu.tsv", "ref/taikei.tsv", "records/tsunagari.tsv",
               "records/kisai.tsv", "links/fuhyo-years.tsv"]
+  },
+  "hino-tokei": {
+    "sha": "deda279e59fc93a5e878f8e7a4989edb92afe7b6",
+    "files": ["teigi/komoku.tsv", "data/atai/*.tsv", "data/shutten/*.tsv", "teigi/torikomi.tsv", "taio/kijutsu-tokei.tsv"]
   }
 }
