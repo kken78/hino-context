@@ -43,6 +43,8 @@ build/gamen/ の全部のページ（論点のページ、質問項目のペー�
  17. 分野の表示の印刷（docs/design.md 4節の「分野の表示の印刷」。2026-12-03）：sagasu.html と sagasu-hitotsu.html の件数の行に
      リンク、窓（2つの範囲の行）、印刷だけの欄があり、窓の字と各ページの上と下の欄の字と、スクリプトが使う言葉の字が言葉の表の文と
      同じ。窓の CSS と、上と下の欄の規則を作る関数が、論点のページと同じもの。印刷の中身の行の数と並びは、tools/gamen_browser.py が見る
+ 18. 町の資料の一覧の行（docs/design.md 4節の論点のページの6。2026-12-14）：質問の数が0件の行に「議会で取り上げられた質問 0件」の
+     字が無い（shiryo_zero_kensa）
 フッターも、ほかの部分と同じに検査する（docs/design.md 4節。2026-12-01）。
 --tsukoku DIR を指定すると、DIR の質問項目のページ（build/tsukoku/。公開する画面とは別の場所）にも、1・3・5・6・7・9 を行い、
 論点のページへのリンクの先が、公開する画面にあることを確認する。
@@ -648,6 +650,17 @@ def zero_kensa(h, K, mada=False):
         if E(K.bun(k).partition("｜")[2]) in b:
             out.append(f"質問が0件のページに {k} の行がある")
     return out, True
+
+
+def shiryo_zero_kensa(h, T):
+    """町の資料の一覧の行の質問の数（docs/design.md 4節の論点のページの6。2026-12-14）→ 問題の並び。質問の数が0件の行の字
+    （shiryo-ichiran-gyo の文の質問の字に 0 を入れたもの。「議会で取り上げられた質問 0件」）が、ページのどこにも無いこと。"""
+    b = body(h)
+    zeros = []
+    for k in ("shiryo-ichiran-gyo", "shiryo-ichiran-gyo-sakutei"):
+        q = T[k].split("　")[2].split("{q}")
+        zeros.append(q[0] + "0" + q[1].split("{")[0].split("（")[0])
+    return [f"資料の一覧の行に「{z}」がある" for z in dict.fromkeys(zeros) if E(z) in b]
 
 
 def keika_mae_kensa(b, kts, K):
@@ -1291,6 +1304,8 @@ def main(argv=None):
             n_keika += nr
             for y in x:
                 mondai["印刷"].append(f"{name}：{y}")
+            for y in shiryo_zero_kensa(h, T):
+                mondai["町の資料の一覧"].append(f"{name}：{y}")
             md = name[len("ronten-"):-len(".html")] in G.taio_mada
             x, z = zero_kensa(h, G.K, md)
             n_zero += z
