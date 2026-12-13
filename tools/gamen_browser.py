@@ -352,6 +352,11 @@ JS_NARABI = """()=>{const v=document.querySelector('#view section.ln-box:not(.ln
 
 
 # 基本施策の領域の中の開け閉めの見出しが、初めに開いているか（並びの順。docs/design.md 4節の「基本施策の中の順」。2026-12-13）
+# 分野の目標の字の所（docs/design.md 4節の分野の表示。2026-12-13）：見えているか、字、件数の行の下で基本施策の領域より上か、横にはみ出さないか
+JS_MEZASU = """()=>{const m=document.querySelector('#mezasu');if(!m)return null;const r=m.getBoundingClientRect();
+  const k=document.querySelector('#kazurow').getBoundingClientRect();const v=document.querySelector('#kihon-h');const vt=v?v.getBoundingClientRect().top:null;
+  return {mie:!m.hidden&&r.height>0,ji:m.innerText,ue:r.top>=k.bottom-1,shita:vt===null||r.bottom<=vt,
+          hami:document.documentElement.scrollWidth>document.documentElement.clientWidth+1}}"""
 JS_AKE = """()=>[...document.querySelectorAll('#view section.ln-box:not(.ln-soan) > .ln-secb > details.ln-grp')].map(d=>d.open)"""
 
 
@@ -381,6 +386,27 @@ def narabi_kakunin(b, d):
     pg.goto("file://" + os.path.join(d, "sagasu.html"))
     pg.wait_for_timeout(200)
     n_bloc = n_kihon = n_soan = n_ake = 0
+    # 分野の目標の字の所：34の分野で、幅 1280 と 390 で見え、件数の行の下・基本施策の領域の上にあり、はみ出さない。検索結果と初めの表示では見えない
+    n_mz = 0
+    mz_ari = {y["no"]: y.get("mz") for h in D["taikei"] for y in h["b"]}
+    midashi = K.bun("bunya-mezasu-midashi")
+    for w in (1280, 390):
+        pg.set_viewport_size({"width": w, "height": 900})
+        for no, mz in mz_ari.items():
+            pg.evaluate("h=>{location.hash=h;}", "#b=" + quote(no))
+            pg.wait_for_timeout(20)
+            r = pg.evaluate(JS_MEZASU)
+            if not mz or not r or not r["mie"] or not r["ji"].startswith(midashi) or not r["ue"] or not r["shita"] or r["hami"]:
+                out.append(f"分野の表示 {no}（幅 {w}）：分野の目標の字の所が {r}（データ {'あり' if mz else '無し'}）")
+            else:
+                n_mz += 1
+        for h in ("#q=" + quote("公民館"), ""):
+            pg.evaluate("h=>{location.hash=h;}", h or "#")
+            pg.wait_for_timeout(50)
+            r = pg.evaluate(JS_MEZASU)
+            if r and r["mie"]:
+                out.append(f"表示 {h or '初め'}（幅 {w}）：分野の目標の字の所が見えている")
+    pg.set_viewport_size({"width": 1280, "height": 900})
     for (no, code), x in N.items():
         if not x["ids"]:
             continue
@@ -433,7 +459,8 @@ def narabi_kakunin(b, d):
                 out.append(f"分野の表示 {no} {code}：計画の見出し「{n}」の中の論点の名前に、計画の名前を添えている")
     pg.close()
     print(f"分野の表示の基本施策の中の順：基本施策 {n_kihon}、見出しと行のまとまり {n_bloc}、違うもの {len(out)}、エラー {len(errs)}。"
-          f"素案の案内を、関連するほかの分野の下で確認した表示 {n_soan}。初めに開いている「そのほか」{n_ake}")
+          f"素案の案内を、関連するほかの分野の下で確認した表示 {n_soan}。初めに開いている「そのほか」{n_ake}。"
+          f"分野の目標の字の所を確認した表示 {n_mz}（34の分野、幅 1280 と 390）")
     return out + [f"分野の表示：{e}" for e in errs]
 
 
@@ -836,6 +863,11 @@ def bunya_insatsu_kakunin(b, d, pdf_dir=""):
         pg.emulate_media(media="print")
         mienai = pg.evaluate(JS_BP_MIENAI)
         bad = [s for s, ok in mienai if not ok]
+        # 分野の目標の字の所は、印刷の1ページめの頭（題の下、論点の一覧の前）に出す（2026-12-13）
+        mz = pg.evaluate("""()=>{const m=document.getElementById('mezasu'),p=document.getElementById('ln-prhead');
+          return !m.hidden&&m.getBoundingClientRect().height>0&&m.getBoundingClientRect().bottom<=p.getBoundingClientRect().top+1}""")
+        if not mz:
+            mondai.append(f"分野の表示の印刷 {no}：分野の目標の字の所が、印刷で論点の一覧の前に見えない")
         ov = pg.evaluate(JS_PR_OVER, [tate, yoko])
         pdf = pg.pdf(prefer_css_page_size=True, print_background=True)
         if pdf_dir:

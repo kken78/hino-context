@@ -38,6 +38,8 @@
        置き方を決め、事項の表の matome と同じであることを確認する。SCHEMA.md 7.9。2026-12-13）
   3.497 計画の案の表と、後期基本計画（素案）の分野のページの検査（tools/soan.py --kensa。素案の文字から分野ごとの
        ページを求め、34の分野の全部が順に1回ずつあり、範囲がページ数の中で重ならないこと。SCHEMA.md 7.18）
+  3.498 総合計画の分野の目標の字とページの検査（tools/mezasu.py --kensa。入力の総合計画の字が34の分野に1つずつあり、
+       書き写しの一致した字の中にあるページが1つに決まること。SCHEMA.md 7.19。2026-12-13）
   3.5 設計の物と関係に当たる表の検査（tools/sekkei.py。当たる表が無い物と関係の数と名前を出す）
   3.6 物の種類をまたいで ID が重ならないことの検査（tools/kasanari.py。SCHEMA.md §2。2026-11-29）
   4. 試作のページの作成（tools/build_note.py hoiku、kaigo、kokyo、chiiki）と、分野の試作のページの作成（tools/build_bunya.py）
@@ -93,6 +95,7 @@ STEPS = [
     ("都市計画マスタープランの章立てに入れる論点の検査", PY + [os.path.join(TOOLS, "taikei_toshi.py"), "--kensa"]),
     ("足した論点のグループの読み取りの検査", PY + [os.path.join(TOOLS, "matome_yomi.py"), "--kensa"]),
     ("計画の案の表と、後期基本計画（素案）の分野のページの検査", PY + [os.path.join(TOOLS, "soan.py"), "--kensa"]),
+    ("総合計画の分野の目標の字とページの検査", PY + [os.path.join(TOOLS, "mezasu.py"), "--kensa"]),
     ("設計の物と関係に当たる表の検査", PY + [os.path.join(TOOLS, "sekkei.py")]),
     ("物の種類をまたいで ID が重ならないことの検査", PY + [os.path.join(TOOLS, "kasanari.py")]),
     ("試作のページの作成（幼保）", PY + [os.path.join(TOOLS, "build_note.py"), "hoiku"]),

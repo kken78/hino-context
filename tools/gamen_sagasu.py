@@ -563,6 +563,28 @@ def soan_of(C):
     return out
 
 
+def mezasu_of(C):
+    """分野の番号 → 分野の目標の字（tools/mezasu.py）の HTML（docs/design.md 4節の「分野の表示」。SCHEMA.md 7.19。2026-12-13）。
+    中身は MCP の field と同じ関数（tools/build_bunya.py の mezasu_gyo）で作る。「項目｜内容」の行（ln-dl）2つと、補足の文。
+    リンクは新しいタブで開く。使わない言葉があれば止まる。資料からの文の印は、検査のあとで外す。"""
+    G = C["G"]
+    nt = G.K.bun("gamen-shintab")
+    ng, ok = bn.read_kotoba()
+    out = {}
+    for no in C["bjun"]:
+        y = bb.mezasu_gyo(G.design, C["bmat"], no)
+        if not y:
+            continue
+        a = (f'<a href="{html.escape(y["url"])}" target="_blank" rel="noopener">{y["kei"]}　{y["page"]}<span class="ln-nt" aria-hidden="true"></span>'
+             f'<span class="ln-sr">{html.escape(nt)}</span></a>')
+        x = gamen.dl([(y["midashi"], y["ji"], True), (y["moto"], a, True)]) + f'<p class="ln-hosoku">{y["chu"]}</p>'
+        probs = bn.kotoba_problems(x, ng, ok)
+        if probs:
+            raise SystemExit(f"止めた：{no} の分野の目標の字の所に、使わない言葉がある（{[p[1] for p in probs]}）")
+        out[no] = x.replace(bn.A, "").replace(bn.B, "")
+    return out
+
+
 def insatsu_mado(G):
     """分野の表示の印刷の窓（docs/design.md 4節の「分野の表示の印刷」）：印刷する範囲を2つのうち1つ選ぶ行（この分野の全部、いま表示して
     いる基本施策だけ）。補足の件数と基本施策の名前は、窓を開くときにスクリプトが入れる。下の左の欄の字（分野の名前）も、スクリプトが入れる。"""
@@ -620,12 +642,14 @@ def kaku(C, out, page_dir):
     # 分野ごとの論点の数は、ページのある論点を重ねずに数える（docs/design.md 4節の「論点の数の数え方」。入口と同じ）
     per = {no: len({x[0] for _, _, sec in tree[no] for g in sec for x in g[1] if x[0] in page_ari}) for no in bjun}
     SO = soan_of(C)
+    MZ = mezasu_of(C)
     taikei = []
     for h in kk["hashira"]:
         taikei.append(dict(no=h["no"], n=h["name"],
                            b=[dict(no=x["no"], n=x["name"], s=x["seisaku"][1], sec=[[c, s, gs] for c, s, gs in tree[x["no"]]],
                                    j=C["jishin"][x["no"]],
-                                   **({"so": SO[x["no"]]} if x["no"] in SO else {})) for x in h["bunya"]]))
+                                   **({"so": SO[x["no"]]} if x["no"] in SO else {}),
+                                   **({"mz": MZ[x["no"]]} if x["no"] in MZ else {})) for x in h["bunya"]]))
     stats = dict(ronten=len(R), matome=len(matome_d), matome_all=len({mt for v in gnames.values() for mt in v}),
                  masu=masu, nashi=len(nashi), titles=len(titles), pairs=n_pairs, ichi=ip_moto,
                  ichi_ronten=len({x["jiko"] for x in bmat["ichi"]}), page=len(page_ari), kotoba=len(KT),

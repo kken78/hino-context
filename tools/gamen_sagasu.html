@@ -79,6 +79,8 @@ details.ln-grp>summary h3{display:inline}
 .ln-kanren{margin-top:var(--ln-sp3)}
 .ln-soan{margin-top:var(--ln-sp3)}
 .ln-soan .ln-dl{margin-top:0}
+.ln-mezasu{margin-top:var(--ln-sp1)}
+.ln-mezasu .ln-dl{margin-top:0}
 .ln-kchips{display:flex;flex-wrap:wrap;gap:4px var(--ln-sp1);list-style:none;margin:0;padding:0}
 .ln-kchip{font-family:inherit;font-size:var(--ln-fs-sub);background:var(--ln-card);color:var(--ln-ink);border:1px solid var(--ln-line);border-left:5px solid var(--pc);border-radius:3px;padding:0 8px;line-height:1.8;cursor:pointer}
 .ln-kchip[aria-expanded="true"]{border-color:var(--ln-ai);border-left-color:var(--pc);box-shadow:inset 0 -3px 0 var(--ln-ai)}
@@ -132,6 +134,9 @@ details.ln-grp>summary h3{display:inline}
  .ln-bp .ln-prichiran{margin:0;font-size:var(--ln-pfs-ko);font-weight:700;line-height:1.4}
  .ln-bp .ln-prichiran .ln-hosoku{margin-left:6pt}
  .ln-bp .ln-prhead .ln-dl{max-width:none;margin:2pt 0 0;gap:1pt 8pt;grid-template-columns:7em minmax(0,1fr)}
+ .ln-bp .ln-mezasu{margin-top:2pt}
+ .ln-bp .ln-mezasu .ln-dl{max-width:none;margin:0;gap:1pt 8pt;grid-template-columns:7em minmax(0,1fr)}
+ .ln-bp .ln-mezasu .ln-nt{display:none}
  .ln-bp .ln-prhead p.ln-hosoku{margin:1pt 0 0}
  .ln-bp .ln-prk{margin:9pt 0 0}
  .ln-bp .ln-prkh{display:flex;flex-wrap:wrap;align-items:baseline;gap:0 8pt;border:1px solid var(--ln-line);border-top:4pt solid var(--ln-ai-ink);border-radius:3pt;padding:2pt 8pt;background:#F6F8FB;break-after:avoid;break-inside:avoid}
@@ -162,6 +167,7 @@ details.ln-grp>summary h3{display:inline}
 <!--LN-KFORM-->
 <h1 class="ln-title" id="dai" tabindex="-1">{{sagasu-title}}</h1>
 <div class="ln-kazurow" id="kazurow"><p class="ln-hosoku" id="hosoku"></p><!--LN-INSBTN--></div>
+<div class="ln-mezasu" id="mezasu" hidden></div>
 <p class="ln-hosoku" id="narabi" hidden>{{sagasu-kz-narabi}}</p>
 <!--LN-NOTICE-->
 <div class="ln-pr ln-prhead" id="ln-prhead"></div>
@@ -204,7 +210,7 @@ const SONOTA=["x","t","h"];
 const kc=c=>SONOTA.includes(c)?"x":c;
 const BL=[],BI={};
 D.taikei.forEach((h,hi)=>h.b.forEach(b=>{
-  const o={no:b.no,n:b.n,s:b.s,so:b.so||"",hi,secs:[],ids:[],pos:{}};const SX=new Map();
+  const o={no:b.no,n:b.n,s:b.s,so:b.so||"",mz:b.mz||"",hi,secs:[],ids:[],pos:{}};const SX=new Map();
   for(const [code0,label,segs] of b.sec){
     const code=kc(code0);let s=o.secs.find(x=>x.code===code);
     if(!s){s={code,label:code==="x"?K["sagasu-sonota-bunya"]:label,short:code==="x"?K["sagasu-sonota-bunya"]:label,groups:new Map(),ids:[],jishin:[]};o.secs.push(s);}
@@ -269,7 +275,9 @@ function head(){
   if(bb){bb.hidden=!b;if(!b&&bp&&!bp.hidden){bp.hidden=true;bb.setAttribute("aria-expanded","false");}}
   document.body.classList.toggle("bunya",!!b);
   if(PR.B)PR.B.hidden=!(b&&PR.ok);
-  $("#hosoku").textContent=b?fmt(K["gamen-kazu"],{n:num(b.ids.length)}):"";}
+  $("#hosoku").textContent=b?fmt(K["gamen-kazu"],{n:num(b.ids.length)}):"";
+  /* the aim of the field (made by the tool, the same as the MCP field), below the count row, only for a field (2026-12-13) */
+  const mz=$("#mezasu");mz.innerHTML=b&&b.mz?b.mz:"";mz.hidden=!(b&&b.mz);}
 /* ---- the menu on the left (docs/design.md 4: the common frame). The field: the basic measures and the other fields. The result of a
    search: the fields where issues are found, to narrow the result. When narrow, it is a folded box below the title. ---- */
 function sideSet(mi,ima,blocks){

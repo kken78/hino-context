@@ -1428,6 +1428,7 @@ class Tsukuru:
             items = [f"- {S(no + name)}" for no, name in x["shisaku"]]
             items.append(f"{E(D.kotoba('資料の一覧の表 namae と、shiryo のページ'))}：{self.bunsho_kagi(kk['id'])}"
                          f"　{E(D.bun('page', n=pp))}　{E(keys.source_url(inp, t[0]))}")
+            blocks += self.field_mezasu(fid)
             blocks.append(([f"## {S(x['midashi'])}", E(D.bun("sogo-gazou", keikaku=S(kk["name"])))], items))
             blocks += self.field_soan(fid)
             blocks += self.field_kanren(fid)
@@ -1442,6 +1443,15 @@ class Tsukuru:
         blocks.append(([f"## {E(D.bun('bunya-midashi-dai', n=len(dai)))}", E(D.bun("bunya-dai-setsumei"))],
                        [self.field_dai(fid, k) for k in dai]))
         return Outou(title, intro, blocks)
+
+    def field_mezasu(self, fid):
+        """field に分野の番号：分野の目標の字のブロック（tools/mezasu.py）（SCHEMA.md 7.19、docs/design.md 4節の field の2。2026-12-13）。
+        柱と政策の行のあと、基本施策の前。中身は tools/build_bunya.py の mezasu_gyo（画面と同じ）。"""
+        y = bb.mezasu_gyo(self.D, self.bu, fid)
+        if not y:
+            return []
+        return [([f"## {y['midashi']}", y["chu"]],
+                 [f"- {y['ji']}", f"{y['moto']}：{self.bunsho_kagi(self.bu['kk']['id'])}　{y['page']}　{E(y['url'])}"])]
 
     def field_soan(self, fid):
         """field に分野の番号：後期基本計画（素案）の案内のブロック（SCHEMA.md 7.18、docs/design.md 4節の field の2。2026-12-03）。
