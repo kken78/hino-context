@@ -407,8 +407,10 @@ class Ronten:
         self.about_add("gikai", g0.post)
         out = []
         if not g0.items:
-            # 質問が0件の論点（docs/design.md 4節の論点のページの6の「質問が0件の論点」。2026-12-13）
-            return f'<p class="ln-zero">{E(K.bun("gamen-gikai-zero"))}</p>'
+            # 質問が0件の論点（docs/design.md 4節の論点のページの6の「質問が0件の論点」。2026-12-13）。質問との対応の読み取りが
+            # まだの論点（SCHEMA.md 7.10 の taio/shudai-mada.tsv）は gamen-gikai-mada、ほかは gamen-gikai-zero
+            bun = K.bun("gamen-gikai-mada") if self.iid in self.D.taio_mada else K.bun("gamen-gikai-zero")
+            return f'<p class="ln-zero">{E(bun)}</p>'
         # 年度の帯（印刷だけ。docs/design.md 4節の「論点のページの印刷」と「これまでの経過の年度」）：年度が変わるカードの前に置く。
         # その年度のカードが議案への質疑だけのときは、「一般質問だけ」を選んだ印刷で出さない（data-shitsugi）
         nen_ippan = collections.defaultdict(bool)

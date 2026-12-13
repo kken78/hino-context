@@ -615,21 +615,28 @@ def insatsu_kensa(h, K, T):
     return out, n_rows
 
 
-def zero_kensa(h, K):
+def zero_kensa(h, K, mada=False):
     """質問が0件の論点のページ（docs/design.md 4節の論点のページの6の「質問が0件の論点」。2026-12-13）→ (問題の並び, 0件のページか)。
-    質問のカードが無いページの議会での質問と答弁の領域の中身が gamen-gikai-zero の1行だけで、見出しの行に件数と、すべて開く・閉じるが
-    無く、左のメニューの項目と印刷の窓の行に件数が無いこと。質問のカードがあるページには、gamen-gikai-zero の文が無いこと。"""
+    質問のカードが無いページの議会での質問と答弁の領域の中身が gamen-gikai-zero の1行（mada が真のとき、つまり論点が
+    taio/shudai-mada.tsv にあるときは gamen-gikai-mada の1行）だけで、見出しの行に件数と、すべて開く・閉じるが
+    無く、左のメニューの項目と印刷の窓の行に件数が無いこと。質問のカードがあるページには、gamen-gikai-zero と gamen-gikai-mada の文が無いこと。"""
     b = body(h)
     zero = E(K.bun("gamen-gikai-zero"))
+    mada_bun = E(K.bun("gamen-gikai-mada"))
+    k, k_hoka = ("gamen-gikai-mada", "gamen-gikai-zero") if mada else ("gamen-gikai-zero", "gamen-gikai-mada")
+    bun, hoka = (mada_bun, zero) if mada else (zero, mada_bun)
     sec = re.search(r'<section class="ln-sec" id="s-gikai"[^>]*><div class="ln-sech">(.*?)</div><div class="ln-secb">(.*?)</div></section>', b, re.S)
     if '<article class="ln-qa"' in b:
-        return (["質問のカードがあるのに gamen-gikai-zero の文がある"] if zero in b else []), False
+        return [f"質問のカードがあるのに {x} の文がある" for x, t in (("gamen-gikai-zero", zero), ("gamen-gikai-mada", mada_bun))
+                if t in b], False
     if not sec:
         return [], False
     out = []
     head, naka = sec.groups()
-    if naka != f'<p class="ln-zero">{zero}</p>':
-        out.append(f"議会での質問と答弁の領域の中身が gamen-gikai-zero の1行でない：{naka[:80]}")
+    if naka != f'<p class="ln-zero">{bun}</p>':
+        out.append(f"議会での質問と答弁の領域の中身が {k} の1行でない：{naka[:80]}")
+    if hoka in b:
+        out.append(f"{k_hoka} の文がある（{k} のページ）")
     if "ln-hosoku" in head or "data-akeru" in head:
         out.append("議会での質問と答弁の見出しの行に、件数か、すべて開く・閉じるがある")
     nm = re.search(r'<h2 id="s-gikai-h">(.*?)</h2>', head).group(1)
@@ -1168,7 +1175,7 @@ def main(argv=None):
     kagi = gamen.Kesu(G).kagi
     mondai = collections.defaultdict(list)
     cache = {}
-    n_yo = n_zen = n_sagyo = n_robots = n_waku = n_hyo = n_ins = n_keika = n_bunya_ins = n_zero = 0
+    n_yo = n_zen = n_sagyo = n_robots = n_waku = n_hyo = n_ins = n_keika = n_bunya_ins = n_zero = n_mada = 0
     gazo_used = set()
     atama = T["mcp-atama"]
     # 画面の定型文（論点を探すのスクリプトが表示する文を含む）
@@ -1284,8 +1291,10 @@ def main(argv=None):
             n_keika += nr
             for y in x:
                 mondai["印刷"].append(f"{name}：{y}")
-            x, z = zero_kensa(h, G.K)
+            md = name[len("ronten-"):-len(".html")] in G.taio_mada
+            x, z = zero_kensa(h, G.K, md)
             n_zero += z
+            n_mada += z and md
             for y in x:
                 mondai["質問が0件の論点"].append(f"{name}：{y}")
             gazo_used.update(html.unescape(u) for u in re.findall(r'<img [^>]*src="(hyo/[^"]+)"', h))
@@ -1307,7 +1316,10 @@ def main(argv=None):
     for i, v in enumerate(G.d["bun"]):
         if isinstance(v, str) and ("data/hyo_gazo" in v or re.search(r"\.png\b", v)):
             mondai["表の画像"].append(f"MCP の応答の文（{i}）に画像のファイルの名前がある")
-    print(f"質問が0件の論点のページ {n_zero}（議会での質問と答弁の領域を gamen-gikai-zero の1行にしたもの）")
+    print(f"質問が0件の論点のページ {n_zero}（議会での質問と答弁の領域を1行にしたもの。gamen-gikai-zero {n_zero - n_mada}、"
+          f"質問との対応の読み取りがまだの論点の gamen-gikai-mada {n_mada}）")
+    if n_mada != len(G.taio_mada):
+        mondai["質問が0件の論点"].append(f"taio/shudai-mada.tsv の論点 {len(G.taio_mada)} のうち、gamen-gikai-mada のページが {n_mada}")
     print(f"印刷：ボタンと窓を調べた論点のページ {n_ins}、経過の表の行 {n_keika}。リンクと窓を調べた分野の表示のページ {n_bunya_ins}")
     print(f"表組 {n_hyo}（論点のページ）、表の画像 {len(gazo_used)}（build/gamen/hyo/ に {len(ari)}）")
     # 使い方のページ（docs/design.md 4節。2026-12-02）

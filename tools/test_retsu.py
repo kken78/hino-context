@@ -98,6 +98,23 @@ class RetsuTest(unittest.TestCase):
         self.assertEqual(len(bad), 1)
         self.assertIn("「a1；a2」", bad[0])
 
+    def test_sasu_atama(self):
+        """頭の字を付けた形（`<頭の字>:<表のパス>#<列>`）。頭の字で始まり、残りの字がその列にあれば合う（SCHEMA.md 7.20。2026-12-13）。"""
+        r = RETSU[:2] + ["r\td/*.tsv\tsuji\t項目\ttk:t/a.tsv#id\t\t"] + RETSU[3:]
+        f = dict(FILES, **{"d/x.tsv": tsv("suji\tshiryo\tbubun", "tk:a1\tpt:p/1\t3", "tk:a2\tdoc:d/2\t"),
+                           "d/y.tsv": tsv("suji\tshiryo\tbubun", "\t\t")})
+        self.assertEqual(run(r, f)[0], [])
+        f = dict(f, **{"d/y.tsv": tsv("suji\tshiryo\tbubun", "a1\t\t", "tk:a9\t\t", "tk:tk:a1\t\t")})
+        bad, _ = run(r, f)
+        self.assertEqual(bad, ["r d/y.tsv 2行：suji の字「a1」が頭の字「tk:」で始まらない",
+                               "r d/y.tsv 3行：suji の字「tk:a9」が tk:t/a.tsv#id に無い",
+                               "r d/y.tsv 4行：suji の字「tk:tk:a1」が tk:t/a.tsv#id に無い"])
+
+    def test_sasu_atama_saki_nai(self):
+        f = dict(FILES, **{"d/x.tsv": tsv("suji\tshiryo\tbubun", "tk:a1\t\t"), "d/y.tsv": tsv("suji\tshiryo\tbubun")})
+        bad, _ = run(RETSU[:2] + ["r\td/*.tsv\tsuji\t項目\ttk:t/b.tsv#id\t\t"] + RETSU[3:], f)
+        self.assertEqual(bad, ["teigi/retsu.tsv 4行：sasu の tk:t/b.tsv#id に当たる表か列が無い"])
+
     def test_sasu_id(self):
         f = dict(FILES, **{"d/y.tsv": tsv("suji\tshiryo\tbubun", "a1\tsp:x/1\t", "a1\tpt\t")})
         bad, _ = run(RETSU, f)
@@ -111,7 +128,8 @@ class RetsuTest(unittest.TestCase):
         self.assertEqual(bad, ["teigi/retsu.tsv 6行：r の sasu のツール tools/k.py が無い"])
 
     def test_sasu_kata(self):
-        for s in ("t/a.tsv", "ID:", "ID:PT", "kensa:", "t/a.tsv#id#x", "参照"):
+        for s in ("t/a.tsv", "ID:", "ID:PT", "kensa:", "t/a.tsv#id#x", "参照", "TK:t/a.tsv#id", "tk:t/a.tsv",
+                  "tk:x:t/a.tsv#id", ":t/a.tsv#id"):
             bad, _ = run(RETSU[:2] + [f"r\td/*.tsv\tsuji\t項目\t{s}\t\t"] + RETSU[3:])
             self.assertEqual(len(bad), 1, s)
             self.assertIn("sasu が決まった形のどれでもない", bad[0])

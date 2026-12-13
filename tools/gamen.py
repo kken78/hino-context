@@ -66,6 +66,9 @@ class Data:
         self.K = Kotoba(self.design)
         self.hikisu = sorted({a["name"] for t in self.d["tools"] for a in t["args"]} | {t["name"] for t in self.d["tools"]})
         self.jiko = {r["id"]: r for r in jiko.read()}
+        # 質問との対応の読み取りがまだの論点（SCHEMA.md 7.10 の taio/shudai-mada.tsv。2026-12-13）
+        import yomi
+        self.taio_mada = {r["jiko"] for r in yomi.read_mada()}
 
     def bun(self, tool, key):
         o = self.d["outou"][tool]
@@ -1409,7 +1412,7 @@ def han():
     d = datetime.datetime.now(ZoneInfo("Asia/Tokyo")).date()
     lock = inputs.load_lock()
     _HAN.update(commit=commit, henko=henko, hi=f"{d.year}年{d.month}月{d.day}日",
-                lock=[(r, lock[r]["sha"]) for r in inputs.REPOS])
+                lock=[(r, lock[r]["sha"]) for r in inputs.GAMEN_REPOS])
     return _HAN
 
 

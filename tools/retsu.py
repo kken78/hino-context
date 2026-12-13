@@ -25,7 +25,8 @@ import inputs  # noqa: E402
 KONO = "hino-context"
 RETSU_NAME = "teigi/retsu.tsv"
 COLUMNS = ["repo", "hyo", "retsu", "imi", "sasu", "kubun", "hyojun"]
-RE_HYO = re.compile(r"^([^#\s]+)#([^#\s]+)$")
+RE_HYO = re.compile(r"^([^#\s:]+)#([^#\s]+)$")
+RE_ATAMA = re.compile(r"^([a-z]+):([^#\s:]+)#([^#\s]+)$")   # 頭の字を付けた形（2026-12-13）
 RE_ID = re.compile(r"^ID:([a-z]+(?:;[a-z]+)*)$")
 RE_KENSA = re.compile(r"^kensa:(\S+)$")
 
@@ -123,12 +124,16 @@ class Tables:
 # ---- 検査 ----
 
 def sasu_kata(sasu):
-    """sasu の形 → ('hyo', パス, 列)・('id', {頭の字})・('kensa', パス)・None（空）。形に当たらなければ ValueError。"""
+    """sasu の形 → ('hyo', パス, 列, 頭の字)・('id', {頭の字})・('kensa', パス)・None（空）。頭の字は、頭の字を付けた形
+    （`<頭の字>:<表のパス>#<列>`）のときだけ字で、ほかは空。形に当たらなければ ValueError。"""
     if not sasu:
         return None
     m = RE_HYO.match(sasu)
-    if m and not sasu.startswith(("ID:", "kensa:")):
-        return ("hyo", m.group(1), m.group(2))
+    if m:
+        return ("hyo", m.group(1), m.group(2), "")
+    m = RE_ATAMA.match(sasu)
+    if m and m.group(1) != "kensa":
+        return ("hyo", m.group(2), m.group(3), m.group(1))
     m = RE_ID.match(sasu)
     if m:
         return ("id", set(m.group(1).split(";")))
@@ -206,7 +211,10 @@ def check_repo(repo, rows, tables):
                         continue
                     if s[0] == "hyo":
                         vals = sasu_values(tables, s, d, bad)
-                        if vals is not None and v not in vals:
+                        atama = s[3] + ":" if s[3] else ""
+                        if atama and not v.startswith(atama):
+                            bad.append(f"{repo} {p} {n}行：{d['retsu']} の字「{v}」が頭の字「{atama}」で始まらない")
+                        elif vals is not None and v[len(atama):] not in vals:
                             bad.append(f"{repo} {p} {n}行：{d['retsu']} の字「{v}」が {d['sasu']} に無い")
                     elif s[0] == "id":
                         if v.split(":", 1)[0] not in s[1] or ":" not in v:
