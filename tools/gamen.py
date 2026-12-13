@@ -66,6 +66,9 @@ class Data:
         self.K = Kotoba(self.design)
         self.hikisu = sorted({a["name"] for t in self.d["tools"] for a in t["args"]} | {t["name"] for t in self.d["tools"]})
         self.jiko = {r["id"]: r for r in jiko.read()}
+        # 質問との対応の読み取りがまだの論点（SCHEMA.md 7.10 の taio/shudai-mada.tsv。2026-12-13）
+        import yomi
+        self.taio_mada = {r["jiko"] for r in yomi.read_mada()}
 
     def bun(self, tool, key):
         o = self.d["outou"][tool]

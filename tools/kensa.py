@@ -7,7 +7,8 @@
   3.4 事項の表の検査（tools/jiko.py。まとまりの表の検査を含む）
   3.41 論点を並べる所の、見出しごとの論点の数（tools/midashi.py。論点が12を超える見出しの数と名前を出す。止めない）
   3.44 質問と事項の対応の表の検査（tools/yomi.py --kensa。生成AIの2回の読み取りの結果から作り直して、
-       taio/shudai.tsv と同じであることを確認する）
+       taio/shudai.tsv と同じであることを確認する。質問との対応の読み取りがまだの論点の表 taio/shudai-mada.tsv の検査を含む。
+       SCHEMA.md 7.10。2026-12-13）
   3.45 質問が取り上げた資料と出来事の表の検査（tools/konkyo.py --kensa。入力の確定済みの記録と、読み取りの結果から
        作り直して、taio/konkyo.tsv と同じであることを確認する）
   3.46 一般質問の題と分野の対応の表の検査（tools/bunya.py --kensa。読み取りの結果から作り直して、taio/bunya.tsv と
