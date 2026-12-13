@@ -71,7 +71,10 @@ details.ln-grp>summary h3{display:inline}
 .ln-rows .ln-hosoku{margin-left:var(--ln-sp1)}
 .ln-rows .nw{white-space:nowrap}
 .ln-rows.plain{margin-left:0}
-.ln-rows.ln-jishin{border-left:0;padding-left:0}
+.ln-zentai{border-top:1px solid var(--ln-line)}
+.ln-zentai>.zh{padding:6px 0 6px 1.2em}
+.ln-zentai h3{margin:0}
+.ln-zentai>.ln-rows{margin-bottom:var(--ln-sp1)}
 .ln-more{font-family:inherit;font-size:var(--ln-fs-sub);background:none;border:0;color:var(--ln-ai);text-decoration:underline;cursor:pointer;padding:4px 6px}
 .ln-kanren{margin-top:var(--ln-sp3)}
 .ln-soan{margin-top:var(--ln-sp3)}
@@ -142,7 +145,9 @@ details.ln-grp>summary h3{display:inline}
  .ln-bp .ln-ghoka{margin:0 0 1pt var(--ln-sp1);break-after:avoid}
  .ln-bp .ln-rows{margin-top:0;margin-bottom:0}
  .ln-bp .ln-rows>li{padding:1pt 0;line-height:1.45;break-inside:avoid}
- .ln-bp .ln-jishin{margin-top:3pt}
+ .ln-bp .ln-zentai{border:0}
+ .ln-bp .ln-zentai>.zh{padding:0}
+ .ln-bp .ln-zentai h3{font-size:var(--ln-pfs-ko);line-height:1.4;margin:5pt 0 1pt;padding:0 0 1pt;border-bottom:1pt solid var(--ln-ai-ink);break-after:avoid;break-inside:avoid}
  .ln-bp a,.ln-bp a:visited{color:var(--ln-ai);text-decoration:none}
 }
 </style>
@@ -203,14 +208,15 @@ D.taikei.forEach((h,hi)=>h.b.forEach(b=>{
   for(const [code0,label,segs] of b.sec){
     const code=kc(code0);let s=o.secs.find(x=>x.code===code);
     if(!s){s={code,label:code==="x"?K["sagasu-sonota-bunya"]:label,short:code==="x"?K["sagasu-sonota-bunya"]:label,groups:new Map(),ids:[],jishin:[]};o.secs.push(s);}
-    const jid=(b.j||{})[code0];
+    const jid=(b.j||{})[code0]||[];if(!s.jjun)s.jjun=[];for(const id of jid)if(!s.jjun.includes(id))s.jjun.push(id);
     for(const [mk,xs] of segs){const key=mk||"-";if(!s.groups.has(key))s.groups.set(key,{mk:key,ids:[],y:{}});const g=s.groups.get(key);
       for(const [id,y] of xs){if(!PG(id))continue;
-        if(!mk&&(id===jid||s.jishin.includes(id))){if(!s.jishin.includes(id))s.jishin.push(id);}
+        if(!mk&&(jid.includes(id)||s.jishin.includes(id))){if(!s.jishin.includes(id))s.jishin.push(id);}
         else if(!g.ids.includes(id)){g.ids.push(id);g.y[id]=y;}
         if(!s.ids.includes(id))s.ids.push(id);
         if(!(id in o.pos)){o.pos[id]=o.ids.length;o.ids.push(id);}}}}
   for(const s of o.secs){
+    s.jishin=s.jjun.filter(id=>s.jishin.includes(id));
     const rest=s.groups.get("-");s.groups.delete("-");
     for(const [k,g] of [...s.groups])if(!g.ids.length)s.groups.delete(k);
     const kei=new Map(),nokori={mk:"-",ids:[],y:{}};
@@ -324,9 +330,9 @@ function kanrenHtml(b){const A=(D.A[b.no]||{}).f;if(!A||!A.length)return "";
 function kihonNaka(b,sel,pr){
   let r="";
   if(!sel.ids.length)r+=`<p>${esc(K["sagasu-kihon-kara"])}</p>`;
-  if(sel.jishin.length)r+=`<ul class="ln-rows plain ln-jishin">${sel.jishin.map(id=>row(id,0,0,null,false,pr)).join("")}</ul>`;
+  if(sel.jishin.length)r+=`<div class="ln-zentai"><div class="zh"><h3>${esc(K["sagasu-kihon-zentai"])}</h3></div><ul class="ln-rows ln-jishin">${sel.jishin.map(id=>row(id,0,0,null,false,pr)).join("")}</ul></div>`;
   const gs=[...sel.groups.values()];
-  if(gs.length===1&&gs[0].mk==="-")r+=rowsHtml(gs[0],sel.code+".-",true,pr);
+  if(gs.length===1&&gs[0].mk==="-"&&!sel.jishin.length)r+=rowsHtml(gs[0],sel.code+".-",true,pr);
   else for(const g of gs){const key=sel.code+"."+g.mk;const open=pr||S.g===key;
     r+=`<details class="ln-grp"${pr?"":` id="g-${esc(key)}"`}${open?" open":""}><summary><h3><span class="namae">${esc(groupName(g.mk))}</span><span class="ln-hosoku">${esc(fmt(K["gamen-kazu"],{n:num(g.ids.length)}))}</span></h3></summary><div class="in">${g.mk!=="-"&&!g.kei?ghoka(b,g.mk):""}${rowsHtml(g,key,false,pr)}</div></details>`;}
   return r;}

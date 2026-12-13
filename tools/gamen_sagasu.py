@@ -116,6 +116,12 @@ def keisan(G=None):
         raise SystemExit("分野の読み込みで止まった：" + "；".join(pr[:5]))
     ip_, ip_moto = ichi_path()
     bmat["ichi"] = ichi.read(ip_)
+    # 4つの題材の分野の基本施策そのものの論点（kihon が空で、テーマの論点と分野の対応の表で1つの基本施策だけに置き、名前がその
+    # 基本施策の名前と同じ論点。jiko.kihon_gyo_oki。docs/design.md 4節の「基本施策の中の順」の1。2026-12-13）
+    oki_of = collections.defaultdict(list)
+    for x in bmat["ichi"]:
+        oki_of[x["jiko"]].append(x["oku"])
+    jishin_oki = jiko.kihon_gyo_oki(jrows, jiko.kihon_names_of(inp), oki_of)
     bmat.setdefault("inp", inp)  # tools/build_mcp.py と同じ（annai_jumbi が読む）
     gun = bb.midashi_gun(inp, alln, bmat)
 
@@ -229,7 +235,7 @@ def keisan(G=None):
 
     # ---- 分野ごとの論点の並び（field と同じ） ----
     tree = collections.OrderedDict()
-    jishin_all = {}                           # 分野 → {節の記号: 基本施策そのものの論点の ID}
+    jishin_all = {}                           # 分野 → {節の記号: 基本施策そのものの論点の ID の並び（事項の表の順）}
     place = collections.defaultdict(list)     # id → [分野, 節, グループの名前, 読み（0 か 1・2）]
     for no in bjun:
         th = jiko.bunya_theme(no)
@@ -251,7 +257,7 @@ def keisan(G=None):
             if code_of.setdefault(sec, c) != c:
                 raise SystemExit(f"{no}：節 {sec} の記号が2つになった（{code_of[sec]} と {c}）")
 
-        jishin_of = {}     # 節の記号 → 基本施策そのものの論点の ID（docs/design.md 4節の「基本施策の中の順」の1）
+        jishin_of = {}     # 節の記号 → 基本施策そのものの論点の ID の並び（事項の表の順。docs/design.md 4節の「基本施策の中の順」の1）
         for kind, mi, rs in secs:
             if kind == "kihon":
                 sec = f"{mi[0]}{mi[1]}"
@@ -259,7 +265,7 @@ def keisan(G=None):
                 out.setdefault(sec, [])
                 jishin = rs[0]
                 if jishin is not None:
-                    jishin_of[code_of[sec]] = jishin["id"]
+                    jishin_of.setdefault(code_of[sec], []).append(jishin["id"])
                     add(sec, None, [(jishin, 0)])
                 for mt, xs in rs[1:]:
                     mk = mref(th, mt, jiko.matome_id(bb.kihon_midashi_id(th, jishin, mi[0]), mt)) if mt else None
@@ -269,6 +275,12 @@ def keisan(G=None):
                 setcode(sec, kcode(mi[0]) if mi else "x")
                 out.setdefault(sec, [])
                 for t, mt, xs in rs:
+                    # 基本施策そのものの論点は、まとまりに入れず、基本施策の頭に置く（基本施策の行と同じ。2026-12-13）
+                    js = [(r, y) for r, y in xs if mi and jishin_oki.get(r["id"]) == no + mi[0]]
+                    for r, y in js:
+                        jishin_of.setdefault(code_of[sec], []).append(r["id"])
+                        add(sec, None, [(r, YOMI[y])])
+                    xs = [(r, y) for r, y in xs if (r, y) not in js]
                     mk = mref(t, mt, jiko.matome_id(t, mt)) if mt else None
                     add(sec, mk, [(r, YOMI[y]) for r, y in xs])
             elif kind == "nashi":
@@ -287,7 +299,7 @@ def keisan(G=None):
             else:
                 raise SystemExit(f"{no}：知らない節の種類 {kind}")
         tree[no] = [(code_of[s], s, gs) for s, gs in out.items()]
-        jishin_all[no] = jishin_of
+        jishin_all[no] = {c: sorted(v, key=jun.get) for c, v in jishin_of.items()}
 
     # ---- 一般質問の質問項目と論点 ----
     ip = inp.ippan()

@@ -1199,7 +1199,7 @@ def kihon_narabi(fields, pg, kei):
     """分野の表示の、基本施策ごとの表示の並び（docs/design.md 4節の「基本施策の中の順」。2026-12-03。tools/gamen_sagasu.html の
     分野の表示を作る所と同じ決まり。論点のページの左のメニューと、tools/gamen_kensa.py・tools/gamen_browser.py の検査が使う）。
     fields は [dict(no=分野, sec=[[節の記号, 名前, [[グループの ID か None, [[論点, 読み], …]], …]], …], j={節の記号: 基本施策そのものの
-    論点})]、pg(論点) はページがあるか、kei(論点) は計画の章立ての計画の名前か None。基本施策を特定していない節（x・t・h）は x にまとめる。
+    論点の並び（事項の表の順）})]、pg(論点) はページがあるか、kei(論点) は計画の章立ての計画の名前か None。基本施策を特定していない節（x・t・h）は x にまとめる。
     → {(分野, 節の記号): dict(ids=[論点], bloc=[(種類, 名前, [論点])])}。種類は j＝基本施策そのもの（名前は空）、k＝計画（名前は
     計画の名前）、g＝グループ（名前はグループの ID）、s＝そのほか（名前は空）。"""
     out = {}
@@ -1207,13 +1207,14 @@ def kihon_narabi(fields, pg, kei):
         j = b.get("j") or {}
         for code0, _, segs in b["sec"]:
             code = kihon_code(code0)
-            x = out.setdefault((b["no"], code), dict(ids=[], jishin=[], groups={}))
+            x = out.setdefault((b["no"], code), dict(ids=[], jishin=[], groups={}, jjun=[]))
+            x["jjun"] += [i for i in (j.get(code0) or []) if i not in x["jjun"]]
             for mk, xs in segs:
                 g = x["groups"].setdefault(mk or "-", [])
                 for i, *_y in xs:
                     if not pg(i):
                         continue
-                    if not mk and (i == j.get(code0) or i in x["jishin"]):
+                    if not mk and (i in (j.get(code0) or []) or i in x["jishin"]):
                         if i not in x["jishin"]:
                             x["jishin"].append(i)
                     elif i not in g:
@@ -1230,7 +1231,8 @@ def kihon_narabi(fields, pg, kei):
                 ks.setdefault(n, []).append(i)
             else:
                 nokori.append(i)
-        bloc = [("j", "", x["jishin"])] if x["jishin"] else []
+        jishin = [i for i in x["jjun"] if i in x["jishin"]]   # 事項の表の順（データの j の並び）
+        bloc = [("j", "", jishin)] if jishin else []
         bloc += [("k", n, v) for n, v in sorted(ks.items(), key=lambda t: (-len(t[1]), t[0]))]
         bloc += [("g", mk, v) for mk, v in x["groups"].items() if v]
         bloc += [("s", "", nokori)] if nokori else []

@@ -968,31 +968,48 @@ class TestKihonNarabi(unittest.TestCase):
 
     @staticmethod
     def data(j):
-        R = {i: {"pg": True} for i in ("b01-k3", "p1", "p2", "p3", "p4", "q", "a", "r", "s")}
+        # 基本施策そのものの印は、名前が基本施策の名前（節の名前の番号のあと）と同じで、置いた基本施策がそこだけの論点（2026-12-13）。
+        # b01-k3 は ID の形の論点、t9 はテーマの形の ID の論点（4つの題材の分野の形）で、どちらも同じ印で決まる
+        R = {i: {"pg": True, "n": i, "p": [["①", "3", "", 0]]} for i in ("b01-k3", "p1", "p2", "p3", "p4", "q", "a", "r", "s", "t9")}
+        R["b01-k3"]["n"] = R["t9"]["n"] = "基本施策C"
+        R["r"]["p"] = [["①", "t", "", 0]]
+        R["q"]["p"] = [["①", "3", "", 0], ["①", "x", "", 0]]
         for i, k in (("p1", "計画B"), ("p2", "計画B"), ("p3", "計画A"), ("p4", "計画C"), ("r", "計画A")):
             R[i]["k"] = k
         R["s"]["pg"] = False
         return {"R": R, "taikei": [{"b": [{"no": "①", "j": j, "sec": [
-            ["3", "", [[None, [["b01-k3", 0]]], ["g1", [["a", 0], ["p1", 0]]],
-                       [None, [["p1", 0], ["p3", 0], ["q", 0], ["p2", 0], ["p4", 0], ["s", 0]]]]],
+            ["3", "(3)基本施策C", [[None, [["b01-k3", 0]]], ["g1", [["a", 0], ["p1", 0]]],
+                                  [None, [["p1", 0], ["p3", 0], ["q", 0], ["p2", 0], ["p4", 0], ["s", 0]]], [None, [["t9", 1]]]]],
             ["x", "", [[None, [["q", 0]]]]], ["t", "", [[None, [["r", 0]]]]]]}]}]}
 
     def test_narabi(self):
-        D = self.data({"3": "b01-k3"})
+        D = self.data({"3": ["b01-k3", "t9"]})
         N = gk.kihon_narabi(D)
-        # 基本施策そのもの、計画（多い順、同じ数なら名前の順。中の並びは前のまま）、グループ、そのほか
-        self.assertEqual(N[("①", "3")]["bloc"], [("j", "", ["b01-k3"]), ("k", "計画B", ["p1", "p2"]), ("k", "計画A", ["p3"]),
+        # 基本施策そのもの（2つ以上はデータの j の並び＝事項の表の順）、計画（多い順、同じ数なら名前の順。中の並びは前のまま）、
+        # グループ、そのほか
+        self.assertEqual(N[("①", "3")]["bloc"], [("j", "", ["b01-k3", "t9"]), ("k", "計画B", ["p1", "p2"]), ("k", "計画A", ["p3"]),
                                                 ("k", "計画C", ["p4"]), ("g", "g1", ["a", "p1"]), ("s", "", ["q"])])
+        # j の並びが表示の順を決める（出てくる順ではない）
+        self.assertEqual(gk.kihon_narabi(self.data({"3": ["t9", "b01-k3"]}))[("①", "3")]["bloc"][0], ("j", "", ["t9", "b01-k3"]))
         # 基本施策を特定していない節（x・t）は1つにまとめ、同じ順にする
         self.assertEqual(N[("①", "x")]["bloc"], [("k", "計画A", ["r"]), ("s", "", ["q"])])
         out, kazu = gk.narabi_kensa(D)
         self.assertEqual(out, [])
-        self.assertEqual((kazu["jishin"], kazu["kei"], kazu["kei_basho"], kazu["sonota"], kazu["sonota_basho"]), (1, 5, 2, 2, 2))
+        self.assertEqual((kazu["jishin"], kazu["kei"], kazu["kei_basho"], kazu["sonota"], kazu["sonota_basho"]), (2, 5, 2, 2, 2))
 
     def test_kensa(self):
-        # 基本施策そのものの印が無い（事項の ID の形の論点が「そのほか」に入る）、ほかの論点に印がある
-        self.assertTrue(any("b01-k3" in x for x in gk.narabi_kensa(self.data({}))[0]))
-        self.assertTrue(any("：q の置き場所（j）" in x for x in gk.narabi_kensa(self.data({"3": "q"}))[0]))
+        # 印が無い（名前と置いた先が基本施策そのものの論点が「そのほか」に入る）。テーマの形の ID でも見落とさない
+        x = gk.narabi_kensa(self.data({"3": ["b01-k3"]}))[0]
+        self.assertTrue(any("t9" in y for y in x))
+        self.assertTrue(any("b01-k3" in y for y in gk.narabi_kensa(self.data({}))[0]))
+        # 名前が基本施策の名前でない論点に印がある
+        self.assertTrue(any("['q']" in y for y in gk.narabi_kensa(self.data({"3": ["q"]}))[0]))
+        # 並びが事項の表の順（R の順）でない
+        self.assertTrue(any("['t9', 'b01-k3']" in y for y in gk.narabi_kensa(self.data({"3": ["t9", "b01-k3"]}))[0]))
+        # 置いた基本施策が2つある論点は、名前が同じでも基本施策そのものではない（b11-k3 の形）
+        D = self.data({"3": ["b01-k3"]})
+        D["R"]["t9"]["p"].append(["②", "1", "", 0])
+        self.assertEqual(gk.narabi_kensa(D)[0], [])
 
     def test_jitsubutsu(self):
         # いまのデータの数と例（docs/design.md 4節の「基本施策の中の順」。数の数え方は、ページのある論点を、x・t・h をまとめた節で数える）
@@ -1011,15 +1028,28 @@ class TestKihonNarabi(unittest.TestCase):
                 D = gk.sagasu_data(f.read())
         out, kazu = gk.narabi_kensa(D)
         self.assertEqual(out, [])
-        self.assertEqual((kazu["jishin"], kazu["kei"], kazu["kei_basho"], kazu["sonota"], kazu["sonota_basho"]), (57, 148, 28, 183, 57))   # 2026-12-13：再編整備計画の章立ての論点が11・1か所増えた（33・5か所 → 44・6か所。足した論点と、再編整備計画の記述が付いた論点）、そのほかが19・11か所増えた（足した論点。都市計画マスタープランの章立てに入れた論点は、この形ではページが無いので数に入らない）。前は (57, 137, 27, 164, 46)
+        self.assertEqual((kazu["jishin"], kazu["kei"], kazu["kei_basho"], kazu["sonota"], kazu["sonota_basho"]), (67, 148, 28, 177, 51))   # 2026-12-13（その2）：4つの題材の分野の基本施策そのものの論点10（ページのあるもの。kaigo92 はページが無い）に印を付けた。基本施策そのものが 57 → 67、そのほかが6・6か所減った（hoiku159〜162、kaigo90、kokyo137。kaigo91、chiiki01、chiiki02、kokyo10 はグループから移った）。前は (57, 148, 28, 183, 57)。2026-12-13：再編整備計画の章立ての論点が11・1か所増えた（33・5か所 → 44・6か所。足した論点と、再編整備計画の記述が付いた論点）、そのほかが19・11か所増えた（足した論点。都市計画マスタープランの章立てに入れた論点は、この形ではページが無いので数に入らない）。前は (57, 137, 27, 164, 46)
         N = gk.kihon_narabi(D)
+        # 2026-12-13：①(3)の再編整備計画の章立ての論点が6増えた。前は 20
+        # 2026-12-13（その2）：基本施策そのものとして足した hoiku161（幼児教育・保育の充実）は、ID はテーマの形だが、名前と置いた先
+        # （taio/ichi.tsv）で基本施策そのものの印（j）が付き、最初に出る。前は計画2・グループ16のあとの「そのほか」
         b = N[("①", "3")]["bloc"]
-        self.assertEqual([(t, n, len(v)) for t, n, v in b[:2]],
-                         [("k", "日野町幼児教育保育施設再編整備計画", 26), ("k", "日野町公共施設等総合管理計画", 1)])   # 2026-12-13：①(3)の再編整備計画の章立ての論点が6増えた。前は 20
-        # 2026-12-13：グループの数は前と同じ16。基本施策そのものとして足した hoiku161（幼児教育・保育の充実）は、
-        # ID がテーマの形なので基本施策そのものの印（j）が付かず、どのグループにも入らないので「そのほか」に出る（SCHEMA.md 7.9）。前は ["g"] * 16
-        self.assertEqual([t for t, _, _ in b[2:]], ["g"] * 16 + ["s"])
-        self.assertEqual(b[-1][2], ["hoiku161"])
+        self.assertEqual(b[0], ("j", "", ["hoiku161"]))
+        self.assertEqual([(t, n, len(v)) for t, n, v in b[1:3]],
+                         [("k", "日野町幼児教育保育施設再編整備計画", 26), ("k", "日野町公共施設等総合管理計画", 1)])
+        self.assertEqual([t for t, _, _ in b[3:]], ["g"] * 16)
+        # 4つの題材の分野の基本施策そのものの論点（kaigo92 はページが無い）。グループにあった論点も、基本施策の頭に移る
+        for k, i in ((("①", "1"), "hoiku159"), (("①", "2"), "hoiku160"), (("①", "4"), "hoiku162"), (("⑱", "1"), "kaigo90"),
+                     (("⑱", "2"), "kaigo91"), (("㉚", "1"), "chiiki01"), (("㉚", "2"), "kokyo10"), (("㉚", "3"), "chiiki02"),
+                     (("㉜", "1"), "kokyo137")):
+            self.assertEqual(N[k]["bloc"][0], ("j", "", [i]))
+            self.assertEqual(sum(v.count(i) for _, _, v in N[k]["bloc"]), 1)
+        # テーマの論点として出る、ほかの分野（この分野のそのほかの論点）は前のまま
+        self.assertIn("kokyo10", [i for _, _, v in N[("④", "x")]["bloc"] for i in v])
+        self.assertTrue(all(len(v) == 1 for x in N.values() for t, _, v in x["bloc"] if t == "j"))   # 2つ以上の基本施策は、いまは無い
+        # b11-k3（経営基盤の強化）は、名前が⑪(3)と同じだが kihon が2つなので、基本施策そのものではない（グループに残る）
+        self.assertFalse(any(t == "j" and "b11-k3" in v for x in N.values() for t, _, v in x["bloc"]))
+        b = N[("①", "3")]["bloc"]
         b = N[("㉓", "1")]["bloc"]
         self.assertEqual(b[0], ("j", "", ["b23-k1"]))
         self.assertEqual(D["R"]["b23-k1"]["n"], "災害に強いまちづくりの推進")
@@ -1039,10 +1069,26 @@ class TestKihonNarabi(unittest.TestCase):
         self.assertIn("g=3." + quote(gamen.kei_g("日野町幼児教育保育施設再編整備計画"), safe=""), x)
         self.assertIn(gamen.E(G.K.bun("sagasu-keikaku-ronten", keikaku="日野町幼児教育保育施設再編整備計画")) + "</a>", x)
         self.assertIsNone(side("b23-k1"))
+        # 4つの題材の分野の基本施策そのものの論点も、欄を出さない（2026-12-13）。kokyo10 はパンくずの分野が④（テーマの論点として
+        # 置いた「この分野のそのほかの論点」）なので、欄は④の「そのほか」のまま
+        for i in ("hoiku159", "kaigo91", "chiiki01"):
+            self.assertIsNone(side(i))
+        self.assertEqual(C["basho"]["kokyo10"]["p"][0]["b"], "④")
         s_ = next(i for t, _, v in N[("②", "3")]["bloc"] if t == "s" for i in v)
         h, x = side(s_)
         self.assertEqual(h, G.K.bun("gamen-side-kihon"))
         self.assertIn("g=3.-", x)
+
+    def test_zentai(self):
+        # 基本施策そのものの論点の上の小見出し「基本施策の全体」（docs/design.md 4節の「基本施策の中の順」の1。2026-12-13）。
+        # 画面と印刷は同じ関数（kihonNaka）で作る。1 と 4 だけの基本施策は、4 を「そのほか」の開け閉めにする
+        G = gamen.Data()
+        self.assertEqual(G.K.bun("sagasu-kihon-zentai"), "基本施策の全体")
+        with open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "gamen_sagasu.html"), encoding="utf-8") as f:
+            t = f.read()
+        self.assertIn('<div class="ln-zentai"><div class="zh"><h3>${esc(K["sagasu-kihon-zentai"])}</h3></div><ul class="ln-rows ln-jishin">', t)
+        self.assertIn('if(gs.length===1&&gs[0].mk==="-"&&!sel.jishin.length)', t)
+        self.assertEqual(t.count('K["sagasu-kihon-zentai"]'), 1)
 
     def test_bloc_g(self):
         # 計画の見出しの g の値は1か所（gamen.kei_g）で決め、論点を探すの型はデータの kg を使う
@@ -1058,7 +1104,7 @@ class TestKihonNarabi(unittest.TestCase):
     def test_side_kensa(self):
         G = gamen.Data()
         K = G.K
-        D = self.data({"3": "b01-k3"})
+        D = self.data({"3": ["b01-k3"]})
         for i, r in D["R"].items():
             r["p"] = [["①", "3"]] if i != "r" else [["①", "t"]]
         side_h = (lambda h, href, name, lis: f'<div class="ln-sideb"><p class="ln-sideh">{gamen.E(K.bun(h))}</p>'

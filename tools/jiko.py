@@ -117,6 +117,19 @@ def kihon_gyo(rows, kihon_names):
     return {r["id"] for r in rows if len(kihon_of(r)) == 1 and kihon_names.get(kihon_of(r)[0]) == r["name"]}
 
 
+def kihon_gyo_oki(rows, kihon_names, oki):
+    """基本施策そのものの行のうち、kihon を持たない行（4つの題材の分野。SCHEMA.md 7.9。2026-12-13）→ {ID: 基本施策の字}。
+    kihon が空で、テーマの論点と分野の対応の表（taio/ichi.tsv。SCHEMA.md 7.17）で置いた先 oki（ID → 置いた先の字の並び）が
+    1つの基本施策だけで、name が入力のその基本施策の名前と同じ行。kihon_gyo と同じ印（置いた先が1つの基本施策で、名前が
+    その基本施策の名前と同じ）を、kihon の列の代わりに置いた先で見たもの。ID の字では決めない（docs/design.md 4節の「基本施策の中の順」）。"""
+    out = {}
+    for r in rows:
+        ks = oki.get(r["id"]) or []
+        if not kihon_of(r) and len(ks) == 1 and kihon_names.get(ks[0]) == r["name"]:
+            out[r["id"]] = ks[0]
+    return out
+
+
 def kihon_names_of(inp):
     """入力の総合計画の基本施策 → 字（「㉕(1)」）→ 名前。"""
     import bunya as bu

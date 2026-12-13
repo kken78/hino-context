@@ -29,8 +29,8 @@ build/gamen/ の全部のページ（論点のページ、質問項目のペー�
      データに全部の論点のページがあり、分野に分類されている論点は、その分野と基本施策の表示のデータに入っている）
  14. 分野の表示の基本施策の中の順（docs/design.md 4節の「基本施策の中の順」。2026-12-03）：論点を探すのデータから、表示の並び
      （kihon_narabi。型の JavaScript と同じ決まり）を作り、基本施策そのものの論点が最初、計画の見出しがグループより前（論点の多い
-     計画が先、同じ数なら計画の名前の順）、そのほかが最後であること。基本施策そのものの論点の印（データの j）が、事項の ID の形
-     （b<分野>-k<番号>）と、その基本施策の、グループに入っていない論点に合うこと。並べ替えの前と後で、基本施策ごとの論点の集まりが
+     計画が先、同じ数なら計画の名前の順）、そのほかが最後であること。基本施策そのものの論点の印（データの j）が、その基本施策の
+     名前と同じ名前で、置いた基本施策がそこだけの論点に付き、事項の表の順に並ぶこと（ID の字では見ない。2026-12-13）。並べ替えの前と後で、基本施策ごとの論点の集まりが
      同じであること。ブラウザでの表示が kihon_narabi と同じかは、tools/gamen_browser.py が見る
  15. 論点のページの左のメニューの「同じグループの論点」の欄（docs/design.md 4節の論点のページの5。2026-12-03）：見出しのリンクの
      # の b・k・g が指す、分野の表示の見出し（kihon_narabi の見出しで、gamen.bloc_g が g と同じもの）があり、その中にそのページの
@@ -285,7 +285,13 @@ def narabi_kensa(D):
     out = []
     N = kihon_narabi(D)
     R = D["R"]
-    re_j = re.compile(r"b(\d{2})-k(\d+)")
+    jun = list(R)
+    mei = {}
+    for hs in D["taikei"]:
+        for b in hs["b"]:
+            for c, label, _ in b["sec"]:
+                if c not in gamen.SONOTA and label.startswith(f"({c})"):
+                    mei[(b["no"], c)] = label[len(f"({c})"):]
     for (no, code), x in N.items():
         kinds = "".join(t[0] for t in x["bloc"])
         if not re.fullmatch(r"j?k*g*s?", kinds):
@@ -293,20 +299,23 @@ def narabi_kensa(D):
         ks = [(len(v), n) for t, n, v in x["bloc"] if t == "k"]
         if ks != sorted(ks, key=lambda t: (-t[0], t[1])):
             out.append(f"{no} {code}：計画の見出しが、論点の多い順・名前の順でない（{ks}）")
-        if sum(len(v) for t, _, v in x["bloc"] if t == "j") > 1:
-            out.append(f"{no} {code}：基本施策そのものの論点が2つ以上ある")
+        # 基本施策そのものの論点の印（データの j）は、基本施策の名前と同じ名前で、置いた基本施策がそこだけの論点（jiko.kihon_gyo と
+        # jiko.kihon_gyo_oki の印）に付き、事項の表の順（R の並び）に並ぶ。ID の字では見ない（2026-12-13）
+        js = [i for t, _, v in x["bloc"] if t == "j" for i in v]
+        if code not in gamen.SONOTA:
+            kmei = mei.get((no, code))
+            want = [i for i in jun if i in x["ids"] and R[i].get("n") == kmei
+                    and {(f, c) for f, c, *_ in R[i].get("p", []) if c not in gamen.SONOTA} == {(no, code)}]
+            if js != want:
+                out.append(f"{no} {code}：基本施策そのものの論点の印 {js} が、名前と置いた先から決まるもの {want} と違う")
+        elif js:
+            out.append(f"{no} {code}：基本施策を特定していない節に、基本施策そのものの論点の印がある（{js}）")
         shown = {i for _, _, v in x["bloc"] for i in v}
         if shown != set(x["ids"]):
             out.append(f"{no} {code}：並べ替えたあとの論点の集まりが、基本施策の論点と違う（{len(shown)} と {len(x['ids'])}）")
         for t, n, v in x["bloc"]:
             if t == "k" and any(R[i].get("k") != n for i in v):
                 out.append(f"{no} {code}：計画の見出し「{n}」に、ほかの計画の論点がある")
-            for i in v:
-                m = re_j.fullmatch(i)
-                own = bool(m) and jiko_bunya(no) == int(m.group(1)) and m.group(2) == code
-                if (t == "j") != own:
-                    if t == "j" or t in "ks":
-                        out.append(f"{no} {code}：{i} の置き場所（{t}）が、事項の ID の形と合わない")
     kazu = dict(
         jishin=sum(len(v) for x in N.values() for t, _, v in x["bloc"] if t == "j"),
         kei=sum(len(v) for x in N.values() for t, _, v in x["bloc"] if t == "k"),
@@ -316,12 +325,6 @@ def narabi_kensa(D):
         sonota_basho=sum(1 for x in N.values() if any(t == "s" for t, _, _ in x["bloc"])),
         kihon=sum(1 for x in N.values() if x["ids"]), nobe=sum(len(x["ids"]) for x in N.values()))
     return out, kazu
-
-
-def jiko_bunya(no):
-    """分野の番号（①〜㉞）→ 数（事項の ID の b<分野> の数）。"""
-    import unicodedata
-    return int(unicodedata.numeric(no))
 
 
 def kazu_kensa(names, index_h, D, K):
