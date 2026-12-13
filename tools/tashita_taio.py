@@ -14,6 +14,12 @@ TASHITA_CHU の字がある行）は、質問と事項の対応（taio/shudai.ts
       読み手に渡す材料（束ごとの本文 honbun/taba-<束>.md、テーマごとの論点の材料 ronten-<テーマ>.md、束の並び taba.json、
       出力の置き場所 out/a・out/b）をフォルダに書く。--ronten を付けると、その論点だけで作る（試しの読み）。
       リポジトリの中には書かない
+  python3 -B tools/tashita_taio.py --torikomi <フォルダ>
+      --zairyo で作ったフォルダの taba.json が作り直した束の並びと同じことと、読み手の出力（out/a・out/b の shudai と fubi）の形と
+      範囲を確認してから、taba.json と読み手の出力を taio/yomi-tashita/ に写し、読んだ論点を taio/shudai-mada.tsv から外す。
+      続けて python3 -B tools/yomi.py で taio/shudai.tsv を作り直す（行は tools/yomi.py が gyo で作る）
+  python3 -B tools/tashita_taio.py --kensa
+      対象の一覧、taio/yomi-tashita/taba.json（あれば。入力から作り直して照合する）、読み手の出力、まだの論点の表を確認する
 
 読む範囲（SCHEMA.md 7.10 の「足した論点の読み取り」。依頼者の決定 2026-12-14）：kouho_hani。前の読み取りの候補の段落のうち、
 候補の名前が論点の名前と同じか、論点の名前の語（go_of）を含むもの。本文は kouho_hon（候補の段落を含む発言の全部と、議員の
@@ -106,7 +112,10 @@ def theme_shitsugi(theme, shudai_rows):
 
 
 def themes_of_taisho(rows):
-    return list(dict.fromkeys(t for r in rows for t in jiko.themes_of(r)))
+    """足した論点の行のテーマの並び（事項の表のテーマの順。tools/jiko.py の theme_jun）。読む論点を一部にしても順が変わらない。"""
+    ths = set(t for r in rows for t in jiko.themes_of(r))
+    jun = jiko.theme_jun(jiko.read())
+    return sorted(ths, key=lambda t: jun.index(t) if t in jun else len(jun))
 
 
 # ---- 読む範囲を絞る（案2・案3。対応を決めるのではなく、読む質問を減らすためだけに使う） ----
@@ -343,6 +352,56 @@ class Honbun:
 
 # ---- 論点の材料 ----
 
+MIDASHI_JI = 30     # 論点の材料の計画の段落が、どれもこの字の数以下なら、見出しだけの材料とみる（sankou）
+SANKOU_GO = 4       # 参考の段落を探す語の字の数の下限
+
+
+def _bango(hani):
+    """taio/kisai.tsv の hani（「25,32-37」）→ 段落の番号の並び。"""
+    out = []
+    for h in hani.split(","):
+        a, _, b = h.partition("-")
+        out += range(int(a), int(b or a) + 1)
+    return out
+
+
+def sankou(inp, r, theme, kisai_rows):
+    """見出しだけの材料の論点に添える参考の段落（2026-12-14 の取りまとめ役の指示の (c)）。論点の材料の計画の段落がどれも
+    MIDASHI_JI 字以下のとき、同じテーマの資料の段落と事項の対応（taio/kisai.tsv）の、ほかの論点の行のうち、範囲の最初の段落が
+    MIDASHI_JI 字以下で、論点の名前の SANKOU_GO 字以上の語を含む行を探し、同じページで同じ段落から始まる行の範囲を合わせた段落を
+    返す。→ [(資料のページの ID, 段落の番号, 字, 範囲を持つ論点の ID の並び)]。語の一致は、材料を探すためだけに使う。"""
+    import kisai
+    own = [x for x in kisai_rows if x["jiko"] == r["id"]]
+    own_ps = set()
+    for k in own:
+        ps = kisai.page_danraku(inp, k["shiryo"]) or []
+        for i in _bango(k["hani"]):
+            if 1 <= i <= len(ps):
+                if len(ps[i - 1]) > MIDASHI_JI:
+                    return []
+                own_ps.add((k["shiryo"], i))
+    go = [g for g in go_of(r["name"]) if len(g) >= SANKOU_GO]
+    if not go:
+        return []
+    atama = {}
+    for x in kisai_rows:
+        if x["theme"] != theme or x["jiko"] == r["id"]:
+            continue
+        b = _bango(x["hani"])
+        atama.setdefault((x["shiryo"], b[0]), []).append((x["jiko"], b))
+    out = []
+    for (shiryo, p0), xs in atama.items():
+        if (shiryo, p0) in own_ps:
+            continue
+        ps = kisai.page_danraku(inp, shiryo) or []
+        if not 1 <= p0 <= len(ps) or len(ps[p0 - 1]) > MIDASHI_JI or not any(g in ps[p0 - 1] for g in go):
+            continue
+        nums = sorted({i for _, b in xs for i in b})
+        ids = sorted({j for j, _ in xs})
+        out += [(shiryo, i, ps[i - 1], ids) for i in nums if 1 <= i <= len(ps)]
+    return out
+
+
 def ronten_text(inp, rows, kisai_rows, jiko_rows, theme):
     """そのテーマの足した論点の材料（名前、基本施策、グループ、計画の段落の字）と、そのテーマのいまある論点の名前の一覧。"""
     import kisai
@@ -367,6 +426,11 @@ def ronten_text(inp, rows, kisai_rows, jiko_rows, theme):
                 for i in range(s, e + 1):
                     if 1 <= i <= len(ps):
                         out.append(f"  - {k['shiryo']} [{i}]（{k['yomi']}）{ps[i - 1]}")
+        sk = sankou(inp, r, theme, kisai_rows)
+        if sk:
+            out.append("- 参考（上の段落が見出しだけなので、同じテーマの計画の段落のうち、論点の名前の語を含む見出しと、"
+                       "その見出しから始まる、いまある論点の範囲の段落を添える。付ける先を決めるものではない）：")
+            out += [f"  - {sh} [{i}]（いまある論点 {'・'.join(ids)} の範囲）{t}" for sh, i, t, ids in sk]
         out.append("")
     out += [f"# テーマ {theme} の、いまある論点の名前（付ける先ではない。重なりを見るためだけに使う）", ""]
     tashita_ids = {r["id"] for r in rows}
@@ -390,12 +454,167 @@ def taba_wake(items, size, jogen):
     return out
 
 
+YOMITE = ("a", "b")
+OUT_COLS = {"shudai": ["question", "n", "point", "hani", "mayoi", "riyu"],
+            "fubi": ["question", "n", "point", "hani", "riyu"]}
+
+
+def sha256_of(text):
+    import hashlib
+    return hashlib.sha256(text.encode("utf-8")).hexdigest()
+
+
+def tsukuru(inp, rows, kisai_rows, jiko_rows, jogen=JOGEN):
+    """束の並び（SCHEMA.md 7.10 の「足した論点の読み取り」）を作る。rows は読む足した論点の行（taisho.tsv の行）。
+    → {"taba": 束の並び, "honbun": 束ごとの本文の字, "ronten": テーマ → 論点の材料の字, "kazu": 論点の ID → 組の数,
+       "soto": 候補の段落が本文に出ていない組}"""
+    kh = kouho_hani(rows)
+    name = {r["id"]: r["name"] for r in rows}
+    hb = Honbun(inp)
+    taba, honbun, ronten, kazu, soto = [], [], {}, collections.Counter(), []
+    for th in themes_of_taisho(rows):
+        units = [k for k in kh if k[0] == th]
+        if not units:
+            continue
+        ids_th = [r["id"] for r in rows if any(kh[k]["ronten"].get(r["id"]) for k in units)]
+        ronten[th] = ronten_text(inp, [r for r in rows if r["id"] in ids_th], kisai_rows, jiko_rows, th)[0]
+        hon = {}
+        for k in units:
+            u = kh[k]
+            ids = [i for i in ids_th if i in u["ronten"]]
+            t, shown = hb.kouho_hon(k[1], k[2], u["paras"], [f"{name[i]}（{i}）" for i in ids])
+            hon[k] = (t, ids, len(shown))
+            for i in ids:
+                kazu[i] += 1
+            if u["paras"] - shown:
+                soto.append(f"{k[1]}#{k[2]}（{matome_hani(u['paras'] - shown)}）")
+        size = {k: len(hon[k][0]) for k in units}
+        for t in taba_wake(units, size, jogen):
+            no = len(taba)
+            honbun.append(f"<!-- 束 {no}：テーマ {th}。論点の材料は ronten-{th}.md -->\n\n"
+                          + "\n\n".join(hon[k][0] for k in t) + "\n")
+            taba.append(dict(taba=no, theme=th, jogen=jogen,
+                             ronten=sorted({i for k in t for i in hon[k][1]}, key=ids_th.index),
+                             dai=[dict(question=k[1], n=k[2], ronten=hon[k][1], kouho=matome_hani(kh[k]["paras"]),
+                                       sha256=sha256_of(hon[k][0])) for k in t],
+                             ji=sum(size[k] for k in t), danraku=sum(hon[k][2] for k in t),
+                             kouho=sum(len(kh[k]["paras"]) for k in t)))
+    return dict(taba=taba, honbun=honbun, ronten=ronten, kazu=kazu, soto=soto)
+
+
+def taba_dumps(taba):
+    return json.dumps(taba, ensure_ascii=False, indent=1) + "\n"
+
+
+def read_taba(path):
+    with open(path, encoding="utf-8") as f:
+        return json.load(f)
+
+
+def yonda(taba):
+    """束の並び → 読んだ足した論点の ID の集まり。"""
+    return {i for t in taba for i in t["ronten"]}
+
+
+def read_out(d, taba):
+    """読み手の出力（d の下の <読み手>-<束>-shudai.tsv・fubi.tsv）→ ({"shudai": 行, "fubi": 行}, 問題の並び)。
+    行には yomite、taba、theme を付ける。"""
+    import keys
+    out, bad = {k: [] for k in OUT_COLS}, []
+    for t in taba:
+        kumi = {(x["question"], x["n"]): x for x in t["dai"]}
+        for y in YOMITE:
+            for k, cols in OUT_COLS.items():
+                fn = f"{y}-{t['taba']}-{k}.tsv"
+                path = os.path.join(d, fn)
+                if not os.path.exists(path):
+                    bad.append(f"{fn}：ファイルが無い")
+                    continue
+                with open(path, encoding="utf-8", newline="") as f:
+                    rd = csv.DictReader(f, delimiter="\t", quoting=csv.QUOTE_NONE)
+                    if rd.fieldnames != cols:
+                        bad.append(f"{fn}：列が違う（{rd.fieldnames}）")
+                        continue
+                    for i, r in enumerate(rd, 2):
+                        x = kumi.get((r["question"], r["n"]))
+                        if x is None:
+                            bad.append(f"{fn} {i} 行目：質問 {r['question']}（題の番号 {r['n'] or 'なし'}）が束 {t['taba']} に無い")
+                            continue
+                        try:
+                            ps = set(keys.paras_of(r["hani"]))
+                        except Exception as e:  # noqa: BLE001
+                            bad.append(f"{fn} {i} 行目：hani の形が違う（{e}）")
+                            continue
+                        soto = ps - set(keys.paras_of(x["kouho"]))
+                        if not ps or soto:
+                            bad.append(f"{fn} {i} 行目：hani が空か、読む範囲（＊の段落）の外の段落がある（{matome_hani(soto)}）")
+                        out[k].append(dict(r, yomite=y, taba=t["taba"], theme=t["theme"], ronten=x["ronten"]))
+    return out, bad
+
+
+def shudai_gyo(out, jiko_rows):
+    """読み手の shudai の行 → (taio/shudai.tsv の行の並び（テーマごとの並びは呼ぶ側が決める）, 問題の並び)。point は、その組で読む
+    足した論点の名前でなければ問題。"""
+    import yomi as ym
+    by = {r["id"]: r["name"] for r in jiko_rows}
+    bad, rows = [], []
+    for th in dict.fromkeys(r["theme"] for r in out["shudai"]):
+        rs = [r for r in out["shudai"] if r["theme"] == th]
+        for r in rs:
+            names = {by[i]: i for i in r["ronten"]}
+            if r["point"] not in names:
+                bad.append(f"{r['yomite']}-{r['taba']}-shudai.tsv：point「{r['point']}」が、組 {r['question']}#{r['n']} で読む論点に無い")
+        if bad:
+            continue
+        ids = {by[i]: i for r in rs for i in r["ronten"]}
+        for q, n, j, h, y, w, m, k in ym.kumi_gyo(rs, "point", lambda x, q: ids[x]):
+            rows.append(dict(question=q, n=n, theme=th, jiko=j, hani=h, yomi=y, chu=ym.chu_of(w, m, k)))
+    return rows, bad
+
+
+def gyo(jiko_rows=None):
+    """taio/yomi-tashita/ の読み手の出力から作る taio/shudai.tsv の行（tools/yomi.py が使う）。taba.json が無ければ空。
+    → (行の並び, 問題の並び)"""
+    path = os.path.join(DIR, "taba.json")
+    if not os.path.exists(path):
+        return [], []
+    jiko_rows = jiko.read() if jiko_rows is None else jiko_rows
+    taba = read_taba(path)
+    out, bad = read_out(DIR, taba)
+    if bad:
+        return [], bad
+    return shudai_gyo(out, jiko_rows)
+
+
+def check_mada(taba, mada, tashita_ids):
+    """読んだ論点が taio/shudai-mada.tsv に無く、読んでいない足した論点が表にあること → 問題の並び。"""
+    y = yonda(taba)
+    m = {r["jiko"] for r in mada}
+    bad = [f"taio/shudai-mada.tsv に、読んだ論点が残っている（{i}）" for i in sorted(y & m)]
+    bad += [f"taio/shudai-mada.tsv に、読んでいない足した論点が無い（{i}）" for i in sorted(set(tashita_ids) - y - m)]
+    return bad
+
+
+def rebuild(inp, taba, rows, kisai_rows, jiko_rows):
+    """束の並び taba を、lock の版の入力とこのリポジトリの表から作り直して比較する → 問題の並び。"""
+    ids = yonda(taba)
+    jogen = {t["jogen"] for t in taba}
+    if len(jogen) != 1:
+        return ["taba.json の jogen がそろっていない"]
+    tb = tsukuru(inp, [r for r in rows if r["id"] in ids], kisai_rows, jiko_rows, jogen.pop())
+    if tb["taba"] != taba:
+        return ["taba.json が、lock の版の入力と表から作り直した束の並びと違う（読む範囲か本文が変わった）"]
+    return []
+
+
 def main(argv=None):
     p = argparse.ArgumentParser(description="足した論点の質問との対応の読み取りの、対象の一覧と材料を作る")
     g = p.add_mutually_exclusive_group(required=True)
     g.add_argument("--ichiran", action="store_true")
     g.add_argument("--taisho", action="store_true")
     g.add_argument("--zairyo")
+    g.add_argument("--torikomi")
+    g.add_argument("--kensa", action="store_true")
     p.add_argument("--ronten")
     p.add_argument("--jogen", type=int, default=JOGEN)
     a = p.parse_args(sys.argv[1:] if argv is None else argv)
@@ -422,6 +641,8 @@ def main(argv=None):
             return 1
         rows = [r for r in rows if r["id"] in ids]
     inp = inputs.Inputs()
+    if a.kensa or a.torikomi:
+        return kensa_torikomi(a, inp, have, kisai_rows, jiko_rows)
     shudai_rows = read_tsv(SHUDAI_PATH)
     hb = Honbun(inp)
     ths = themes_of_taisho(rows)
@@ -487,53 +708,95 @@ def main(argv=None):
     if os.path.commonpath([d, inputs.ROOT]) == inputs.ROOT:
         print("止めた：材料はリポジトリの外に書く", file=sys.stderr)
         return 1
-    kh = kouho_hani(rows)
-    name = {r["id"]: r["name"] for r in rows}
+    tb = tsukuru(inp, rows, kisai_rows, jiko_rows, a.jogen)
     os.makedirs(os.path.join(d, "honbun"), exist_ok=True)
-    taba, kazu, soto = [], collections.Counter(), []
-    for th in ths:
-        units = [k for k in kh if k[0] == th]
-        if not units:
-            continue
-        ids_th = [r["id"] for r in rows if any(kh[k]["ronten"].get(r["id"]) for k in units)]
-        txt, _ = ronten_text(inp, [r for r in rows if r["id"] in ids_th], kisai_rows, jiko_rows, th)
+    for th, txt in tb["ronten"].items():
         with open(os.path.join(d, f"ronten-{th}.md"), "w", encoding="utf-8") as f:
             f.write(txt)
-        hon = {}
-        for k in units:
-            u = kh[k]
-            ids = [i for i in ids_th if i in u["ronten"]]
-            t, shown = hb.kouho_hon(k[1], k[2], u["paras"], [f"{name[i]}（{i}）" for i in ids])
-            hon[k] = (t, ids, len(shown))
-            for i in ids:
-                kazu[i] += 1
-            nashi = sorted(u["paras"] - shown)
-            if nashi:
-                soto.append((k, nashi))
-        size = {k: len(hon[k][0]) for k in units}
-        for t in taba_wake(units, size, a.jogen):
-            no = len(taba)
-            with open(os.path.join(d, "honbun", f"taba-{no}.md"), "w", encoding="utf-8") as f:
-                f.write(f"<!-- 束 {no}：テーマ {th}。論点の材料は ronten-{th}.md -->\n\n"
-                        + "\n\n".join(hon[k][0] for k in t) + "\n")
-            taba.append(dict(taba=no, theme=th, ronten=sorted({i for k in t for i in hon[k][1]}, key=ids_th.index),
-                             dai=[dict(question=k[1], n=k[2], ronten=hon[k][1],
-                                       kouho=matome_hani(kh[k]["paras"])) for k in t],
-                             ji=sum(size[k] for k in t), danraku=sum(hon[k][2] for k in t),
-                             kouho=sum(len(kh[k]["paras"]) for k in t)))
+    for t, body in zip(tb["taba"], tb["honbun"]):
+        with open(os.path.join(d, "honbun", f"taba-{t['taba']}.md"), "w", encoding="utf-8") as f:
+            f.write(body)
     with open(os.path.join(d, "taba.json"), "w", encoding="utf-8") as f:
-        json.dump(taba, f, ensure_ascii=False, indent=1)
-    for y in ("a", "b"):
+        f.write(taba_dumps(tb["taba"]))
+    for y in YOMITE:
         os.makedirs(os.path.join(d, "out", y), exist_ok=True)
+    taba, kazu = tb["taba"], tb["kazu"]
     print(f"束 {len(taba)}、組 {sum(len(t['dai']) for t in taba)}、本文の字 {sum(t['ji'] for t in taba)}、"
           f"出した段落 {sum(t['danraku'] for t in taba)}（候補の段落 {sum(t['kouho'] for t in taba)}）（{d}）")
     print("束ごと：" + "、".join(f"{t['taba']}:{t['theme']} 組{len(t['dai'])} {t['ji']}字" for t in taba))
     print("論点ごとの組の数：" + "、".join(f"{r['id']} {kazu[r['id']]}" for r in rows if kazu[r["id"]]))
     zero = [f"{r['id']} {r['name']}" for r in rows if not kazu[r["id"]]]
     print(f"候補が0件の論点 {len(zero)}：" + "、".join(zero))
-    if soto:
-        print(f"候補の段落が本文に出ていない組 {len(soto)}：" + "、".join(f"{k[1]}#{k[2]}（{matome_hani(set(x))}）" for k, x in soto))
+    if tb["soto"]:
+        print(f"候補の段落が本文に出ていない組 {len(tb['soto'])}：" + "、".join(tb["soto"]))
     return 0
+
+
+def kensa_torikomi(a, inp, rows, kisai_rows, jiko_rows):
+    import shutil
+    import yomi as ym
+    mada = ym.read_mada()
+    tids = [r["id"] for r in rows]
+    if a.kensa:
+        path = os.path.join(DIR, "taba.json")
+        if not os.path.exists(path):
+            bad = check_mada([], mada, tids)
+            print("taio/yomi-tashita/taba.json は無い（取り込んだ読み取りは無い）")
+        else:
+            taba = read_taba(path)
+            bad = rebuild(inp, taba, rows, kisai_rows, jiko_rows)
+            out, b2 = read_out(DIR, taba)
+            bad += b2
+            if not b2:
+                _, b3 = shudai_gyo(out, jiko_rows)
+                bad += b3
+            bad += check_mada(taba, mada, tids)
+            if not bad:
+                print(f"束 {len(taba)}、読んだ論点 {len(yonda(taba))}、読み手の shudai の行 {len(out['shudai'])}、"
+                      f"fubi の行 {len(out['fubi'])}（表に入れない）")
+        if bad:
+            print(f"止めた：足した論点の読み取りが合わない（{len(bad)} 件）", file=sys.stderr)
+            print("\n".join("  - " + b for b in bad), file=sys.stderr)
+            return 1
+        print("足した論点の読み取りの検査は通った")
+        return 0
+    d = os.path.abspath(a.torikomi)
+    taba = read_taba(os.path.join(d, "taba.json"))
+    bad = rebuild(inp, taba, rows, kisai_rows, jiko_rows)
+    od = {}
+    for y in YOMITE:
+        for t in taba:
+            for k in OUT_COLS:
+                fn = f"{y}-{t['taba']}-{k}.tsv"
+                od[fn] = os.path.join(d, "out", y, fn)
+    miss = [fn for fn, p in od.items() if not os.path.exists(p)]
+    bad += [f"読み手の出力が無い（{fn}）" for fn in miss]
+    if not bad:
+        tmp = os.path.join(d, "out", "_torikomi")
+        os.makedirs(tmp, exist_ok=True)
+        for fn, p in od.items():
+            shutil.copyfile(p, os.path.join(tmp, fn))
+        out, b2 = read_out(tmp, taba)
+        bad += b2
+        if not b2:
+            bad += shudai_gyo(out, jiko_rows)[1]
+    if bad:
+        print(f"止めた：取り込めない（{len(bad)} 件）", file=sys.stderr)
+        print("\n".join("  - " + b for b in bad), file=sys.stderr)
+        return 1
+    for fn, p in od.items():
+        shutil.copyfile(p, os.path.join(DIR, fn))
+    with open(os.path.join(DIR, "taba.json"), "w", encoding="utf-8") as f:
+        f.write(taba_dumps(taba))
+    y = yonda(taba)
+    nokori = [r for r in mada if r["jiko"] not in y]
+    with open(ym.MADA_PATH, "w", encoding="utf-8") as f:
+        f.write(dumps(nokori, ym.MADA_COLS))
+    print(f"取り込んだ：束 {len(taba)}、読み手の出力 {len(od)} ファイル、読み手の shudai の行 {len(out['shudai'])}、"
+          f"fubi の行 {len(out['fubi'])}（表に入れない）。taio/shudai-mada.tsv から外した論点 {len(mada) - len(nokori)}"
+          f"（残り {len(nokori)}）。続けて python3 -B tools/yomi.py で taio/shudai.tsv を作り直す")
+    return 0
+
 
 if __name__ == "__main__":
     sys.exit(main())

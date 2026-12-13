@@ -448,6 +448,22 @@ def konkyo_rows(yomi, namae_rows, hiduke=None, theme="", tsuki=None):
     return rows
 
 
+def tashita_awase(rows, tr, jiko_rows):
+    """テーマごとの行 rows に、足した論点の読み取りの行 tr を合わせ、テーマごとに shudai_rows と同じ並べ方で並べ直す。
+    テーマの並びは rows のまま（tr にしか無いテーマは最後）。"""
+    ths = list(dict.fromkeys([r["theme"] for r in rows] + [r["theme"] for r in tr]))
+    out = []
+    for th in ths:
+        blk = [r for r in rows if r["theme"] == th]
+        add = [r for r in tr if r["theme"] == th]
+        if add:
+            jun = {r["id"]: i for i, r in enumerate(jiko.of_theme(jiko_rows, th))}
+            blk = sorted(blk + add, key=lambda r: (r["question"], _n(r["n"]), jun[r["jiko"]], YOMI.index(r["yomi"]),
+                                                     r["chu"]))
+        out += blk
+    return out
+
+
 def _n(n):
     """題の番号の並べ方（空はいちばん前。数は数の順）。"""
     return (0, 0) if not n else (1, int(n))
@@ -562,6 +578,12 @@ def main(argv=None):
         r, b = shudai_rows(per[th][0], jiko.of_theme(jiko_rows, th), per[th][2], th)
         rows += r
         bad += [f"{th}：{x}" for x in b]
+    # 足した論点の読み取りの行（SCHEMA.md 7.10。2026-12-14）。そのテーマの行に合わせて並べ直す
+    import tashita_taio as tt
+    tr, tb = tt.gyo(jiko_rows)
+    bad += [f"足した論点の読み取り：{x}" for x in tb]
+    if tr:
+        rows = tashita_awase(rows, tr, jiko_rows)
     # 議案への質疑の読み取りの行（SCHEMA.md 7.10。2026-11-28）。読み手は全部の分野を読んだので、どのテーマの行も置ける
     import shitsugi as st
     try:
