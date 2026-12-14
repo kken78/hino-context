@@ -29,6 +29,9 @@
        taio/kisai-hyo.tsv の形と、2人の読みが一致した記述で出した表が対応の表と同じであることを含む。2026-12-11）
   3.487 記述と表の対応の表の検査（tools/kisai_hyo_taio.py --kensa。リポジトリの中の読み taio/yomi-kisai-hyo/ と依頼者の決まりから
        作り直して、taio/kisai-hyo.tsv と同じであることを確認する。2026-12-11）
+  3.488 指標の表の段落と、計画ライブラリの指標と表の対応の表の検査（tools/kisai_shihyo.py --kensa。リポジトリの中の読み
+       taio/yomi-shihyo/ から作り直して、taio/kisai-shihyo.tsv・taio/kisai-shihyo-hyo.tsv・taio/kisai-shihyo-gyo.tsv と同じであることと、
+       読み手に渡した束の字が、入力の lock の版で作り直した束の字と同じであることを確認する。SCHEMA.md 7.22。2026-12-14）
   3.49 予算の事業と事項の対応の表の検査（tools/yosan.py --kensa。読み取りの結果から作り直して、taio/yosan.tsv と同じで
        あることを確認する。読み手に渡した事業の字と、入力から作り直した事業の字が同じであることを含む）
   3.495 テーマの論点と分野の対応の表の検査（tools/ichi.py --kensa。読み手に渡した材料を lock の版で作り直して照合し、
@@ -98,6 +101,7 @@ STEPS = [
     ("計画の読み取りの続きの準備の表の検査", PY + [os.path.join(TOOLS, "kisai_junbi.py"), "--kensa"]),
     ("表とグラフの字の並びの検査", PY + [os.path.join(TOOLS, "kisai_hyo.py"), "--kensa"]),
     ("記述と表の対応の表の検査", PY + [os.path.join(TOOLS, "kisai_hyo_taio.py"), "--kensa"]),
+    ("指標の表の段落と、計画ライブラリの指標と表の対応の表の検査", PY + [os.path.join(TOOLS, "kisai_shihyo.py"), "--kensa"]),
     ("予算の事業と事項の対応の表の検査", PY + [os.path.join(TOOLS, "yosan.py"), "--kensa"]),
     ("テーマの論点と分野の対応の表の検査", PY + [os.path.join(TOOLS, "ichi.py"), "--kensa"]),
     ("都市計画マスタープランの章立てに入れる論点の検査", PY + [os.path.join(TOOLS, "taikei_toshi.py"), "--kensa"]),

@@ -1,0 +1,2255 @@
+[
+ {
+  "kijutsu": "pt:kodomo/honpen/19#6-7",
+  "shihyo": [
+   {
+    "n": 1,
+    "atsukai": "dasu",
+    "gyo": [
+     1,
+     9,
+     10
+    ],
+    "ji": "待機児童数（人）／2 3 6 4 8（最後の8）",
+    "chu": "年度の見出しの行は段落に無いが、待機児童数の行の数値の並びの最後が8で、単位も人で合う"
+   }
+  ],
+  "hyo": [
+   {
+    "n": 1,
+    "atsukai": "dasu",
+    "gyo": [
+     1,
+     9,
+     10
+    ],
+    "ji": "2 3 6 4 8／待機児童数（人）",
+    "chu": "表の行「待機児童」に当たる"
+   }
+  ],
+  "gyo": [
+   {
+    "n": 1,
+    "atsukai": "nozoku",
+    "chu": ""
+   },
+   {
+    "n": 2,
+    "atsukai": "nokosu",
+    "chu": ""
+   },
+   {
+    "n": 3,
+    "atsukai": "nokosu",
+    "chu": ""
+   },
+   {
+    "n": 4,
+    "atsukai": "nokosu",
+    "chu": ""
+   },
+   {
+    "n": 5,
+    "atsukai": "nokosu",
+    "chu": ""
+   },
+   {
+    "n": 6,
+    "atsukai": "nokosu",
+    "chu": ""
+   },
+   {
+    "n": 7,
+    "atsukai": "nokosu",
+    "chu": ""
+   },
+   {
+    "n": 8,
+    "atsukai": "nokosu",
+    "chu": ""
+   },
+   {
+    "n": 9,
+    "atsukai": "nozoku",
+    "chu": ""
+   },
+   {
+    "n": 10,
+    "atsukai": "nozoku",
+    "chu": ""
+   }
+  ],
+  "fubi": [
+   "pt:kodomo/honpen/19#6-7：行2〜7（うち０歳児〜うち５歳児）は、年度の見出しの行が段落に無く、候補の表にも年齢別の行が無い。1行が表の1行として読めるとして nokosu にしたが、年度は下に出す表組（R2〜R6）から読むことになる。見出しが段落に無い年齢別の行を kuzure にするかの決まりがあれば決まる。"
+  ]
+ },
+ {
+  "kijutsu": "pt:nogyo-tamen/marugoto-r7/2#1-15",
+  "shihyo": [
+   {
+    "n": 1,
+    "atsukai": "dasanai",
+    "gyo": [],
+    "ji": "",
+    "chu": "指標は認定した計画の合計（38件）で、段落はその内訳の一覧（13地域）だけ。38の字は無い"
+   }
+  ],
+  "hyo": [
+   {
+    "n": 1,
+    "atsukai": "dasu",
+    "gyo": [
+     10,
+     11,
+     12,
+     13,
+     14,
+     15,
+     16,
+     17,
+     18,
+     19,
+     20,
+     21,
+     22
+    ],
+    "ji": "石原 エコ石原村 … 徳谷 徳谷まるかじり隊（R7年度～R11年度）",
+    "chu": "表の行 石原〜徳谷 の13行に当たる。daseru は false"
+   }
+  ],
+  "gyo": [
+   {
+    "n": 1,
+    "atsukai": "kuzure",
+    "chu": ""
+   },
+   {
+    "n": 2,
+    "atsukai": "kuzure",
+    "chu": ""
+   },
+   {
+    "n": 3,
+    "atsukai": "kuzure",
+    "chu": ""
+   },
+   {
+    "n": 4,
+    "atsukai": "kuzure",
+    "chu": ""
+   },
+   {
+    "n": 5,
+    "atsukai": "kuzure",
+    "chu": ""
+   },
+   {
+    "n": 6,
+    "atsukai": "kuzure",
+    "chu": ""
+   },
+   {
+    "n": 7,
+    "atsukai": "kuzure",
+    "chu": ""
+   },
+   {
+    "n": 8,
+    "atsukai": "kuzure",
+    "chu": ""
+   },
+   {
+    "n": 9,
+    "atsukai": "kuzure",
+    "chu": ""
+   },
+   {
+    "n": 10,
+    "atsukai": "nokosu",
+    "chu": ""
+   },
+   {
+    "n": 11,
+    "atsukai": "nokosu",
+    "chu": ""
+   },
+   {
+    "n": 12,
+    "atsukai": "nokosu",
+    "chu": ""
+   },
+   {
+    "n": 13,
+    "atsukai": "nokosu",
+    "chu": ""
+   },
+   {
+    "n": 14,
+    "atsukai": "nokosu",
+    "chu": ""
+   },
+   {
+    "n": 15,
+    "atsukai": "nokosu",
+    "chu": ""
+   },
+   {
+    "n": 16,
+    "atsukai": "nokosu",
+    "chu": ""
+   },
+   {
+    "n": 17,
+    "atsukai": "nokosu",
+    "chu": ""
+   },
+   {
+    "n": 18,
+    "atsukai": "nokosu",
+    "chu": ""
+   },
+   {
+    "n": 19,
+    "atsukai": "nokosu",
+    "chu": ""
+   },
+   {
+    "n": 20,
+    "atsukai": "nokosu",
+    "chu": ""
+   },
+   {
+    "n": 21,
+    "atsukai": "nokosu",
+    "chu": ""
+   },
+   {
+    "n": 22,
+    "atsukai": "nokosu",
+    "chu": ""
+   },
+   {
+    "n": 23,
+    "atsukai": "kuzure",
+    "chu": ""
+   },
+   {
+    "n": 24,
+    "atsukai": "kuzure",
+    "chu": ""
+   },
+   {
+    "n": 25,
+    "atsukai": "kuzure",
+    "chu": ""
+   }
+  ],
+  "fubi": []
+ },
+ {
+  "kijutsu": "pt:tsugakuro/honpen/10#2-3",
+  "shihyo": [
+   {
+    "n": 1,
+    "atsukai": "dasanai",
+    "gyo": [],
+    "ji": "",
+    "chu": "指標は5つの小学校区の合計（50）。段落は西大路小学校区の一覧だけ"
+   },
+   {
+    "n": 2,
+    "atsukai": "dasanai",
+    "gyo": [],
+    "ji": "",
+    "chu": "合計（43）の字は無い。段落は西大路小学校区の内訳の一覧だけ"
+   },
+   {
+    "n": 3,
+    "atsukai": "dasanai",
+    "gyo": [],
+    "ji": "",
+    "chu": "段落にこの指標の数値の字が無い"
+   },
+   {
+    "n": 4,
+    "atsukai": "dasanai",
+    "gyo": [],
+    "ji": "",
+    "chu": "段落にこの指標の数値の字が無い"
+   },
+   {
+    "n": 5,
+    "atsukai": "dasanai",
+    "gyo": [],
+    "ji": "",
+    "chu": "段落に「未」の箇所は西５の1件だけで、合計（3）の字は無い。内訳の一覧"
+   }
+  ],
+  "hyo": [
+   {
+    "n": 1,
+    "atsukai": "dasanai",
+    "gyo": [],
+    "ji": "",
+    "chu": "小学校区ごとの件数の表。段落に件数の字は無い（同じページの別の表）"
+   },
+   {
+    "n": 2,
+    "atsukai": "dasu",
+    "gyo": [
+     3,
+     4,
+     5,
+     6,
+     7,
+     8,
+     9
+    ],
+    "ji": "西１ 県道西明寺水口線 … 西７ 国道477号 日野町西大路",
+    "chu": "表の行 西1〜西7 に当たる。daseru は false"
+   }
+  ],
+  "gyo": [
+   {
+    "n": 1,
+    "atsukai": "nokosu",
+    "chu": ""
+   },
+   {
+    "n": 2,
+    "atsukai": "kuzure",
+    "chu": ""
+   },
+   {
+    "n": 3,
+    "atsukai": "nokosu",
+    "chu": ""
+   },
+   {
+    "n": 4,
+    "atsukai": "nokosu",
+    "chu": ""
+   },
+   {
+    "n": 5,
+    "atsukai": "nokosu",
+    "chu": ""
+   },
+   {
+    "n": 6,
+    "atsukai": "nokosu",
+    "chu": ""
+   },
+   {
+    "n": 7,
+    "atsukai": "nokosu",
+    "chu": ""
+   },
+   {
+    "n": 8,
+    "atsukai": "nokosu",
+    "chu": ""
+   },
+   {
+    "n": 9,
+    "atsukai": "nokosu",
+    "chu": ""
+   },
+   {
+    "n": 10,
+    "atsukai": "nokosu",
+    "chu": ""
+   },
+   {
+    "n": 11,
+    "atsukai": "nokosu",
+    "chu": ""
+   }
+  ],
+  "fubi": [
+   "pt:tsugakuro/honpen/10#2-3：行2（番号 路線名 箇所名・住所 …）は欄の見出しの字だけの行なので kuzure にしたが、残す行3〜9は1行が表の1行として読める一覧で、見出しの行を外すと各欄が何かが分かりにくくなる。一覧の行を残すときは、その見出しの行も残す決まりがあれば決まる。",
+   "pt:tsugakuro/honpen/10#2-3：行11（- 10 -）はページ番号で、表の字でも文でもない。迷うので nokosu にした。ページ番号の行の扱いの決まりがあれば決まる。"
+  ]
+ },
+ {
+  "kijutsu": "pt:kyojin/honpen/42#1-15",
+  "shihyo": [
+   {
+    "n": 1,
+    "atsukai": "dasu",
+    "gyo": [
+     19
+    ],
+    "ji": "住宅の耐震化率 68.7％（H27） 95％（R11）",
+    "chu": ""
+   },
+   {
+    "n": 2,
+    "atsukai": "dasu",
+    "gyo": [
+     21
+    ],
+    "ji": "上水道管路の耐震化率 6.4％（R5） 11.9％（R10）",
+    "chu": ""
+   },
+   {
+    "n": 3,
+    "atsukai": "dasu",
+    "gyo": [
+     30
+    ],
+    "ji": "橋梁長寿命化修繕計画に基づく対策実施数 42か所（R6 累計） 47か所（R11 累計）",
+    "chu": ""
+   },
+   {
+    "n": 4,
+    "atsukai": "dasu",
+    "gyo": [
+     24,
+     25,
+     26,
+     27,
+     28,
+     29
+    ],
+    "ji": "生活や未来を支える強靱な社会インフラの／整備・道路整備延長／2.5km（H28～R6 累計）／3.5km（H28～R11 累計）",
+    "chu": ""
+   },
+   {
+    "n": 5,
+    "atsukai": "dasu",
+    "gyo": [
+     16
+    ],
+    "ji": "消防団員の団員数 185人（R6）100％ 185人（R11）",
+    "chu": "行に「100％」の字が余分にある"
+   },
+   {
+    "n": 6,
+    "atsukai": "dasu",
+    "gyo": [
+     20
+    ],
+    "ji": "特定既存不適格建築物の耐震化率 89.8％（H27） 95％（R11）",
+    "chu": "段落の名前は「耐震」の字が無いが、同じ物を指すと読んだ"
+   },
+   {
+    "n": 7,
+    "atsukai": "dasanai",
+    "gyo": [],
+    "ji": "",
+    "chu": "ニホンジカの指標は次のページの段落。この段落に416・450の字は無い"
+   },
+   {
+    "n": 8,
+    "atsukai": "dasanai",
+    "gyo": [],
+    "ji": "",
+    "chu": "段落にこの指標の数値の字が無い"
+   },
+   {
+    "n": 9,
+    "atsukai": "dasanai",
+    "gyo": [],
+    "ji": "",
+    "chu": "段落にこの指標の数値の字が無い"
+   },
+   {
+    "n": 10,
+    "atsukai": "dasanai",
+    "gyo": [],
+    "ji": "",
+    "chu": "段落にこの指標の数値の字が無い"
+   }
+  ],
+  "hyo": [
+   {
+    "n": 1,
+    "atsukai": "dasu",
+    "gyo": [
+     1,
+     4,
+     5,
+     6,
+     7,
+     8,
+     9,
+     10,
+     11,
+     12,
+     13,
+     16,
+     19,
+     20,
+     21,
+     24,
+     25,
+     26,
+     27,
+     28,
+     29,
+     30,
+     33,
+     34,
+     35
+    ],
+    "ji": "ひのメール登録者数 3,828人（R5）、防災アプリ登録者数 4,567人、戸別受信機設置数 545人、消防団員の団員数、住宅の耐震化率、特定既存不適格建築物の耐震化率、上水道管路の耐震化率、道路整備延長、橋梁…対策実施数、農業集落排水…処理区数",
+    "chu": "表の行 ひのメール登録者数〜農業集落排水処理施設の機能診断実施処理区数 の10行に当たる（ニホンジカ以下の4行は無い）。daseru は false"
+   }
+  ],
+  "gyo": [
+   {
+    "n": 1,
+    "atsukai": "nokosu",
+    "chu": ""
+   },
+   {
+    "n": 2,
+    "atsukai": "nokosu",
+    "chu": ""
+   },
+   {
+    "n": 3,
+    "atsukai": "nokosu",
+    "chu": ""
+   },
+   {
+    "n": 4,
+    "atsukai": "kuzure",
+    "chu": ""
+   },
+   {
+    "n": 5,
+    "atsukai": "kuzure",
+    "chu": ""
+   },
+   {
+    "n": 6,
+    "atsukai": "kuzure",
+    "chu": ""
+   },
+   {
+    "n": 7,
+    "atsukai": "kuzure",
+    "chu": ""
+   },
+   {
+    "n": 8,
+    "atsukai": "kuzure",
+    "chu": ""
+   },
+   {
+    "n": 9,
+    "atsukai": "kuzure",
+    "chu": ""
+   },
+   {
+    "n": 10,
+    "atsukai": "kuzure",
+    "chu": ""
+   },
+   {
+    "n": 11,
+    "atsukai": "kuzure",
+    "chu": ""
+   },
+   {
+    "n": 12,
+    "atsukai": "kuzure",
+    "chu": ""
+   },
+   {
+    "n": 13,
+    "atsukai": "kuzure",
+    "chu": ""
+   },
+   {
+    "n": 14,
+    "atsukai": "nokosu",
+    "chu": ""
+   },
+   {
+    "n": 15,
+    "atsukai": "nozoku",
+    "chu": ""
+   },
+   {
+    "n": 16,
+    "atsukai": "nokosu",
+    "chu": ""
+   },
+   {
+    "n": 17,
+    "atsukai": "nokosu",
+    "chu": ""
+   },
+   {
+    "n": 18,
+    "atsukai": "nozoku",
+    "chu": ""
+   },
+   {
+    "n": 19,
+    "atsukai": "nozoku",
+    "chu": ""
+   },
+   {
+    "n": 20,
+    "atsukai": "nozoku",
+    "chu": ""
+   },
+   {
+    "n": 21,
+    "atsukai": "nozoku",
+    "chu": ""
+   },
+   {
+    "n": 22,
+    "atsukai": "nokosu",
+    "chu": ""
+   },
+   {
+    "n": 23,
+    "atsukai": "nozoku",
+    "chu": ""
+   },
+   {
+    "n": 24,
+    "atsukai": "nozoku",
+    "chu": ""
+   },
+   {
+    "n": 25,
+    "atsukai": "nozoku",
+    "chu": ""
+   },
+   {
+    "n": 26,
+    "atsukai": "nozoku",
+    "chu": ""
+   },
+   {
+    "n": 27,
+    "atsukai": "nozoku",
+    "chu": ""
+   },
+   {
+    "n": 28,
+    "atsukai": "nozoku",
+    "chu": ""
+   },
+   {
+    "n": 29,
+    "atsukai": "nozoku",
+    "chu": ""
+   },
+   {
+    "n": 30,
+    "atsukai": "nozoku",
+    "chu": ""
+   },
+   {
+    "n": 31,
+    "atsukai": "nokosu",
+    "chu": ""
+   },
+   {
+    "n": 32,
+    "atsukai": "kuzure",
+    "chu": ""
+   },
+   {
+    "n": 33,
+    "atsukai": "kuzure",
+    "chu": ""
+   },
+   {
+    "n": 34,
+    "atsukai": "kuzure",
+    "chu": ""
+   },
+   {
+    "n": 35,
+    "atsukai": "kuzure",
+    "chu": ""
+   }
+  ],
+  "fubi": [
+   "pt:kyojin/honpen/42#1-15：行16（消防団員の団員数 185人（R6）100％ 185人（R11））は、指標5の字のほかに「100％」があり、行の字の全部が指標の表の字ではないので nokosu にした。下に出す指標5と中身が重なる。指標に無い字が少し混じる行の扱いの決まりがあれば決まる。",
+   "pt:kyojin/honpen/42#1-15：行4と行32（重要業績指標 現況 目標）は、続く指標が候補に無い（行政機能、農林水産）ので nozoku にせず kuzure にした。行15・18・23の同じ字の行は、続く指標が dasu なので nozoku にした。",
+   "pt:kyojin/honpen/42#1-15：行政機能の指標（ひのメール登録者数など、行5〜13）と農林水産の指標（行33〜35）は、指標の候補に無く、表1は daseru が false なので、名前と数値が離れた行を kuzure にした。この部分は引用から外れ、もとの資料のページへの文になる。"
+  ]
+ },
+ {
+  "kijutsu": "pt:kyojin/honpen/42#8",
+  "shihyo": [
+   {
+    "n": 1,
+    "atsukai": "dasu",
+    "gyo": [
+     2
+    ],
+    "ji": "住宅の耐震化率 68.7％（H27） 95％（R11）",
+    "chu": ""
+   },
+   {
+    "n": 2,
+    "atsukai": "dasu",
+    "gyo": [
+     4
+    ],
+    "ji": "上水道管路の耐震化率 6.4％（R5） 11.9％（R10）",
+    "chu": ""
+   },
+   {
+    "n": 3,
+    "atsukai": "dasanai",
+    "gyo": [],
+    "ji": "",
+    "chu": "段落にこの指標の数値の字が無い"
+   },
+   {
+    "n": 4,
+    "atsukai": "dasanai",
+    "gyo": [],
+    "ji": "",
+    "chu": "段落にこの指標の数値の字が無い"
+   },
+   {
+    "n": 5,
+    "atsukai": "dasanai",
+    "gyo": [],
+    "ji": "",
+    "chu": "段落にこの指標の数値の字が無い"
+   },
+   {
+    "n": 6,
+    "atsukai": "dasu",
+    "gyo": [
+     3
+    ],
+    "ji": "特定既存不適格建築物の耐震化率 89.8％（H27） 95％（R11）",
+    "chu": "段落の名前は「耐震」の字が無いが、同じ物を指すと読んだ"
+   },
+   {
+    "n": 7,
+    "atsukai": "dasanai",
+    "gyo": [],
+    "ji": "",
+    "chu": "段落にこの指標の数値の字が無い"
+   },
+   {
+    "n": 8,
+    "atsukai": "dasanai",
+    "gyo": [],
+    "ji": "",
+    "chu": "段落にこの指標の数値の字が無い"
+   },
+   {
+    "n": 9,
+    "atsukai": "dasanai",
+    "gyo": [],
+    "ji": "",
+    "chu": "段落にこの指標の数値の字が無い"
+   },
+   {
+    "n": 10,
+    "atsukai": "dasanai",
+    "gyo": [],
+    "ji": "",
+    "chu": "段落にこの指標の数値の字が無い"
+   }
+  ],
+  "hyo": [
+   {
+    "n": 1,
+    "atsukai": "dasu",
+    "gyo": [
+     2,
+     3,
+     4
+    ],
+    "ji": "住宅の耐震化率／特定既存不適格建築物の耐震化率／上水道管路の耐震化率",
+    "chu": "表の行 住宅の耐震化率、特定既存耐震不適格建築物の耐震化率、上水道管路の耐震化率 に当たる。daseru は false"
+   }
+  ],
+  "gyo": [
+   {
+    "n": 1,
+    "atsukai": "nozoku",
+    "chu": ""
+   },
+   {
+    "n": 2,
+    "atsukai": "nozoku",
+    "chu": ""
+   },
+   {
+    "n": 3,
+    "atsukai": "nozoku",
+    "chu": ""
+   },
+   {
+    "n": 4,
+    "atsukai": "nozoku",
+    "chu": ""
+   }
+  ],
+  "fubi": []
+ },
+ {
+  "kijutsu": "pt:kyojin/honpen/42#9-13",
+  "shihyo": [
+   {
+    "n": 1,
+    "atsukai": "dasanai",
+    "gyo": [],
+    "ji": "",
+    "chu": "段落にこの指標の数値の字が無い"
+   },
+   {
+    "n": 2,
+    "atsukai": "dasanai",
+    "gyo": [],
+    "ji": "",
+    "chu": "段落にこの指標の数値の字が無い"
+   },
+   {
+    "n": 3,
+    "atsukai": "dasu",
+    "gyo": [
+     9
+    ],
+    "ji": "橋梁長寿命化修繕計画に基づく対策実施数 42か所（R6 累計） 47か所（R11 累計）",
+    "chu": ""
+   },
+   {
+    "n": 4,
+    "atsukai": "dasu",
+    "gyo": [
+     3,
+     4,
+     5,
+     6,
+     7,
+     8
+    ],
+    "ji": "生活や未来を支える強靱な社会インフラの／整備・道路整備延長／2.5km（H28～R6 累計）／3.5km（H28～R11 累計）",
+    "chu": ""
+   },
+   {
+    "n": 5,
+    "atsukai": "dasanai",
+    "gyo": [],
+    "ji": "",
+    "chu": "段落にこの指標の数値の字が無い"
+   },
+   {
+    "n": 6,
+    "atsukai": "dasanai",
+    "gyo": [],
+    "ji": "",
+    "chu": "段落にこの指標の数値の字が無い"
+   },
+   {
+    "n": 7,
+    "atsukai": "dasanai",
+    "gyo": [],
+    "ji": "",
+    "chu": "段落にこの指標の数値の字が無い"
+   },
+   {
+    "n": 8,
+    "atsukai": "dasanai",
+    "gyo": [],
+    "ji": "",
+    "chu": "段落にこの指標の数値の字が無い"
+   },
+   {
+    "n": 9,
+    "atsukai": "dasanai",
+    "gyo": [],
+    "ji": "",
+    "chu": "段落にこの指標の数値の字が無い"
+   },
+   {
+    "n": 10,
+    "atsukai": "dasanai",
+    "gyo": [],
+    "ji": "",
+    "chu": "段落にこの指標の数値の字が無い"
+   }
+  ],
+  "hyo": [
+   {
+    "n": 1,
+    "atsukai": "dasu",
+    "gyo": [
+     3,
+     4,
+     5,
+     6,
+     7,
+     8,
+     9
+    ],
+    "ji": "道路整備延長 2.5km 3.5km／橋梁長寿命化修繕計画に基づく対策実施数 42か所 47か所",
+    "chu": "表の行 道路整備延長、橋梁長寿命化修繕計画に基づく対策実施数 に当たる。daseru は false"
+   }
+  ],
+  "gyo": [
+   {
+    "n": 1,
+    "atsukai": "nokosu",
+    "chu": ""
+   },
+   {
+    "n": 2,
+    "atsukai": "nozoku",
+    "chu": ""
+   },
+   {
+    "n": 3,
+    "atsukai": "nozoku",
+    "chu": ""
+   },
+   {
+    "n": 4,
+    "atsukai": "nozoku",
+    "chu": ""
+   },
+   {
+    "n": 5,
+    "atsukai": "nozoku",
+    "chu": ""
+   },
+   {
+    "n": 6,
+    "atsukai": "nozoku",
+    "chu": ""
+   },
+   {
+    "n": 7,
+    "atsukai": "nozoku",
+    "chu": ""
+   },
+   {
+    "n": 8,
+    "atsukai": "nozoku",
+    "chu": ""
+   },
+   {
+    "n": 9,
+    "atsukai": "nozoku",
+    "chu": ""
+   }
+  ],
+  "fubi": []
+ },
+ {
+  "kijutsu": "pt:kyojin/honpen/43#1-4",
+  "shihyo": [
+   {
+    "n": 1,
+    "atsukai": "dasanai",
+    "gyo": [],
+    "ji": "",
+    "chu": "段落にこの指標の数値の字が無い"
+   },
+   {
+    "n": 2,
+    "atsukai": "dasanai",
+    "gyo": [],
+    "ji": "",
+    "chu": "段落にこの指標の数値の字が無い"
+   },
+   {
+    "n": 3,
+    "atsukai": "dasanai",
+    "gyo": [],
+    "ji": "",
+    "chu": "段落にこの指標の数値の字が無い"
+   },
+   {
+    "n": 4,
+    "atsukai": "dasanai",
+    "gyo": [],
+    "ji": "",
+    "chu": "段落にこの指標の数値の字が無い"
+   },
+   {
+    "n": 5,
+    "atsukai": "dasanai",
+    "gyo": [],
+    "ji": "",
+    "chu": "段落にこの指標の数値の字が無い"
+   },
+   {
+    "n": 6,
+    "atsukai": "dasanai",
+    "gyo": [],
+    "ji": "",
+    "chu": "段落にこの指標の数値の字が無い"
+   },
+   {
+    "n": 7,
+    "atsukai": "dasu",
+    "gyo": [
+     3,
+     4
+    ],
+    "ji": "町内におけるニホンジカの年間捕獲頭数／416 頭（R5） 450 頭（R7）",
+    "chu": ""
+   },
+   {
+    "n": 8,
+    "atsukai": "dasanai",
+    "gyo": [],
+    "ji": "",
+    "chu": "段落にこの指標の数値の字が無い"
+   },
+   {
+    "n": 9,
+    "atsukai": "dasanai",
+    "gyo": [],
+    "ji": "",
+    "chu": "段落にこの指標の数値の字が無い"
+   },
+   {
+    "n": 10,
+    "atsukai": "dasanai",
+    "gyo": [],
+    "ji": "",
+    "chu": "段落にこの指標の数値の字が無い"
+   }
+  ],
+  "hyo": [
+   {
+    "n": 1,
+    "atsukai": "dasu",
+    "gyo": [
+     3,
+     4
+    ],
+    "ji": "町内におけるニホンジカの年間捕獲頭数 416 頭（R5） 450 頭（R7）",
+    "chu": "表の行 町内におけるニホンジカの年間捕獲頭数 に当たる。daseru は false"
+   }
+  ],
+  "gyo": [
+   {
+    "n": 1,
+    "atsukai": "nokosu",
+    "chu": ""
+   },
+   {
+    "n": 2,
+    "atsukai": "nozoku",
+    "chu": ""
+   },
+   {
+    "n": 3,
+    "atsukai": "nozoku",
+    "chu": ""
+   },
+   {
+    "n": 4,
+    "atsukai": "nozoku",
+    "chu": ""
+   },
+   {
+    "n": 5,
+    "atsukai": "nokosu",
+    "chu": ""
+   }
+  ],
+  "fubi": [
+   "pt:kyojin/honpen/43#1-4：行5（※2市2町広域協で設）は注の行の途中で切れている（段落の範囲がここまで）。注の行として nokosu にした。"
+  ]
+ },
+ {
+  "kijutsu": "pt:koutsu/honpen/46#11-12,30-33",
+  "shihyo": [
+   {
+    "n": 1,
+    "atsukai": "dasu",
+    "gyo": [
+     1,
+     2,
+     3
+    ],
+    "ji": "・日野町営バス／79,091 人／（令和 4 年度）",
+    "chu": "行4の93,000人/年は、表では町営バスとＡＩオンデマンド交通の合計の目標の数値で、この指標（数値1つ）には当てない"
+   },
+   {
+    "n": 2,
+    "atsukai": "dasanai",
+    "gyo": [],
+    "ji": "",
+    "chu": "段落にこの指標の数値の字が無い"
+   },
+   {
+    "n": 3,
+    "atsukai": "dasanai",
+    "gyo": [],
+    "ji": "",
+    "chu": "段落にこの指標の数値の字が無い"
+   },
+   {
+    "n": 4,
+    "atsukai": "dasanai",
+    "gyo": [],
+    "ji": "",
+    "chu": "段落にこの指標の数値の字が無い"
+   },
+   {
+    "n": 5,
+    "atsukai": "dasanai",
+    "gyo": [],
+    "ji": "",
+    "chu": "段落にこの指標の数値の字が無い"
+   },
+   {
+    "n": 6,
+    "atsukai": "dasanai",
+    "gyo": [],
+    "ji": "",
+    "chu": "段落にこの指標の数値の字が無い"
+   },
+   {
+    "n": 7,
+    "atsukai": "dasanai",
+    "gyo": [],
+    "ji": "",
+    "chu": "段落にこの指標の数値の字が無い"
+   }
+  ],
+  "hyo": [
+   {
+    "n": 1,
+    "atsukai": "dasu",
+    "gyo": [
+     1,
+     2,
+     3,
+     4,
+     5,
+     6,
+     7,
+     8,
+     9,
+     10
+    ],
+    "ji": "・日野町営バス 79,091 人（令和 4 年度） 93,000 人/年 運行事業者・町データ／・日野町営バス 7.9%（令和 4 年度） 10.0％ 町データ",
+    "chu": "表の行 ①日野町営バス利用者数、①日野町営バスとＡＩオンデマンド交通の合計（93000）、③日野町営バスの収支率 に当たる"
+   }
+  ],
+  "gyo": [
+   {
+    "n": 1,
+    "atsukai": "nozoku",
+    "chu": ""
+   },
+   {
+    "n": 2,
+    "atsukai": "nozoku",
+    "chu": ""
+   },
+   {
+    "n": 3,
+    "atsukai": "nozoku",
+    "chu": ""
+   },
+   {
+    "n": 4,
+    "atsukai": "nozoku",
+    "chu": ""
+   },
+   {
+    "n": 5,
+    "atsukai": "nozoku",
+    "chu": ""
+   },
+   {
+    "n": 6,
+    "atsukai": "nozoku",
+    "chu": ""
+   },
+   {
+    "n": 7,
+    "atsukai": "nozoku",
+    "chu": ""
+   },
+   {
+    "n": 8,
+    "atsukai": "nozoku",
+    "chu": ""
+   },
+   {
+    "n": 9,
+    "atsukai": "nozoku",
+    "chu": ""
+   },
+   {
+    "n": 10,
+    "atsukai": "nozoku",
+    "chu": ""
+   }
+  ],
+  "fubi": [
+   "pt:koutsu/honpen/46#11-12,30-33：行4の「93,000 人/年」は、段落では日野町営バスの行に並んでいるが、表では「①日野町営バスとＡＩオンデマンド交通の合計」の行の目標の数値で、町営バスの行は「（下の合計の行）」。字は同じなので表1を dasu、行4を nozoku にした。"
+  ]
+ },
+ {
+  "kijutsu": "pt:koutsu/honpen/46#43-46",
+  "shihyo": [
+   {
+    "n": 1,
+    "atsukai": "dasanai",
+    "gyo": [],
+    "ji": "",
+    "chu": "段落にこの指標の数値の字が無い"
+   },
+   {
+    "n": 2,
+    "atsukai": "dasanai",
+    "gyo": [],
+    "ji": "",
+    "chu": "段落にこの指標の数値の字が無い"
+   },
+   {
+    "n": 3,
+    "atsukai": "dasanai",
+    "gyo": [],
+    "ji": "",
+    "chu": "段落にこの指標の数値の字が無い"
+   },
+   {
+    "n": 4,
+    "atsukai": "dasanai",
+    "gyo": [],
+    "ji": "",
+    "chu": "段落にこの指標の数値の字が無い"
+   },
+   {
+    "n": 5,
+    "atsukai": "dasanai",
+    "gyo": [],
+    "ji": "",
+    "chu": "段落にこの指標の数値の字が無い"
+   },
+   {
+    "n": 6,
+    "atsukai": "dasanai",
+    "gyo": [],
+    "ji": "",
+    "chu": "段落にこの指標の数値の字が無い"
+   },
+   {
+    "n": 7,
+    "atsukai": "dasu",
+    "gyo": [
+     1,
+     2,
+     3,
+     4
+    ],
+    "ji": "⑥町内事業所の公共交通利用通勤者数／47 人（令和 5 年度）／100 人",
+    "chu": ""
+   }
+  ],
+  "hyo": [
+   {
+    "n": 1,
+    "atsukai": "dasu",
+    "gyo": [
+     1,
+     2,
+     3,
+     4
+    ],
+    "ji": "⑥町内事業所の公共交通利用通勤者数 47 人（令和 5 年度） 100 人 町データ",
+    "chu": "表の行 ⑥町内事業所の公共交通利用通勤者数 に当たる"
+   }
+  ],
+  "gyo": [
+   {
+    "n": 1,
+    "atsukai": "nozoku",
+    "chu": ""
+   },
+   {
+    "n": 2,
+    "atsukai": "nozoku",
+    "chu": ""
+   },
+   {
+    "n": 3,
+    "atsukai": "nozoku",
+    "chu": ""
+   },
+   {
+    "n": 4,
+    "atsukai": "nozoku",
+    "chu": ""
+   }
+  ],
+  "fubi": []
+ },
+ {
+  "kijutsu": "pt:koutsu/honpen/46#7-8",
+  "shihyo": [
+   {
+    "n": 1,
+    "atsukai": "dasanai",
+    "gyo": [],
+    "ji": "",
+    "chu": "段落にこの指標の数値の字が無い"
+   },
+   {
+    "n": 2,
+    "atsukai": "dasanai",
+    "gyo": [],
+    "ji": "",
+    "chu": "段落にこの指標の数値の字が無い"
+   },
+   {
+    "n": 3,
+    "atsukai": "dasanai",
+    "gyo": [],
+    "ji": "",
+    "chu": "段落にこの指標の数値の字が無い"
+   },
+   {
+    "n": 4,
+    "atsukai": "dasanai",
+    "gyo": [],
+    "ji": "",
+    "chu": "段落にこの指標の数値の字が無い"
+   },
+   {
+    "n": 5,
+    "atsukai": "dasu",
+    "gyo": [
+     1,
+     2,
+     3,
+     4,
+     5
+    ],
+    "ji": "・近江鉄道線日野駅／利用者数／312,948 人/年（令和 4 年度）／328,000 人/年",
+    "chu": ""
+   },
+   {
+    "n": 6,
+    "atsukai": "dasanai",
+    "gyo": [],
+    "ji": "",
+    "chu": "段落にこの指標の数値の字が無い"
+   },
+   {
+    "n": 7,
+    "atsukai": "dasanai",
+    "gyo": [],
+    "ji": "",
+    "chu": "段落にこの指標の数値の字が無い"
+   }
+  ],
+  "hyo": [
+   {
+    "n": 1,
+    "atsukai": "dasu",
+    "gyo": [
+     1,
+     2,
+     3,
+     4,
+     5
+    ],
+    "ji": "・近江鉄道線日野駅 利用者数 312,948 人/年（令和 4 年度） 328,000 人/年 運行事業者データ",
+    "chu": "表の行 ①近江鉄道線日野駅利用者数 に当たる"
+   }
+  ],
+  "gyo": [
+   {
+    "n": 1,
+    "atsukai": "nozoku",
+    "chu": ""
+   },
+   {
+    "n": 2,
+    "atsukai": "nozoku",
+    "chu": ""
+   },
+   {
+    "n": 3,
+    "atsukai": "nozoku",
+    "chu": ""
+   },
+   {
+    "n": 4,
+    "atsukai": "nozoku",
+    "chu": ""
+   },
+   {
+    "n": 5,
+    "atsukai": "nozoku",
+    "chu": ""
+   }
+  ],
+  "fubi": []
+ },
+ {
+  "kijutsu": "pt:koutsu/honpen/46#9-10,26-29",
+  "shihyo": [
+   {
+    "n": 1,
+    "atsukai": "dasanai",
+    "gyo": [],
+    "ji": "",
+    "chu": "段落にこの指標の数値の字が無い"
+   },
+   {
+    "n": 2,
+    "atsukai": "dasanai",
+    "gyo": [],
+    "ji": "",
+    "chu": "段落にこの指標の数値の字が無い"
+   },
+   {
+    "n": 3,
+    "atsukai": "dasanai",
+    "gyo": [],
+    "ji": "",
+    "chu": "段落にこの指標の数値の字が無い"
+   },
+   {
+    "n": 4,
+    "atsukai": "dasanai",
+    "gyo": [],
+    "ji": "",
+    "chu": "段落にこの指標の数値の字が無い"
+   },
+   {
+    "n": 5,
+    "atsukai": "dasanai",
+    "gyo": [],
+    "ji": "",
+    "chu": "段落にこの指標の数値の字が無い"
+   },
+   {
+    "n": 6,
+    "atsukai": "dasu",
+    "gyo": [
+     1,
+     2,
+     3,
+     4
+    ],
+    "ji": "・近江鉄道バス日八線／198,786 人/年（令和 4 年度）／230,000 人/年",
+    "chu": "行5〜8の43.2%・51.1%は同じ路線の収支率で、この指標の数ではない"
+   },
+   {
+    "n": 7,
+    "atsukai": "dasanai",
+    "gyo": [],
+    "ji": "",
+    "chu": "段落にこの指標の数値の字が無い"
+   }
+  ],
+  "hyo": [
+   {
+    "n": 1,
+    "atsukai": "dasu",
+    "gyo": [
+     1,
+     2,
+     3,
+     4,
+     5,
+     6,
+     7,
+     8
+    ],
+    "ji": "・近江鉄道バス日八線 198,786 人/年 230,000 人/年 運行事業者データ／・近江鉄道バス日八線 43.2% 51.1% 運行事業者データ",
+    "chu": "表の行 ①近江鉄道バス日八線利用者数、③近江鉄道バス日八線の収支率 に当たる"
+   }
+  ],
+  "gyo": [
+   {
+    "n": 1,
+    "atsukai": "nozoku",
+    "chu": ""
+   },
+   {
+    "n": 2,
+    "atsukai": "nozoku",
+    "chu": ""
+   },
+   {
+    "n": 3,
+    "atsukai": "nozoku",
+    "chu": ""
+   },
+   {
+    "n": 4,
+    "atsukai": "nozoku",
+    "chu": ""
+   },
+   {
+    "n": 5,
+    "atsukai": "nozoku",
+    "chu": ""
+   },
+   {
+    "n": 6,
+    "atsukai": "nozoku",
+    "chu": ""
+   },
+   {
+    "n": 7,
+    "atsukai": "nozoku",
+    "chu": ""
+   },
+   {
+    "n": 8,
+    "atsukai": "nozoku",
+    "chu": ""
+   }
+  ],
+  "fubi": []
+ },
+ {
+  "kijutsu": "pt:koutsu/honpen/46#24-37",
+  "shihyo": [
+   {
+    "n": 1,
+    "atsukai": "dasanai",
+    "gyo": [],
+    "ji": "",
+    "chu": "段落は収支率の行だけで、この指標の数値の字は無い"
+   },
+   {
+    "n": 2,
+    "atsukai": "dasanai",
+    "gyo": [],
+    "ji": "",
+    "chu": "段落は収支率の行だけで、この指標の数値の字は無い"
+   },
+   {
+    "n": 3,
+    "atsukai": "dasanai",
+    "gyo": [],
+    "ji": "",
+    "chu": "段落は収支率の行だけで、この指標の数値の字は無い"
+   },
+   {
+    "n": 4,
+    "atsukai": "dasanai",
+    "gyo": [],
+    "ji": "",
+    "chu": "段落は収支率の行だけで、この指標の数値の字は無い"
+   },
+   {
+    "n": 5,
+    "atsukai": "dasanai",
+    "gyo": [],
+    "ji": "",
+    "chu": "段落は収支率の行だけで、この指標の数値の字は無い"
+   },
+   {
+    "n": 6,
+    "atsukai": "dasanai",
+    "gyo": [],
+    "ji": "",
+    "chu": "段落は収支率の行だけで、この指標の数値の字は無い"
+   },
+   {
+    "n": 7,
+    "atsukai": "dasanai",
+    "gyo": [],
+    "ji": "",
+    "chu": "段落は収支率の行だけで、この指標の数値の字は無い"
+   }
+  ],
+  "hyo": [
+   {
+    "n": 1,
+    "atsukai": "dasu",
+    "gyo": [
+     1,
+     2,
+     3,
+     4,
+     5,
+     6,
+     7,
+     8,
+     9,
+     10,
+     11,
+     12,
+     13,
+     14
+    ],
+    "ji": "③地域公共交通の収支率／日八線 43.2% 51.1%／日野町営バス 7.9% 10.0％／ＡＩオンデマンド交通 4.7% 4.7%",
+    "chu": "表の行 ③近江鉄道バス日八線の収支率、③日野町営バスの収支率、③ＡＩオンデマンド交通の収支率 に当たる"
+   }
+  ],
+  "gyo": [
+   {
+    "n": 1,
+    "atsukai": "nozoku",
+    "chu": ""
+   },
+   {
+    "n": 2,
+    "atsukai": "nozoku",
+    "chu": ""
+   },
+   {
+    "n": 3,
+    "atsukai": "nozoku",
+    "chu": ""
+   },
+   {
+    "n": 4,
+    "atsukai": "nozoku",
+    "chu": ""
+   },
+   {
+    "n": 5,
+    "atsukai": "nozoku",
+    "chu": ""
+   },
+   {
+    "n": 6,
+    "atsukai": "nozoku",
+    "chu": ""
+   },
+   {
+    "n": 7,
+    "atsukai": "nozoku",
+    "chu": ""
+   },
+   {
+    "n": 8,
+    "atsukai": "nozoku",
+    "chu": ""
+   },
+   {
+    "n": 9,
+    "atsukai": "nozoku",
+    "chu": ""
+   },
+   {
+    "n": 10,
+    "atsukai": "nozoku",
+    "chu": ""
+   },
+   {
+    "n": 11,
+    "atsukai": "nozoku",
+    "chu": ""
+   },
+   {
+    "n": 12,
+    "atsukai": "nozoku",
+    "chu": ""
+   },
+   {
+    "n": 13,
+    "atsukai": "nozoku",
+    "chu": ""
+   },
+   {
+    "n": 14,
+    "atsukai": "nozoku",
+    "chu": ""
+   }
+  ],
+  "fubi": []
+ },
+ {
+  "kijutsu": "pt:shasi-koutsu/honpen/1#5-6",
+  "shihyo": [
+   {
+    "n": 1,
+    "atsukai": "dasanai",
+    "gyo": [],
+    "ji": "",
+    "chu": "段落は指標の行で、事業費の字は無い"
+   },
+   {
+    "n": 2,
+    "atsukai": "dasanai",
+    "gyo": [],
+    "ji": "",
+    "chu": "段落は指標の行で、事業費の字は無い"
+   },
+   {
+    "n": 3,
+    "atsukai": "dasanai",
+    "gyo": [],
+    "ji": "",
+    "chu": "段落は指標の行で、事業費の字は無い"
+   },
+   {
+    "n": 4,
+    "atsukai": "dasanai",
+    "gyo": [],
+    "ji": "",
+    "chu": "段落は指標の行で、事業費の字は無い"
+   },
+   {
+    "n": 5,
+    "atsukai": "dasu",
+    "gyo": [
+     2
+    ],
+    "ji": "近江鉄道線の利用者数をカウント 437万人/年 447万人/年 456万人/年",
+    "chu": "行1の「４３２万人（R4）」は時点の違う別の数で、この指標の基準の数値（437、R6年度当初）ではない"
+   }
+  ],
+  "hyo": [
+   {
+    "n": 1,
+    "atsukai": "dasanai",
+    "gyo": [],
+    "ji": "",
+    "chu": "事業費の表。段落に事業費の字は無い"
+   },
+   {
+    "n": 2,
+    "atsukai": "dasu",
+    "gyo": [
+     2
+    ],
+    "ji": "近江鉄道線の利用者数をカウント 437万人/年 447万人/年 456万人/年",
+    "chu": "表の行 1 近江鉄道線の年間利用者数 に当たる（行2・3は無い）"
+   }
+  ],
+  "gyo": [
+   {
+    "n": 1,
+    "atsukai": "nokosu",
+    "chu": ""
+   },
+   {
+    "n": 2,
+    "atsukai": "nokosu",
+    "chu": ""
+   },
+   {
+    "n": 3,
+    "atsukai": "nokosu",
+    "chu": ""
+   }
+  ],
+  "fubi": [
+   "pt:shasi-koutsu/honpen/1#5-6：行2は、指標5と表2の行の数値（437・447・456）と単位の字だが、「近江鉄道線の利用者数をカウント」（指標の定め方の欄と読める）の字が表組に無いので、行の字の全部が表の字とは言えず nokosu にした。下に出す表組と中身が重なる。表組に無い欄の字が1つ混じる行の扱いの決まりがあれば決まる。",
+   "pt:shasi-koutsu/honpen/1#5-6：行1の「４３２万人（R4）から４５６万人（R10)」は、指標5の基準の数値（437、R6年度当初）と時点も数値も違う。別の時点の数として読んだので、指標5は行2を根拠に dasu にした。"
+  ]
+ },
+ {
+  "kijutsu": "pt:taishin/honpen/12#1-7,14",
+  "shihyo": [
+   {
+    "n": 1,
+    "atsukai": "dasanai",
+    "gyo": [],
+    "ji": "",
+    "chu": "段落に基準の数値68.7（行27）はあるが、目標の数値95の字が無い（一部だけ）"
+   },
+   {
+    "n": 2,
+    "atsukai": "dasanai",
+    "gyo": [],
+    "ji": "",
+    "chu": "段落に89.8・95の字は無い"
+   },
+   {
+    "n": 3,
+    "atsukai": "dasu",
+    "gyo": [
+     1,
+     20,
+     27
+    ],
+    "ji": "図表 2-8 日野町における住宅の耐震化率／（平成 27 年度の現状値…）／耐震化率 ②／①＝住宅総数:68.7％",
+    "chu": ""
+   },
+   {
+    "n": 4,
+    "atsukai": "dasu",
+    "gyo": [
+     27,
+     28
+    ],
+    "ji": "耐震化率 …／S55 年以前:24.9％",
+    "chu": ""
+   },
+   {
+    "n": 5,
+    "atsukai": "dasu",
+    "gyo": [
+     27,
+     29
+    ],
+    "ji": "耐震化率 …／S56 年以降:100.0％",
+    "chu": "行7・11の「S56 以降:100％」は耐震性ありの割合（注４）で別の数。行29は耐震化率の行27に続く行"
+   }
+  ],
+  "hyo": [
+   {
+    "n": 1,
+    "atsukai": "dasu",
+    "gyo": [
+     14,
+     15,
+     16
+    ],
+    "ji": "住宅総数 8,020 6,560 1,460 5,510 4,120 70 1,320／昭和55年以前 3,340 …／昭和56年以降 4,680 …",
+    "chu": "表の行 住宅総数、昭和55年以前、昭和56年以降 に当たる。daseru は false"
+   }
+  ],
+  "gyo": [
+   {
+    "n": 1,
+    "atsukai": "nokosu",
+    "chu": ""
+   },
+   {
+    "n": 2,
+    "atsukai": "kuzure",
+    "chu": ""
+   },
+   {
+    "n": 3,
+    "atsukai": "kuzure",
+    "chu": ""
+   },
+   {
+    "n": 4,
+    "atsukai": "kuzure",
+    "chu": ""
+   },
+   {
+    "n": 5,
+    "atsukai": "kuzure",
+    "chu": ""
+   },
+   {
+    "n": 6,
+    "atsukai": "kuzure",
+    "chu": ""
+   },
+   {
+    "n": 7,
+    "atsukai": "kuzure",
+    "chu": ""
+   },
+   {
+    "n": 8,
+    "atsukai": "kuzure",
+    "chu": ""
+   },
+   {
+    "n": 9,
+    "atsukai": "kuzure",
+    "chu": ""
+   },
+   {
+    "n": 10,
+    "atsukai": "kuzure",
+    "chu": ""
+   },
+   {
+    "n": 11,
+    "atsukai": "kuzure",
+    "chu": ""
+   },
+   {
+    "n": 12,
+    "atsukai": "kuzure",
+    "chu": ""
+   },
+   {
+    "n": 13,
+    "atsukai": "kuzure",
+    "chu": ""
+   },
+   {
+    "n": 14,
+    "atsukai": "kuzure",
+    "chu": ""
+   },
+   {
+    "n": 15,
+    "atsukai": "kuzure",
+    "chu": ""
+   },
+   {
+    "n": 16,
+    "atsukai": "kuzure",
+    "chu": ""
+   },
+   {
+    "n": 17,
+    "atsukai": "kuzure",
+    "chu": ""
+   },
+   {
+    "n": 18,
+    "atsukai": "kuzure",
+    "chu": ""
+   },
+   {
+    "n": 19,
+    "atsukai": "kuzure",
+    "chu": ""
+   },
+   {
+    "n": 20,
+    "atsukai": "nokosu",
+    "chu": ""
+   },
+   {
+    "n": 21,
+    "atsukai": "nokosu",
+    "chu": ""
+   },
+   {
+    "n": 22,
+    "atsukai": "nokosu",
+    "chu": ""
+   },
+   {
+    "n": 23,
+    "atsukai": "nokosu",
+    "chu": ""
+   },
+   {
+    "n": 24,
+    "atsukai": "nokosu",
+    "chu": ""
+   },
+   {
+    "n": 25,
+    "atsukai": "nokosu",
+    "chu": ""
+   },
+   {
+    "n": 26,
+    "atsukai": "nokosu",
+    "chu": ""
+   },
+   {
+    "n": 27,
+    "atsukai": "nokosu",
+    "chu": ""
+   },
+   {
+    "n": 28,
+    "atsukai": "nozoku",
+    "chu": ""
+   },
+   {
+    "n": 29,
+    "atsukai": "nozoku",
+    "chu": ""
+   }
+  ],
+  "fubi": [
+   "pt:taishin/honpen/12#1-7,14：指標1（住宅の耐震化率、targets）は、基準の数値68.7が行27にあるが目標の数値95が無い。決まりの「一部だけある場合も」に当たるとして dasanai にした。同じ名前・同じ基準の数値の指標3（kpi_grid）は dasu。",
+   "pt:taishin/honpen/12#1-7,14：行14〜16（住宅総数・昭和55年以前・昭和56年以降の数の並び）は、1行が表の1行の形だが、欄の見出し（行3〜5、① ③ ①－③ ②）が崩れていて、8つの数が何の数か行だけでは分からず、表1は daseru が false なので、kuzure にした。行18・19（昭和55年以前 41.6％ など）も、見出しの行17（住宅総数比率 計）を離すと耐震化率と読み違えるおそれがあるので kuzure にした。nokosu との境の決まり（見出しが崩れた表の行は kuzure、など）があれば決まる。",
+   "pt:taishin/honpen/12#1-7,14：行27（耐震化率 ②／①＝住宅総数:68.7％）は指標3の中身だが、「②／①＝」の字が指標の表に無いので nokosu にした。行28・29は指標4・5の字だけなので nozoku にした。"
+  ]
+ },
+ {
+  "kijutsu": "pt:shasi-jyutaku/keikaku/5#1-2",
+  "shihyo": [
+   {
+    "n": 1,
+    "atsukai": "dasu",
+    "gyo": [
+     9,
+     21
+    ],
+    "ji": "12戸 20／公営住宅等整備事業（公営住宅政策空家の除却）",
+    "chu": "戸の数は12戸だけで、取り違えの並びは無い"
+   },
+   {
+    "n": 2,
+    "atsukai": "dasu",
+    "gyo": [
+     7,
+     8,
+     34
+    ],
+    "ji": "5棟 10／5棟 1／公営住宅等ストック総合改善事業（外壁・屋根改修設計業務委託）",
+    "chu": "5棟の行が2つあるが、指標2・3のどちらに当てても5棟で同じ"
+   },
+   {
+    "n": 3,
+    "atsukai": "dasu",
+    "gyo": [
+     7,
+     8,
+     19
+    ],
+    "ji": "5棟 10／5棟 1／公営住宅等ストック総合改善事業（外灯改修工事）",
+    "chu": "5棟の行が2つあるが、指標2・3のどちらに当てても5棟で同じ"
+   },
+   {
+    "n": 4,
+    "atsukai": "dasu",
+    "gyo": [
+     2,
+     3,
+     4,
+     5,
+     10
+    ],
+    "ji": "（金額の単位は百万円）／基幹事業／交付期間内／事業費／35",
+    "chu": "35の字は段落に1つだけ"
+   }
+  ],
+  "hyo": [
+   {
+    "n": 1,
+    "atsukai": "dasu",
+    "gyo": [
+     3,
+     4,
+     5,
+     6,
+     7,
+     8,
+     9,
+     10,
+     19,
+     21,
+     34,
+     35
+    ],
+    "ji": "基幹事業 交付期間内事業費／— 4／5棟 10／5棟 1／12戸 20／35／外灯改修工事・政策空家の除却・外壁・屋根改修設計業務委託・長寿命化計画の見直し",
+    "chu": "表の行 長寿命化計画の見直し、外壁・屋根改修設計業務委託、外灯改修工事、公営住宅政策空家の除却、合計 に当たる"
+   },
+   {
+    "n": 2,
+    "atsukai": "dasu",
+    "gyo": [
+     11,
+     12,
+     13,
+     14,
+     15,
+     31
+    ],
+    "ji": "提案事業 交付期間内事業費／－ 4／4／地域住宅政策推進事業（住生活基本計画の見直し）",
+    "chu": "表の行 地域住宅政策推進事業（住生活基本計画の見直し）、合計 に当たる"
+   }
+  ],
+  "gyo": [
+   {
+    "n": 1,
+    "atsukai": "nokosu",
+    "chu": ""
+   },
+   {
+    "n": 2,
+    "atsukai": "nozoku",
+    "chu": ""
+   },
+   {
+    "n": 3,
+    "atsukai": "nozoku",
+    "chu": ""
+   },
+   {
+    "n": 4,
+    "atsukai": "nozoku",
+    "chu": ""
+   },
+   {
+    "n": 5,
+    "atsukai": "nozoku",
+    "chu": ""
+   },
+   {
+    "n": 6,
+    "atsukai": "nozoku",
+    "chu": ""
+   },
+   {
+    "n": 7,
+    "atsukai": "nozoku",
+    "chu": ""
+   },
+   {
+    "n": 8,
+    "atsukai": "nozoku",
+    "chu": ""
+   },
+   {
+    "n": 9,
+    "atsukai": "nozoku",
+    "chu": ""
+   },
+   {
+    "n": 10,
+    "atsukai": "nozoku",
+    "chu": ""
+   },
+   {
+    "n": 11,
+    "atsukai": "nozoku",
+    "chu": ""
+   },
+   {
+    "n": 12,
+    "atsukai": "nozoku",
+    "chu": ""
+   },
+   {
+    "n": 13,
+    "atsukai": "nozoku",
+    "chu": ""
+   },
+   {
+    "n": 14,
+    "atsukai": "nozoku",
+    "chu": ""
+   },
+   {
+    "n": 15,
+    "atsukai": "nozoku",
+    "chu": ""
+   },
+   {
+    "n": 16,
+    "atsukai": "nokosu",
+    "chu": ""
+   },
+   {
+    "n": 17,
+    "atsukai": "nokosu",
+    "chu": ""
+   },
+   {
+    "n": 18,
+    "atsukai": "nozoku",
+    "chu": ""
+   },
+   {
+    "n": 19,
+    "atsukai": "nozoku",
+    "chu": ""
+   },
+   {
+    "n": 20,
+    "atsukai": "nozoku",
+    "chu": ""
+   },
+   {
+    "n": 21,
+    "atsukai": "nozoku",
+    "chu": ""
+   },
+   {
+    "n": 22,
+    "atsukai": "nozoku",
+    "chu": ""
+   },
+   {
+    "n": 23,
+    "atsukai": "kuzure",
+    "chu": ""
+   },
+   {
+    "n": 24,
+    "atsukai": "nozoku",
+    "chu": ""
+   },
+   {
+    "n": 25,
+    "atsukai": "nozoku",
+    "chu": ""
+   },
+   {
+    "n": 26,
+    "atsukai": "kuzure",
+    "chu": ""
+   },
+   {
+    "n": 27,
+    "atsukai": "nozoku",
+    "chu": ""
+   },
+   {
+    "n": 28,
+    "atsukai": "nozoku",
+    "chu": ""
+   },
+   {
+    "n": 29,
+    "atsukai": "kuzure",
+    "chu": ""
+   },
+   {
+    "n": 30,
+    "atsukai": "nozoku",
+    "chu": ""
+   },
+   {
+    "n": 31,
+    "atsukai": "nozoku",
+    "chu": ""
+   },
+   {
+    "n": 32,
+    "atsukai": "nozoku",
+    "chu": ""
+   },
+   {
+    "n": 33,
+    "atsukai": "kuzure",
+    "chu": ""
+   },
+   {
+    "n": 34,
+    "atsukai": "nozoku",
+    "chu": ""
+   },
+   {
+    "n": 35,
+    "atsukai": "nozoku",
+    "chu": ""
+   },
+   {
+    "n": 36,
+    "atsukai": "nozoku",
+    "chu": ""
+   },
+   {
+    "n": 37,
+    "atsukai": "nozoku",
+    "chu": ""
+   },
+   {
+    "n": 38,
+    "atsukai": "nozoku",
+    "chu": ""
+   },
+   {
+    "n": 39,
+    "atsukai": "nozoku",
+    "chu": ""
+   }
+  ],
+  "fubi": [
+   "pt:shasi-jyutaku/keikaku/5#1-2：行16・17（（参考）関連事業 ※交付期間内事業費については概算事業費）は、候補の表に無い関連事業の表の注で、2行に割れている。注の行として nokosu にした。行23・29（事業（例））、行26（細項目）、行33（事業）は、候補の表の見出しに無い欄の見出しの字だけの行なので kuzure にした。",
+   "pt:shasi-jyutaku/keikaku/5#1-2：「事業主体」「日野町」「規模」の行は3つの表（基幹事業、提案事業、関連事業）のどれのものか段落の並びからは決まらないが、表1・2の見出しと欄の字に同じ字があるので nozoku にした。関連事業の表の字が混じっている場合は、引用から中身の無い見出しが消えるだけになる。"
+  ]
+ }
+]
