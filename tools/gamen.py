@@ -357,15 +357,18 @@ class Ichi:
     ### の見出しに issue の ID があるものは、グループとして読む。
     節の見出しや柱の行が読めないときは、黙って位置を落とさずに止まる。"""
 
-    def __init__(self, D):
+    def __init__(self, D, yomu=True):
         T = D.teikei
         self.midashi = T["mcp-midashi-ronten"]
         self.kihon_jishin = T["ronten-kihon-jishin"]
         self.yomanai_bun = T["mcp-ronten-bunya-yomanai"]
+        self.tsuzuki = T["mcp-midashi-tsuzuki"]
         self.places = {}   # 論点の ID → [位置]
         self.groups = {}   # グループの ID → (名前, 説明の文)
         self.kihon = {}    # (tool, base, ### の見出し) → 基本施策の論点の ID
         self.names = {}    # 論点の ID → 名前
+        if not yomu:
+            return
         bad = []
         for tool in ("field", "theme"):
             bases = sorted({re.sub(r"(^|&)page=\d+$", "", k) for k in D.d["outou"][tool]})
@@ -384,18 +387,24 @@ class Ichi:
         if bad:
             raise SystemExit("止めた：field と theme の応答の、論点の並び（mcp-midashi-ronten の節）が読めない\n" + "\n".join(bad))
 
-    def read(self, D, tool, base):
+    def read(self, D, tool, base, pages=None):
+        """pages を渡すと、D.pages(tool, base) の代わりに、その応答の並びを読む（検査で、つないだ応答を読むため）。"""
         dai = hashira = sec = h3 = h3_gid = h4_gid = None
         last = None
         yomanai = False  # 論点に分ける作業をしていない分野（### の見出しはテーマの名前）
         found = False
-        for b in D.pages(tool, base):
+        for b in (D.pages(tool, base) if pages is None else pages):
             for l in b.split("\n"):
                 if l.startswith("# ") and dai is None:
                     dai = re.sub(r"（(field|theme)：[^（）]*）$", "", l[2:])
                 elif l.startswith("- 柱") and sec is None and hashira is None:
                     hashira = l[2:]
                 elif l.startswith("## "):
+                    if sec is not None and l[3:] == self.tsuzuki.format(midashi=sec):
+                        # 続きの応答の頭の、前の節の続きの見出し（mcp-midashi-tsuzuki）。節は前の応答から続いているので、
+                        # ### と #### の見出しを引き継ぐ（docs/design.md 4節の論点のページの6「テーマでの位置」。2026-12-14）
+                        last = None
+                        continue
                     sec = base_name(l[3:])
                     if sec == self.midashi:
                         found = True

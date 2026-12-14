@@ -43,6 +43,8 @@ build/gamen/ の全部のページ（論点のページ、質問項目のペー�
  17. 分野の表示の印刷（docs/design.md 4節の「分野の表示の印刷」。2026-12-03）：sagasu.html と sagasu-hitotsu.html の件数の行に
      リンク、窓（2つの範囲の行）、印刷だけの欄があり、窓の字と各ページの上と下の欄の字と、スクリプトが使う言葉の字が言葉の表の文と
      同じ。窓の CSS と、上と下の欄の規則を作る関数が、論点のページと同じもの。印刷の中身の行の数と並びは、tools/gamen_browser.py が見る
+ 18. テーマでの位置（docs/design.md 4節の論点のページの6。2026-12-14）：theme と field の応答ごとに、全部の応答をつないで1つの
+     応答として読んだ論点の位置と、応答ごとに分けて読んだ位置（tools/gamen.py の Ichi）が同じ（theme_ichi_kensa）
 フッターも、ほかの部分と同じに検査する（docs/design.md 4節。2026-12-01）。
 --tsukoku DIR を指定すると、DIR の質問項目のページ（build/tsukoku/。公開する画面とは別の場所）にも、1・3・5・6・7・9 を行い、
 論点のページへのリンクの先が、公開する画面にあることを確認する。
@@ -648,6 +650,41 @@ def zero_kensa(h, K, mada=False):
         if E(K.bun(k).partition("｜")[2]) in b:
             out.append(f"質問が0件のページに {k} の行がある")
     return out, True
+
+
+def tsunagu(pages, tsuzuki):
+    """続きのある応答の並び → 1つの応答の字（2つめからの応答の頭の注意の行・題・（N／M）の行と、続きの見出し
+    mcp-midashi-tsuzuki の行を除いてつなぐ）。"""
+    out = []
+    for i, b in enumerate(pages):
+        ls = b.split("\n")
+        if i:
+            if len(ls) < 3 or not re.fullmatch(r"（[0-9]+／[0-9]+）", ls[2]):
+                raise SystemExit(f"止めた：続きの応答の頭の形が分からない：{ls[:3]}")
+            ls = ls[3:]
+        out += [l for l in ls if not (l.startswith("## ") and re.fullmatch(gamen.tmpl_re(tsuzuki), l[3:]))]
+    return "\n".join(out)
+
+
+def theme_ichi_kensa(D):
+    """テーマでの位置（docs/design.md 4節の論点のページの6。2026-12-14）→ (問題の並び, 調べた応答の数)。theme と field の応答ごとに、
+    全部の応答をつないで1つの応答として読んだ論点の位置と、応答ごとに分けて読んだ位置（画面が使う tools/gamen.py の Ichi）が
+    同じであること。位置の有無と中身が、応答の区切りに左右されないことを確認する。"""
+    I = gamen.ichi(D)
+    out, n = [], 0
+    for tool in ("theme", "field"):
+        for base in sorted({re.sub(r"(^|&)page=\d+$", "", k) for k in D.d["outou"][tool]} - {""}):
+            pages = D.pages(tool, base)
+            J = gamen.Ichi(D, yomu=False)
+            J.read(D, tool, base, [tsunagu(pages, D.teikei["mcp-midashi-tsuzuki"])])
+            n += 1
+            bunke = {i: [p for p in ps if p["tool"] == tool and p["base"] == base] for i, ps in I.places.items()}
+            bunke = {i: ps for i, ps in bunke.items() if ps}
+            for i in sorted(set(bunke) | set(J.places)):
+                if bunke.get(i) != J.places.get(i):
+                    out.append(f"{tool} {base} の {i}：分けて読んだ位置 {bunke.get(i)} と、つないで読んだ位置 {J.places.get(i)} が違う")
+    return out, n
+
 
 
 def hn_mada_kensa(h, K, mada):
@@ -1334,6 +1371,10 @@ def main(argv=None):
     for i, v in enumerate(G.d["bun"]):
         if isinstance(v, str) and ("data/hyo_gazo" in v or re.search(r"\.png\b", v)):
             mondai["表の画像"].append(f"MCP の応答の文（{i}）に画像のファイルの名前がある")
+    x, n_ti = theme_ichi_kensa(G)
+    if x:
+        mondai["テーマでの位置"] += x
+    print(f"テーマでの位置：つないで読んだ位置と比較した応答 {n_ti}（theme と field）、違う位置 {len(x)}")
     print(f"質問が0件の論点のページ {n_zero}（議会での質問と答弁の領域を1行にしたもの。gamen-gikai-zero {n_zero - n_mada}、"
           f"質問との対応の読み取りがまだの論点の mcp-issue-hani-mada {n_mada}）")
     if n_mada != len(G.taio_mada):

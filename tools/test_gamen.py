@@ -652,6 +652,19 @@ class TestJijitsu(unittest.TestCase):
         # 2026-12-13：再編整備計画の記述が hoiku11 に付いたので、資料の並びの根拠は、再編整備計画の章立ての要素の文とページになった（前は「8ページ」）
         self.assertIn("26ページ", h)
 
+    def test_theme_ichi(self):
+        # テーマでの位置は、theme の応答の続きも通して読む（docs/design.md 4節の論点のページの6。2026-12-14）。
+        # hoiku100 のグループ「障がいのある子どもへの支援」は theme=hoiku の続きの応答にあり、前は ### の見出しを落としていた
+        import gamen_kensa as gk
+        G = gamen.Data()
+        self.assertEqual(gk.theme_ichi_kensa(G)[0], [])
+        ps = [p for p in gamen.ichi(G).of("hoiku100") if p["tool"] == "theme"]
+        self.assertEqual([(p["h3"], p["gid"]) for p in ps],
+                         [("日野町幼児教育保育施設再編整備計画の章立てに該当しない論点", "hoiku:障がいのある子どもへの支援")])
+        t = G.K.bun("mcp-midashi-tsuzuki", midashi="論点の一覧")
+        x = gk.tsunagu(["a\n# 題\n（1／2）\n## 論点の一覧\n### 見出し", f"注意\n# 題\n（2／2）\n## {t}\n#### グループ"], t)
+        self.assertEqual(x, "a\n# 題\n（1／2）\n## 論点の一覧\n### 見出し\n#### グループ")
+
     def test_zero(self):
         # 質問が0件の論点（docs/design.md 4節の論点のページの6の「質問が0件の論点」。2026-12-13）：領域は gamen-gikai-zero の1行、
         # 件数とすべて開く・閉じるを出さない。読んだ範囲の行は、節の頭の文から作る
