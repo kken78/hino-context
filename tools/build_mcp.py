@@ -1625,7 +1625,7 @@ class Tsukuru:
         if yonda == "ichi":
             atama = [E(x) for x in bb.ichi_setsumei(D, True, bb.ichi_nokori(self.bu, fid, self.bunya_ronten))]
         else:
-            atama = [D.bun("mcp-ronten-setsumei-bunya", keikaku=kei)]
+            atama = [bb.setsumei_bunya(D, kei)]
             if any(kind == "ichi" and rs for kind, _, rs in secs):
                 atama += [E(x) for x in bb.ichi_setsumei(D, False, 0)]
         out[0] = ([midashi] + atama + [E(D.bun("ronten-kazu-setsumei"))] + out[0][0], out[0][1])

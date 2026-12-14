@@ -537,8 +537,10 @@ def about_html(G, n_nashi):
         gamen.gyo(K, "gamen-sx-kensaku", naiyo=f'<a href="{gamen.ABOUT}#s-kensaku">{E(kb)}</a>')]
     return gamen.setsumei(K, [gamen.gyo(K, "gamen-sx-s-naiyo")],
                           [gamen.gyo(K, "gamen-sx-s-bunya", n=tb["n"]), gamen.gyo(K, "gamen-sx-s-taio"), gamen.gyo(K, "gamen-sx-group"), gamen.gyo(K, "gamen-sx-kakunin")],
-                          [gamen.gyo(K, "gamen-sx-ikkai"), gamen.gyo(K, "gamen-sx-an-m", an=G.design.kotoba("事項の表 jotai が「案」")),
-                           gamen.gyo(K, "gamen-sx-bango"), gamen.gyo(K, "gamen-sx-kensu-s"), gamen.gyo(K, "gamen-sx-narabi")], sonota)
+                          [gamen.gyo(K, "gamen-sx-ikkai")]
+                          # 「（案）」の説明の行は、事項の表かまとまりの表に案の行があるときだけ（docs/design.md 3節。2026-12-14）
+                          + ([gamen.gyo(K, "gamen-sx-an-m", an=G.design.kotoba("事項の表 jotai が「案」"))] if jiko.an_ga_aru() else [])
+                          + [gamen.gyo(K, "gamen-sx-bango"), gamen.gyo(K, "gamen-sx-kensu-s"), gamen.gyo(K, "gamen-sx-narabi")], sonota)
 
 
 def soan_of(C):
