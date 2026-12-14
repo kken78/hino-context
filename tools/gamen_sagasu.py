@@ -70,9 +70,7 @@ class Moji:
         self.re_shiryo = re.compile("^  - " + re.escape(self.moto) + r"(.+?)　\d+" + re.escape(pg[1]))
         self.re_moto_doc = re.compile(r"^(.+?)　(\d+)" + re.escape(pg[1]) + r"　(\S+)")
         self.page = pg[1]
-        self.shihyo = T["kisai-shihyo-setsumei"].split("。")[0] + "。"
         self.shihyo_nozoku = tuple(x.split("{")[0].rstrip("：") for x in (T["kisai-shihyo-shutten"], T["mcp-issue-jiki"]))
-        self.kakunin = "　" + T["kisai-shihyo-kakunin-ari"]
         self.jiki = T["mcp-issue-jiki"].split("{")[0]
         self.bunsho = A["つながりの記録 quote"] + "：「"
         self.gaiyo = tuple(T[k].split("「")[0] for k in ("yosan-gaiyo-fuhyo", "yosan-gaiyo-jisshi"))
@@ -785,6 +783,18 @@ def hyo_honbun(MJ, sb):
     """記述の子の行 → 表組の題と欄の字の行（先頭に改行。表組が無ければ空）。"""
     out = []
     for a, x in enumerate(sb):
+        if x.startswith("  - |"):
+            # 計画の指標の表組（題の行が無く、見出しの行から始まる。SCHEMA.md 7.22。2026-12-14）：見出しの行は入れず、指標ごとに欄の字の行
+            for y in sb[a + 2:]:
+                if not y.startswith("    |"):
+                    break
+                cs = [c.strip().replace("\\|", "|") for c in re.split(r"(?<!\\)\|", y.strip()[1:-1])]
+                if all(re.fullmatch(r"-+:?", c) for c in cs):
+                    continue
+                cs = [c for c in cs if c]
+                if cs:
+                    out.append(" ".join(cs))
+            continue
         if not x.startswith("  - ") or a + 1 >= len(sb) or not sb[a + 1].startswith("    |"):
             continue
         if MJ.hyo.dai_of(x[4:]) is None:
@@ -868,20 +878,6 @@ def honbun_tsukuru(MJ, ids, pages):
                     j = j_next
                     continue
                 if not line.startswith("- 「"):
-                    # 計画の指標の表（町の資料の記述）
-                    if sec == MJ.shiryo and line.startswith("- " + MJ.shihyo):
-                        sb = subs(L, j + 1)
-                        vals = [x[4:].replace(MJ.kakunin, "") for x in sb if x.startswith("  - ") and "：" in x
-                                and not nozoku.match(x)]
-                        mo = next((x[4:].split("：", 1)[1] for x in sb if x.startswith(moto)), "")
-                        hi = next((x[4:].split("：", 1)[1] for x in sb if x.startswith("  - " + MJ.jiki)), "")
-                        m, md = MJ.re_moto_doc.match(mo), RE_HI.match(hi)
-                        if vals and m:
-                            add(("s", "\n".join(vals), m.group(3)), ["s", "\n".join(vals), ymd(*md.groups()) if md else "",
-                                                                     f"{m.group(1)}　{m.group(2)}{MJ.page}"], i)
-                            n_sec[sec + "（表）"] += 1
-                        j += 1 + len(sb)
-                        continue
                     if sec == MJ.mokuteki:
                         sb = subs(L, j + 1)
                         for a, x in enumerate(sb):

@@ -111,7 +111,7 @@ def owari(h):
 
 
 def kakunin_kiroku(chu):
-    """数値と内容の表の chu → 確認の記録の字（日付の形が合うもの）だけの並び（docs/design.md 3節）。"""
+    """数値と内容の表の chu → 確認した日の記録の字（日付の形が合うもの）だけの並び（docs/design.md 3節）。"""
     out = []
     for rx in (sj.RE_KAKUNIN, sj.RE_NISHA):
         out += [m.group(0) for m in rx.finditer(chu or "") if sj.is_ymd(m.group(1))]
@@ -966,9 +966,16 @@ class Tsukuru:
         D = self.D
         nm, url = self.moto(x["source"], x["quote"])
         jiki = E(bs.hi_str(D, x["source_date"])) if x["source_date"] else E(D.bun("kisai-hiduke-nashi"))
-        if x.get("hyo"):
-            # 指標の表の段落で、計画ライブラリの指標の表とページで結べるもの（SCHEMA.md 7.13。2026-11-28）
-            lines = [f"- {E(D.bun('kisai-shihyo-setsumei'))}"] + [f"  - {t}" for t in bn.shihyo_gyo(D, x["hyo"])]
+        d = bn.ksh.dasu(self.inp, x) if x.get("hyo") else None
+        if d is not None:
+            # 指標の表の段落：読み手2人の読みで決めた、引用に残す行と、表の形の表組と指標の表組（SCHEMA.md 7.22、docs/design.md 4節。
+            # 2026-12-14）。読みの無い記述は、下のふつうの記述と同じに、段落の字の引用だけを出す
+            q, n = bn.shihyo_inyo(D, d, lambda pg: E(D.bun("kisai-hyo-link-mcp", link=D.bun("kisai-hyo-link", page=pg), url=url)),
+                                  bn.ks.page_of(x["source"]))
+            lines = [f"- 「{q.replace(chr(10), chr(10) + '  ')}」"]
+            if n:
+                lines.append("  - " + E(D.bun("moji-kuzure-chu", shirushi=D.bun("moji-kuzure"))))
+            lines += bn.shihyo_md(D, d, "  ")
         else:
             # 読めない字の続く所は印にし、印のある記述には補足を1回添える（SCHEMA.md 7.13 の「読めない字」。2026-12-01）。
             # 表とグラフの字の並びは、照合の済んだ表なら表の印と表組、ほかは kisai-hyo-link-mcp の文に替える

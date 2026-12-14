@@ -1,0 +1,58 @@
+shiryo	hani	n	keikaku	tab	block	atsukai_a	atsukai_b	yomi	hyo_gyo	hiduke	sha
+pt:bunbetsu/honpen/4	3-5	1	bunbetsu	mikomi	3	dasu	dasu	一致	sou:1	2026-12-14	3799e1d154e602ea
+pt:bunkazai/honpen-10/4	18	1	bunkazai	suishin	10	fumei	dasu	分かれた		2026-12-14	bb63670d9bd754b6
+pt:inochi2/honpen/12	1-18	1	inochi2	genjo	9	dasu	dasu	一致	1-5	2026-12-14	ee586e2bf1123159
+pt:inochi2/honpen/12	1-18	2	inochi2	genjo	10	dasu	dasu	一致	1-5	2026-12-14	ee586e2bf1123159
+pt:inochi2/honpen/12	1-18	3	inochi2	genjo	11	dasu	dasu	一致	1-5	2026-12-14	ee586e2bf1123159
+pt:kodomo/honpen/19	6-7	1	kodomo	genjo	6	dasu	dasu	一致	1	2026-12-14	a26fa17e2398ae5b
+pt:kokudoriyou/honpen/24	2-5	1	kokudoriyou	mokuhyo	2	dasu	dasu	一致	1-19	2026-12-14	15df675fab4f3a7d
+pt:koutsu/honpen/46	7-8	1	koutsu	mokuhyo	3	dasu	dasu	一致	1	2026-12-14	a58df6c0bc9daf5d
+pt:koutsu/honpen/46	9-10,26-29	1	koutsu	mokuhyo	3	dasu	dasu	一致	2,8	2026-12-14	1edccc31df5d19bd
+pt:koutsu/honpen/46	11-12,30-33	1	koutsu	mokuhyo	3	dasu	dasu	一致	3,5,9	2026-12-14	deda19e7e1b33131
+pt:koutsu/honpen/46	13-14,34-37	1	koutsu	mokuhyo	3	dasu	dasu	一致	4,10	2026-12-14	412cf73035c9ef8f
+pt:koutsu/honpen/46	15-21	1	koutsu	mokuhyo	3	dasu	dasu	一致	6	2026-12-14	6117816fb3496a96
+pt:koutsu/honpen/46	24-37	1	koutsu	mokuhyo	3	dasu	dasu	一致	8-10	2026-12-14	aa5802154c1a8dd3
+pt:koutsu/honpen/46	38-40	1	koutsu	mokuhyo	3	dasu	dasu	一致	11	2026-12-14	5d76960adcf74bea
+pt:koutsu/honpen/46	41-42	1	koutsu	mokuhyo	3	dasu	dasu	一致	12	2026-12-14	b855fcdeb162e0bc
+pt:koutsu/honpen/46	43-46	1	koutsu	mokuhyo	3	dasu	dasu	一致	13	2026-12-14	a7e2d940f486afc0
+pt:koutsu/honpen/46	47-50	1	koutsu	mokuhyo	3	dasu	dasu	一致	14	2026-12-14	4db63faed3524aa7
+pt:kyojin/honpen/42	1-15	1	kyojin	kpi	7	dasu	dasu	一致		2026-12-14	6975c1ef96ff5422
+pt:kyojin/honpen/42	1-4	1	kyojin	kpi	7	dasu	dasu	一致		2026-12-14	ecac885d1a9a3259
+pt:kyojin/honpen/42	5-6	1	kyojin	kpi	7	dasu	dasu	一致		2026-12-14	bc3f8e2fa9697e6e
+pt:kyojin/honpen/42	7-8	1	kyojin	kpi	7	dasu	dasu	一致		2026-12-14	3c7e318c10d1ca20
+pt:kyojin/honpen/42	8	1	kyojin	kpi	7	dasu	dasu	一致		2026-12-14	44595b0546086429
+pt:kyojin/honpen/42	9-13	1	kyojin	kpi	7	dasu	dasu	一致		2026-12-14	76c2bdaf222a92e7
+pt:kyojin/honpen/42	14-15	1	kyojin	kpi	7	dasu	dasu	一致		2026-12-14	1567a48f7d9c0005
+pt:kyojin/honpen/43	1-4	1	kyojin	kpi	7	dasu	dasu	一致		2026-12-14	83d9d5e7d5a040ec
+pt:kyojin/honpen/43	1-9	1	kyojin	kpi	7	dasu	dasu	一致		2026-12-14	e8c6cbb35197c4bc
+pt:kyojin/honpen/43	5	1	kyojin	kpi	7	dasu	dasu	一致		2026-12-14	0461403fb3f95507
+pt:kyojin/honpen/43	6-7	1	kyojin	kpi	7	dasu	dasu	一致		2026-12-14	b607af5d25414a55
+pt:kyojin/honpen/43	8-9	1	kyojin	kpi	7	dasu	dasu	一致		2026-12-14	d4a7d5e02726b926
+pt:kyoryo/keikaku/23	1-7	1	kyoryo	genjo	2	dasu	dasu	一致	sou:1	2026-12-14	0dd4818d90742746
+pt:midori/honpen/73	13-15	1	midori	hoshin	8	dasu	dasu	一致	sou:2	2026-12-14	6f26758d1f84db41
+pt:midori/honpen/73	13-15	2	midori	hoshin	13	dasanai	dasanai	一致		2026-12-14	6f26758d1f84db41
+pt:nogyo-tamen/marugoto-r7/2	1-15	1	nogyo-tamen	soshiki	6	dasu	dasu	一致		2026-12-14	4f32a4dcb44e9878
+pt:shasi-jishin/x0000598658/2	5-6	1	shasi-jishin	jigyo	2	dasanai	dasanai	一致		2026-12-14	a4e5e41a6ee52c20
+pt:shasi-jishin/x0000598658/6	1	1	shasi-jishin	hino	1	dasu	dasu	一致	1	2026-12-14	23ffa96fa71265a1
+pt:shasi-jishin/x0000598658/14	1	1	shasi-jishin	hino	2	dasu	dasu	一致	1	2026-12-14	607700f7e676fb3c
+pt:shasi-jyutaku/keikaku/5	1-2	1	shasi-jyutaku	jigyo	6	dasu	dasu	一致	1-5	2026-12-14	4c01e7ba4f6ed062
+pt:shasi-jyutaku/keikaku/5	1-2	2	shasi-jyutaku	jigyo	7	dasu	dasu	一致	1-2	2026-12-14	4c01e7ba4f6ed062
+pt:shasi-koutsu/honpen/1	5-6	1	shasi-koutsu	jigyo	3	dasanai	dasanai	一致		2026-12-14	ecca7349ef07f278
+pt:shasi-koutsu/honpen/1	5-6	2	shasi-koutsu	mokuhyo	3	dasu	dasu	一致	1-3	2026-12-14	ecca7349ef07f278
+pt:taishin/honpen/12	1-7,14	1	taishin	genjo	5	dasu	dasu	一致		2026-12-14	72e329e66a6ef86f
+pt:tokutei-jigyo/honpen/12	3,5-6	1	tokutei-jigyo	mokuhyo	4	dasanai	dasanai	一致		2026-12-14	03becad8fa796efa
+pt:tokutei-jigyo/honpen/12	3,5-6	2	tokutei-jigyo	mokuhyo	8	dasu	dasu	一致	1-3	2026-12-14	03becad8fa796efa
+pt:tsugakuro/honpen/4	1-3	1	tsugakuro	kasho	4	dasanai	dasanai	一致		2026-12-14	6a622697691f4ffa
+pt:tsugakuro/honpen/4	1-3	2	tsugakuro	kasho	6	dasu	dasu	一致		2026-12-14	6a622697691f4ffa
+pt:tsugakuro/honpen/4	2-3	1	tsugakuro	kasho	4	dasanai	dasanai	一致		2026-12-14	f1452be3388a6144
+pt:tsugakuro/honpen/4	2-3	2	tsugakuro	kasho	6	dasu	dasu	一致		2026-12-14	f1452be3388a6144
+pt:tsugakuro/honpen/4	3	1	tsugakuro	kasho	4	dasanai	dasanai	一致		2026-12-14	aec8206a187a0123
+pt:tsugakuro/honpen/4	3	2	tsugakuro	kasho	6	dasu	dasu	一致		2026-12-14	aec8206a187a0123
+pt:tsugakuro/honpen/7	2-3	1	tsugakuro	kasho	4	dasanai	dasanai	一致		2026-12-14	e952c8c22ab331ae
+pt:tsugakuro/honpen/7	2-3	2	tsugakuro	kasho	10	dasu	dasu	一致		2026-12-14	e952c8c22ab331ae
+pt:tsugakuro/honpen/10	2-3	1	tsugakuro	kasho	4	dasanai	dasanai	一致		2026-12-14	114d9118349eb0ab
+pt:tsugakuro/honpen/10	2-3	2	tsugakuro	kasho	14	dasu	dasu	一致		2026-12-14	114d9118349eb0ab
+pt:tsugakuro/honpen/12	2-3	1	tsugakuro	kasho	4	dasanai	dasanai	一致		2026-12-14	7e93974e9b8d7110
+pt:tsugakuro/honpen/12	2-3	2	tsugakuro	kasho	17	dasu	dasu	一致		2026-12-14	7e93974e9b8d7110
+pt:tsugakuro/honpen/14	2-3	1	tsugakuro	kasho	4	dasanai	dasanai	一致		2026-12-14	ec56f43a7d13100b
+pt:tsugakuro/honpen/14	2-3	2	tsugakuro	kasho	21	dasu	dasu	一致		2026-12-14	ec56f43a7d13100b

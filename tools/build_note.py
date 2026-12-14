@@ -27,6 +27,7 @@ import jiko  # noqa: E402
 import keys  # noqa: E402
 import kisai as ks  # noqa: E402
 import kisai_hyo as kh  # noqa: E402
+import kisai_shihyo as ksh  # noqa: E402
 import ronten  # noqa: E402
 import ronten_kisai as rk  # noqa: E402
 import keikaku_kankei as kk  # noqa: E402
@@ -633,6 +634,17 @@ def collect(inp, teigi, theme):
     # 「表とグラフの字の並び」。2026-12-01）
     for x in kisai:
         if x.get("hyo"):
+            # 指標の表の段落の、引用に出す行（SCHEMA.md 7.22。2026-12-14）
+            d = ksh.dasu(inp, x)
+            if d is None:
+                continue
+            res.total += 1
+            if ksh.shogo_ok(inp, x, d):
+                res.matched += 1
+            else:
+                res.mismatched.append(dict(where=f"資料の段落と事項の対応の表 {x['source']} {x['hani']} / {x['jiko']}",
+                                           source=x["source"], quote="",
+                                           reason="指標の表の段落の、引用に出す行の字が、段落にその順に無い"))
             continue
         res.total += 1
         a_, _, z_ = x["hani"].partition("-")
@@ -832,24 +844,100 @@ def yomi_go(D, yomi):
     raise ValueError(f"yomi が違う（{yomi}）")
 
 
-def shihyo_gyo(D, hyo):
-    """指標の表（tools/kisai.py の shihyo_of の並び）→ 指標ごとの文（HTML の断片）の並び（docs/design.md 4節。2026-11-28）。
-    指標の名前、値、単位、時点は入力の字のまま。数値は計算しない。検収の台帳の確認の印があるかを添える。"""
+def shihyo_inyo(D, d, link, page):
+    """指標の表の記述の出すもの（tools/kisai_shihyo.py の kimeru の結果）→ (資料の文の HTML（「」の中。段落の行ごとに改行で区切る）,
+    読めない字の印の数)。引用に残す行だけを、行ごとに改行して出し、ページを示す文は記述に1回、引用の終わりに出す（docs/design.md
+    4節の「計画の指標の表の段落」の2〜4。SCHEMA.md 7.22）。link(ページの番号) はページを示す文の HTML、page は記述のページ。"""
+    out, n = [], 0
+    for g in d["gyo"]:
+        q, k = kuzure_html(D, g)
+        if q:
+            out.append(q)
+        n += k
+    return "\n".join(out + ([link(page)] if d["link"] else [])), n
+
+
+def shihyo_ran(D):
+    """指標の表組の欄の見出しの言葉（docs/design.md 3節）。"""
+    return dict(shihyo=D.bun("kisai-shihyo-ran-shihyo"), suchi=D.bun("kisai-shihyo-ran-suchi"), jiten=D.bun("kisai-shihyo-ran-jiten"),
+                base=D.bun("kisai-shihyo-ran-base"), target=D.bun("kisai-shihyo-ran-target"),
+                kakunin=D.bun("kisai-shihyo-ran-kakunin"), ari=D.bun("kisai-shihyo-ran-ari"), nashi=D.bun("kisai-shihyo-ran-nashi"))
+
+
+def shihyo_hyo(D, d):
+    """指標の表の記述の出すもの → 指標の表組の並び。表組ごとに dict(head（見出しの並び）, migi（右寄せの並び）, rows（欄の字の並びの
+    並び。字は計画のデータのまま）)。kpi_grid の表、targets の表の順。検収の台帳の確認の印の欄は、印が指標ごとに違うときだけ。"""
+    R = shihyo_ran(D)
+    mix = d["kakunin"] == "mix"
     out = []
 
-    def jiten(a):
-        return D.bun("kisai-shihyo-jiten", asof=S(a)) if a else ""
-    for b in hyo:
-        out.append(D.bun("kisai-shihyo-shutten", source=S(b["source"])))
-        for it in b["items"]:
-            if b["type"] == "kpi_grid":
-                t = D.bun("kisai-shihyo-kpi", label=S(it["label"]), value=S(it["value"]), unit=S(it["unit"]),
-                          jiten=jiten(it["asof"]))
-            else:
-                t = D.bun("kisai-shihyo-target", label=S(it["label"]), base=S(it["base"]), target=S(it["target"]),
-                          unit=S(it["unit"]), base_jiten=jiten(it["base_asof"]), target_jiten=jiten(it["target_asof"]))
-            k = D.bun("kisai-shihyo-kakunin-ari") if it["kakunin"] else D.bun("kisai-shihyo-kakunin-nashi")
-            out.append(t + "　" + E(k))
+    def kk(it):
+        return [R["ari"] if it["kakunin"] else R["nashi"]] if mix else []
+    if d["kpi"]:
+        ji = any(it["asof"] for it in d["kpi"])
+        head = [R["shihyo"], R["suchi"]] + ([R["jiten"]] if ji else []) + ([R["kakunin"]] if mix else [])
+        migi = [False, True] + ([False] if ji else []) + ([False] if mix else [])
+        rows = [[it["label"], it["value"] + it["unit"]] + ([it["asof"]] if ji else []) + kk(it) for it in d["kpi"]]
+        out.append(dict(head=head, migi=migi, rows=rows))
+    if d["targets"]:
+        def atai(v, a, u):
+            return v + u + (D.bun("kisai-shihyo-jiten", asof=a) if a else "") if v else ""
+        head = [R["shihyo"], R["base"], R["target"]] + ([R["kakunin"]] if mix else [])
+        rows = [[it["label"], atai(it["base"], it["base_asof"], it["unit"]), atai(it["target"], it["target_asof"], it["unit"])]
+                + kk(it) for it in d["targets"]]
+        out.append(dict(head=head, migi=[False] * len(head), rows=rows))
+    return out
+
+
+def shihyo_shita(D, d):
+    """指標の表組の下に1回出す文の並び（HTML）：検収の台帳の確認の印の文、表のもとの資料の場所（リンクのページと違うときだけ）、指標の表の
+    説明の文の2文目から（docs/design.md 4節の「計画の指標の表の段落」の1・5）。"""
+    k = (D.bun("kisai-shihyo-kakunin-ari") if d["kakunin"] == "ari" else D.bun("kisai-shihyo-kakunin-nashi") if d["kakunin"] == "nashi"
+         else D.bun("kisai-shihyo-kakunin-mazaru"))
+    return ([E(k)] + [D.bun("kisai-shihyo-shutten", source=S(src)) for src in d["shutten"]]
+            + [E(D.bun("kisai-shihyo-setsumei").partition("。")[2])])
+
+
+def shihyo_md(D, d, sita):
+    """指標の表の記述の出すもの → MCP の応答の、表組の行の並び（表の形の表組、指標の表組の順。docs/design.md 4節の6）。
+    表の形のブロックの行を絞ったときは、kisai-hyo-setsumei の前に kisai-hyo-ichibu の文を出す。指標の表組は、題の行を持たず、
+    Markdown の表の行から始める。"""
+    def c(v):
+        return S(v.replace("|", "\\|").replace("\n", " ")) if v else ""
+    out = []
+    for t in d["hyo"]:
+        h = hyo_md(D, t, sita)
+        if t.get("ichibu"):
+            h.insert(len(h) - 1, f"{sita}  - {E(D.bun('kisai-hyo-ichibu'))}")
+        out += h
+    hs = shihyo_hyo(D, d)
+    for i, t in enumerate(hs):
+        out.append(f"{sita}- | " + " | ".join(E(h) for h in t["head"]) + " |")
+        out.append(f"{sita}  | " + " | ".join("---:" if m else "---" for m in t["migi"]) + " |")
+        for r in t["rows"]:
+            out.append(f"{sita}  | " + " | ".join(c(v) for v in r) + " |")
+        if i == len(hs) - 1:
+            out += [f"{sita}  - {x}" for x in shihyo_shita(D, d)]
+    return out
+
+
+def shihyo_html(D, d):
+    """指標の表の記述の出すもの → 表組の HTML（試作のページ。論点ノートの画面は tools/gamen.py が応答の Markdown から作る）。"""
+    out = ""
+    for t in d["hyo"]:
+        h = hyo_html(D, t)
+        if t.get("ichibu"):
+            h = h.replace("<span class='m'>", f"<span class='m'>{E(D.bun('kisai-hyo-ichibu'))}</span><br><span class='m'>", 1)
+        out += h
+    hs = shihyo_hyo(D, d)
+    for i, t in enumerate(hs):
+        th = "".join(f"<th>{E(h)}</th>" for h in t["head"])
+        tr = "".join("<tr>" + "".join(f"<td{' class=r' if m else ''}>{S(v)}</td>" for v, m in zip(r, t["migi"])) + "</tr>"
+                     for r in t["rows"])
+        out += f"<div><table><tr>{th}</tr>{tr}</table>"
+        if i == len(hs) - 1:
+            out += "".join(f"<span class='m'>{x}</span><br>" for x in shihyo_shita(D, d))
+        out += "</div>"
     return out
 
 
@@ -1075,13 +1163,26 @@ class Page:
         """町の資料の記述の、資料の文の部分。指標の表の段落で、計画ライブラリの指標の表とページで結べるものは、表の字
         （docs/design.md 4節。2026-11-28）。"""
         if x.get("hyo"):
-            return (f"<span class='m'>{E(self.D.bun('kisai-shihyo-setsumei'))}</span><br>"
-                    + "<br>".join(shihyo_gyo(self.D, x["hyo"])))
+            # 指標の表の段落：読み手2人の読みで決めた引用の行と表組（SCHEMA.md 7.22。2026-12-14）。読みの無い記述は引用だけ
+            d = ksh.dasu(self.inp, x)
+            if d is not None:
+                q, _ = self.shihyo_bun(x, d)
+                return (f"「{q}」" if q else "") + shihyo_html(self.D, d)
+            return f"「{kuzure_html(self.D, x['quote'])[0]}」"
         if x.get("hani"):
             # 表とグラフの字の並び（SCHEMA.md 7.13。2026-12-01）
             q, hyo, _ = self.kisai_bun(x)
             return f"「{q}」" + "".join(hyo_html(self.D, t) for t in hyo)
         return f"「{kuzure_html(self.D, x['quote'])[0]}」"
+
+    def shihyo_bun(self, x, d):
+        """指標の表の記述 → shihyo_inyo の結果（ページへのリンクの文は kisai-hyo-link-gamen の形）。"""
+        D, url = self.D, self.url(x)
+
+        def link(pg):
+            return D.bun("kisai-hyo-link-gamen",
+                         link=f"<a href='{E(url)}' target='_blank'>{E(D.bun('kisai-hyo-link', page=pg))}</a>")
+        return shihyo_inyo(D, d, link, ks.page_of(x["source"]))
 
     def kisai_bun(self, x):
         """町の資料の記述 → kisai_bun の結果（ページへのリンクの文は kisai-hyo-link-gamen の形）。"""
@@ -1091,6 +1192,11 @@ class Page:
             return D.bun("kisai-hyo-link-gamen",
                          link=f"<a href='{E(url)}' target='_blank'>{E(D.bun('kisai-hyo-link', page=pg))}</a>")
         return kisai_bun(D, self.inp, x, link)
+
+    def shihyo_kuzure(self, x):
+        """指標の表の記述の、読めない字の印の数。"""
+        d = ksh.dasu(self.inp, x)
+        return self.shihyo_bun(x, d)[1] if d is not None else kuzure_html(self.D, x["quote"])[1]
 
     def srcname(self, key):
         return keys.source_name(self.inp, key.split("「")[0])
@@ -1276,7 +1382,8 @@ class Page:
         D = self.D
 
         def kijutsu(x):
-            ku = "" if x.get("hyo") or not (self.kisai_bun(x)[2] if x.get("hani") else kuzure_html(D, x["quote"])[1]) else \
+            ku = "" if not (self.shihyo_kuzure(x) if x.get("hyo") else self.kisai_bun(x)[2] if x.get("hani")
+                            else kuzure_html(D, x["quote"])[1]) else \
                 f"<div class='m'>{E(D.bun('moji-kuzure-chu', shirushi=D.bun('moji-kuzure')))}</div>"
             # 書き写しの段落の記述（docs/design.md 4節の「書き写しの段落の記述の見分け方」。2026-12-13）
             if x.get("kaki"):

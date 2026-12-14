@@ -40,6 +40,9 @@
    印刷の形で、議会での質問と答弁の領域に gamen-gikai-zero の1行（質問との対応の読み取りがまだの論点 taio/shudai-mada.tsv の
    b24-123、hoiku154 は mcp-issue-hani-mada の1行。b24-119 は足した論点の読み取りで読んで質問が付かなかった論点）が見え、すべて開く・閉じるが無く、左のメニューの項目が領域の名前だけ。
    8 と同じに --insatsu でも行う。
+12. 計画の指標の表の段落（docs/design.md 4節の「計画の指標の表の段落」と5節の「表の部品」。2026-12-14）：kokyo85、b25-06、b21-50、
+   b26-23 で、幅 1280・390px の画面の表組の行の見出しと欄の見出しの字の大きさと色、数値のます目の折り返し、指標の表組のすぐ後ろの
+   gamen-shihyo-chui の開け閉め、はみ出しとエラー（shihyo_kakunin）。
 抜き取りの選び方：例の論点（teiin、b33-07、b06-k2、hoiku03、kaigo01、kokyo03、hiyo、b02-k6、hoiku28、hoiku11、b34-k1）と、
 グループの論点がいちばん多い論点、質問と答弁の無い論点、
 町の資料の記述だけの論点、資料が12を超える論点、質問項目が100を超える論点、名前に記号がある論点、案の論点、
@@ -1169,6 +1172,46 @@ def zero_kakunin(b, d):
     return mondai
 
 
+SHIHYO_REI = ["kokyo85", "b25-06", "b21-50", "b26-23"]   # 計画の指標の表の段落：指標の表組、行を絞った表、資料の表の層の表、表の形の表組2つ
+
+
+def shihyo_kakunin(b, d):
+    """計画の指標の表の段落の記述（docs/design.md 4節の「計画の指標の表の段落」と5節の「表の部品」。2026-12-14）の確認 → 問題の並び。
+    幅 1280px と 390px で、町の資料に書かれていることの領域を全部開き、表組（figure.ln-hyo）の行の見出しの字が 16px・本文の色、
+    欄の見出しの字が 14px・本文の色、数値のます目（td.r）が折り返さない指定、指標の表組（ln-shihyo-hyo）のすぐ後ろに gamen-shihyo-chui の
+    開け閉めがあり、横のはみ出し（JS_OVER）とエラーが無いこと。"""
+    mondai = []
+    js = """() => {const s=document.getElementById('s-shiryo');if(!s)return null;
+      s.querySelectorAll('details').forEach(x=>x.open=true);
+      const cs=e=>getComputedStyle(e);const out={row:[],col:[],tdr:[],shihyo:0,chui:0};
+      s.querySelectorAll('figure.ln-hyo th[scope=row]').forEach(e=>out.row.push(cs(e).fontSize+' '+cs(e).color));
+      s.querySelectorAll('figure.ln-hyo th[scope=col]').forEach(e=>out.col.push(cs(e).fontSize+' '+cs(e).color));
+      s.querySelectorAll('figure.ln-hyo td.r').forEach(e=>out.tdr.push(cs(e).whiteSpace));
+      s.querySelectorAll('figure.ln-shihyo-hyo').forEach(f=>{out.shihyo++;const n=f.nextElementSibling;
+        if(n&&n.matches('details.ln-shihyo'))out.chui++;});
+      out.row=[...new Set(out.row)];out.col=[...new Set(out.col)];out.tdr=[...new Set(out.tdr)];return out}"""
+    for iid in SHIHYO_REI:
+        fn = f"ronten-{iid}.html"
+        if not os.path.exists(os.path.join(d, fn)):
+            mondai.append(f"計画の指標の表の段落 {fn} が無い")
+            continue
+        for w in (1280, 390):
+            pg = b.new_page(viewport={"width": w, "height": 900})
+            errs = []
+            pg.on("pageerror", lambda e: errs.append(str(e)))
+            pg.goto("file://" + os.path.join(d, fn))
+            pg.wait_for_timeout(100)
+            x = pg.evaluate(js)
+            ov = pg.evaluate(JS_OVER)
+            pg.close()
+            print(f"計画の指標の表の段落 {fn} 幅{w}：{x}、はみ出し {ov['n']}、エラー {len(errs)}")
+            ink = "rgb(26, 35, 51)"
+            if (not x or x["row"] != ["16px " + ink] or x["col"] != ["14px " + ink] or x["tdr"] not in ([], ["nowrap"])
+                    or x["chui"] < (1 if x["shihyo"] else 0) or ov["n"] or errs):
+                mondai.append(f"計画の指標の表の段落 {fn} 幅{w}：{x} はみ出し {ov['n']} {errs[:2]}")
+    return mondai
+
+
 def main(argv=None):
     import argparse
     from playwright.sync_api import sync_playwright
@@ -1288,6 +1331,7 @@ def main(argv=None):
         mondai += tsukai_kakunin(b, d, habas)
         mondai += insatsu_kakunin(b, d, a.pdf)
         mondai += zero_kakunin(b, d)
+        mondai += shihyo_kakunin(b, d)
         mondai += bunya_insatsu_kakunin(b, d, a.pdf)
         mondai += top_insatsu_kakunin(b, d, a.pdf)
         # 論点を探す：検索の例と時間、# の状態

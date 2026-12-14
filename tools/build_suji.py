@@ -434,7 +434,7 @@ def para_range(bubun):
 
 def ichi_of(D, r, index):
     """bubun・retsu から親をたどった並び → (HTML, 未確認の印を付けた部分があるか)。bubun が空なら ("", False)。
-    印は、torikata が「読んだ」で、chu に確認の記録が無い部分に付ける（判定は tools/suji.py の mikakunin）。"""
+    印は、torikata が「読んだ」で、chu に確認した記録が無い部分に付ける（判定は tools/suji.py の mikakunin）。"""
     if not r["bubun"]:
         return "", False
     if r["shiryo"].startswith("sp:"):
