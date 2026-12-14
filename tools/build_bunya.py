@@ -178,6 +178,14 @@ def ichi_go(D, yomi):
             ichi.IKKAI: D.kotoba("テーマの論点と分野の対応の表 yomi が「1回だけ」")}[yomi]
 
 
+def setsumei_bunya(D, kei, aru=None):
+    """field と分野の試作のページの頭の mcp-ronten-setsumei-bunya の文。「（案）」の文（mcp-ronten-setsumei-bunya-an）は、
+    事項の表かまとまりの表に jotai が「案」の行があるときだけ {an} に入れる（docs/design.md 3節。2026-12-14）。aru が None なら
+    表から判定する（tools/jiko.py の an_ga_aru）。"""
+    aru = jiko.an_ga_aru() if aru is None else aru
+    return D.bun("mcp-ronten-setsumei-bunya", keikaku=kei, an=D.bun("mcp-ronten-setsumei-bunya-an") if aru else "")
+
+
 def ichi_setsumei(D, chushin, nokori):
     """テーマの論点を置いた分野の応答の、論点の節の頭の文の並び（docs/design.md 4節の field の8。段階1）。chushin は、4つの
     テーマの中心の分野（①⑱㉚㉜）か。nokori は、その分野の主な分野の題のうち、添える論点が無い題の数。表ができるまでは呼ばない。"""
@@ -570,7 +578,7 @@ def ronten_html(D, m, fid, notes, ronten):
                        + "".join(f"<li>{ronten_link(P, slug, t)}{bn.keikaku_soe(D, m.get('_kei', {}), slug)}</li>"
                                  for P, slug in ps) + "</ul>")
         return "".join(out)
-    out.append(f"<p class='m'>{D.bun('mcp-ronten-setsumei-bunya', keikaku=kei)}</p>")
+    out.append(f"<p class='m'>{setsumei_bunya(D, kei)}</p>")
     if any(kind == "ichi" and rs for kind, _, rs in secs):
         out += [f"<p class='m'>{E(b)}</p>" for b in ichi_setsumei(D, False, 0)]
     out.append(f"<p class='m'>{E(D.bun('ronten-kazu-setsumei'))}</p>")

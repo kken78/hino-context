@@ -183,6 +183,15 @@ def read_matome(path=MATOME_PATH):
         return list(rd)
 
 
+def an_ga_aru(rows=None, mrows=None):
+    """事項の表かまとまりの表に、jotai が「案」の行があるか（docs/design.md 3節の「事項の表 jotai が「案」」の行。2026-12-14）。
+    偽のときは、「（案）」の説明の文（gamen-sx-an-m の行、mcp-ronten-setsumei-bunya-an の文）を出さない。rows・mrows が
+    None なら表を読む。"""
+    rows = read() if rows is None else rows
+    mrows = read_matome() if mrows is None else mrows
+    return any(r["jotai"] == JOTAI[0] for r in rows) or any(m["jotai"] == JOTAI[0] for m in mrows)
+
+
 def sogo6_tori(inp, key):
     """入力の第6次日野町総合計画（sogo6.json）の基本施策の key → (基本施策の字「⑨(1)」, 名前, 主な取組の並び)。無ければ None。"""
     import bunya as bu

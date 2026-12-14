@@ -20,6 +20,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 import build_suji as bs  # noqa: E402
 import gamen  # noqa: E402
+import jiko  # noqa: E402
 from gamen import E  # noqa: E402
 import gamen_ronten as mr  # noqa: E402
 import gamen_sagasu as gs  # noqa: E402
@@ -182,7 +183,8 @@ def about_html(G, ichi, hyo=None):
     H = gamen.han()
 
     dl = gamen.dl
-    an = T["事項の表 jotai が「案」"]
+    # 「（案）」の説明の行は、事項の表かまとまりの表に案の行があるときだけ（docs/design.md 3節。2026-12-14）
+    an_m = [gamen.gyo(K, "gamen-sx-an-m", an=T["事項の表 jotai が「案」"])] if jiko.an_ga_aru() else []
     c_a = gamen.a_ext(f"{url}/commit/{H['commit']}", E(H["commit"][:12])) + (E(K.bun("gamen-ab-han-henko")) if H["henko"] else "")
     lic_url = f"{url}/blob/{H['commit']}/LICENSE-DATA.md"
     repos = "<ul>" + "".join("<li>" + K.bun("gamen-ab-han-repo", repo=E(r), sha=gamen.a_ext(f"{owner}/{r}/tree/{sha}", E(sha[:12]))) + "</li>"
@@ -209,7 +211,7 @@ def about_html(G, ichi, hyo=None):
         ("s-tsukuri", K.bun("gamen-ab-h-tsukuri"), dl([gamen.gyo(K, "gamen-ab-tk-1"), gamen.gyo(K, "gamen-ab-tk-2"), gamen.gyo(K, "gamen-ab-tk-3"), gamen.gyo(K, "gamen-ab-tk-4"),
                                                        gamen.gyo(K, "gamen-ab-tk-5"), gamen.gyo(K, "gamen-ab-tk-6")])),
         ("s-mikata", K.bun("gamen-ab-h-mikata"), dl([
-            gamen.gyo(K, "gamen-ab-mk-itchi"), gamen.gyo(K, "gamen-sx-ikkai"), gamen.gyo(K, "gamen-sx-hito-m"), gamen.gyo(K, "gamen-sx-an-m", an=an),
+            gamen.gyo(K, "gamen-ab-mk-itchi"), gamen.gyo(K, "gamen-sx-ikkai"), gamen.gyo(K, "gamen-sx-hito-m")] + an_m + [
             gamen.gyo(K, "gamen-sx-bubun"), gamen.gyo(K, "gamen-ab-mk-yoten"), gamen.gyo(K, "gamen-ab-mk-futoji"), gamen.gyo(K, "gamen-ab-mk-sentaku"),
             gamen.gyo(K, "gamen-ab-mk-kensu"), gamen.gyo(K, "gamen-ab-mk-shitsumon"), gamen.gyo(K, "gamen-ab-mk-kasho"), gamen.gyo(K, "gamen-sx-kensu"),
             gamen.gyo(K, "gamen-ab-mk-obi"), gamen.gyo(K, "gamen-ab-mk-bunya"), gamen.gyo(K, "gamen-ab-mk-mezasu"), gamen.gyo(K, "gamen-sx-group"), gamen.gyo(K, "gamen-sx-bango"),
