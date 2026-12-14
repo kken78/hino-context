@@ -232,7 +232,8 @@ class Ronten:
             if len(t) != 3 or t[0] != "{shiryo}":
                 raise SystemExit("止めた：shiryo-ichiran-gyo の文の形が、画面の読み方と違う")
             nt = K.bun("gamen-kazu-kijutsu", n=n)
-            qs = t[2].replace("{q}", q).replace("{s}", s or "")
+            # 質問の数が0件の行は、質問の字を出さない（docs/design.md 4節の論点のページの6。件数の書き方の「0件のものは表示しない」。2026-12-14）
+            qs = "" if q == "0" else t[2].replace("{q}", q).replace("{s}", s or "")
             li.append(f'<li><a href="#{ids[name]}"><span class="namae">{E(nm)}</span></a>'
                       f'<span class="ln-hosoku">{"　".join(E(x) for x in (dt, nt, qs) if x)}</span></li>')
         nb = self.narabi_html(narabi + g.post)

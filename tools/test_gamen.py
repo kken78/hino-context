@@ -652,6 +652,24 @@ class TestJijitsu(unittest.TestCase):
         # 2026-12-13：再編整備計画の記述が hoiku11 に付いたので、資料の並びの根拠は、再編整備計画の章立ての要素の文とページになった（前は「8ページ」）
         self.assertIn("26ページ", h)
 
+    def test_shiryo_zero(self):
+        # 町の資料の一覧の行の質問の数が0件のときは、質問の字を出さない（docs/design.md 4節の論点のページの6。2026-12-14）
+        import gamen_kensa as gk
+        import gamen_ronten as mr
+        G = gamen.Data()
+        R = mr.Ronten(G, "b24-121", {"b24-121": "ronten-b24-121.html"}, {}, yoten_mode=False)
+        rows = R.ichiran_rows()
+        self.assertTrue(any(q == "0" for _, _, q, _ in rows))
+        h = R.html()
+        self.assertEqual(gk.shiryo_zero_kensa(h, G.teikei), [])
+        self.assertNotIn("議会で取り上げられた質問 0件", h)
+        self.assertTrue(gk.shiryo_zero_kensa(h.replace("</ul>", "<li>議会で取り上げられた質問 0件</li></ul>", 1), G.teikei))
+        # 1件以上の行は前のまま
+        R2 = mr.Ronten(G, "hoiku02", {"hoiku02": "ronten-hoiku02.html"}, {}, yoten_mode=False)
+        n = [q for _, _, q, _ in R2.ichiran_rows() if q != "0"]
+        self.assertTrue(n)
+        self.assertIn(f"議会で取り上げられた質問 {n[0]}件", R2.ichiran_html())
+
     def test_theme_ichi(self):
         # テーマでの位置は、theme の応答の続きも通して読む（docs/design.md 4節の論点のページの6。2026-12-14）。
         # hoiku100 のグループ「障がいのある子どもへの支援」は theme=hoiku の続きの応答にあり、前は ### の見出しを落としていた
@@ -690,7 +708,7 @@ class TestJijitsu(unittest.TestCase):
         self.assertIn(f'<p class="ln-zero">{gamen.E(K.bun("mcp-issue-hani-mada"))}</p>', h)
         self.assertNotIn(gamen.E(K.bun("gamen-gikai-zero")), h)
         self.assertNotIn("data-akeru", h)
-        # 見出しの横、左のメニュー、印刷の窓に「0件」が無い（町の資料の一覧の「議会で取り上げられた質問 0件」は別）
+        # 見出しの横、左のメニュー、印刷の窓に「0件」が無い（町の資料の一覧の「議会で取り上げられた質問 0件」も、2026-12-14 から出さない）
         self.assertNotIn(f'<span class="ln-hosoku">{gamen.E(K.bun("gamen-kazu-shitsumon", n=0))}</span>', h)
         self.assertNotIn(gamen.E(K.bun("gamen-kazu-shurui", shu=R.N["gikai"], n=0)), h)
         self.assertNotIn(f'<span class="ln-hosoku">{gamen.E(K.bun("gamen-kazu", n=0))}</span>', h)
