@@ -38,7 +38,7 @@
    印刷で見えないものと見えるもの、紙の幅からのはみ出し、PDF が1ページであること、戻したあとの画面。8 と同じに --insatsu で行う。
 11. 質問が0件の論点（docs/design.md 4節の論点のページの6の「質問が0件の論点」。2026-12-13）：b24-123、hoiku154、b24-100、b24-119 で、幅 1280・390px の画面と
    印刷の形で、議会での質問と答弁の領域に gamen-gikai-zero の1行（質問との対応の読み取りがまだの論点 taio/shudai-mada.tsv の
-   b24-123、hoiku154 は gamen-gikai-mada の1行。b24-119 は足した論点の読み取りで読んで質問が付かなかった論点）が見え、すべて開く・閉じるが無く、左のメニューの項目が領域の名前だけ。
+   b24-123、hoiku154 は mcp-issue-hani-mada の1行。b24-119 は足した論点の読み取りで読んで質問が付かなかった論点）が見え、すべて開く・閉じるが無く、左のメニューの項目が領域の名前だけ。
    8 と同じに --insatsu でも行う。
 抜き取りの選び方：例の論点（teiin、b33-07、b06-k2、hoiku03、kaigo01、kokyo03、hiyo、b02-k6、hoiku28、hoiku11、b34-k1）と、
 グループの論点がいちばん多い論点、質問と答弁の無い論点、
@@ -1132,12 +1132,12 @@ def chuo_kakunin(b, d):
 
 
 # 質問が0件の論点（docs/design.md 4節の論点のページの6の「質問が0件の論点」。2026-12-13）
-ZERO_REI = ["b24-123", "hoiku154", "b24-100", "b24-119"]   # 前の2つは taio/shudai-mada.tsv にある（gamen-gikai-mada）。b24-119 は足した論点の読み取りで読んで、質問が付かなかった論点（gamen-gikai-zero。2026-12-14）
+ZERO_REI = ["b24-123", "hoiku154", "b24-100", "b24-119"]   # 前の2つは taio/shudai-mada.tsv にある（mcp-issue-hani-mada）。b24-119 は足した論点の読み取りで読んで、質問が付かなかった論点（gamen-gikai-zero。2026-12-14）
 
 
 def zero_kakunin(b, d):
     """質問が0件の論点の確認 → 問題の並び。幅 1280px と 390px の画面と、印刷の形（junbi のあと）で、議会での質問と答弁の領域に
-    gamen-gikai-zero の1行（taio/shudai-mada.tsv の論点は gamen-gikai-mada の1行）が見えていて、領域の中にすべて開く・閉じるが無く、
+    gamen-gikai-zero の1行（taio/shudai-mada.tsv の論点は mcp-issue-hani-mada の1行）が見えていて、領域の中にすべて開く・閉じるが無く、
     左のメニューの項目の字が領域の名前だけであること。"""
     mondai = []
     G = gamen.Data()
@@ -1148,7 +1148,7 @@ def zero_kakunin(b, d):
         menu:m?m.textContent:'',h2:s.querySelector('h2').textContent,ue:p?Math.round(p.getBoundingClientRect().height):0}}"""
     for iid in ZERO_REI:
         fn = f"ronten-{iid}.html"
-        zero = G.K.bun("gamen-gikai-mada" if iid in G.taio_mada else "gamen-gikai-zero")
+        zero = G.K.bun("mcp-issue-hani-mada" if iid in G.taio_mada else "gamen-gikai-zero")
         if not os.path.exists(os.path.join(d, fn)):
             mondai.append(f"質問が0件の論点 {fn} が無い")
             continue

@@ -43,7 +43,9 @@ build/gamen/ の全部のページ（論点のページ、質問項目のペー�
  17. 分野の表示の印刷（docs/design.md 4節の「分野の表示の印刷」。2026-12-03）：sagasu.html と sagasu-hitotsu.html の件数の行に
      リンク、窓（2つの範囲の行）、印刷だけの欄があり、窓の字と各ページの上と下の欄の字と、スクリプトが使う言葉の字が言葉の表の文と
      同じ。窓の CSS と、上と下の欄の規則を作る関数が、論点のページと同じもの。印刷の中身の行の数と並びは、tools/gamen_browser.py が見る
- 18. 町の資料の一覧の行（docs/design.md 4節の論点のページの6。2026-12-14）：質問の数が0件の行に「議会で取り上げられた質問 0件」の
+ 18. テーマでの位置（docs/design.md 4節の論点のページの6。2026-12-14）：theme と field の応答ごとに、全部の応答をつないで1つの
+     応答として読んだ論点の位置と、応答ごとに分けて読んだ位置（tools/gamen.py の Ichi）が同じ（theme_ichi_kensa）
+ 19. 町の資料の一覧の行（docs/design.md 4節の論点のページの6。2026-12-14）：質問の数が0件の行に「議会で取り上げられた質問 0件」の
      字が無い（shiryo_zero_kensa）
 フッターも、ほかの部分と同じに検査する（docs/design.md 4節。2026-12-01）。
 --tsukoku DIR を指定すると、DIR の質問項目のページ（build/tsukoku/。公開する画面とは別の場所）にも、1・3・5・6・7・9 を行い、
@@ -620,16 +622,16 @@ def insatsu_kensa(h, K, T):
 def zero_kensa(h, K, mada=False):
     """質問が0件の論点のページ（docs/design.md 4節の論点のページの6の「質問が0件の論点」。2026-12-13）→ (問題の並び, 0件のページか)。
     質問のカードが無いページの議会での質問と答弁の領域の中身が gamen-gikai-zero の1行（mada が真のとき、つまり論点が
-    taio/shudai-mada.tsv にあるときは gamen-gikai-mada の1行）だけで、見出しの行に件数と、すべて開く・閉じるが
-    無く、左のメニューの項目と印刷の窓の行に件数が無いこと。質問のカードがあるページには、gamen-gikai-zero と gamen-gikai-mada の文が無いこと。"""
+    taio/shudai-mada.tsv にあるときは mcp-issue-hani-mada の1行）だけで、見出しの行に件数と、すべて開く・閉じるが
+    無く、左のメニューの項目と印刷の窓の行に件数が無いこと。質問のカードがあるページには、gamen-gikai-zero と mcp-issue-hani-mada の文が無いこと。"""
     b = body(h)
     zero = E(K.bun("gamen-gikai-zero"))
-    mada_bun = E(K.bun("gamen-gikai-mada"))
-    k, k_hoka = ("gamen-gikai-mada", "gamen-gikai-zero") if mada else ("gamen-gikai-zero", "gamen-gikai-mada")
+    mada_bun = E(K.bun("mcp-issue-hani-mada"))
+    k, k_hoka = ("mcp-issue-hani-mada", "gamen-gikai-zero") if mada else ("gamen-gikai-zero", "mcp-issue-hani-mada")
     bun, hoka = (mada_bun, zero) if mada else (zero, mada_bun)
     sec = re.search(r'<section class="ln-sec" id="s-gikai"[^>]*><div class="ln-sech">(.*?)</div><div class="ln-secb">(.*?)</div></section>', b, re.S)
     if '<article class="ln-qa"' in b:
-        return [f"質問のカードがあるのに {x} の文がある" for x, t in (("gamen-gikai-zero", zero), ("gamen-gikai-mada", mada_bun))
+        return [f"質問のカードがあるのに {x} の文がある" for x, t in (("gamen-gikai-zero", zero), ("mcp-issue-hani-mada", mada_bun))
                 if t in b], False
     if not sec:
         return [], False
@@ -661,6 +663,57 @@ def shiryo_zero_kensa(h, T):
         q = T[k].split("　")[2].split("{q}")
         zeros.append(q[0] + "0" + q[1].split("{")[0].split("（")[0])
     return [f"資料の一覧の行に「{z}」がある" for z in dict.fromkeys(zeros) if E(z) in b]
+
+
+def tsunagu(pages, tsuzuki):
+    """続きのある応答の並び → 1つの応答の字（2つめからの応答の頭の注意の行・題・（N／M）の行と、続きの見出し
+    mcp-midashi-tsuzuki の行を除いてつなぐ）。"""
+    out = []
+    for i, b in enumerate(pages):
+        ls = b.split("\n")
+        if i:
+            if len(ls) < 3 or not re.fullmatch(r"（[0-9]+／[0-9]+）", ls[2]):
+                raise SystemExit(f"止めた：続きの応答の頭の形が分からない：{ls[:3]}")
+            ls = ls[3:]
+        out += [l for l in ls if not (l.startswith("## ") and re.fullmatch(gamen.tmpl_re(tsuzuki), l[3:]))]
+    return "\n".join(out)
+
+
+def theme_ichi_kensa(D):
+    """テーマでの位置（docs/design.md 4節の論点のページの6。2026-12-14）→ (問題の並び, 調べた応答の数)。theme と field の応答ごとに、
+    全部の応答をつないで1つの応答として読んだ論点の位置と、応答ごとに分けて読んだ位置（画面が使う tools/gamen.py の Ichi）が
+    同じであること。位置の有無と中身が、応答の区切りに左右されないことを確認する。"""
+    I = gamen.ichi(D)
+    out, n = [], 0
+    for tool in ("theme", "field"):
+        for base in sorted({re.sub(r"(^|&)page=\d+$", "", k) for k in D.d["outou"][tool]} - {""}):
+            pages = D.pages(tool, base)
+            J = gamen.Ichi(D, yomu=False)
+            J.read(D, tool, base, [tsunagu(pages, D.teikei["mcp-midashi-tsuzuki"])])
+            n += 1
+            bunke = {i: [p for p in ps if p["tool"] == tool and p["base"] == base] for i, ps in I.places.items()}
+            bunke = {i: ps for i, ps in bunke.items() if ps}
+            for i in sorted(set(bunke) | set(J.places)):
+                if bunke.get(i) != J.places.get(i):
+                    out.append(f"{tool} {base} の {i}：分けて読んだ位置 {bunke.get(i)} と、つないで読んだ位置 {J.places.get(i)} が違う")
+    return out, n
+
+
+
+def hn_mada_kensa(h, K, mada):
+    """「このページについて」の作り方の読んだ範囲の行（gamen-hn-。docs/design.md 4節の issue の5。2026-12-14）→ 問題の並び。
+    論点が taio/shudai-mada.tsv にあるとき（mada が真）は gamen-hn-mada の行があって、ほかの gamen-hn- の行が無いこと。
+    無いときは gamen-hn-mada の行が無いこと。"""
+    b = body(h)
+    a, _, z = K.ji("gamen-hn-mada").partition("｜")
+    gyo = f"<dt>{E(a)}</dt><dd>{E(z)}</dd>"
+    if not mada:
+        return ["taio/shudai-mada.tsv に無い論点に gamen-hn-mada の行がある"] if gyo in b else []
+    out = [] if gyo in b else ["gamen-hn-mada の行が無い"]
+    for k, t in K.h2.items():
+        if k.startswith("gamen-hn-") and k != "gamen-hn-mada" and f"<dt>{E(t.partition('｜')[0])}</dt>" in b:
+            out.append(f"読み取りがまだの論点に {k} の行がある")
+    return out
 
 
 def keika_mae_kensa(b, kts, K):
@@ -1312,6 +1365,8 @@ def main(argv=None):
             n_mada += z and md
             for y in x:
                 mondai["質問が0件の論点"].append(f"{name}：{y}")
+            for y in hn_mada_kensa(h, G.K, md):
+                mondai["質問が0件の論点"].append(f"{name}：{y}")
             gazo_used.update(html.unescape(u) for u in re.findall(r'<img [^>]*src="(hyo/[^"]+)"', h))
         elif name in (gamen.SAGASU, "sagasu-hitotsu.html"):
             n_bunya_ins += 1
@@ -1331,10 +1386,14 @@ def main(argv=None):
     for i, v in enumerate(G.d["bun"]):
         if isinstance(v, str) and ("data/hyo_gazo" in v or re.search(r"\.png\b", v)):
             mondai["表の画像"].append(f"MCP の応答の文（{i}）に画像のファイルの名前がある")
+    x, n_ti = theme_ichi_kensa(G)
+    if x:
+        mondai["テーマでの位置"] += x
+    print(f"テーマでの位置：つないで読んだ位置と比較した応答 {n_ti}（theme と field）、違う位置 {len(x)}")
     print(f"質問が0件の論点のページ {n_zero}（議会での質問と答弁の領域を1行にしたもの。gamen-gikai-zero {n_zero - n_mada}、"
-          f"質問との対応の読み取りがまだの論点の gamen-gikai-mada {n_mada}）")
+          f"質問との対応の読み取りがまだの論点の mcp-issue-hani-mada {n_mada}）")
     if n_mada != len(G.taio_mada):
-        mondai["質問が0件の論点"].append(f"taio/shudai-mada.tsv の論点 {len(G.taio_mada)} のうち、gamen-gikai-mada のページが {n_mada}")
+        mondai["質問が0件の論点"].append(f"taio/shudai-mada.tsv の論点 {len(G.taio_mada)} のうち、mcp-issue-hani-mada のページが {n_mada}")
     print(f"印刷：ボタンと窓を調べた論点のページ {n_ins}、経過の表の行 {n_keika}。リンクと窓を調べた分野の表示のページ {n_bunya_ins}")
     print(f"表組 {n_hyo}（論点のページ）、表の画像 {len(gazo_used)}（build/gamen/hyo/ に {len(ari)}）")
     # 使い方のページ（docs/design.md 4節。2026-12-02）
