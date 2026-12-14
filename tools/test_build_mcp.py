@@ -13,11 +13,13 @@ import unittest
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 
+import build_bunya as bb  # noqa: E402
 import build_mcp as bm  # noqa: E402
 import build_note as bn  # noqa: E402
 import build_suji as bs  # noqa: E402
 import build_theme as bt  # noqa: E402
 import inputs  # noqa: E402
+import jiko  # noqa: E402
 import keys  # noqa: E402
 import ronten  # noqa: E402
 import shogo  # noqa: E402
@@ -39,6 +41,18 @@ class TestParts(unittest.TestCase):
         t = type("T", (), {"D": D})()
         self.assertEqual(bm.Tsukuru.an(t, {"jotai": "案"}), D.kotoba("事項の表 jotai が「案」"))
         self.assertEqual(bm.Tsukuru.an(t, {"jotai": "決定"}), "")
+
+    def test_an_setsumei(self):
+        # 「（案）」の説明の文は、事項の表かまとまりの表に案の行があるときだけ出す（docs/design.md 3節。2026-12-14）。作った行で確認する
+        kettei, an = {"jotai": "決定"}, {"jotai": "案"}
+        self.assertFalse(jiko.an_ga_aru([kettei], [kettei]))
+        self.assertTrue(jiko.an_ga_aru([an, kettei], [kettei]))
+        self.assertTrue(jiko.an_ga_aru([kettei], [kettei, an]))
+        bun = D.bun("mcp-ronten-setsumei-bunya-an")
+        kei = "第6次日野町総合計画"
+        self.assertNotIn(bun, bb.setsumei_bunya(D, kei, aru=False))
+        self.assertIn("作成者が決めたものです。" + bun + "基本施策の名前の論点には", bb.setsumei_bunya(D, kei, aru=True))
+        self.assertEqual(bb.setsumei_bunya(D, kei, aru=False), D.bun("mcp-ronten-setsumei-bunya", keikaku=kei, an=""))
 
     def test_kagi(self):
         self.assertEqual(bm.kagi([]), "")
@@ -1285,17 +1299,19 @@ class TestReal(unittest.TestCase):
         t = "\n".join(self.data["bun"][i] for k, i in sorted(o["field"].items()) if k.startswith("field=㉕&page="))
         a, b, c = t.index("## 基本施策"), t.index("## " + D.bun("mcp-midashi-ronten")), t.index("## " + D.bun("kensho-midashi"))
         self.assertTrue(a < b < c < t.index("## " + D.bun("bunya-midashi-dai", n=0)[:-4]))
-        self.assertIn(D.bun("mcp-ronten-setsumei-bunya", keikaku=kei) + "\n" + D.bun("ronten-ichi-setsumei") + "\n"
+        self.assertIn(D.bun("mcp-ronten-setsumei-bunya", keikaku=kei, an="") + "\n" + D.bun("ronten-ichi-setsumei") + "\n"
                       + D.bun("ronten-kazu-setsumei")
                       + "\n### (1)利用しやすい公共交通の充実\n"
                       "- 利用しやすい公共交通の充実（issue：b25-k1）　" + D.bun("ronten-kihon-jishin") + "　質問 ", t)
         # まとまりの名前が計画の見出しの字のものは、その資料とページを示す（2026-11-28）
         self.assertIn("#### 運賃体系の再編（issue：b25-k1:運賃体系の再編）\n"
                       + D.bun("ronten-matome-setsumei-moto-kettei", moto="日野町地域公共交通計画 38ページ") + "\n", t)
-        # 2026-11-29 に確認のページで決めたまとまりは決定の文、原案なしで案のまま残したまとまり（㉙のオープンデータ）は案の文
+        # 2026-11-29 に確認のページで決めたまとまりは決定の文。原案なしで案のまま残したまとまり（㉙のオープンデータ）も、
+        # 2026-12-14 に決定にしたので、決定の文。事項の表にもまとまりの表にも案の行が無いので、「（案）」の文は出さない
         self.assertIn("#### チョイソコひのの運行（issue：b25-k1:チョイソコひのの運行）\n" + D.bun("ronten-matome-setsumei") + "\n", t)
         t29 = "\n".join(self.data["bun"][i] for k, i in self.data["outou"]["field"].items() if k.startswith("field=㉙&page="))
-        self.assertIn("#### オープンデータ（issue：b29-k2:オープンデータ）\n" + D.bun("ronten-matome-setsumei-an") + "\n", t29)
+        self.assertIn("#### オープンデータ（issue：b29-k2:オープンデータ）\n" + D.bun("ronten-matome-setsumei") + "\n", t29)
+        self.assertNotIn(D.bun("mcp-ronten-setsumei-bunya-an"), t + t29)
         self.assertIn("- チョイソコひのの導入（issue：b25-23）　種類：取り組み　質問 ", t)
         self.assertIn("## " + D.kotoba("資料と出来事の名前の表 shu が「出来事」"), t)
         self.assertIn("（event：b25-e", t)
@@ -1342,7 +1358,7 @@ class TestReal(unittest.TestCase):
         self.assertIn("「日野町高齢者福祉計画・介護保険事業計画（第９期）」の章立て", zenbu("⑱"))
         # 読んだ分野（㉖）は、分野の論点のあとに、置いたテーマの論点を、読みの言葉を添えて並べ、説明の文を足す
         t = "\n".join(self.data["bun"][i] for k, i in sorted(o["field"].items()) if k.startswith("field=㉖&page="))
-        self.assertIn(D.bun("mcp-ronten-setsumei-bunya", keikaku=kei) + "\n" + D.bun("ronten-ichi-setsumei") + "\n"
+        self.assertIn(D.bun("mcp-ronten-setsumei-bunya", keikaku=kei, an="") + "\n" + D.bun("ronten-ichi-setsumei") + "\n"
                       + D.bun("ronten-kazu-setsumei") + "\n", t)
         self.assertIn(itchi, t)
         # 基本施策の論点：ほかの論点に入らない部分だけを出すことの文。範囲の文は、読んだ題の数
