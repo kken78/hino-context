@@ -244,6 +244,32 @@ def setsu_nashi(bun_list, outou):
     return out
 
 
+def mada_problems(D, bun_list, outou, mada):
+    """質問との対応の読み取りがまだの論点（SCHEMA.md 7.10 の taio/shudai-mada.tsv）の issue の範囲の文の検査（docs/design.md 4節の
+    issue の5。2026-12-14）→ 問題の並び。表の論点の issue（全部のページ）には mcp-issue-hani-mada の文があって、ほかの
+    mcp-issue-hani- の文が無いこと。表に無い論点とまとまりの issue には、mcp-issue-hani-mada の文が無いこと。"""
+    def kata(t):
+        return re.compile("".join(".+?" if re.fullmatch(r"\{[a-z_]+\}", x) else re.escape(html.escape(x))
+                                  for x in re.split(r"(\{[a-z_]+\})", t) if x))
+    mada_bun = html.escape(D.h2["mcp-issue-hani-mada"])
+    hoka = [(k, kata(t)) for k, t in D.h2.items() if k.startswith("mcp-issue-hani") and k != "mcp-issue-hani-mada"]
+    zen = {}
+    for k, i in outou["issue"].items():
+        zen.setdefault(k.split("&")[0][len("issue="):], []).append(bun_list[i])
+    out = []
+    for slug in sorted(mada - set(zen)):
+        out.append(f"{slug}：taio/shudai-mada.tsv の論点に issue の組が無い")
+    for slug, bs_ in zen.items():
+        t = "\n".join(bs_)
+        if slug in mada:
+            if mada_bun not in t:
+                out.append(f"{slug}：mcp-issue-hani-mada の文が無い")
+            out += [f"{slug}：読み取りがまだの論点に {k} の文がある" for k, r in hoka if r.search(t)]
+        elif mada_bun in t:
+            out.append(f"{slug}：taio/shudai-mada.tsv に無い論点に mcp-issue-hani-mada の文がある")
+    return out
+
+
 # ---- 組ごとの応答を作る ----
 
 class Tsukuru:
@@ -256,6 +282,8 @@ class Tsukuru:
         self.namae = bt.Namae(D, inp, self.by)
         self.kaisei = bt.Kaisei(tables)
         self.problems = []
+        # 質問との対応の読み取りがまだの論点（SCHEMA.md 7.10 の taio/shudai-mada.tsv）。issue の範囲の文を mcp-issue-hani-mada に替える
+        self.taio_mada = {r["jiko"] for r in ym.read_mada()}
         self.note = {}                   # テーマ → (論点の仮の表, build_note.Page)。build で入れる
         self.konkyo = {}                 # 資料の ID → 質問が取り上げた資料と出来事の表の質問（Page.ronten の qs と同じ形）。build で入れる
         self.konkyo_pg = {}              # 質問 → 注（Page.chu_list）を引く build_note.Page（その質問があるテーマの Page）
@@ -1058,6 +1086,9 @@ class Tsukuru:
             hani = self.issue_hani(theme)
             if any(r["point"] == P and jiko.is_bunya(r["theme"]) for r in pg.m.get("yomi", [])):
                 hani = hani + [D.bun("mcp-issue-hani-bunya-hoka", keikaku=S(self.bu["kk"]["name"]))]
+        if slug in self.taio_mada:
+            # 読み取りがまだの論点は、質問の選び方と読んだ範囲の文の全部を1文に替える（docs/design.md 4節の issue の5。2026-12-14）
+            hani = [E(D.bun("mcp-issue-hani-mada"))]
         head = [f"## {E(D.bun('mcp-midashi-issue-shiryo'))}"]
         if any(x.get("yomi") for x in R["docs"]):
             head.append(E(D.bun("kisai-yomi-setsumei", short=E(short))))
@@ -2494,6 +2525,9 @@ def build(inp, tables, kotoba, read_problems=(), design=None, skill=None, notes=
     if nashi:
         raise Stop([("(b) 続きの応答の頭", f"{len(nashi)} の組が、節の見出しから始まっていない（{tool}：{k}：{first[:40]}）")
                     for tool, k, first in nashi[:1]] + [("(b) 続きの応答の頭", f"{tool}：{k}：{first[:40]}") for tool, k, first in nashi[1:20]])
+    mp = mada_problems(D, data["bun"], outou, tk.taio_mada)
+    if mp:
+        raise Stop([("(h) 論点", m) for m in mp])
     info = dict(kumi=sum(len(v) for v in outou.values()), bun=len(bun), nagai=max(len(owari(x)) for x in bun),
                 kaisei_shinai=tk.kaisei.shinai, kaisei_hoka=tk.kaisei.hoka,
                 dasenai=dasenai, kazu={k: len(v) for k, v in outou.items()}, katei_dasanai=katei_dasanai,

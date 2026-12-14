@@ -102,6 +102,20 @@ class TestParts(unittest.TestCase):
         self.assertEqual(len(bm.setsu_nashi([pages[0], pages[-1].replace(f"## {D.bun('mcp-midashi-tsuzuki', midashi='論点の一覧')}\n", "")],
                                             {"x": {"a": 0, "b": 1}})), 1)
 
+    def test_mada_problems(self):
+        # 質問との対応の読み取りがまだの論点の issue の範囲の文（docs/design.md 4節の issue の5。2026-12-14）
+        mada = D.bun("mcp-issue-hani-mada")
+        hani = D.bun("mcp-issue-hani-toi", n=3, kikan="2020年1月")
+        bun = ["a\n" + mada, "b\n" + hani, "c\n" + mada + "\n" + hani, "d\n" + mada]
+        outou = {"issue": {"issue=x": 0, "issue=x&page=1": 0, "issue=y": 1, "issue=z": 2}}
+        self.assertEqual(bm.mada_problems(D, bun, outou, {"x", "z"})[1:], [])
+        self.assertEqual(len(bm.mada_problems(D, bun, outou, {"x", "z"})), 1)       # 表の論点にほかの範囲の文がある（z）
+        self.assertEqual(len(bm.mada_problems(D, bun, outou, {"x"})), 1)            # 表に無い論点に mada の文がある（z）
+        self.assertEqual(len(bm.mada_problems(D, bun, outou, {"x", "y", "z"})), 3)  # y は mada の文が無く、ほかの範囲の文がある。z はほかの範囲の文がある
+        self.assertEqual(len(bm.mada_problems(D, bun, {"issue": {"issue=w": 3}}, set())), 1)   # 表に無い論点に mada の文がある
+        self.assertEqual(bm.mada_problems(D, bun, {"issue": {"issue=x": 0, "issue=y": 1}}, {"x"}), [])
+        self.assertEqual(len(bm.mada_problems(D, bun, {"issue": {"issue=x": 0}}, {"x", "q"})), 1)   # 表の論点に issue が無い
+
     def test_read_skill(self):
         s = bm.read_skill()
         self.assertTrue(all(x.startswith("- ") for x in s.split("\n")))
