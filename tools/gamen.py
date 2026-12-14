@@ -591,9 +591,9 @@ class Fuda:
         NEWTAB = D.K.bun("gamen-shintab")
         MOTO = D.taio["資料の一覧の表 namae と、shiryo のページ"]
         self.chu = D.teikei["mcp-issue-chu"].split("{")[0]
-        self.shihyo = [re.compile(tmpl_re(D.teikei[k])) for k in ("kisai-shihyo-target", "kisai-shihyo-kpi")]
-        self.shihyo_atama = D.teikei["kisai-shihyo-setsumei"].split("。")[0]
         self.shihyo_setsumei = D.teikei["kisai-shihyo-setsumei"]
+        # 指標の表組の下の、説明の文の2文目から（docs/design.md 4節の「計画の指標の表の段落」の5。2026-12-14）
+        self.shihyo_ato = self.shihyo_setsumei.partition("。")[2]
         T = D.taio
         keys = [k for k in T if re.match(r"^(質問と事項の対応の表|資料の段落と事項の対応の表|予算の事業と事項の対応の表|"
                                          r"質問の題と分野の対応の表) (question|yomi|chushin)", k)]
@@ -650,8 +650,8 @@ def link_html(text, kaigiroku_word="会議録"):
     return E(label) + a_ext(url, E(name), cls) + link_html(after)
 
 
-def inline(text, F, shihyo=False):
-    """1行の字 → HTML（目印とリンク）。shihyo は、計画の指標の表の行（kisai-shihyo-setsumei の項目の下の行）。"""
+def inline(text, F):
+    """1行の字 → HTML（目印とリンク）。"""
     segs = text.split("　")
     if any(s in F.words for s in segs):
         out = []
@@ -660,17 +660,6 @@ def inline(text, F, shihyo=False):
         return " ".join(out)
     if text.startswith(F.chu):
         return f'<span class="ln-chu">{E(text)}</span>'
-    for rx in (F.shihyo if shihyo and not URL.search(text) else ()):
-        m = rx.fullmatch(text)
-        if m:
-            # 計画の指標の行（kisai-shihyo-kpi・-target）：{…} に入った字は、計画の資料の字なので名前として示す
-            out, p = "", 0
-            for i in range(1, (m.lastindex or 0) + 1):
-                if m.start(i) < 0:
-                    continue
-                out += E(text[p:m.start(i)]) + f'<span class="namae">{E(m.group(i))}</span>'
-                p = m.end(i)
-            return out + E(text[p:])
     return link_html(text)
 
 
@@ -820,6 +809,48 @@ def sou_gamen(D):
     return D._sou_gamen
 
 
+class ShihyoSou:
+    """計画の指標の表の段落の記述で、資料の表の層の表を出したもの（SCHEMA.md 7.22。層のファイルのあるページ）の、画面だけで使う
+    情報。応答の表組（もとの資料の URL と、欄の字）から、層の表（結合した欄と画像）を引く。"""
+
+    def __init__(self, D):
+        self.D = D
+        self._idx = None
+
+    def idx(self):
+        if self._idx is None:
+            import inputs
+            import keys
+            import kisai as ks
+            import kisai_hyo as kh
+            import kisai_shihyo as ksh
+            inp = inputs.Inputs()
+            out, _ = ks.kijutsu(inp, ks.read(), ks.bunsho_hiduke(), ks.wariate_set())
+            mitei = self.D.K.bun("kisai-sou-mitei")
+            idx = {}
+            for x in out:
+                d = ksh.dasu(inp, x) if x["hyo"] else None
+                for t in (d or {}).get("hyo", []):
+                    if t.get("kind") == "sou":
+                        head, rows, _ = kh.midashi_hitotsu(t, mitei)
+                        idx[(keys.source_url(inp, x["source"]), hyo_kagi(head, rows))] = t
+            self._idx = idx
+        return self._idx
+
+    def get(self, url, k):
+        head, _, rows = md_hyo(k.text.split("\n")[1:])
+        t = self.idx().get((url, hyo_kagi(head, rows)))
+        if t is None:
+            raise SystemExit(f"止めた：指標の表の段落の記述の、資料の表の層の表を引けない：{url} {k.text[:40]}")
+        return t
+
+
+def shihyo_sou(D):
+    if not hasattr(D, "_shihyo_sou"):
+        D._shihyo_sou = ShihyoSou(D)
+    return D._shihyo_sou
+
+
 RE_MOTO_URL = re.compile(r"(https?://\S+#page=[0-9]+)")
 
 
@@ -855,7 +886,7 @@ class Kiji:
                 return "toi"
         return None
 
-    def sub(self, k, shihyo=False):
+    def sub(self, k):
         """子の行1つ → HTML。"""
         t = k.text
         if t in self.F.words:
@@ -868,20 +899,20 @@ class Kiji:
             elif is_quote(t) and len(t) > 30:
                 h = f'<div class="ln-q ln-qsub"><blockquote>{E(t).replace(chr(10), "<br>")}</blockquote></div>'
             else:
-                h = f"<span>{inline(t, self.F, shihyo)}</span>".replace("\n", "<br>")
+                h = f"<span>{inline(t, self.F)}</span>".replace("\n", "<br>")
         if k.kids:
             h += '<div class="ln-subs">' + "".join(self.sub(x) for x in k.kids) + "</div>"
         return h
 
-    def src(self, kids, shihyo=False):
+    def src(self, kids):
         """もとの資料の行（日付、リンク、目印を1行に。長い行と入れ子のある行は、その下に）。"""
         line, rest = [], []
         for k in kids:
             t = k.text
             if not k.kids and (t in self.F.words or URL.search(t) or len(t) <= 40) and not LABEL_Q.match(t):
-                line.append(self.sub(k, shihyo))
+                line.append(self.sub(k))
             else:
-                rest.append(self.sub(k, shihyo))
+                rest.append(self.sub(k))
         h = f'<p class="ln-src">{"".join(line)}</p>' if line else ""
         return h + "".join(f'<div class="ln-srcx">{r}</div>' for r in rest)
 
@@ -998,7 +1029,8 @@ class Kiji:
             g = self.gazo_html(gazo_of(t)) if t["gazo"] and self.gazo else ""
             return (f'<figure class="ln-hyo"><figcaption>{E(L[0])}</figcaption><div class="ln-hyo-w" tabindex="0">'
                     f'{self.sou_table(t, head, migi)}</div>{chu}{g}</figure>')
-        if [x.text for x in k.kids] != [self.D.teikei["kisai-hyo-setsumei"]]:
+        sita = [x.text for x in k.kids]
+        if sita not in ([self.D.teikei["kisai-hyo-setsumei"]], [self.D.teikei["kisai-hyo-ichibu"], self.D.teikei["kisai-hyo-setsumei"]]):
             raise SystemExit(f"止めた：表の下の行の形が違う：{L[0]}")
 
         def td(v, j):
@@ -1008,7 +1040,45 @@ class Kiji:
         tb = "".join("<tr>" + "".join(td(v, j) for j, v in enumerate(r)) + "</tr>" for r in rows)
         return (f'<figure class="ln-hyo"><figcaption>{E(L[0])}</figcaption><div class="ln-hyo-w" tabindex="0">'
                 f'<table><thead><tr>{th}</tr></thead><tbody>{tb}</tbody></table></div>'
-                f'<p class="ln-hyo-chu">{E(k.kids[0].text)}</p></figure>')
+                + "".join(f'<p class="ln-hyo-chu">{E(x)}</p>' for x in sita) + '</figure>')
+
+    def is_shihyo(self, k):
+        """記述の子の行が、計画の指標の表組（題の行が無く、Markdown の表の見出しの行から始まる。SCHEMA.md 7.22）か。"""
+        return k.text.startswith("|") and "\n|" in k.text
+
+    def shihyo_kiji(self, q, kids, tabs):
+        """計画の指標の表の段落の記述（SCHEMA.md 7.22、docs/design.md 4節の「計画の指標の表の段落」。2026-12-14）：引用（行ごとに
+        改行。ページを示す文は引用の終わり）、表の形の表組、指標の表組の順。指標の表組の下に、確認の記録の文と表のもとの資料の場所、
+        その下に gamen-shihyo-chui の開け閉め（説明の文の2文目から）。引用に残す行が無く、ページを示す文も無い記述は、引用の枠を出さない。"""
+        rest = [k for k in kids if k not in tabs]
+        url = next((m.group(1) for k in rest for m in [RE_MOTO_URL.search(k.text)] if m), "")
+        out = self.inyo(q, rest)
+        for k in tabs:
+            if self.is_shihyo(k):
+                out += self.shihyo_hyo(k)
+            else:
+                t = shihyo_sou(self.D).get(url, k) if [x.text for x in k.kids][-1:] != [self.D.teikei["kisai-hyo-setsumei"]] else None
+                out += self.hyo_html(k, t)
+        return f'<div class="ln-q">{out}{self.src(rest)}</div>'
+
+    def shihyo_hyo(self, k):
+        """指標の表組の行（Markdown の表と、下の文の子の行）→ figure と、gamen-shihyo-chui の開け閉め。"""
+        head, migi, rows = md_hyo(k.text.split("\n"))
+        sita = [x.text for x in k.kids]
+        if sita and sita[-1] != self.F.shihyo_ato:
+            raise SystemExit(f"止めた：指標の表組の下の行の形が違う：{sita[-1][:40]}")
+
+        def td(v, j):
+            return f'<th scope="row">{E(v)}</th>' if j == 0 else f'<td{" class=\"r\"" if migi[j] else ""}>{E(v)}</td>'
+        th = "".join(f'<th scope="col"{" class=\"r\"" if migi[j] else ""}>{E(h)}</th>' for j, h in enumerate(head))
+        tb = "".join("<tr>" + "".join(td(v, j) for j, v in enumerate(r)) + "</tr>" for r in rows)
+        chu = "".join(f'<p class="ln-hyo-chu">{inline(x, self.F)}</p>' for x in sita[:-1])
+        h = (f'<figure class="ln-hyo ln-shihyo-hyo"><div class="ln-hyo-w" tabindex="0"><table><thead><tr>{th}</tr></thead>'
+             f'<tbody>{tb}</tbody></table></div>{chu}</figure>')
+        if sita:
+            h += (f'<details class="ln-more ln-shihyo"><summary>{E(self.K.bun("gamen-shihyo-chui"))}</summary>'
+                  f'<p class="ln-imei">{E(sita[-1])}</p></details>')
+        return h
 
     def html(self, it):
         t = it.text
@@ -1021,16 +1091,11 @@ class Kiji:
             return (f'<div class="ln-turn {kd}"><p class="spk"><span class="role">{E(role)}</span>'
                     f'<span class="namae">{E(spk.text)}</span></p><blockquote>{q}</blockquote>{self.src(others)}</div>')
         if is_quote(t):
+            tabs = [k for k in it.kids if self.is_shihyo(k) or self.H.is_hyo(k)]
+            if tabs and not self.H.kumi.search(t):
+                return self.shihyo_kiji(t[1:-1], it.kids, tabs)
             return f'<div class="ln-q">{self.inyo(t[1:-1], it.kids)}{self.src([k for k in it.kids if not self.H.is_hyo(k)])}</div>'
-
-        shihyo = t.startswith(self.F.shihyo_atama)
-        if t == self.F.shihyo_setsumei:
-            # 計画の指標の表の説明の文は、1文目だけを見せ、残りをたたむ（docs/design.md 4節。表ごとにくり返し出るため）
-            a, _, z = t.partition("。")
-            return (f'<div class="ln-item"><p class="ln-imei">{E(a + "。")}</p><details class="ln-more ln-shihyo"><summary>'
-                    f'{E(self.K.bun("gamen-shihyo-chui"))}</summary><p class="ln-imei">{E(z)}</p></details>'
-                    f'{self.src(it.kids, shihyo)}</div>')
-        return f'<div class="ln-item"><p class="ln-imei">{inline(t, self.F)}</p>{self.src(it.kids, shihyo)}</div>'
+        return f'<div class="ln-item"><p class="ln-imei">{inline(t, self.F)}</p>{self.src(it.kids)}</div>'
 
 
 def items_html(items, KJ, show, rest_word):

@@ -588,12 +588,26 @@ class TestNagai(unittest.TestCase):
         self.assertIn('class="ln-babout" href="about.html"', gamen.bar(G.K, "index.html"))
 
     def test_shihyo(self):
+        # 計画の指標の表の段落（docs/design.md 4節。2026-12-14）：引用のあとに指標の表組、その下に gamen-shihyo-chui の開け閉め
         G = gamen.Data()
         F = gamen.Fuda(G)
         KJ = gamen.Kiji(G, F)
-        h = KJ.html(gamen.Item(G.teikei["kisai-shihyo-setsumei"]))
-        self.assertIn(gamen.E(G.K.bun("gamen-shihyo-chui")), h)
+        T = G.teikei
+        it = gamen.Item("「体系\n住宅関連の」")
+        hy = gamen.Item(f"| {T['kisai-shihyo-ran-shihyo']} | {T['kisai-shihyo-ran-suchi']} |\n| --- | ---: |\n| 入居率 | 95% |")
+        hy.kids = [gamen.Item(T["kisai-shihyo-kakunin-ari"]), gamen.Item(T["kisai-shihyo-setsumei"].partition("。")[2])]
+        it.kids = [hy, gamen.Item("日付：2023年3月")]
+        h = KJ.html(it)
+        self.assertIn("<blockquote>体系<br>住宅関連の</blockquote>", h)
+        self.assertIn('<figure class="ln-hyo ln-shihyo-hyo">', h)
+        self.assertIn('<th scope="row">入居率</th><td class="r">95%</td>', h)
+        self.assertLess(h.index("</figure>"), h.index(gamen.E(G.K.bun("gamen-shihyo-chui"))))
+        self.assertNotIn(T["kisai-shihyo-setsumei"].partition("。")[0], h)
         self.assertEqual(gk.nagai_setsumei("<body>" + h + "</body>"), [])
+        # 引用に残す行が無い記述（空の「」）は、引用の枠を出さない
+        it2 = gamen.Item("「」")
+        it2.kids = [hy]
+        self.assertNotIn("<blockquote>", KJ.html(it2))
 
 
 class TestSetsumei(unittest.TestCase):

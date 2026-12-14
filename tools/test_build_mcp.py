@@ -1155,14 +1155,29 @@ class TestReal(unittest.TestCase):
         self.assertEqual(midashi[0], "### " + bunkazai)
 
     def test_kisai_shihyo(self):
-        """指標の表の段落で、計画ライブラリの指標の表とページで結べるものは、表の字を、事項とページごとに1つ出す
-        （SCHEMA.md 7.13。2026-11-28）。通学路の安全点検の、通学路等交通安全プログラムの4ページで確認する。"""
-        t = "\n".join(self.issue_pages("b22-01"))
-        self.assertEqual(t.count(D.bun("kisai-shihyo-setsumei")), 1)
-        self.assertIn(D.bun("kisai-shihyo-shutten", source="honpen p.4-14"), t)
-        self.assertIn(D.bun("kisai-shihyo-kpi", label="要対策箇所（5つの小学校区の合計）", value="50", unit="か所",
-                            jiten=D.bun("kisai-shihyo-jiten", asof="R6.12修正")), t)
-        self.assertIn(D.bun("kisai-shihyo-kakunin-nashi"), t)
+        """指標の表の段落の記述（SCHEMA.md 7.22、docs/design.md 4節の「計画の指標の表の段落」。2026-12-14）：読み手2人の読みで決めた
+        引用の行と、指標の表組。町営住宅入居率（kokyo85）の、町営住宅長寿命化計画22ページで確認する。"""
+        t = "\n".join(self.issue_pages("kokyo85"))
+        R = [D.bun(k) for k in ("kisai-shihyo-ran-shihyo", "kisai-shihyo-ran-base", "kisai-shihyo-ran-target")]
+        self.assertIn("  - | " + " | ".join(R) + " |\n    | --- | --- | --- |\n"
+                      "    | 町営住宅入居率(第6次日野町総合計画の指標) | 88%（R1） | 95%（R12） |\n"
+                      "    - " + D.bun("kisai-shihyo-kakunin-nashi") + "\n"
+                      "    - " + D.bun("kisai-shihyo-setsumei").partition("。")[2], t)
+        self.assertIn("  住宅関連の\n  指標」", t)
+        # 前の形の文（説明の1文目と、指標ごとの文）は出さない
+        self.assertNotIn(D.bun("kisai-shihyo-setsumei").partition("。")[0] + "。", t)
+        # 通学路の安全点検（b22-01）の通学路等交通安全プログラム4ページ：読み手2人とも指標を出さないとした記述は、引用だけ
+        u = "\n".join(self.issue_pages("b22-01"))
+        self.assertIn("「平成２６年１１月１日作成\n  【日野小学校区】 令和６年１２月修正", u)
+        self.assertNotIn("要対策箇所（5つの小学校区の合計）", u)
+
+    def test_kisai_shihyo_ichibu(self):
+        """表の形のブロックの行を絞った表は、kisai-hyo-setsumei の前に kisai-hyo-ichibu の文（地域公共交通計画46ページの運行経費の記述。b25-06）。"""
+        t = "\n".join(self.issue_pages("b25-06"))
+        i = t.find("②行政負担額（日八線・町営バス・ＡＩ・デマンドタクシー）")
+        self.assertGreater(i, 0)
+        self.assertIn("  - " + D.bun("kisai-hyo-ichibu") + "\n  - " + D.bun("kisai-hyo-setsumei"), t.replace("    - ", "  - "))
+        self.assertNotIn("①日野町営バス利用者数 |", t[i - 400:i + 400])
 
     def test_yomi(self):
         """生成AIの2回の読み取りの行（SCHEMA.md 7.10）：質問ごとに未確認の印、段落ごとに一致か1回だけか（2026-11-28）。"""

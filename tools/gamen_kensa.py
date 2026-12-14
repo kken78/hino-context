@@ -47,6 +47,9 @@ build/gamen/ の全部のページ（論点のページ、質問項目のペー�
      応答として読んだ論点の位置と、応答ごとに分けて読んだ位置（tools/gamen.py の Ichi）が同じ（theme_ichi_kensa）
  19. 町の資料の一覧の行（docs/design.md 4節の論点のページの6。2026-12-14）：質問の数が0件の行に「議会で取り上げられた質問 0件」の
      字が無い（shiryo_zero_kensa）
+ 20. 計画の指標の表の段落（docs/design.md 4節の「計画の指標の表の段落」。2026-12-14）：前の形の字（「計画の指標の表です。」）が無い。
+     指標の表組の見出しの1つめの欄が kisai-shihyo-ran-shihyo で、記述の中で表の形の表組より後ろにあり、記述の最後の指標の表組のすぐ後ろに
+     gamen-shihyo-chui の開け閉めがある（shihyo_kensa）
 フッターも、ほかの部分と同じに検査する（docs/design.md 4節。2026-12-01）。
 --tsukoku DIR を指定すると、DIR の質問項目のページ（build/tsukoku/。公開する画面とは別の場所）にも、1・3・5・6・7・9 を行い、
 論点のページへのリンクの先が、公開する画面にあることを確認する。
@@ -665,6 +668,35 @@ def shiryo_zero_kensa(h, T):
     return [f"資料の一覧の行に「{z}」がある" for z in dict.fromkeys(zeros) if E(z) in b]
 
 
+def shihyo_kensa(h, T, K):
+    """計画の指標の表の段落の記述（docs/design.md 4節の「計画の指標の表の段落」。SCHEMA.md 7.22。2026-12-14）→ (問題の並び, 指標の表組の数)。
+    前の形の字（kisai-shihyo-setsumei の1文目「計画の指標の表です。」）がページに無いこと。指標の表組（figure.ln-hyo.ln-shihyo-hyo）の
+    見出しの1つめの欄が kisai-shihyo-ran-shihyo で、表組は表の形の表組より後ろにあり、記述ごとの最後の指標の表組のすぐ後ろに、
+    gamen-shihyo-chui の開け閉めがあること。"""
+    b = body(h)
+    out = []
+    atama = T["kisai-shihyo-setsumei"].partition("。")[0] + "。"
+    if E(atama) in b:
+        out.append(f"前の形の字「{atama}」がある")
+    n = 0
+    for q in re.findall(r'<div class="ln-q">(?:(?!<div class="ln-q">).)*?<figure class="ln-hyo ln-shihyo-hyo">.*?(?=<div class="ln-q">|</section>|$)',
+                        b, flags=re.S):
+        figs = re.findall(r'<figure class="ln-hyo(?: ln-shihyo-hyo)?">', q)
+        k = [f.endswith('ln-shihyo-hyo">') for f in figs]
+        if k != sorted(k):
+            out.append("指標の表組の後ろに、表の形の表組がある")
+        for f in re.findall(r'<figure class="ln-hyo ln-shihyo-hyo">.*?</figure>', q, flags=re.S):
+            n += 1
+            th = re.search(r'<th scope="col"[^>]*>(.*?)</th>', f, flags=re.S)
+            if not th or html.unescape(th.group(1)) != T["kisai-shihyo-ran-shihyo"]:
+                out.append(f"指標の表組の見出しの1つめの欄が「{T['kisai-shihyo-ran-shihyo']}」でない")
+        last = q.rfind('<figure class="ln-hyo ln-shihyo-hyo">')
+        rest = q[q.find("</figure>", last) + len("</figure>"):]
+        if not rest.startswith(f'<details class="ln-more ln-shihyo"><summary>{E(K.bun("gamen-shihyo-chui"))}</summary>'):
+            out.append("最後の指標の表組のすぐ後ろに、gamen-shihyo-chui の開け閉めが無い")
+    return out, n
+
+
 def tsunagu(pages, tsuzuki):
     """続きのある応答の並び → 1つの応答の字（2つめからの応答の頭の注意の行・題・（N／M）の行と、続きの見出し
     mcp-midashi-tsuzuki の行を除いてつなぐ）。"""
@@ -1026,9 +1058,9 @@ def yoten(h):
 
 
 def hyo_ran(h):
-    """論点のページの表組（figure.ln-hyo の table）→ 欄の字の集まり（空を除く）。"""
+    """論点のページの表組（figure.ln-hyo の table。計画の指標の表組 figure.ln-hyo.ln-shihyo-hyo を含む）→ 欄の字の集まり（空を除く）。"""
     out = set()
-    for f in re.findall(r'<figure class="ln-hyo">.*?</table>', h, flags=re.S):
+    for f in re.findall(r'<figure class="ln-hyo(?: ln-shihyo-hyo)?">.*?</table>', h, flags=re.S):
         for m in re.finditer(r"<t[hd][^>]*>(.*?)</t[hd]>", f, flags=re.S):
             v = html.unescape(re.sub(r"<[^>]+>", "", m.group(1))).strip()
             if v:
@@ -1042,6 +1074,8 @@ def resp_hyo_ran(resp):
     L = resp.split("\n")
     for j, l in enumerate(L):
         s = l.strip()
+        if s.startswith("- |"):
+            s = s[2:]   # 計画の指標の表組は、題の行を持たず、項目の行が見出しの行から始まる（SCHEMA.md 7.22。2026-12-14）
         if not (s.startswith("|") and s.endswith("|")):
             continue
         cs = [c.strip().replace("\\|", "|") for c in re.split(r"(?<!\\)\|", s[1:-1])]
@@ -1241,7 +1275,7 @@ def main(argv=None):
     kagi = gamen.Kesu(G).kagi
     mondai = collections.defaultdict(list)
     cache = {}
-    n_yo = n_zen = n_sagyo = n_robots = n_waku = n_hyo = n_ins = n_keika = n_bunya_ins = n_zero = n_mada = 0
+    n_yo = n_zen = n_sagyo = n_robots = n_waku = n_hyo = n_ins = n_keika = n_bunya_ins = n_zero = n_mada = n_shihyo = n_shihyo_p = 0
     gazo_used = set()
     atama = T["mcp-atama"]
     # 画面の定型文（論点を探すのスクリプトが表示する文を含む）
@@ -1359,6 +1393,11 @@ def main(argv=None):
                 mondai["印刷"].append(f"{name}：{y}")
             for y in shiryo_zero_kensa(h, T):
                 mondai["町の資料の一覧"].append(f"{name}：{y}")
+            x, z = shihyo_kensa(h, T, G.K)
+            n_shihyo += z
+            n_shihyo_p += bool(z)
+            for y in x:
+                mondai["計画の指標の表"].append(f"{name}：{y}")
             md = name[len("ronten-"):-len(".html")] in G.taio_mada
             x, z = zero_kensa(h, G.K, md)
             n_zero += z
@@ -1395,6 +1434,7 @@ def main(argv=None):
     if n_mada != len(G.taio_mada):
         mondai["質問が0件の論点"].append(f"taio/shudai-mada.tsv の論点 {len(G.taio_mada)} のうち、mcp-issue-hani-mada のページが {n_mada}")
     print(f"印刷：ボタンと窓を調べた論点のページ {n_ins}、経過の表の行 {n_keika}。リンクと窓を調べた分野の表示のページ {n_bunya_ins}")
+    print(f"計画の指標の表組 {n_shihyo}（論点のページ {n_shihyo_p}）")
     print(f"表組 {n_hyo}（論点のページ）、表の画像 {len(gazo_used)}（build/gamen/hyo/ に {len(ari)}）")
     # 使い方のページ（docs/design.md 4節。2026-12-02）
     if gamen.ABOUT in names:
