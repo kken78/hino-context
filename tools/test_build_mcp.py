@@ -33,6 +33,13 @@ def inp_or_none():
 
 
 class TestParts(unittest.TestCase):
+    def test_an(self):
+        # 名前がまだ案の論点には、名前のすぐあとに「（案）」を付け、決定の論点には付けない（docs/design.md 3節。2026-11-29）。
+        # 2026-12-14 から事項の表に案の論点は無いが、今後また入ることがあるので、付け方を作った行で確認する
+        t = type("T", (), {"D": D})()
+        self.assertEqual(bm.Tsukuru.an(t, {"jotai": "案"}), D.kotoba("事項の表 jotai が「案」"))
+        self.assertEqual(bm.Tsukuru.an(t, {"jotai": "決定"}), "")
+
     def test_kagi(self):
         self.assertEqual(bm.kagi([]), "")
         self.assertEqual(bm.kagi([("item", "taiki"), ("document", ""), ("page", None)]), "item=taiki")
@@ -588,8 +595,8 @@ class TestReal(unittest.TestCase):
         self.assertIn(D.bun("ronten-matome-setsumei"), t)           # 2026-11-29 に確認のページで決めたまとまり
         ronten = [x for x in t.split("\n") if x.startswith("## ") and x != "## " + D.bun("mcp-midashi-matome-tsunagari")]
         self.assertEqual([re.sub("（issue：.*", "", x[3:]) for x in ronten],
-                         # 名前がまだ案の論点には「（案）」を付ける（docs/design.md 3節。2026-11-29）
-                         ["職員研修とOJT", "メンター制度", "人事評価", "職員のメンタルヘルス" + D.kotoba("事項の表 jotai が「案」"), "職場の風土づくり", "職員のやりがい",
+                         # 2026-12-14 に、職員のメンタルヘルス（b33-10）の名前を決定にしたので「（案）」を付けない（付け方は TestParts.test_an）
+                         ["職員研修とOJT", "メンター制度", "人事評価", "職員のメンタルヘルス", "職場の風土づくり", "職員のやりがい",
                           "職員の知識と経験の組織での共有", "職員の配置と異動",
                           # 資料の段落の候補から足した論点（SCHEMA.md 7.9・7.13。2026-11-28）
                           "「業務目標」の取組", "管理監督者のマネジメント能力", "能力開発と連携した人事", "派遣研修および人事交流の推進"])
