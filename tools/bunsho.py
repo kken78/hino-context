@@ -19,7 +19,8 @@ HEAD = "| 使わない書き方 | 使う書き方 |"
 # 行そのものを調べない表の見出し。SKILL.md §3 のこの表と、docs/design.md 2節の言葉の表（使わない言葉を挙げる表）
 SKIP_HEADS = (HEAD, "| 使わない | 使う | 確認する所 |")
 TARGETS = ("*.md", "docs/*.md", "docs/*.tsv", "teigi/*.tsv", "tools/*.py", "mcp/*.md", "mcp/src/*.ts")
-SKIP = ("tools/test_bunsho.py",)   # 検査のテストは、使わない書き方を例として含む
+# 検査のテストは、使わない書き方を例として含む。新しい版の論点ノートの2つの表は、会議録と資料の言葉で書いた名前と文を含む
+SKIP = ("tools/test_bunsho.py", "teigi/ronten.tsv", "teigi/ronten-page.tsv")
 
 
 class TableError(ValueError):

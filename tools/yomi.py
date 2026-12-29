@@ -57,6 +57,7 @@ KISAI_HYO = "kisai-hyo"      # taio/yomi-kisai-hyo/ は、記述と表の対応�
 SHIHYO = "shihyo"            # taio/yomi-shihyo/ は、指標の表の段落の読み取り（tools/kisai_shihyo.py。SCHEMA.md 7.22。2026-12-14）で、テーマではない
 TASHITA = "tashita"          # taio/yomi-tashita/ は、足した論点を質問に付ける読み取り（tools/tashita_taio.py。2026-12-13。案。取り込みはまだ無い）で、テーマではない
 MATOME = "matome"            # taio/yomi-matome/ は、足した論点のグループの読み取り（tools/matome_yomi.py。SCHEMA.md 7.9。2026-12-13）で、テーマではない
+RONTEN = "ronten"            # taio/yomi-ronten/ は、新しい版の論点ノートの表のもと（tools/ronten_hyo.py。SCHEMA.md §9。2026-12-29）で、テーマではない
 PATH = os.path.join(inputs.ROOT, "taio", "shudai.tsv")
 NAMAE_PATH = os.path.join(inputs.ROOT, "teigi", "konkyo-namae.tsv")
 KOUHO_PATH = os.path.join(inputs.ROOT, "teigi", "kouho.tsv")
@@ -101,7 +102,7 @@ def themes(jiko_rows=None):
                  and d not in (YOMI_HEAD + BUNYA, YOMI_HEAD + KENSHO, YOMI_HEAD + KISAI, YOMI_HEAD + YOSAN,
                                YOMI_HEAD + SHITSUGI, YOMI_HEAD + ICHI, YOMI_HEAD + KISAI_HYO,
                                YOMI_HEAD + KAKIUTSUSHI, YOMI_HEAD + MATOME, YOMI_HEAD + TASHITA,
-                               YOMI_HEAD + SHIHYO))
+                               YOMI_HEAD + SHIHYO, YOMI_HEAD + RONTEN))
     bad = [t for t in ths if t not in jun]
     if bad:
         raise YomiError(f"読み取りの結果の保存先のテーマが、事項の表に無い（{'、'.join(bad)}）")

@@ -1,0 +1,46 @@
+{
+ "jigyo": "Q20",
+ "hani": "",
+ "hani_ato": "日野町地域住宅計画（日野町地域住宅整備計画）は、住宅セーフティネットについて、高齢者や障がい者、子育て世帯等が安心して居住できる環境の整備を推進する必要があるとしている。",
+ "kotogara": [],
+ "keika": [],
+ "yoin": [],
+ "ima": [],
+ "korekara": [],
+ "yosan": [],
+ "tarinai": [],
+ "mayoi": [
+  "計画の記述だけのページ。範囲と説明の文は、まだ書いていない（段階1 2026-12-28）"
+ ],
+ "keikaku_no_kijutsu": [
+  {
+   "ronten": "b26-49",
+   "namae": "住宅セーフティネット",
+   "shiryo": "日野町地域住宅計画（日野町地域住宅整備計画）",
+   "naiyo": "高齢者や障がい者、子育て世帯等の住宅確保用配慮者が安心して居住できる環境の整備を推進する必要があるとしている。",
+   "naiyo_jotai": "照合",
+   "inyo": "〇高齢者や障がい者、子育て世帯等の住宅確保用配慮者が安心して居住できる環境の整備を推進する必要がある。",
+   "basho": "日野町地域住宅計画（日野町地域住宅整備計画）　2ページ",
+   "shiryo_key": [
+    "pt:shasi-jyutaku/keikaku/2"
+   ],
+   "shiryo_key_kekka": "引用：taio/kisai.tsv の段落（8）の字",
+   "naiyo_mae": ""
+  }
+ ],
+ "ronten_minaoshi": [],
+ "ronten_shurui": "torikumi",
+ "ronten_shurui_jotai": "一致",
+ "ichi_jotai": "一致",
+ "ichi": [
+  "㉖"
+ ],
+ "ichi_riyu": {
+  "㉖": "地域住宅計画の名前のページで、計画が主に扱う分野の住環境に、分野だけで置く"
+ },
+ "hani_ato_mae": "",
+ "hani_ato_moto": [
+  "記1"
+ ],
+ "hani_ato_jotai": "照合"
+}

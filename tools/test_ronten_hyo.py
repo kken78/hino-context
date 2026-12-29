@@ -1,0 +1,173 @@
+"""tools/ronten_hyo.py のテスト（SCHEMA.md §9。2026-12-29）。"""
+import copy
+import io
+import json
+import os
+import tempfile
+import unittest
+
+import inputs
+import ronten_hyo as rh
+
+
+class TestKatachi(unittest.TestCase):
+    def test_lock(self):
+        lock = rh.load_lock()
+        self.assertEqual(sorted(lock), sorted([inputs.HS, inputs.TD, inputs.SP]))
+        for kowasu in (lambda x: x.pop(inputs.TD), lambda x: x[inputs.HS].update(sha="e701914")):
+            bad = copy.deepcopy(lock)
+            kowasu(bad)
+            with tempfile.TemporaryDirectory() as d:
+                path = os.path.join(d, "lock.json")
+                with open(path, "w", encoding="utf-8") as f:
+                    json.dump(bad, f)
+                with self.assertRaises(inputs.InputError):
+                    rh.load_lock(path)
+
+    def test_shiryo_id(self):
+        self.assertEqual(rh.shiryo_id({"shiryo_key": ["pt:youho/honpen/4"]}), (["pt:youho/honpen/4"], ""))
+        self.assertIsNone(rh.shiryo_id({"shiryo_key": "pt:youho/honpen"})[0])
+        self.assertIsNone(rh.shiryo_id({"shiryo_key": ["doc:a/1"], "shiryo_key_kekka": "名前で決めた"})[0])
+        self.assertIsNone(rh.shiryo_id({})[0])
+
+    def test_inyo_shu(self):
+        self.assertEqual(rh.inyo_shu(["pt:sogo6/honpen/3"]), "kakiutsushi")
+        self.assertEqual(rh.inyo_shu(["pt:youho/honpen/4"]), "moji")
+
+    def test_tsv_ji(self):
+        self.assertEqual(rh.tsv_ji(["a", "b"], [["x\ty", "1\n2"]], "t"), "a\tb\nx y\t1\\n2\n")
+        with self.assertRaises(rh.RontenError):
+            rh.tsv_ji(["a", "b"], [["x"]], "t")
+
+    def test_modoru(self):
+        self.assertEqual(rh.modoru({"b": {"a"}, "c": {"b"}}), [])
+        self.assertEqual(sorted(rh.modoru({"b": {"a"}, "a": {"b"}, "c": {"a"}})), ["a", "b"])
+
+    def test_chigai(self):
+        self.assertEqual(rh.chigai({"f": "h\n1\n2\n"}, {"f": "h\n1\n2\n"}), [])
+        self.assertEqual(rh.chigai({"f": "h\n1\n2\n"}, {"f": "h\n1\n3\n"}),
+                         ["f：違う行 1（最初は 3 行目。コミット済み 2 行、作り直し 2 行）"])
+        self.assertEqual(rh.chigai({"f": "h\n"}, {}), ["f：ファイルが無い"])
+
+
+class TestRepo(unittest.TestCase):
+    """コミット済みの表が通ることと、字を変えた表が、当たる検査で止まること。"""
+
+    @classmethod
+    def setUpClass(cls):
+        cls.moto, cls.nyu = rh.Moto(), rh.Nyuryoku()
+        cls.aru = rh.yomu([*rh.COLUMNS, *rh.COLUMNS_MOTO])
+
+    def tomaru(self, f, a, b):
+        files = dict(self.aru)
+        self.assertIn(a, files[f])
+        files[f] = files[f].replace(a, b, 1)
+        ck = rh.kensa_zenbu(files, self.moto.jiko, self.nyu)
+        return [n for n, (_, bad) in enumerate(ck, 1) if bad]
+
+    def test_repo(self):
+        out = io.StringIO()
+        self.assertEqual(rh.kensa(self.moto, self.nyu, out), 0, out.getvalue())
+        self.assertIn("検査 42 は全部通った", out.getvalue())
+
+    def test_tomaru(self):
+        keika = self.aru["taio/ronten-keika.tsv"].split("\n")[1].split("\t")
+        inyo = keika[rh.COLUMNS["taio/ronten-keika.tsv"].index("inyo")]
+        self.assertIn(29, self.tomaru("taio/ronten-keika.tsv", "\t" + inyo + "\t", "\t" + inyo + "ほげ\t"))
+        self.assertIn(23, self.tomaru("taio/ronten-keika.tsv", "\t" + keika[5] + "\t", "\t" + keika[5] + "/9999\t"))
+        self.assertEqual([2], [n for n in self.tomaru("teigi/ronten.tsv", "\nr00002\t", "\nr2\t") if n == 2])
+        self.assertIn(11, self.tomaru("teigi/ronten-mae.tsv", "\nkaigo21\t", "\nkaigo01\t"))
+        self.assertIn(39, self.tomaru(rh.ID_KEIKA, "\nk000002\t", "\nk000001\t"))
+        self.assertIn(41, self.tomaru(rh.ID_RONTEN, "\tr00001\t", "\tr09999\t"))
+        self.assertEqual([42], self.tomaru(rh.ID_RONTEN, "\t\n", "\tx\n"))
+        kara = "\n" + self.aru[rh.ID_KEIKA].split("\n")[1]
+        self.assertIn(40, self.tomaru(rh.ID_KEIKA, kara, kara * 2))
+        self.assertEqual([32], [n for n in self.tomaru("taio/ronten-yosan.tsv", "\nfh:", "\nxx:") if n == 32])
+
+
+class TestDaicho(unittest.TestCase):
+    """表のもとの写しに足す・外すを行っても、ほかの ID が変わらず、番号を使い回さないこと。"""
+
+    @classmethod
+    def setUpClass(cls):
+        cls.moto, cls.nyu = rh.Moto(), rh.Nyuryoku()
+        cls.mae = cls.ids(rh.Tsukuru(cls.moto, cls.nyu).files())
+
+    @staticmethod
+    def ids(files):
+        """→ {台帳: {キー: (ID, 外した印)}}"""
+        return {f: {rh.daicho_key(f, r): (r["id"], r["hazushita"]) for r in inputs.read_tsv(files[f], f)}
+                for f in (rh.ID_RONTEN, rh.ID_KEIKA)}
+
+    def tsukuru(self, naosu, daicho=None):
+        """表のもとの写しを naosu(page) で直して作る。→ (作ったファイルの字, 台帳, 次に渡す台帳の行)"""
+        m = copy.copy(self.moto)
+        m.page = dict(m.page, J003=copy.deepcopy(m.page["J003"]))
+        naosu(m.page["J003"])
+        m.daicho = daicho or m.daicho
+        files = rh.Tsukuru(m, self.nyu).files()
+        return files, self.ids(files), {f: inputs.read_tsv(files[f], f) for f in (rh.ID_RONTEN, rh.ID_KEIKA)}
+
+    def tashita(self, ato, f, mae=None):
+        """前からある物の ID と印が1つも変わっていないことを確認し、足した物を返す。"""
+        mae = mae or self.mae
+        self.assertEqual({k: ato[f][k] for k in mae[f]}, mae[f])
+        return [v for k, v in ato[f].items() if k not in mae[f]]
+
+    @staticmethod
+    def tasu_gyo(page, inyo_nashi="テストで足した行"):
+        """ページの途中に、質問と答弁の番号が無い行を1つ足す。"""
+        moto = next(x for x in page["keika"] if not x.get("gyo") and x["shurui"] not in rh.SHITSUMON)
+        page["keika"].insert(1, dict(moto, inyo="", naiyo=inyo_nashi))
+
+    def test_gyo_tasu(self):
+        files, ato, _ = self.tsukuru(self.tasu_gyo)
+        self.assertEqual(self.tashita(ato, rh.ID_RONTEN), [])
+        tsugi = f"k{len(self.mae[rh.ID_KEIKA]) + 1:06d}"
+        self.assertEqual(self.tashita(ato, rh.ID_KEIKA), [(tsugi, "")])
+        aru = rh.yomu(["taio/ronten-keika.tsv"])["taio/ronten-keika.tsv"].split("\n")
+        tsukutta = files["taio/ronten-keika.tsv"].split("\n")
+        self.assertEqual([x for x in tsukutta if not x.startswith(tsugi)], aru)
+
+    def test_ronten_tasu(self):
+        def tasu(page):
+            page["kotogara"].insert(1, {"id": "T99", "namae": "テストの論点", "shurui": "torikumi", "shurui_jotai": "一致"})
+        _, ato, _ = self.tsukuru(tasu)
+        tsugi = 1 + max(rh.bango(rh.ID_RONTEN, i) or 0 for i, _ in self.mae[rh.ID_RONTEN].values())
+        self.assertEqual(self.tashita(ato, rh.ID_RONTEN), [(f"r{tsugi:05d}", "")])
+        self.assertEqual(self.tashita(ato, rh.ID_KEIKA), [])
+
+    def test_gyo_nozoku(self):
+        # 足した行（最後の番号）を除き、そのあと別の行を足す。除いた番号は使い回さず、同じ行が戻れば前の ID を使う
+        n = len(self.mae[rh.ID_KEIKA])
+        _, tasu, d1 = self.tsukuru(self.tasu_gyo)
+        _, nozoku, d2 = self.tsukuru(lambda page: page["keika"].pop(0), d1)
+        key, = set(tasu[rh.ID_KEIKA]) - set(self.mae[rh.ID_KEIKA])
+        kieta = [k for k, v in nozoku[rh.ID_KEIKA].items() if v[1] == rh.HAZUSHITA]
+        self.assertEqual(len(kieta), 2)
+        self.assertEqual(nozoku[rh.ID_KEIKA][key], (f"k{n + 1:06d}", rh.HAZUSHITA))
+        self.assertEqual({k: v[0] for k, v in nozoku[rh.ID_KEIKA].items()}, {k: v[0] for k, v in tasu[rh.ID_KEIKA].items()})
+        _, betsu, _ = self.tsukuru(lambda page: self.tasu_gyo(page, "別の行"), d2)
+        self.assertEqual([v for k, v in betsu[rh.ID_KEIKA].items() if k not in tasu[rh.ID_KEIKA]], [(f"k{n + 2:06d}", "")])
+        self.assertEqual(betsu[rh.ID_KEIKA][key], (f"k{n + 1:06d}", rh.HAZUSHITA))
+        _, modoru, _ = self.tsukuru(self.tasu_gyo, d2)
+        self.assertEqual(modoru, tasu)
+
+    def test_hajimete(self):
+        # 台帳が無いときは、表のもとの並びの順に番号を付ける。いまの台帳と同じになる
+        _, ato, _ = self.tsukuru(lambda page: None, {rh.ID_RONTEN: [], rh.ID_KEIKA: []})
+        self.assertEqual(ato, self.mae)
+
+    def test_tomaru(self):
+        d = {f: [dict(r) for r in rows] for f, rows in self.moto.daicho.items()}
+        d[rh.ID_RONTEN][0]["id"] = "r99999"          # 旧版の ID の論点の台帳の ID を変える
+        with self.assertRaises(rh.RontenError):
+            self.tsukuru(lambda page: None, d)
+        d = dict(self.moto.daicho)
+        d[rh.ID_KEIKA] = d[rh.ID_KEIKA] + d[rh.ID_KEIKA][:1]
+        with self.assertRaises(rh.RontenError):
+            self.tsukuru(lambda page: None, d)
+
+
+if __name__ == "__main__":
+    unittest.main()
