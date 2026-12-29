@@ -1,0 +1,84 @@
+/* 新しい版の論点ノートの画面のスタイル（docs/design.md 5節の「新しい版の論点ノートの画面の部品」。2026-12-30）。tools/ronten_gamen.py が、
+   旧版の画面の tools/gamen_kihon.css と tools/gamen.css のあとに続けて、1つのファイルにする。クラス名は rg- で始める。値は5節の表の変数を使う。 */
+.ln-bar .ln-app{color:#fff}
+.rg-mihon{background:var(--ln-card);border-bottom:1px solid var(--ln-line);font-size:var(--ln-fs-sub);line-height:1.5}
+.rg-mihon p{margin:0 auto;padding:4px var(--ln-sp2);max-width:calc(var(--ln-honbun-1retsu) + 2*var(--ln-sp2))}
+.ln-wrapmain{min-width:0}
+a>[data-d],.inyo{white-space:break-spaces}
+.rg-waku{grid-template-columns:repeat(var(--rg-n,2),minmax(0,1fr)) minmax(0,2fr)!important}
+.rg-seireki{display:block;font-size:var(--ln-fs-sub);color:var(--ln-muted);line-height:1.5}
+.rg-hoka{margin:var(--ln-sp1) 0 0!important}.rg-hoka p{margin:0}
+.rg-dl{display:grid;grid-template-columns:7em minmax(0,1fr);gap:4px var(--ln-sp1);margin:4px 0 0}
+.rg-dl dt{font-size:var(--ln-fs-sub);color:var(--ln-muted);padding-top:2px}
+.rg-dl dd{margin:0;min-width:0;overflow-wrap:anywhere}
+.rg-h3 .rg-hidzuke{display:block;margin-left:0;font-weight:400}
+.rg-jotai{grid-template-columns:minmax(0,1fr) 4em}.rg-jotai dd{text-align:right}
+.rg-hito dd{font-weight:400}
+.rg-setsumei,.rg-items,.rg-list,.rg-moto,.rg-nakamei{list-style:none;margin:0;padding:0}
+.rg-setsumei>li{margin:0 0 12px}.rg-setsumei p{margin:0}
+.rg-moto{font-size:var(--ln-fs-sub)}.rg-moto li{display:inline-block;margin-right:var(--ln-sp2)}
+.rg-setsumei details.ln-more{margin:0}
+.rg-list li{display:flex;flex-wrap:wrap;justify-content:space-between;gap:0 var(--ln-sp2);padding:8px 0;border-bottom:1px solid var(--ln-line)}
+.rg-list li:last-child{border-bottom:0}
+details.rg-naka{border:1px solid var(--ln-line);border-radius:6px;margin:0 0 var(--ln-sp2);scroll-margin-top:64px}
+.rg-naka>summary{cursor:pointer;display:grid;grid-template-columns:minmax(0,1fr) 20px;gap:0 var(--ln-sp1);padding:10px 12px;background:#E4ECF7;border-radius:6px;list-style:none}
+.rg-naka[open]>summary{border-radius:6px 6px 0 0}
+.rg-naka>summary::-webkit-details-marker{display:none}
+.rg-naka>summary::after{content:"";grid-column:2;grid-row:1;width:9px;height:9px;margin:8px 0 0 4px;border-right:2px solid var(--ln-ai);border-bottom:2px solid var(--ln-ai);transform:rotate(45deg)}
+.rg-naka[open]>summary::after{transform:rotate(-135deg);margin-top:12px}
+.rg-naka>summary h3{margin:0;font-size:var(--ln-fs-ko);line-height:1.5;grid-column:1}
+.rg-naka>summary .ln-hosoku{grid-column:1}
+.rg-nakain{padding:4px 12px 12px}
+.rg-ko{font-weight:700;margin:var(--ln-sp2) 0 4px;padding-bottom:4px;border-bottom:1px solid var(--ln-line)}
+.rg-ko .ln-hosoku{margin-left:var(--ln-sp1)}
+.rg-nendo{margin:12px 0 4px;font-size:var(--ln-fs-sub);font-weight:700}
+.rg-hi{display:flex;flex-wrap:wrap;gap:2px var(--ln-sp1);align-items:center;margin:0!important}
+.rg-hi .ln-qshu{margin-right:0}
+.rg-shirushi{display:inline-block;font-size:var(--ln-fs-sub);line-height:1.6;color:var(--ln-ink);border:1px solid var(--ln-muted);border-radius:3px;padding:0 6px}
+.ln-qa{margin:0 0 var(--ln-sp2);scroll-margin-top:64px}
+.ln-qa .ln-turn{margin:12px 0 0}
+.ln-qa .spk{flex-wrap:wrap}.ln-qa .spk a{margin-left:auto}
+.rg-hokalink a{margin-right:var(--ln-sp2)}
+.ln-turn .rg-tsuzuki,.ln-q .rg-tsuzuki{margin:0}
+.ln-turn.kotae .rg-tsuzuki>summary{padding-left:12px}
+.rg-gyo{padding:12px 0;border-bottom:1px solid var(--ln-line);scroll-margin-top:64px}
+.rg-gyo:last-child{border-bottom:0}
+.rg-gyo>p{margin:0}
+.rg-gyo .ln-q{margin:var(--ln-sp1) 0 0}
+.rg-gyo details.ln-more{margin:4px 0 0}
+.rg-src>span{display:block}
+.rg-items li{padding:8px 0;border-bottom:1px solid var(--ln-line)}.rg-items li:last-child{border-bottom:0}
+.rg-items p{margin:0}
+.rg-h3{font-size:var(--ln-fs-ko);line-height:1.5;margin:var(--ln-sp3) 0 var(--ln-sp1);scroll-margin-top:64px}
+.ln-secb>.rg-h3:first-child,.rg-suji .rg-h3,.rg-maein>.rg-h3:first-child{margin-top:0}
+.rg-h3n{font-size:var(--ln-fs-ko);margin:0;line-height:1.5}
+.rg-suji{padding:12px 0;border-bottom:1px solid var(--ln-line)}
+.rg-suji .rg-h3{font-size:var(--ln-fs-ko)}
+.rg-hyo{width:100%;border-collapse:collapse;line-height:1.6;margin:0 0 var(--ln-sp1)}
+.rg-hyo th,.rg-hyo td{border:1px solid var(--ln-line);padding:6px var(--ln-sp1);text-align:left;vertical-align:top}
+.rg-hyo th{font-size:var(--ln-fs-sub);font-weight:400;background:#F6F8FB}
+.rg-hyo td{font-size:var(--ln-fs-sub)}
+.rg-hyo td.rg-atai{font-size:var(--ln-fs)}.rg-orazu{white-space:nowrap}
+.rg-hyo details.ln-more{margin:0}.rg-hyo details.ln-more>summary{padding:0}
+.rg-hyo blockquote,.rg-gyo blockquote{margin:0;padding:2px 0 2px 12px;border-left:3px solid var(--ln-ink);line-height:1.75}
+.rg-ato{margin:var(--ln-sp1) 0 0;padding:var(--ln-sp1) 12px;border:1px dashed var(--ln-muted);border-radius:4px}
+.rg-ato p{margin:0}
+.rg-chu{display:block}
+.rg-maein{padding:var(--ln-sp1) 0 0}
+.rg-mae{margin:var(--ln-sp1) 0 0}
+.rg-mae>summary{font-weight:700;border-color:var(--ln-ai)!important}
+.rg-nakamei{display:flex;flex-wrap:wrap;gap:4px var(--ln-sp1)}
+.rg-nakamei li{font-size:var(--ln-fs-sub);border:1px solid var(--ln-line);border-radius:3px;padding:0 8px;background:#F6F8FB}
+.ln-side .rg-sub a{padding-left:20px}
+@media screen and (max-width:767px){
+ .rg-waku{grid-template-columns:repeat(2,minmax(0,1fr))!important}
+ .rg-waku .rg-kikan{grid-column:1/-1}
+ .rg-dl:not(.rg-jotai){grid-template-columns:5.5em minmax(0,1fr)}
+ .rg-nakain{padding:4px 8px 8px}
+ .rg-hyo,.rg-hyo tbody,.rg-hyo tr,.rg-hyo td{display:block;width:auto}
+ .rg-hyo thead{display:none}
+ .rg-hyo tr{border:1px solid var(--ln-line);border-radius:4px;margin:0 0 var(--ln-sp1);padding:4px 0}
+ .rg-hyo td{border:0;display:grid;grid-template-columns:92px minmax(0,1fr);gap:var(--ln-sp1);padding:4px var(--ln-sp1)}
+ .rg-hyo td::before{content:attr(data-l);color:var(--ln-muted);font-size:var(--ln-fs-sub)}
+ .ln-qa .spk a{margin-left:0}
+}
