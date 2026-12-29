@@ -4,13 +4,17 @@
   teigi/ronten.tsv・ronten-naka.tsv・ronten-mae.tsv・ronten-page.tsv
   taio/ronten-ichi.tsv・ronten-keika.tsv・ronten-yoin.tsv・ronten-korekara.tsv・ronten-yosan.tsv・ronten-kisai.tsv・
   ronten-suji.tsv・ronten-shiteki.tsv
-あわせて、作業場所の番号と ID の対応（taio/yomi-ronten/id-ronten.tsv・id-keika.tsv）と、表に入れなかった行の一覧（irenai.tsv）を作る。
+あわせて、ID の台帳（taio/yomi-ronten/id-ronten.tsv・id-keika.tsv）と、表に入れなかった行の一覧（irenai.tsv）を作る。
+
+ID の台帳は、読んでから書く。台帳にある物は台帳の ID をそのまま使い、無い物には、これまでに使った番号の最大の次から続きの番号を付ける。
+台帳に在って、表のもとに無くなった物は、列 hazushita を 1 にして残し、番号を使い回さない（SCHEMA.md 9.2）。台帳のファイルが無いときだけ、
+初めから番号を付ける。
 
 使い方：
   python3 -B tools/ronten_hyo.py
       12の表と、上の3つのファイルを作って書く。
   python3 -B tools/ronten_hyo.py --kensa
-      作り直し、コミット済みのファイルと1字も違わないことを確認し、38の検査を行う（tools/kensa.py に入っている）。違いか、止まった
+      作り直し、コミット済みのファイルと1字も違わないことを確認し、42の検査を行う（tools/kensa.py に入っている）。違いか、止まった
       検査があれば、件数と該当を示して終了コード 1 で終わる。ファイルは書かない。
 
 入力の場所は tools/inputs.py と同じ（環境変数 HINO_CONTEXT_INPUTS）。inputs-ronten.lock.json の SHA のファイルを
@@ -18,6 +22,7 @@
 """
 import collections
 import csv
+import hashlib
 import io
 import json
 import os
@@ -53,9 +58,10 @@ COLUMNS = {
     "taio/ronten-shiteki.tsv": ["moto", "ronten", "yomi", "riyu", "chu"],
 }
 ID_RONTEN, ID_KEIKA, IRENAI = f"{YOMI}/id-ronten.tsv", f"{YOMI}/id-keika.tsv", f"{YOMI}/irenai.tsv"
+HAZUSHITA = "1"        # ID の台帳の列 hazushita。表のもとに無くなった物の行
 COLUMNS_MOTO = {
-    ID_RONTEN: ["page", "kotogara", "id", "name"],
-    ID_KEIKA: ["id", "page", "gyo_no_narabi", "gyo"],
+    ID_RONTEN: ["page", "kotogara", "id", "name", "hazushita"],
+    ID_KEIKA: ["id", "key", "page", "gyo", "hazushita"],
     IRENAI: ["表", "ページ", "ページの名前", "行", "理由"],
 }
 
@@ -167,6 +173,63 @@ class Moto:
         self.toi = {r["gyo"]: r for r in yomi("id-taio.tsv")}
         self.mae, self.ikisaki = yomi("mae-an.tsv"), yomi("ikisaki-saigo.tsv")
         self.shiteki_nashi, self.iken_nashi = yomi("shiteki-nashi.tsv"), yomi("iken-nashi.tsv")
+        self.daicho = {f: inputs.read_tsv(s, f, COLUMNS_MOTO[f]) for f, s in yomu((ID_RONTEN, ID_KEIKA), root).items()}
+        if len(self.daicho) == 1:
+            raise RontenError(f"ID の台帳の片方が無い（あるのは {list(self.daicho)[0]}）。番号を付け直さずに、無いほうを戻す")
+
+
+# ---- ID の台帳 ----
+
+def daicho_key(f, r):
+    """台帳の行の、物を1つに決める字。論点はページの番号と中の論点の番号、経過の行は列 key。"""
+    return (r["page"], r["kotogara"]) if f == ID_RONTEN else r["key"]
+
+
+def bango(f, i):
+    """新しい版で付けた ID の番号。旧版の論点の ID なら None。"""
+    m = re.match(r"^r(\d{5})$" if f == ID_RONTEN else r"^k(\d{6})$", i)
+    return int(m.group(1)) if m else None
+
+
+class Daicho:
+    """ID の台帳1つ。行の順は、いまの台帳の順のまま。足した物は終わりに置く。"""
+
+    def __init__(self, f, rows):
+        self.f = f
+        self.rows = {daicho_key(f, r): dict(r, hazushita=HAZUSHITA) for r in rows}   # 使った行の印は hiku で消す
+        ids = [r["id"] for r in rows if bango(f, r["id"]) is not None]
+        if len(self.rows) != len(rows) or kasanaru(ids):
+            raise RontenError(f"{f}：台帳のキーか ID が重なっている（{kasanaru([daicho_key(f, r) for r in rows] + ids)[:5]}）")
+        self.saigo = max((bango(f, i) for i in ids), default=0)
+
+    def hiku(self, key, old="", /, **ran):
+        """物の ID。old は旧版の論点の ID（あれば、それを使う）。ran は台帳の行のほかの列。"""
+        r = self.rows.get(key)
+        if r is None:
+            if not old:
+                self.saigo += 1
+                old = f"r{self.saigo:05d}" if self.f == ID_RONTEN else f"k{self.saigo:06d}"
+                if bango(self.f, old) is None:
+                    raise RontenError(f"{self.f}：番号の桁が足りない（{old}）")
+            r = self.rows[key] = {"id": old}
+        elif (old and r["id"] != old) or (not old and self.f == ID_RONTEN and bango(self.f, r["id"]) is None):
+            raise RontenError(f"{self.f}：台帳の ID（{r['id']}）と、表のもとの旧版の ID（{old or '無い'}）が違う（{key}）")
+        r.update(ran, hazushita="")
+        return r["id"]
+
+    def narabi(self):
+        return [[r[c] for c in COLUMNS_MOTO[self.f]] for r in self.rows.values()]
+
+
+def keika_key(p, x, kazu):
+    """経過の行の、台帳のキー。質問と答弁の番号があれば、その番号。無ければ、ページの番号、行の中身（種類、日、場所、引用。引用が空のときは
+    要約）のハッシュ、同じページの同じ中身の中の順番。kazu は、ページの中で出たハッシュの数（呼ぶたびに数える）。"""
+    if x.get("gyo"):
+        return x["gyo"]
+    naka = [x["shurui"], x.get("hi") or "", x["basho"], x.get("inyo") or x.get("naiyo") or ""]
+    h = hashlib.sha256(json.dumps(naka, ensure_ascii=False).encode("utf-8")).hexdigest()[:12]
+    kazu[h] += 1
+    return f"{p}/{h}/{kazu[h]}"
 
 
 # ---- 場所の字を ID にする ----
@@ -233,7 +296,8 @@ class Tsukuru:
         self.kazu = collections.Counter()
         self.irenai = []
         self.rid, self.ronten, self.naka_hyo = {}, [], []
-        self.keika, self.id_keika, self.shiteki, self.kid = [], [], [], {}
+        self.keika, self.shiteki, self.kid = [], [], {}
+        self.id_ronten, self.id_keika = (Daicho(f, moto.daicho.get(f, [])) for f in (ID_RONTEN, ID_KEIKA))
         self.ronten_no_id()
         self.toi_junbi()
         self.keika_no_gyo()
@@ -250,32 +314,26 @@ class Tsukuru:
         self.kazu[f"入れない：{hyo}：{riyu.split('（')[0]}"] += 1
 
     def ronten_no_id(self):
-        """論点の ID。旧版の ID がある論点はその ID、無い論点は r と5桁の通し番号。"""
-        jiko, n = self.m.jiko, 0
+        """論点の ID。旧版の ID がある論点はその ID、無い論点は、台帳の ID か、続きの番号（r と5桁の数字）。"""
+        jiko = self.m.jiko
         for p in self.m.pages:
-            d, old = self.m.page[p], self.m.page_ronten.get(p, "")
+            d, old, name = self.m.page[p], self.m.page_ronten.get(p, ""), self.m.name[p]
             if old and old not in jiko:
                 raise RontenError(f"ページの論点が旧版の事項の表に無い（{p} {old}）")
-            if old:
-                self.rid[p, None] = old
-            else:
-                n += 1
-                self.rid[p, None] = i = f"r{n:05d}"
+            self.rid[p, None] = i = self.id_ronten.hiku((p, ""), old, page=p, kotogara="", name=name)
+            if not old:
                 if not d.get("ronten_shurui"):
                     raise RontenError(f"ページの論点の種類が無い（{p}）")
-                self.ronten.append([i, self.m.name[p], d.get("namae_jotai") or "1人", d["ronten_shurui"],
-                                    d.get("ronten_shurui_jotai") or "",
+                self.ronten.append([i, name, d.get("namae_jotai") or "1人", d["ronten_shurui"], d.get("ronten_shurui_jotai") or "",
                                     " ".join(x for x in (d.get("namae_chu"), d.get("ronten_shurui_chu")) if x)])
             for k in d.get("kotogara") or []:
-                if k["id"] in jiko:
-                    self.rid[p, k["id"]] = k["id"]
-                else:
-                    n += 1
-                    self.rid[p, k["id"]] = i = f"r{n:05d}"
+                old = k["id"] if k["id"] in jiko else ""
+                self.rid[p, k["id"]] = i = self.id_ronten.hiku((p, k["id"]), old, page=p, kotogara=k["id"], name="")
+                if not old:
                     if not k.get("shurui"):
                         raise RontenError(f"中の論点の種類が無い（{p} {k['id']}）")
                     self.ronten.append([i, k["namae"], "1人", k["shurui"], k.get("shurui_jotai") or "", ""])
-                self.naka_hyo.append([self.rid[p, None], self.rid[p, k["id"]], "1人", ""])
+                self.naka_hyo.append([self.rid[p, None], i, "1人", ""])
 
     def naka(self, p, k):
         if k and (p, k) not in self.rid:
@@ -360,6 +418,7 @@ class Tsukuru:
         if any(v > 1 for v in kai.values()):
             raise RontenError(f"同じ質問と答弁が2回ある（{[k for k, v in kai.items() if v > 1][:5]}）")
         for p in self.m.pages:
+            kazu = collections.Counter()
             for i, x in enumerate(self.m.page[p]["keika"], 1):
                 if x.get("shiteki_moto") and x.get("moto") in SHITEKI_MOTO:
                     self.shiteki.append([x["shiteki_moto"], self.rid[p, None], x.get("yomi_jotai") or "", "",
@@ -371,9 +430,9 @@ class Tsukuru:
                     nani = f"行{i} {x.get('gyo') or ''} {str(x.get('naiyo') or x.get('inyo') or '')[:40]}"
                     self.nuku("keika", p, nani, riyu)
                     continue
-                self.kid[p, i] = k = f"k{len(self.keika) + 1:06d}"
+                key = keika_key(p, x, kazu)
+                self.kid[p, i] = k = self.id_keika.hiku(key, key=key, page=p, gyo=x.get("gyo") or "")
                 self.keika.append([k, *r])
-                self.id_keika.append([k, p, i, x.get("gyo") or ""])
 
     def keika_1gyo(self, p, x):
         """→ (ID を除いた行, "")。表に入れない行は (None, 理由)。"""
@@ -566,8 +625,7 @@ class Tsukuru:
                 "taio/ronten-ichi.tsv": self.ichi, "taio/ronten-keika.tsv": self.keika, "taio/ronten-yoin.tsv": self.yoin,
                 "taio/ronten-korekara.tsv": self.korekara, "taio/ronten-yosan.tsv": self.yosan,
                 "taio/ronten-kisai.tsv": self.kisai, "taio/ronten-suji.tsv": self.suji, "taio/ronten-shiteki.tsv": self.shiteki,
-                ID_RONTEN: [[p, k or "", v, "" if k else self.m.name[p]] for (p, k), v in self.rid.items()],
-                ID_KEIKA: self.id_keika, IRENAI: self.irenai}
+                ID_RONTEN: self.id_ronten.narabi(), ID_KEIKA: self.id_keika.narabi(), IRENAI: self.irenai}
         return {f: tsv_ji(c, rows[f], f) for f, c in (COLUMNS | COLUMNS_MOTO).items()}
 
 
@@ -635,8 +693,8 @@ def modoru(ue):
     return out
 
 
-def kensa38(files, jiko, nyu):
-    """12の表の字（files）の検査 → [(検査の名前, 合わない所の並び)]（38）。"""
+def kensa_zenbu(files, jiko, nyu):
+    """12の表と ID の台帳の字（files）の検査 → [(検査の名前, 合わない所の並び)]（42）。"""
     T = {f: inputs.read_tsv(files[f], f) for f in COLUMNS if f in files}
     ck = [("表が12ある", [f for f in COLUMNS if f not in files])]
     if ck[0][1]:
@@ -751,8 +809,22 @@ def kensa38(files, jiko, nyu):
     ck.append(("どの行も、列の数が見出しと同じ（セルにタブと改行が無い）",
                [(f, n) for f in COLUMNS for n, line in enumerate(files[f].split("\n")[:-1], 1)
                 if line.count("\t") != len(COLUMNS[f]) - 1 or "\r" in line or (n == 1 and line.split("\t") != COLUMNS[f])]))
-    gyo = [r["gyo"] for r in inputs.read_tsv(files[ID_KEIKA], ID_KEIKA) if r["gyo"]]
+    D = {f: inputs.read_tsv(files[f], f, COLUMNS_MOTO[f]) for f in (ID_RONTEN, ID_KEIKA)}
+    ima = {f: [r for r in rows if r["hazushita"] != HAZUSHITA] for f, rows in D.items()}
+    gyo = [r["gyo"] for r in ima[ID_KEIKA] if r["gyo"]]
     ck.append((f"1つの質問と答弁は、1回だけ置かれている（{len(gyo)}）", kasanaru(gyo)))
+
+    # ID の台帳
+    no = {f: [b for b in (bango(f, r["id"]) for r in rows) if b is not None] for f, rows in D.items()}
+    ck.append(("台帳の ID に重なりが無い（旧版の ID は、2つ以上のページに入る論点があるので除く）",
+               [(f, n) for f in D for n in kasanaru(no[f])]))
+    ck.append(("台帳のキーに重なりが無い", [(f, k) for f, rows in D.items() for k in kasanaru(daicho_key(f, r) for r in rows)]))
+    ck.append(("表に出る ID が全部、台帳に、外していない物としてある",
+               sorted((set(ids) | pset | naka) - {r["id"] for r in ima[ID_RONTEN]})
+               + sorted(set(kid) - {r["id"] for r in ima[ID_KEIKA]})))
+    ck.append(("台帳の番号に抜けが無く、印の字が正しい（外した物の行を消していない）",
+               [(f, n) for f in D for n in sorted(set(range(1, max(no[f], default=0) + 1)) - set(no[f]))]
+               + [(f, r["id"]) for f, rows in D.items() for r in rows if r["hazushita"] not in ("", HAZUSHITA)]))
     return ck
 
 
@@ -787,9 +859,10 @@ def kensa(moto, nyu, out=sys.stdout):
     print(f"作り直しとの違い：{len(chi)} 件（ファイル {len(files)}）", file=out)
     for c in chi:
         print(f"  - {c}", file=out)
-    if ID_KEIKA not in aru:
+    if any(f not in aru for f in (ID_RONTEN, ID_KEIKA)):
+        print("止めた：ID の台帳が無い", file=out)
         return 1
-    ck = kensa38(aru, moto.jiko, nyu)
+    ck = kensa_zenbu(aru, moto.jiko, nyu)
     ng = [n for n, (_, bad) in enumerate(ck, 1) if bad]
     for n, (name, bad) in enumerate(ck, 1):
         print(f"{n:2d} {f'止まった（{len(bad)}）' if bad else '通った'} {name}", file=out)
@@ -809,6 +882,8 @@ def kaku(moto, nyu, root=REPO):
             fh.write(s)
         print(f"{f}：{s.count(chr(10)) - 1} 行")
     print(f"新しい ID の論点 {len(t.ronten)}、経過の行の ID {len(t.keika)}、入れなかった行 {len(t.irenai)}")
+    for d in (t.id_ronten, t.id_keika):
+        print(f"{d.f}：最後の番号 {d.saigo}、外した物 {sum(r['hazushita'] == HAZUSHITA for r in d.rows.values())}")
     for k, v in sorted(t.kazu.items()):
         print(f"  {k} {v}")
     return 0
