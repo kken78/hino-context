@@ -1,0 +1,52 @@
+{
+ "jigyo": "M666",
+ "namae": "農林水産業費雑入の固定納付金",
+ "hani": "固定納付金を含む。",
+ "bunya": [],
+ "hani_ato": "令和5年3月の委員会では、令和5年度一般会計予算の審査で、農林水産業費の雑入の固定納付金についての質疑があった。",
+ "kotogara": [],
+ "keika": [
+  {
+   "hi": "2023-03-13",
+   "hokoku_bi": "2023-03-22",
+   "shurui": "委員会での問い",
+   "ba": "委員会",
+   "kotogara": "",
+   "dare": "委員",
+   "naiyo": "令和５年度一般会計予算の審査（農林水産業費・土木費）で、農林水産業費の雑入の固定納付金について質疑があった。",
+   "kotae": "",
+   "kotae_no_riyu": "",
+   "jiki": "",
+   "kingaku": "",
+   "basho": "0000007191_20230322_0009",
+   "inyo": "農林水産業費雑入の固定納付金",
+   "gyo": "mh153-i80",
+   "moto": "iinkai",
+   "hi_mae": "2023-03-10"
+  }
+ ],
+ "yoin": [],
+ "ima": [],
+ "korekara": [],
+ "keikaku_no_kijutsu": [],
+ "yosan": [],
+ "okibasho": [],
+ "shiryo_kankei": [],
+ "ronten_minaoshi": [],
+ "tarinai": [],
+ "mayoi": [],
+ "ronten_shurui": "atai",
+ "ronten_shurui_jotai": "3人め",
+ "ichi_jotai": "3人め",
+ "ichi": [
+  "㉞(1)"
+ ],
+ "ichi_riyu": {
+  "㉞(1)": "予算の雑入にある納付金で、お金の出入りそのものの話に当たる"
+ },
+ "hani_ato_mae": "農林水産業費の雑入にある固定納付金を扱う。",
+ "hani_ato_moto": [
+  "行1"
+ ],
+ "hani_ato_jotai": "照合"
+}
