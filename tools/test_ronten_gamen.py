@@ -1,6 +1,8 @@
 """tools/ronten_gamen.py と tools/ronten_gamen_kensa.py のテスト（docs/design.md 4節の「新しい版の論点ノートの画面」。2026-12-30）。"""
+import collections
 import os
 import sys
+import tempfile
 import unittest
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
@@ -8,6 +10,7 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import build_note as bn  # noqa: E402
 import ronten_gamen as rg  # noqa: E402
 import ronten_gamen_kensa as rk  # noqa: E402
+import ronten_gamen_tsukai as rt  # noqa: E402
 
 
 class TestHiduke(unittest.TestCase):
@@ -153,12 +156,32 @@ class TestPage(unittest.TestCase):
         n = max(rg.group(self.D.suji["r00009"], "naka").values(), key=len)
         mae, sep, ato = P.suji_hyo("", n).partition(nokori)
         self.assertEqual((mae.count(" data-r="), ato.count(" data-r="), bool(sep)), (rg.MISERU_SUJI, len(n) - rg.MISERU_SUJI, True))
-        self.assertIn(self.D.K.B("rg-nokori", n=len(n) - rg.MISERU_SUJI), ato)
+        self.assertIn(self.D.K.B("rg-nokori-suji", n=len(n) - rg.MISERU_SUJI), ato)
+        # 論点に付かない行の表では、「この論点の」と書かない
+        self.assertIn(self.D.K.B("rg-nokori", n=len(n) - rg.MISERU_SUJI), P.suji_hyo("", n, False))
         self.assertNotIn("rg-onaji", ato.partition("<tbody>")[2].partition("</th>")[0])      # たたむ表の初めの行に、項目の名前が見える
         self.assertNotIn(nokori, P.suji_hyo("", n[:rg.MISERU_SUJI]))
         for h, kazu in ((P.korekara_html(), rg.MISERU_KOREKARA), (P.shiteki_html(), rg.MISERU_SHITEKI)):
             for x in h.split('<h3 class="rg-h3">')[1:]:
                 self.assertLessEqual(x.partition(nokori)[0].count('class="rg-gyo"'), kazu)
+
+    def test_nokori(self):
+        # 経過の「残りを表示」は、残りの中身を、並びのとおりに、種類と数で書く。種類が1つでも、種類の名前を書く。字を変えると、検査が止まる
+        K = self.D.K
+        shu = {x["id"]: x["shu"] for v in self.D.keika.values() for x in v}
+        for i in ("r00009", "r00272", "b33-01"):
+            P, y = self.yomu(i)
+            naka = {x["_q"]: x["naka"] for x in self.D.suji[i]}
+            self.assertEqual(rk.nokori_mondai(y, K, shu, naka), [])
+            x = next(x for x in y.nokori if x["ran"] == "s-keika")
+            x["ji"] = x["ji"].replace("（", "（ほか")
+            self.assertEqual(len(rk.nokori_mondai(y, K, shu, naka)), 1)
+        rows = [x for x in P.k if x["shu"] in rg.SHITSUMON][:rg.MISERU + 1]
+        self.assertIn(K.B("rg-nokori-shu", shu=K.B("gamen-waku-gikai-m") + " 1"), P.keika_naka(rows))
+        # 数値の欄の終わりの残りの論点は、別の文で、残りの行の数を書く
+        P, y = self.yomu("r00272")
+        x = [x for x in y.nokori if x["ran"] == "s-suji" and x["hyo"]]
+        self.assertEqual([a["ji"] for a in x], [K.B("rg-nokori-suji-hoka", n=len(x[0]["gyo"]))])
 
     def test_ue(self):
         # ページの上へ戻るボタンの言葉は、読み上げと title にだけ出す
@@ -258,6 +281,53 @@ class TestPage(unittest.TestCase):
         # 旧版の分野だけの位置づけ（事項の表の theme）も使い、同じ分野の基本施策があるときは、分野だけの行を除く
         self.assertEqual(self.D.oku("b02-78"), ["②"])
         self.assertEqual(self.D.oku("kaigo20"), ["⑱(1)"])
+
+
+class TestTsukai(unittest.TestCase):
+    """「使い方」のページ。画像は撮らずに、作った値で確認する。"""
+
+    @classmethod
+    def setUpClass(cls):
+        cls.D, cls.H = rg.Data(), rt.Hyo()
+
+    def kaku(self, s):
+        f = tempfile.NamedTemporaryFile("w", suffix=".tsv", delete=False, encoding="utf-8")
+        self.addCleanup(os.remove, f.name)
+        with f:
+            f.write(s)
+        return f.name
+
+    def test_hyo(self):
+        # 節は9つと後半。どの節にも、PC とスマホの画像がある。形の違う表は止まる
+        self.assertEqual(list(self.H.setsu), [*"123456789", rt.ATO])
+        self.assertEqual(set(self.H.kumi), set("123456789"))
+        with open(rt.HYO, encoding="utf-8") as f:
+            t = f.read()
+        for a, z in (("01-kensaku-sp", "01-kensaku-pc"), ("gyo\t2\t03-kekka\t2", "gyo\t2\t03-kekka\t4"), ("gazo\t9\t16-id-sp\t\t390", "gazo\t9\t16-id-sp\t\t1280")):
+            self.assertIn(a, t)
+            with self.assertRaises(SystemExit):
+                rt.Hyo(self.kaku(t.replace(a, z)))
+
+    def test_page(self):
+        ichi = {g: dict(file=f"tsukai/{g}.png", w=700 if g.endswith("pc") else 390, h=300, bytes=1,
+                        shirushi=[dict(n=r["n"], x=10 * k, y=10) for k, r in enumerate(self.H.gyo_of(g[:-3]), 1)]) for g in self.H.gazo}
+        h = rt.Tsukai(self.D, self.H, ichi).tsukuru()
+        y = rk.Yomu(h)
+        self.assertEqual([i for i in y.ran], [f"t-{n}" for n in range(1, 10)] + ["s-note"])
+        self.assertEqual([g["alt"] for g in y.gazo], [r["naiyo"] for r in self.H.gazo.values()])
+        self.assertEqual(h.count('class="ln-tm"'), 2 * sum(bool(r["n"]) for r in self.H.gyo))
+        self.assertNotIn(f'href="{rg.TSUKAI}"', h)          # 自分のページでは、上の帯の字をリンクにしない
+        self.assertIn(f'class="ln-babout" href="{rg.TSUKAI}"', rg.Ichiran(self.D).top())
+        for x in ("{hani}", "{sakusei}", "{han}"):
+            self.assertNotIn(x, h)
+
+    def test_hani(self):
+        # 会議録の範囲は、発言のあった会議の日で決める（発言が述べている、昔のできごとの日では決めない）
+        a, z = rt.kaigi_hani(self.D)
+        hi = collections.Counter(x["hi"] for v in self.D.keika.values() for x in v if x["hi"])
+        self.assertLess(min(hi), a)
+        self.assertLessEqual(a, z)
+        self.assertRegex(a, r"^20\d\d-\d\d-\d\d$")
 
 
 if __name__ == "__main__":

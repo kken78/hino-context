@@ -20,7 +20,10 @@
      押せる所の高さ、欄の帯、左のメニュー、印刷の形（ブラウザ）。部品の一覧へのリンクが、どのページにも無い
   11. 閉じた欄と、要素から要素への移動：初めに開いている欄が、説明と経過だけ（経過の行が無いページは、説明と次の1つ）。欄の終わりに、次の欄への
      リンクがある（全部のページ）。リンクで移ると閉じた欄が開き、見出しが画面に残る部品に隠れず、「戻る」でもとの位置へ戻る。閉じるボタン、
-     画面に残る論点の名前、丸いボタンの場所、動きを減らす設定、印刷の形（ブラウザ）
+     画面に残る論点の名前、丸いボタンの場所と出し入れ、動きを減らす設定、印刷の形（ブラウザ）
+  12. 「残りを表示」の字：経過は種類と数、数値は行の数が、たたみの中の行と合う（全部のページ）
+  13. 「使い方」のページ：文の表の全部の行と画像がページにある。「」で引いた画面の字が、画面の言葉の表にある。会議録の範囲が、表から数え直した
+     ものと同じ。番号の印が、画像の中にあり、重ならない（ブラウザ）
 表と入力から出した字の中の「使わない」言葉は、数を出すだけで、止めない（画面の都合で、データの字を直さないため）。
 """
 import base64
@@ -43,6 +46,9 @@ import ronten_gamen as rg  # noqa: E402
 import ronten_hyo as rh  # noqa: E402
 
 TOOL = os.path.join(HERE, "ronten_gamen.py")
+TOOL_TSUKAI = os.path.join(HERE, "ronten_gamen_tsukai.py")
+TSUKAI_YOI = {"当たる", "区切り"}      # 2節の「使わない」言葉のうち、依頼者が了承した「使い方」のページの文（2026-12-30）にあるもの。このページだけで使う
+BROWSER_JI = {"戻る"}        # 「使い方」のページの「」の字のうち、画面ではなく、ブラウザのボタンの名前
 HIKENAI_MAX = 50
 HABA = (320, 360, 390, 768, 1280)
 CHIISAI = 14
@@ -77,6 +83,8 @@ class Yomu(HTMLParser):
         self.mae = []                       # 論点1つ（details.rg-naka）ごとの、中の「残りを表示」の数
         self.zenbu = ""                     # 引用のほかの字の全部（要素ごとに改行）
         self.onaji, self.onaji_ji = [], ""  # 同じ質問項目で取り上げられた事業・制度のリンクと、その欄の字
+        self.nokori = []                    # 「残りを表示」ごとの、欄の id、字、中の経過などの行の id、数値の行、論点の表の数
+        self.gazo = []                      # 画像（img の属性）
         self.feed(h)
         self.close()
         if self.st:
@@ -91,6 +99,9 @@ class Yomu(HTMLParser):
             self.yomikomi.append(a.get("href", ""))
         if t == "meta" and a.get("name") == "robots" and a.get("content") == "noindex":
             self.robots += 1
+        if t == "img":
+            self.gazo.append(a)
+            self.bun += [a["alt"]] if a.get("alt") else []
         if a.get("aria-label"):
             self.bun.append(a["aria-label"])
         if a.get("id"):
@@ -101,6 +112,13 @@ class Yomu(HTMLParser):
         if t == "li" and kado and any(x[3] == "rg-gian" for x in self.st):
             self.gian[kado] = self.gian.get(kado, 0) + 1
         cls, ran = a.get("class", "").split(), next((x[4] for x in reversed(self.st) if x[0] == "section"), "")
+        for x in self.st:
+            if isinstance(x[5], dict):
+                x[5]["ids"] += [a["id"]] if t == "article" or "rg-gyo" in cls and a.get("id") else []
+                x[5]["gyo"] += [a["data-r"]] if a.get("data-r") else []
+                x[5]["hyo"] += "rg-suji" in cls
+        if "rg-mae" in cls:
+            self.nokori.append(dict(ran=ran, ji="", ids=[], gyo=[], hyo=0))
         if t == "section" and "ln-sec" in cls:
             self.ran.append(a.get("id", ""))
         if "rg-toji" in cls:
@@ -121,7 +139,8 @@ class Yomu(HTMLParser):
                 self.gyo_link[kado].append(a["href"])
         if t in KARA:
             return
-        self.st.append((t, a.get("data-q"), "data-d" in a or t == "title", a.get("class", ""), a.get("id", "") if t in ("article", "section") else ""))
+        self.st.append((t, a.get("data-q"), "data-d" in a or t == "title", a.get("class", ""), a.get("id", "") if t in ("article", "section") else "",
+                        self.nokori[-1] if "rg-mae" in cls else None))
 
     def handle_endtag(self, t):
         if t in KARA:
@@ -135,6 +154,8 @@ class Yomu(HTMLParser):
             return
         if any(x[4] == "s-onaji" for x in self.st):
             self.onaji_ji += d + "\n"
+        if len(self.st) > 1 and self.st[-1][0] == "summary" and self.st[-2][5] is not None:
+            self.st[-2][5]["ji"] += d
         q = next((x[1] for x in reversed(self.st) if x[1]), None)
         if q:
             self.q[q] = self.q.get(q, "") + d
@@ -155,6 +176,74 @@ def ran_mondai(y, keika):
     tsugi = {i: f"#{z}" for i, z in zip(y.ran, y.ran[1:]) if i in y.toji}
     return ([f"初めに開いている欄 {hiraku}"] if hiraku != hoshii or set(y.ran) - set(y.toji) != set(y.ran) & set(rg.HIRAKU) else []) + (
         [f"次の欄へのリンク {y.tsugi}"] if y.tsugi != tsugi else []) + ([f"たたみの重なり {y.fukasa}"] if y.fukasa > 2 else [])
+
+
+def nokori_mondai(y, K, shu, naka):
+    """「残りを表示」の字が、たたみの中の行と合うか。shu は、経過の行の id → 種類、naka は、数値の行 → 論点（空は、論点に付かない行）。→ 問題の並び"""
+    out = []
+    for x in y.nokori:
+        if x["ran"] == "s-keika":
+            c = collections.Counter(K.B("gamen-waku-gikai-m") if shu[i] in rh.SHITSUMON else K.D("経過の種類", shu[i]) for i in x["ids"])
+            hoshii = K.B("rg-nokori-shu", shu="、".join(f"{a} {n}" for a, n in c.items())) if c else ""
+        elif x["ran"] == "s-suji":
+            key = "rg-nokori-suji-hoka" if x["hyo"] else "rg-nokori-suji" if all(naka[q] for q in x["gyo"]) else "rg-nokori"
+            hoshii = K.B(key, n=len(x["gyo"]))
+        else:
+            hoshii = K.B("rg-nokori", n=re.sub(r"\D", "", x["ji"]))
+        out += [f"「{x['ji']}」が、中の行（{hoshii}）と違う"] if x["ji"] != hoshii else []
+    return out
+
+
+RE_KAGI = re.compile(r"「([^「」]+)」")
+
+
+def tsukai_kensa(out, y, D, hyo):
+    """「使い方」のページ：文の表の行、画像、「」の字、会議録の範囲。y は、ページの Yomu。→ 問題の並び"""
+    import gamen_tsukai as gt
+    import ronten_gamen_tsukai as rt
+    K, H = D.K, rt.Hyo()
+    # 会議録の範囲を、経過の表の、発言の ID の中の日から数え直す
+    hi = [m for x in hyo["taio/ronten-keika"] for m in re.findall(r"sp:[^,/]*_(\d{8})_", x["moto"])]
+    hani = K.B("kikan", **{k: rg.nendo(f"{d[:4]}-{d[4:6]}") for k, d in (("a", min(hi)), ("z", max(hi)))})
+    ji = y.zenbu.split("\n")
+    ng = [f"文の表の行が、ページに無い（{t}）" for r in H.rows for t in ([r["koumoku"], r["naiyo"].replace("{hani}", hani)] if r["shu"] != "gazo" else [])
+          if t and not t.startswith("{") and t not in ji and not (r["shu"] == "setsu" and K.B("gamen-tg-midashi", n=r["setsu"], dai=t) in ji)]
+    ng += [f"{k} の行が、ページに無い" for k in K.design.h2 if re.match("gamen-ab-(sk|hn)-", k) and K.B(k, hi="", commit="", repos="").partition("｜")[0] not in ji]
+    with open(os.path.join(out, gt.DIR, gt.ICHI), encoding="utf-8") as f:
+        ichi = json.load(f)
+    if [(g["src"], g["alt"]) for g in y.gazo] != [(f"{gt.DIR}/{g}.png", H.gazo[g]["naiyo"]) for g in H.gazo] or set(ichi) != set(H.gazo):
+        ng.append("画像の並びか代わりの文が、文の表と違う")
+    ng += [f"画像が無い（{g['src']}）" for g in y.gazo if not os.path.isfile(os.path.join(out, g["src"]))]
+    kotoba = {x.partition("（{")[0] for t in [*K.rg.values(), *K.design.h2.values(), *(v[0] for v in K.design.h1.values())] for x in (t, t.partition("｜")[0])}
+    for r in H.rows:
+        for w in RE_KAGI.findall(r["koumoku"] + r["naiyo"]):
+            data = r["shu"] == "gazo" and (w in {D.name(i) for i in D.page} or w in r["page"])        # 代わりの文の、事業・制度の名前と、入力した言葉
+            ng += [f"「{w}」が、画面の言葉の表に無い"] if w not in kotoba | BROWSER_JI and not data else []
+    return ng
+
+
+def tsukai_browser(out):
+    """「使い方」のページの番号の印：画像の中にあり、重ならず、幅 1280px で、画面の字に重ならない。画像が全部読める。→ 問題の並び"""
+    import gamen_browser as gb
+    import gamen_tsukai as gt
+    with open(os.path.join(out, gt.DIR, gt.ICHI), encoding="utf-8") as f:
+        ji = {v["file"]: v["ji"] for v in json.load(f).values()}
+    ng = []
+    with Browser() as b:
+        for w in HABA:
+            pg = b.hiraku(os.path.join(out, rg.TSUKAI), w)
+            pg.evaluate("document.querySelectorAll('img').forEach(i=>i.loading='eager')")
+            try:
+                pg.wait_for_function("[...document.images].every(i=>i.complete&&i.naturalWidth>0)", timeout=20000)
+            except Exception as e:
+                ng.append(f"幅{w}：画像を読めない（{type(e).__name__}）")
+            x = pg.evaluate(gb.JS_TSUKAI, ji)
+            ng += [f"幅{w}：印が{t} {v}" for k, t in (("soto", "画像の外"), ("kasanari", "重なる"), ("mienai", "見えない")) for v in x[k]]
+            ng += [f"幅{w}：印が画面の字に重なる {v}" for v in x["moji"]] if w == 1280 else []
+            narabi = pg.evaluate("[...document.querySelectorAll('.rg-gz')].every(g=>{const [a,b]=[...g.children].map(e=>e.getBoundingClientRect());return innerWidth>1247?b.left>=a.right:b.top>=a.bottom})")
+            ng += [] if x["n"] and narabi else [f"幅{w}：印が無いか、PC とスマホの画像の並びが違う"]
+            pg.close()
+    return ng
 
 
 RE_GIIN_KAZU = re.compile(r"\S 議員\n?[ 　]*[（(]?\d+(?:件|回|問|）|\)|\n)")      # 議員の名前のすぐあとの数
@@ -270,13 +359,14 @@ def erabu(hyo, out):
          ("数値の多いページ", max(page, key=lambda i: n["suji"][i])), ("計画の記述の多いページ", max(page, key=lambda i: n["kisai"][i])),
          ("いちばん大きいページ", ookii)]
     shitsumon = max(glob.glob(os.path.join(out, "iq-*.html")), key=os.path.getsize)
-    return [(a, f"{i}.html") for a, i in e] + [("質問項目のページ", os.path.basename(shitsumon)), ("検索のページ", rg.SAGASU), ("分野の一覧", os.path.basename(bunya)), ("置く先の無いものの一覧", rg.NASHI), ("トップページ", rg.INDEX), ("部品の一覧", rg.BUHIN)]
+    return [(a, f"{i}.html") for a, i in e] + [("質問項目のページ", os.path.basename(shitsumon)), ("検索のページ", rg.SAGASU), ("分野の一覧", os.path.basename(bunya)), ("置く先の無いものの一覧", rg.NASHI), ("トップページ", rg.INDEX), ("使い方のページ", rg.TSUKAI),
+                                                           ("部品の一覧", rg.BUHIN)]
 
 
-# 横に動かせる所（表の枠と、欄の帯）の中は、はみ出しに数えない
+# 横に動かせる所（表の枠、欄の帯、「使い方」のページの画像）の中は、はみ出しに数えない
 SHIRABE = """()=>{document.querySelectorAll('details').forEach(d=>d.open=true);const w=document.documentElement.clientWidth,o=[],s=[];
 document.querySelectorAll('body *').forEach(e=>{const r=e.getBoundingClientRect();if(!r.width||e.closest('.ln-sr'))return;
-if(r.right>w+1&&!(e.parentElement&&e.parentElement.closest('.ln-hyo-w,.rg-obi ul')))o.push(e.tagName+'.'+e.className+' '+Math.round(r.right));
+if(r.right>w+1&&!(e.parentElement&&e.parentElement.closest('.ln-hyo-w,.rg-obi ul,.ln-tg')))o.push(e.tagName+'.'+e.className+' '+Math.round(r.right));
 if([...e.childNodes].some(n=>n.nodeType===3&&n.textContent.trim())&&parseFloat(getComputedStyle(e).fontSize)<%d)s.push(e.tagName+'.'+e.className)});
 return {haba:document.documentElement.scrollWidth-w,o:[...new Set(o)].slice(0,4),s:[...new Set(s)].slice(0,4),h:document.documentElement.scrollHeight}}""" % CHIISAI
 
@@ -296,13 +386,16 @@ class Browser:
         self.br.close()
         self.p.stop()
 
-    def hiraku(self, path, w, h=844, sp=False, ugoki=True):
-        """ugoki は、なめらかな動きをするか（しないときは、動きを減らす設定にする）。"""
-        pg = self.br.new_page(viewport={"width": w, "height": h}, is_mobile=sp, has_touch=sp, reduced_motion="no-preference" if ugoki else "reduce")
+    def hiraku(self, path, w, h=844, sp=False, ugoki=True, bai=1, js=True):
+        """path が None のときは、ページを開かない。ugoki は、なめらかな動きをするか（しないときは、動きを減らす設定にする）。bai は、画素の数の倍率、
+        js は、スクリプトを動かすか。"""
+        pg = self.br.new_page(viewport={"width": w, "height": h}, is_mobile=sp, has_touch=sp, reduced_motion="no-preference" if ugoki else "reduce",
+                              device_scale_factor=bai, java_script_enabled=js)
         pg.mondai = []
         pg.on("pageerror", lambda e: pg.mondai.append(f"スクリプトの誤り：{e}"))
         pg.on("request", lambda r: None if r.url.startswith("file:") else pg.mondai.append(f"外への通信：{r.url}"))
-        pg.goto("file://" + os.path.abspath(path))
+        if path:
+            pg.goto("file://" + os.path.abspath(path))
         return pg
 
 
@@ -567,6 +660,36 @@ def ue_kensa(b, path):
     return m
 
 
+MARU = "document.querySelector('.rg-ue a').checkVisibility({visibilityProperty:true})"
+
+
+def maru_kensa(b, path):
+    """丸いボタンの出し入れ：頭の1画面と、下へ進む間は見えず、キーボードでも移れない。上へ動かすと見える。ページの終わりで見える。スクリプトが
+    動かないときは、いつも出す。動きを減らす設定のときは、出し入れの動きが無い。"""
+    m = []
+    for w, h in ((390, 844), (1280, 900)):
+        for ugoki in (True, False):
+            pg = b.hiraku(path, w, h, ugoki=ugoki)
+            H = pg.evaluate("document.documentElement.scrollHeight")
+            for na, y, hoshii in (("ページの頭", 0, False), ("頭の1画面の中", h // 2, False), ("下へ進む", int(h * 1.3), False), ("下へ進む", int(h * 1.6), False),
+                                  ("上へ動かす", int(h * 1.5), True), ("もう1度、下へ進む", int(h * 1.7), False), ("ページの終わり", H, True),
+                                  ("終わりから上へ動かす", H - int(h * 1.4), True), ("頭の1画面の中へ戻る", h // 2, False)):
+                pg.evaluate("y=>scrollTo({top:y,behavior:'instant'})", y)
+                pg.wait_for_timeout(350 if ugoki else 80)
+                if pg.evaluate(MARU) != hoshii:
+                    m.append(f"幅{w}：丸いボタン（{na}）が、{'見えない' if hoshii else '見える'}")
+                if pg.evaluate("()=>{const a=document.querySelector('.rg-ue a');a.focus({preventScroll:true});const r=document.activeElement===a;a.blur();return r}") != hoshii:
+                    m.append(f"幅{w}：丸いボタン（{na}）へ、キーボードで移れるかが、見えるかと違う")
+            if (pg.evaluate("getComputedStyle(document.querySelector('.rg-ue')).transitionDuration") != "0s") != ugoki:
+                m.append(f"幅{w}：丸いボタンの出し入れの動きが、設定と違う")
+            pg.close()
+        pg = b.hiraku(path, w, h, js=False)
+        if not pg.locator(".rg-ue a").is_visible():
+            m.append(f"幅{w}：スクリプトが動かないとき、丸いボタンが見えない")
+        pg.close()
+    return m
+
+
 def ugoki_kensa(b, path):
     """なめらかな動き：ふつうの設定では途中の位置を通り、動きを減らす設定では通らない。枠の線は、2秒ほどで消える。"""
     m = []
@@ -600,6 +723,7 @@ def idou_kensa(out, pages):
                 ng += [f"{na} {f} 幅{w}：{x}" for x in idou_page(b, path, w, h)]
             ng += [f"{na} {f} {x}" for x in ue_kensa(b, path)]
         ng += ugoki_kensa(b, os.path.join(out, f"{rg.BUHIN_REI}.html"))
+        ng += maru_kensa(b, os.path.join(out, f"{rg.BUHIN_REI}.html"))
     return ng
 
 
@@ -741,8 +865,9 @@ def kensa(out=rg.OUT):
 
     K = rg.Kotoba()
     hyo = {f[:-4]: rh.read_tsv(f) for f in rh.COLUMNS}
-    with open(TOOL, encoding="utf-8") as f, open(rg.SAGASU_PATH, encoding="utf-8") as g:
-        miru("ページを作るツールの中に、3節の言葉が書かれていない", kotoba_kensa(K, f.read(), g.read()), f"新しい版の行 {len(K.rg)}")
+    with open(TOOL, encoding="utf-8") as f, open(TOOL_TSUKAI, encoding="utf-8") as t, open(rg.SAGASU_PATH, encoding="utf-8") as g:
+        miru("ページを作るツールの中に、3節の言葉が書かれていない", kotoba_kensa(K, f.read(), g.read())
+             + [x for x in kotoba_kensa(K, t.read()) if x.startswith("ツール")], f"新しい版の行 {len(K.rg)}")
     miru("データの側の値と、画面の言葉の表が合う", data_kensa(K, hyo))
     with open(os.path.join(out, rg.KIROKU), encoding="utf-8") as f:
         kiroku = json.load(f)
@@ -756,9 +881,9 @@ def kensa(out=rg.OUT):
     page = [x["id"] for x in hyo["teigi/ronten-page"]]
     files = {f for f in os.listdir(out) if f.endswith(".html")}
     bunya = [rg.bunya_file(chr(c)) for c in (*range(0x2460, 0x2474), *range(0x3251, 0x325f))]       # ①〜⑳、㉑〜㉞
-    hoshii = {f"{i}.html" for i in page} | set(bunya) | {rg.INDEX, rg.SAGASU, rg.BUHIN} | set(shitsumon)
-    miru("ページを持つ論点の全部と、質問項目の全部と、34の分野の一覧と、検索のページと、トップページと、部品の一覧がある", [f"無い：{x}" for x in sorted(hoshii - files)]
-         + [f"余り：{x}" for x in sorted(files - hoshii - {rg.NASHI})], f"事業・制度のページ {len(page)}、質問項目のページ {len(shitsumon)}、一覧 {len(files) - len(page) - len(shitsumon) - 3}")
+    hoshii = {f"{i}.html" for i in page} | set(bunya) | {rg.INDEX, rg.SAGASU, rg.BUHIN, rg.TSUKAI} | set(shitsumon)
+    miru("ページを持つ論点の全部と、質問項目の全部と、34の分野の一覧と、検索のページと、トップページと、使い方のページと、部品の一覧がある", [f"無い：{x}" for x in sorted(hoshii - files)]
+         + [f"余り：{x}" for x in sorted(files - hoshii - {rg.NASHI})], f"事業・制度のページ {len(page)}、質問項目のページ {len(shitsumon)}、一覧 {len(files) - len(page) - len(shitsumon) - 4}")
 
     want, kasanari = inyo_hoshii(hyo, nozoku)
     for k, v in D.shitsumon.items():           # 質問項目のページの引用は、事業・制度のページと同じ行の引用
@@ -769,6 +894,9 @@ def kensa(out=rg.OUT):
     p_giin, p_tatami, p_onaji, onaji, n_onaji = [], [], [], onaji_hoshii(hyo, D), 0
     p_inyo, p_gyo, p_bun, p_naka, p_waku, p_link, p_suji, p_gian, p_toi = [], [], [], [], [], [], [], [], []
     n_suji, n_gian = 0, collections.Counter()
+    p_nokori, n_nokori, p_tsukai = [], 0, ["ページを読めない"]
+    shu = {x["id"]: x["shu"] for x in hyo["taio/ronten-keika"]}
+    suji_naka = {f"suji:{n}": x["naka"] for n, x in enumerate(hyo["taio/ronten-suji"], 1)}
     n_inyo, data_ng, data_page = 0, collections.Counter(), set()
     n_gyo = {t: collections.Counter(x["ronten"] for n, x in enumerate(hyo[f"taio/ronten-{t}"], 1)
                                     if (t, n) not in nozoku and f"{t}:{n}" not in kasanari) for t in rg.Data.HYO}
@@ -793,7 +921,11 @@ def kensa(out=rg.OUT):
         ids[f], link[f] = set(y.ids), [h for h in y.href if not h.startswith("https://")]
         p_giin += [f"{f}：{m.group(0)!r}" for m in RE_GIIN_KAZU.finditer(y.zenbu)]
         p_tatami += [f"{f}：論点1つの中の「残りを表示」 {n}" for n in y.mae if n > 1]
+        if f == rg.TSUKAI:
+            p_tsukai = tsukai_kensa(out, y, D, hyo)
         if i in kiroku["page"]:
+            p_nokori += [f"{f}：{x}" for x in nokori_mondai(y, K, shu, suji_naka)]
+            n_nokori += sum(x["ran"] in ("s-keika", "s-suji") for x in y.nokori)
             p_ran += [f"{f}：{x}" for x in ran_mondai(y, bool(D.keika[i]))]
             o, atta = onaji.get(i, []), [x for x in y.onaji_ji.split("\n") if re.fullmatch(r"(?:令和|平成)\S+日", x)]
             n_onaji += bool(o)
@@ -816,7 +948,7 @@ def kensa(out=rg.OUT):
         elif f in shitsumon:
             p_toi += [f"{f}：行 {k} が無い" for k in sorted(shitsumon[f] - ids[f])]
         t = "\n".join(y.bun)
-        p_bun += [f"{f}「{a}」：…{b}…" for a, b in tsukawanai(t, kotoba_ng, kotoba_ok)]
+        p_bun += [f"{f}「{a}」：…{b}…" for a, b in tsukawanai(t, kotoba_ng, kotoba_ok) if not (f == rg.TSUKAI and a in TSUKAI_YOI)]
         zen = t + "\n" + "\n".join(y.data)
         p_naka += [f"{f}「{a}」" for a in ("中の論点", "ページの論点") if a in zen]
         d = tsukawanai("\n".join(y.data), kotoba_ng, kotoba_ok)
@@ -826,12 +958,15 @@ def kensa(out=rg.OUT):
             p_waku.append(f"{f}：検索エンジンの設定が1つでない")
         if y.mihon != mihon:
             p_waku.append(f"{f}：上の帯の下の1行が無い")
-        p_waku += [f"{f}：読み込むもの {x}" for x in y.yomikomi if x not in (rg.CSS_NAME, rg.JS_NAME) and (f, x) != (rg.SAGASU, rg.SAGASU_JS)]
+        p_waku += [f"{f}：読み込むもの {x}" for x in y.yomikomi if x not in (rg.CSS_NAME, rg.JS_NAME) and (f, x) != (rg.SAGASU, rg.SAGASU_JS)
+                   and not (f == rg.TSUKAI and re.fullmatch(r"tsukai/[a-z0-9-]+\.png", x))]
         p_waku += [f"{f}：id が重なっている {k}" for k, n in collections.Counter(y.ids).items() if n > 1]
     for f, hs in link.items():
         for h in set(hs):
             a, _, z = h.partition("#")
             z = "" if (a or f) == rg.SAGASU and z.startswith("q=") else z          # 検索のページの言葉
+            if f == rg.TSUKAI and os.path.isfile(os.path.join(out, a)) and a.endswith(".png"):
+                continue
             if (a or f) not in ids or (z and z not in ids[a or f]):
                 p_link.append(f"{f} → {h}")
     miru("引用の字が、表の引用の字と1字も違わない（全部のページ）", p_inyo, f"照合した引用 {n_inyo:,}、違い {len(p_inyo)}")
@@ -850,6 +985,9 @@ def kensa(out=rg.OUT):
     miru("リンクの先がある", p_link)
     miru("部品の一覧へのリンクが、どのページにも無い", [f for f in link if any(h.partition("#")[0] == rg.BUHIN for h in link[f])])
     miru("論点1つの中の「残りを表示」が、1つまで", p_tatami)
+    miru("経過と数値の「残りを表示」の、種類と数が、たたみの中の行と合う", p_nokori, f"見た所 {n_nokori:,}")
+    miru("「使い方」のページに、文の表の全部の行と画像があり、「」の字が、画面の言葉の表にある", p_tsukai)
+    miru("使い方へのリンクが、上の帯にある（使い方のページを除く）", [f for f in link if f != rg.TSUKAI and rg.TSUKAI not in link[f]])
     miru("初めに開いている欄が、説明と経過だけで、開いた欄の終わりに次の欄へのリンクがあり、欄の中のたたみの重なりが2つまで", p_ran,
          f"経過の行が無いページ {sum(not D.keika[i] for i in page)}")
     miru("同じ質問項目で取り上げられた事業・制度が、経過の表から数え直したものと、並びも日も同じ", p_onaji, f"欄のあるページ {n_onaji}")
@@ -873,6 +1011,7 @@ def kensa(out=rg.OUT):
         miru("ブラウザで開いて、横のはみ出し、小さい字、誤り、外への通信が無い", browser_kensa(out, pages),
              f"幅 {'・'.join(map(str, HABA))}px：" + "、".join(f"{a} {f}" for a, f in pages))
         miru("押せる所の高さ、欄の帯、ページの上へ、左のメニュー、印刷の形", utsuri_kensa(out, pages), "幅 390・1280px")
+        miru("「使い方」のページの番号の印が、画像の中にあり、重ならない。画像が全部読め、PC とスマホの画像の並びが決まりのとおり", tsukai_browser(out))
         nashi = next(i for i in page if not D.keika[i])
         miru("リンクで移ると閉じた欄が開いて見出しが見え、「戻る」でもとの位置へ戻り、閉じるボタン、画面に残る論点の名前、丸いボタン、動きを減らす設定、印刷の形が決まりのとおり",
              idou_kensa(out, [*pages, ("経過の行が無いページ", f"{nashi}.html"), ("部品の一覧の材料のページ", f"{rg.BUHIN_REI}.html")]),
