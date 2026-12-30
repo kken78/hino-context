@@ -324,23 +324,41 @@ class TestShirushi(unittest.TestCase):
             self.assertEqual(self.miru(f, h), [])
             i, t = rg.nendo_id(list(self.S[f].nen)[0]), self.S[f].rows[0]
             for a, z in ((rg.hi(t["hi"]), "令和1年1月1日"), (f'#{t["id"]}"', '#k0"'), (rg.E(rg.hi_bun(t["yoyaku"])), "別の文"), (f'id="{i}"', 'id="nd-1999"'),
-                         (f'<h1 class="ln-title">', '<h1 class="ln-title">池元法子')):
+                         (f'<h1 class="ln-title">', '<h1 class="ln-title">池元法子'), (f'<h3>{rg.hi(t["hi"][:7])}</h3>', "<h3>池元法子</h3>"),
+                         ('<span class="ln-qshu">', '<span>池元法子</span><span class="ln-qshu">')):
                 self.assertIn(a, h)
                 self.assertTrue(self.miru(f, h.replace(a, z, 1)), a)
 
-    def test_nashi(self):
-        # 要約に議員の氏名がある行は、行を残し、要約だけを出さない
-        self.assertEqual({x for S in self.S.values() for x in S.nashi}, rk.YOYAKU_NASHI)
-        self.assertRegex(self.h["corona.html"], r'data-k="k003014"><p [^>]*>(?:(?!</li>).)*</p></li>')
+    def test_tsuki(self):
+        # 月の行の数の合計が、年度の行の数と同じで、全部の行がどれかの月に入り、日の無い行が月の初めに来る。わざと変えると、検査が止まる
+        for f, S in self.S.items():
+            h = self.h[f]
+            self.assertEqual(sum(int(x[3]) for x in rk.RE_TSUKI.findall(h)), len(S.rows))
+            self.assertEqual(len(rk.RE_TSUKI.findall(h)), len({x["hi"][:7] for x in S.rows}))
+            for x in S.rows:
+                if len(x["hi"]) == 7:
+                    maru = h.partition(f'id="{rg.tsuki_id(x["hi"])}"')[2]
+                    self.assertTrue(all(len(y["hi"]) == 7 for y in S.rows if y["hi"].startswith(x["hi"]) and maru.index(y["id"]) < maru.index(x["id"])))
+            for a, z in (('</h3><span class="ln-hosoku"><span>', '</h3><span class="ln-hosoku"><span>9'), ('<details class="rg-naka" ', '<details class="rg-naka" open '),
+                         ('<details class="rg-naka" id="m-', '<div id="m-')):
+                self.assertIn(a, h)
+                self.assertTrue(self.miru(f, h.replace(a, z, 1)), a)
+
+    def test_shimei(self):
+        # 要約の字の中の議員の氏名は、表の字のまま出す。表の字と違えば、検査が止まる
+        h, y = self.h["corona.html"], next(x["yoyaku"] for x in self.S["corona.html"].rows if x["id"] == "k003014")
+        self.assertIn("池元法子", y)
+        self.assertEqual(h.count(rg.E(rg.hi_bun(y))), 1)
+        self.assertTrue(any("氏名" in x for x in self.miru("corona.html", h.replace(rg.E(rg.hi_bun(y)), rg.E(rg.hi_bun(y)) + "。", 1))))
 
     def test_link(self):
-        # 事業・制度のページの印は、一覧のその年度の欄へのリンク。質問項目のページの印は、リンクにしない
+        # 事業・制度のページの印は、一覧のその月へのリンク。質問項目のページの印は、リンクにしない
         i = next(x["ronten"] for x in self.S["corona.html"].rows if ";" in x["shirushi"])
         ids = {f: set(rk.Yomu(h).ids) for f, h in self.h.items()}
         h = rg.Page(self.D, i).tsukuru()
         ng, n = rk.shirushi_link(self.D.K, self.D, i, h, ids)
         self.assertEqual((ng, n > 0), ([], True))
-        self.assertTrue(rk.shirushi_link(self.D.K, self.D, i, h.replace("corona.html#nd-", "corona.html#nd-1"), ids)[0])
+        self.assertTrue(rk.shirushi_link(self.D.K, self.D, i, h.replace("corona.html#m-", "corona.html#m-1"), ids)[0])
         k = next(k for k, v in self.D.shitsumon.items() if any(x["shirushi"] == "新型コロナ" for x in v))
         h = rg.Shitsumon(self.D, k).tsukuru()
         self.assertIn('class="rg-shirushi"', h)
