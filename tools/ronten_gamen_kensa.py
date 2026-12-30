@@ -23,7 +23,9 @@
      画面に残る論点の名前、丸いボタンの場所と出し入れ、動きを減らす設定、印刷の形（ブラウザ）
   12. 「残りを表示」の字：経過は種類と数、数値は行の数が、たたみの中の行と合う（全部のページ）
   13. 「使い方」のページ：文の表の全部の行と画像がページにある。「」で引いた画面の字が、画面の言葉の表にある。会議録の範囲が、表から数え直した
-     ものと同じ。番号の印が、画像の中にあり、重ならない（ブラウザ）
+     ものと同じ。番号の印が、画像の中にあり、重ならない。幅の狭い画面では、PC の画像がたたまれ、スマホの画像と全部の行が見えている（ブラウザ）
+  14. 印刷：対象のページの全部に、印刷のボタンとファイルの名前がある。印刷の形で、スクリプトが動かなくても、全部の欄、たたみ、引用が開いて出て、
+     画面だけの部品が出ず、紙の幅からはみ出さない。ボタンを押すと、全部を開いてから印刷の画面を呼び、終わると、もとに戻る（ブラウザ）
 表と入力から出した字の中の「使わない」言葉は、数を出すだけで、止めない（画面の都合で、データの字を直さないため）。
 """
 import base64
@@ -84,6 +86,7 @@ class Yomu(HTMLParser):
         self.onaji, self.onaji_ji = [], ""  # 同じ質問項目で取り上げられた事業・制度のリンクと、その欄の字
         self.nokori = []                    # 「残りを表示」ごとの、欄の id、字、中の経過などの行の id、数値の行、論点の表の数
         self.gazo = []                      # 画像（img の属性）
+        self.insatsu = 0                    # 印刷のボタンの数
         self.feed(h)
         self.close()
         if self.st:
@@ -110,6 +113,7 @@ class Yomu(HTMLParser):
         kado = next((x[4] for x in reversed(self.st) if x[0] == "article"), "")          # いま中にいる、質問と答弁の行の id
         if t == "li" and kado and any(x[3] == "rg-gian" for x in self.st):
             self.gian[kado] = self.gian.get(kado, 0) + 1
+        self.insatsu += t == "button" and "rg-insatsu" in a.get("class", "").split()
         cls, ran = a.get("class", "").split(), next((x[4] for x in reversed(self.st) if x[0] == "section"), "")
         for x in self.st:
             if isinstance(x[5], dict):
@@ -221,6 +225,11 @@ def tsukai_kensa(out, y, D, hyo):
     return ng
 
 
+# 「使い方」の画像の組ごとの、PC の画像、スマホの画像、たたみの見出しが見えているかと、見えていない説明の行の数
+TSUKAI_MIE = """()=>({kumi:[...document.querySelectorAll('.rg-gz')].map(g=>['.rg-pcg img',':scope>.ln-tg img','.rg-pcg>summary'].map(s=>g.querySelector(s).checkVisibility())),
+gyo:[...document.querySelectorAll('main dt,main dd')].filter(e=>!e.checkVisibility()).length})"""
+
+
 def tsukai_browser(out):
     """「使い方」のページの番号の印：画像の中にあり、重ならず、幅 1280px で、画面の字に重ならない。画像が全部読める。→ 問題の並び"""
     import gamen_browser as gb
@@ -232,6 +241,13 @@ def tsukai_browser(out):
         for w in HABA:
             pg = b.hiraku(os.path.join(out, rg.TSUKAI), w)
             pg.evaluate("document.querySelectorAll('img').forEach(i=>i.loading='eager')")
+            # 開く前の形：幅の狭い画面では PC の画像がたたまれ、幅の広い画面では両方が見える。文の表の行は、どちらでも全部見える
+            x = pg.evaluate(TSUKAI_MIE)
+            if x["kumi"] != [[w > 767, True, w < 768]] * len(x["kumi"]) or not x["kumi"] or x["gyo"]:
+                ng.append(f"幅{w}：開く前の、PC の画像、スマホの画像、見出しの見え方 {x}")
+            if w < 768:
+                for i in range(len(x["kumi"])):
+                    pg.locator(".rg-pcg>summary").nth(i).click()
             try:
                 pg.wait_for_function("[...document.images].every(i=>i.complete&&i.naturalWidth>0)", timeout=20000)
             except Exception as e:
@@ -437,7 +453,7 @@ def onaji_hoshii(hyo, D):
 
 # 見えている、押せる所の高さ：欄の帯のリンク、閉じた欄の見出し、論点の行、画面に残る論点の名前、「残りを表示」（本文と左のメニュー）、欄と論点の終わり、
 # ページの上へ
-TAKASA = """()=>[...document.querySelectorAll('.rg-obi a,.rg-toji>summary,.rg-hari,.rg-owari>*,.rg-naka>summary,.rg-mae>summary,.rg-submae>summary,.rg-ue a')].map(e=>[e.className||e.parentElement.className||
+TAKASA = """()=>[...document.querySelectorAll('.rg-obi a,.rg-toji>summary,.rg-hari,.rg-owari>*,.rg-naka>summary,.rg-mae>summary,.rg-submae>summary,.rg-ue a,.rg-insatsu,.rg-pcg>summary')].map(e=>[e.className||e.parentElement.className||
 e.parentElement.parentElement.parentElement.className,e.getBoundingClientRect()]).filter(x=>x[1].width&&x[1].height).map(x=>[x[0],x[1].height,x[1].width])"""
 IMA = """()=>{const v=s=>[...document.querySelectorAll(s+' a[aria-current]')].map(a=>a.getAttribute('href')),n=document.querySelector('.rg-obi'),r=n&&n.getBoundingClientRect(),
 u=document.querySelector('.rg-ue a').getBoundingClientRect(),i=n&&n.querySelector('a[aria-current]'),q=i&&i.getBoundingClientRect(),f=document.querySelector('.ln-foot').getBoundingClientRect();
@@ -741,6 +757,53 @@ def idou_kensa(out, pages):
     return ng
 
 
+KAMI = 680          # 印刷の本文の幅（px。A4 の縦から、左右の余白 15mm ずつを除いた 180mm）
+# 印刷の形で、出ていない中身（欄、たたみの中身、引用、説明の行）、出ている画面だけの部品、紙の幅からはみ出したもの、幅に入らない表の数
+INSATSU = """w=>{const v=e=>e.checkVisibility()&&e.getBoundingClientRect().height>0,q=s=>[...document.querySelectorAll(s)],k=e=>e.tagName+'.'+e.className+'#'+e.id;
+const x=q('body *').filter(e=>{const r=e.getBoundingClientRect();return r.width&&r.right>w+1&&e.checkVisibility()&&!e.closest('.ln-sr')});
+return {nai:q('main section.ln-sec>.ln-secb,main details>:not(summary),main .inyo,main dd,main img,.rg-insatsu-atama,.ln-crumb,h1').filter(e=>!v(e)&&(e.textContent.trim()||e.tagName==='IMG')&&!e.matches('.rg-owari,.rg-hariw')).map(k),
+deru:q('.ln-bar,.ln-side,.rg-obi,.rg-ue,.rg-hariw,.rg-hari,.rg-owari,.rg-insatsu,.rg-mae>summary,.ln-more:not(.rg-midasu)>summary').filter(v).map(k),
+soto:x.map(k),hyo:q('main table').filter(t=>t.getBoundingClientRect().right>w+1||t.scrollWidth>t.clientWidth+1||[...t.querySelectorAll('th,td')].some(c=>c.scrollWidth>c.clientWidth+1)).length}}"""
+
+
+def insatsu_kensa(out, pages):
+    """印刷の形と、印刷のボタン。→ 問題の並び"""
+    ng = []
+    with Browser() as b:
+        for na, f in pages:
+            path, m = os.path.join(out, f), []
+            for js in (False, True):          # スクリプトが動かないとき（CSS だけ）と、印刷の前の準備をしたとき
+                pg = b.hiraku(path, KAMI, js=js)
+                pg.emulate_media(media="print")
+                if js:
+                    pg.evaluate("window.dispatchEvent(new Event('beforeprint'))")
+                x = pg.evaluate(INSATSU, KAMI)
+                m += [f"{t}（スクリプト{'あり' if js else 'なし'}）{sorted(set(x[k]))[:4]}" for k, t in (("nai", "出ていない中身"), ("deru", "出ている画面だけの部品"), ("soto", "紙の幅からのはみ出し")) if x[k]]
+                m += [f"紙の幅に入らない表 {x['hyo']}"] if x["hyo"] else []
+                pg.close()
+            for w, h in ((390, 844), (1280, 900)):
+                pg = b.hiraku(path, w, h, ugoki=False)
+                mae = pg.evaluate("[...document.querySelectorAll('details')].map(d=>d.open)")
+                pg.evaluate("()=>{window.print=()=>{window.KAI=(window.KAI||0)+1;window.TOJI=document.querySelectorAll('details:not([open])').length+[...document.images].filter(i=>!i.complete).length}}")
+                r = pg.evaluate("[...document.querySelectorAll('h1,.rg-insatsu,.rg-dai')].map(e=>e.getBoundingClientRect()).map(r=>[r.left,r.top,r.right,r.bottom])")      # 囲み、題、ボタン
+                if (r[2][1] < r[1][3] - 1) if w < 768 else (abs(r[2][2] - r[0][2]) > 1 or r[2][0] < r[1][2] or r[2][1] >= r[1][3]):
+                    m.append(f"幅{w}：印刷のボタンの場所 {r}")
+                pg.click(".rg-insatsu")
+                try:
+                    pg.wait_for_function("window.KAI===1", timeout=20000)
+                except Exception as e:
+                    m.append(f"幅{w}：ボタンを押しても、印刷の画面を呼ばない（{type(e).__name__}）")
+                if pg.evaluate("window.TOJI"):
+                    m.append(f"幅{w}：印刷の画面を呼ぶときに、閉じている所か、読めていない画像がある")
+                pg.evaluate("window.dispatchEvent(new Event('afterprint'))")
+                if pg.evaluate("[...document.querySelectorAll('details')].map(d=>d.open)") != mae:
+                    m.append(f"幅{w}：印刷のあとに、もとの形に戻らない")
+                m += pg.mondai
+                pg.close()
+            ng += [f"{na} {f}：{x}" for x in m]
+    return ng
+
+
 def sagasu_data(out):
     """検索のデータのファイル → {P, N, R}（tools/ronten_gamen.py の sagasu_data）。"""
     with open(os.path.join(out, rg.SAGASU_DATA), encoding="utf-8") as f:
@@ -920,6 +983,7 @@ def kensa(out=rg.OUT):
             keika_id[x["ronten"]].append(x["id"])
     mihon = K.B("rg-mihon")
     ids, link = {}, {}
+    p_insatsu, insatsu = [], hoshii - {rg.INDEX, rg.SAGASU, rg.BUHIN} | (files & {rg.NASHI})        # 印刷のボタンを置くページ
     for f in sorted(files):
         with open(os.path.join(out, f), encoding="utf-8") as fh:
             try:
@@ -933,6 +997,8 @@ def kensa(out=rg.OUT):
         p_inyo += [f"{f} {k}：{'出ていない' if k not in y.q else '字が違う'}" for k in w if y.q.get(k) not in w[k]]
         p_inyo += [f"{f} {k}：表に無い引用" for k in y.q if k not in w]
         ids[f], link[f] = set(y.ids), [h for h in y.href if not h.startswith("https://")]
+        if y.insatsu != (f in insatsu) or (f in y.zenbu.split("\n")) != (f in insatsu):
+            p_insatsu.append(f"{f}：印刷のボタン {y.insatsu} か、ファイルの名前")
         p_giin += [f"{f}：{m.group(0)!r}" for m in RE_GIIN_KAZU.finditer(y.zenbu)]
         p_tatami += [f"{f}：論点1つの中の「残りを表示」 {n}" for n in y.mae if n > 1]
         if f == rg.TSUKAI:
@@ -1001,6 +1067,7 @@ def kensa(out=rg.OUT):
     miru("論点1つの中の「残りを表示」が、1つまで", p_tatami)
     miru("経過と数値の「残りを表示」の、種類と数が、たたみの中の行と合う", p_nokori, f"見た所 {n_nokori:,}")
     miru("「使い方」のページに、文の表の全部の行と画像があり、「」の字が、画面の言葉の表にある", p_tsukai)
+    miru("印刷のボタンと、印刷に出すファイルの名前が、対象のページの全部にあり、ほかのページに無い", p_insatsu, f"対象のページ {len(insatsu)}")
     miru("使い方へのリンクが、上の帯にある（使い方のページを除く）", [f for f in link if f != rg.TSUKAI and rg.TSUKAI not in link[f]])
     miru("初めに開いている欄が、説明と経過だけで、開いた欄の終わりに次の欄へのリンクがあり、欄の中のたたみの重なりが2つまで", p_ran,
          f"経過の行が無いページ {sum(not D.keika[i] for i in page)}")
@@ -1025,7 +1092,9 @@ def kensa(out=rg.OUT):
         miru("ブラウザで開いて、横のはみ出し、小さい字、誤り、外への通信が無い", browser_kensa(out, pages),
              f"幅 {'・'.join(map(str, HABA))}px：" + "、".join(f"{a} {f}" for a, f in pages))
         miru("押せる所の高さ、欄の帯、ページの上へ、左のメニュー、印刷の形", utsuri_kensa(out, pages), "幅 390・1280px")
-        miru("「使い方」のページの番号の印が、画像の中にあり、重ならない。画像が全部読め、PC とスマホの画像の並びが決まりのとおり", tsukai_browser(out))
+        miru("「使い方」のページの番号の印が、画像の中にあり、重ならない。画像が全部読め、PC とスマホの画像の並びと、たたみが決まりのとおり", tsukai_browser(out))
+        miru("印刷の形に、全部の欄、たたみ、引用が出て、画面だけの部品が出ず、紙の幅に入り、印刷のボタンが決まりのとおりに動く",
+             insatsu_kensa(out, [x for x in pages if x[1] in insatsu]))
         nashi = next(i for i in page if not D.keika[i])
         miru("リンクで移ると閉じた欄が開いて見出しが見え、「戻る」でもとの位置へ戻り、閉じるボタン、画面に残る論点の名前、丸いボタン、動きを減らす設定、印刷の形が決まりのとおり",
              idou_kensa(out, [*pages, ("経過の行が無いページ", f"{nashi}.html"), ("部品の一覧の材料のページ", f"{rg.BUHIN_REI}.html")]),

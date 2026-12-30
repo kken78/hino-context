@@ -190,6 +190,25 @@ class TestPage(unittest.TestCase):
         self.assertIn(f'title="{t}"><span class="ln-sr">{t}</span><svg', h)
         self.assertEqual(h.count(t), 2)
 
+    def test_insatsu(self):
+        # 印刷のボタンと、印刷だけに出す、作った日とファイルの名前。ボタンは、スクリプトが動くときだけ出す。トップページと検索のページと部品の一覧には置かない
+        k, I = next(iter(self.D.shitsumon)), rg.Ichiran(self.D)
+        for h, f in ((rg.Page(self.D, "r00009").tsukuru(), "r00009.html"), (rg.Shitsumon(self.D, k).tsukuru(), rg.shitsumon_file(k)), (I.bunya("㉕"), "bunya-25.html"), (I.nashi(), rg.NASHI)):
+            y = rk.Yomu(h)
+            self.assertEqual((y.insatsu, y.zenbu.split("\n").count(f)), (1, 1))
+            self.assertIn(f'<button type="button" class="ln-plink rg-insatsu" hidden>{self.D.K.B("gamen-insatsu-btn")}</button></div><p class="ln-pr rg-insatsu-atama">', h)
+            self.assertRegex(h, self.D.K.B("gamen-insatsu-hi", hi="").partition("｜")[0] + r"　令和\S+?年\d+月\d+日</span>")
+        for h in (I.top(), rg.BuhinIchiran(self.D, rg.BUHIN_REI).tsukuru()):
+            self.assertEqual(rk.Yomu(h).insatsu, 0)
+
+    def test_insatsu_css(self):
+        # 用紙と余白は、旧版の論点のページの印刷と同じ（名前付きのページ ln-rp）。新しい版の側で、用紙の決まりを足さない
+        P = rg.gamen.PAPER
+        self.assertIn(f"@page ln-rp{{size:A4 portrait;margin:{P['ue']}mm {P['hidari']}mm}}", rg.css())
+        self.assertEqual(rk.KAMI, round((P["tate"] - 2 * P["hidari"]) / 25.4 * 96))
+        with open(rg.CSS_PATH, encoding="utf-8") as f:
+            self.assertNotIn("@page", f.read())
+
     def test_onaji(self):
         # 同じ質問項目で取り上げられた事業・制度は、日の新しい順。自分のページは出さない。無いページには欄を出さない
         hoshii = rk.onaji_hoshii(self.hyo, self.D)
@@ -329,6 +348,12 @@ class TestTsukai(unittest.TestCase):
         self.assertEqual([i for i in y.ran], [f"t-{n}" for n in range(1, 10)] + ["s-note"])
         self.assertEqual([g["alt"] for g in y.gazo], [r["naiyo"] for r in self.H.gazo.values()])
         self.assertEqual(h.count('class="ln-tm"'), 2 * sum(bool(r["n"]) for r in self.H.gyo))
+        # PC の画像は、どれも、たたむ形の中に入れ、スマホの画像は、外に置く。初めは閉じておく
+        self.assertEqual(h.count(f'<details class="ln-more rg-pcg"><summary>{self.D.K.B("rg-pc-gazo")}</summary><figure class="ln-tg">'), len(self.H.gazo) // 2)
+        for x in h.split('<details class="ln-more rg-pcg">')[1:]:
+            pc, _, sp = x.partition("</details>")
+            self.assertEqual((pc.count("-pc.png\" width"), pc.count("-sp.png"), sp.partition("</div></figure></div>")[0].count("-sp.png\" width")), (1, 0, 1))
+        self.assertEqual(y.insatsu, 1)
         self.assertNotIn(f'href="{rg.TSUKAI}"', h)          # 自分のページでは、上の帯の字をリンクにしない
         self.assertIn(f'class="ln-babout" href="{rg.TSUKAI}"', rg.Ichiran(self.D).top())
         for x in ("{hani}", "{sakusei}", "{han}"):
