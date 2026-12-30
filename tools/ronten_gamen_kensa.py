@@ -690,6 +690,20 @@ def maru_kensa(b, path):
     return m
 
 
+def sugu_modoru(b, path):
+    """移って止まったすぐあと（いまの位置を残す 250ms のタイマーが動くころ）に「戻る」を押しても、もとの位置へ戻る。"""
+    m = []
+    for t in range(230, 254, 3):
+        pg = b.hiraku(path, 1280, 900, ugoki=False)
+        mae, ato = pg.evaluate("""async t=>{const w=m=>new Promise(f=>setTimeout(f,m));document.querySelectorAll('.rg-toji').forEach(d=>d.open=true);
+const a=document.querySelector('.rg-nh a[href^="#n-"]');a.scrollIntoView({block:'center'});await w(500);const y=a.getBoundingClientRect().top;a.click();await w(600);
+scrollBy(0,6);await new Promise(f=>addEventListener('scroll',f,{once:true}));await w(t);history.back();const e=performance.now();while(performance.now()-e<15);await w(700);
+return [y,a.getBoundingClientRect().top]}""", t)
+        m += [f"移ってすぐ（{t}ms）の「戻る」で、もとの位置へ戻らない（{mae} → {ato}）"] if abs(mae - ato) > 3 else []
+        pg.close()
+    return m
+
+
 def ugoki_kensa(b, path):
     """なめらかな動き：ふつうの設定では途中の位置を通り、動きを減らす設定では通らない。枠の線は、2秒ほどで消える。"""
     m = []
@@ -723,6 +737,7 @@ def idou_kensa(out, pages):
                 ng += [f"{na} {f} 幅{w}：{x}" for x in idou_page(b, path, w, h)]
             ng += [f"{na} {f} {x}" for x in ue_kensa(b, path)]
         ng += ugoki_kensa(b, os.path.join(out, f"{rg.BUHIN_REI}.html"))
+        ng += sugu_modoru(b, os.path.join(out, f"{rg.BUHIN_REI}.html"))
         ng += maru_kensa(b, os.path.join(out, f"{rg.BUHIN_REI}.html"))
     return ng
 
