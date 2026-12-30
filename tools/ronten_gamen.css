@@ -194,6 +194,7 @@ details.rg-naka{border:1px solid var(--ln-line);border-radius:6px;margin:0 0 4px
  .rg-hyo tr{border:1px solid var(--ln-line);border-radius:4px;margin:0 0 var(--ln-sp1);padding:4px 0}
  .rg-hyo td,.rg-hyo tbody th{border:0;display:grid;grid-template-columns:92px minmax(0,1fr);gap:var(--ln-sp1);padding:4px var(--ln-sp1)}
  .rg-hyo tbody th{background:none;font-weight:700}
+ .rg-hyo-suji td:has(>div:empty){display:none}
  .rg-hyo td::before,.rg-hyo tbody th::before{content:attr(data-l);font-weight:400;color:var(--ln-muted);font-size:var(--ln-fs-sub)}
  .ln-qa .spk a{margin-left:0}
 }

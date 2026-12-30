@@ -1041,13 +1041,16 @@ class Page(Buhin):
                 q = (f'<details class="ln-more"><summary>{self.b("rg-inyo-miru")}</summary><blockquote><span class="inyo" data-q="{x["_q"]}">'
                      f'{ji_html(modosu(x["inyo"]))}</span></blockquote></details>')
             td.append((self.b("rg-suji-dare"), f'<span class="rg-src">{self.moto_html(x["moto"])}</span>{q}', "rg-c-dare"))
-            m = [E(self.K.D("もとの資料との関係", x["genten_kankei"]))]
+            t = self.K.D("もとの資料との関係", x["genten_kankei"])
+            m = [] if bs.RE_DASANAI.fullmatch(t) else [E(t)]          # 発言がもとの資料に触れていない数値は、空欄
             if x["genten"] and x["genten"] != x["moto"]:
                 m += [self.genten(y) for y in x["genten"].split(",")]
             if x["ato"]:
                 m.append(self.b("rg-suji-ato"))
             td.append((self.b("rg-suji-moto"), "<br>".join(m) + self.chu(x["yomi"], "suji"), "rg-c-moto"))
             body.append(td)
+        if not any(td[-1][1] for td in body):          # 数値のもとの資料の欄の字が、その論点に1つも無い
+            body = [td[:-1] for td in body]
         head, q, n = [(a, c) for a, _, c in body[0]], [x["_q"] for x in rows], MISERU_SUJI
         h = self.hyo(head, body[:n], caption, q[:n])
         return h if len(rows) <= n else self.tatamu([h, self.hyo(head, body[n:], caption, q[n:])], 1, [0, len(rows) - n],
