@@ -1453,7 +1453,7 @@ class BuhinIchiran(Page):
 
 JS = """
 (function(){
- var D=document,W=window,main=D.querySelector('main'),nav=!!D.querySelector('a[data-spy]'),nerai='',ugoki=0,tick=false,sawatta=false,insatsu=null,matsu=0,mae=W.pageYOffset,ageta=false;
+ var D=document,W=window,main=D.querySelector('main'),nav=!!D.querySelector('a[data-spy]'),nerai='',ugoki=0,tick=false,sawatta=false,insatsu=null,matsu=0,mae=W.pageYOffset,ageta=false,modoru=null;
  function all(s,o){return [].slice.call((o||D).querySelectorAll(s))}
  var ls=all('a[data-spy]'),ds=all('details',main),me=all('a,p,li,tr,summary',main),ue=D.querySelector('.rg-ue');
  function id(h){try{return D.getElementById(decodeURIComponent(h.slice(1)))}catch(e){return null}}
@@ -1481,7 +1481,8 @@ JS = """
   hozon(a);t=a.getAttribute('href').charAt(0)==='#'&&id(a.getAttribute('href'));if(!t)return;
   clearTimeout(matsu);hiraku(t);s=t.closest('main section[id]');nerai=s&&ls.some(function(l){return l.getAttribute('href')==='#'+s.id})?'#'+s.id:'';ugoki++;
   W.requestAnimationFrame(function(){tsuku(t);upd();tomattara(function(){ugoki--})})});
- W.addEventListener('hashchange',function(){var s=rireki(),t=id(location.hash);
+ W.addEventListener('popstate',function(){clearTimeout(matsu);modoru=rireki()});
+ W.addEventListener('hashchange',function(){var s=modoru||rireki(),t=id(location.hash);modoru=null;
   if(s){nerai='';modosu(s);W.requestAnimationFrame(function(){modosu(s);var e=me[s.e];if(e&&e.tagName==='A')e.focus({preventScroll:true});upd()});return}
   if(t){hiraku(t);t.scrollIntoView();tsuku(t)}});
  var bb=D.querySelector('.ln-bbtn'),bp=D.getElementById('ln-bpanel');
