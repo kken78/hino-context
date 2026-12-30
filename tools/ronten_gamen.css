@@ -130,6 +130,7 @@ details.rg-naka{border:1px solid var(--ln-line);border-radius:6px;margin:0 0 4px
 .rg-ichigyo .rg-hi{gap:0 12px}
 .rg-ihi{min-width:8.5em}
 .rg-ichigyo .rg-hi a{display:flex;align-items:center;min-height:40px;font-size:var(--ln-fs);font-weight:700}
+.rg-jun .rg-naka>summary .ln-hosoku{flex:none}
 .rg-ie{margin:var(--ln-sp2) 0 0}
 .rg-ie a{display:inline-flex;align-items:center;min-height:40px}
 .rg-shirushi-e{display:inline-flex;align-items:center;min-height:40px;margin:0 var(--ln-sp1) 0 0}

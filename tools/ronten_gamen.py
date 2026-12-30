@@ -619,9 +619,9 @@ class Buhin:
         a = f'<a href="#{tsugi[0]}">{self.b("rg-tsugi", name=chr(0)).replace(chr(0), tsugi[1])}</a>' if tsugi else ""
         return (f'<div class="rg-owari"><button type="button" class="rg-tojiru" hidden>{self.b("rg-toji-ronten" if ronten else "rg-toji-ran")}</button>{a}</div>')
 
-    def hari(self, namae):
-        """画面に残る、開いた論点の名前。論点の見出しが画面の上に隠れている間だけ、スクリプトが見せる。"""
-        return (f'<div class="rg-hariw"><button type="button" class="rg-hari" aria-expanded="true" title="{self.b("rg-toji-ronten")}">'
+    def hari(self, namae, ronten=True):
+        """画面に残る、開いた論点の名前。論点の見出しが画面の上に隠れている間だけ、スクリプトが見せる。ronten は、論点の行か（印の一覧の月の行でないか）。"""
+        return (f'<div class="rg-hariw"><button type="button" class="rg-hari" aria-expanded="true" title="{self.b("rg-toji-ronten" if ronten else "rg-toji-ran")}">'
                 f'<span>{namae}</span></button></div>')
 
     def saishin(self, d, sr=False):
@@ -731,6 +731,11 @@ class Buhin:
 def nendo_id(n):
     """年度の数 → 印の一覧の中の、年度の欄の id。"""
     return f"nd-{n}"
+
+
+def tsuki_id(d):
+    """日 → 印の一覧の中の、月の行の id。"""
+    return "m-" + d[:7]
 
 
 def kihon_id(a):
@@ -880,7 +885,7 @@ class Page(Buhin):
         def h(s):
             t = f'<span class="rg-shirushi">{E(self.K.D("経過の印", s))}</span>'
             f = SHIRUSHI_PAGE.get(self.K.data["経過の印"][s]) if self.SHIRUSHI_E else None
-            return f'<a class="rg-shirushi-e" href="{f[0]}#{nendo_id(nendo_su(x["hi"]))}">{t}</a>' if f else t
+            return f'<a class="rg-shirushi-e" href="{f[0]}#{tsuki_id(x["hi"])}">{t}</a>' if f else t
         return "".join(h(s) for s in x["shirushi"].split(";") if s)
 
     def kaki(self, x):
@@ -1440,8 +1445,6 @@ class ShirushiIchiran(Buhin):
         self.nen = collections.OrderedDict()          # 年度の数 → 行
         for x in self.rows:
             self.nen.setdefault(nendo_su(x["hi"]), []).append(x)
-        self.giin = {re.sub(r"\s", "", x["name"]) for x in D.sid.values() if x["name"] and re.fullmatch(r"\d+番", x["role"] or "")}
-        self.nashi = []          # 要約に議員の氏名があるので、要約を出さなかった行の ID
 
     def shu(self, x):
         """新しい版の種類の言葉。質問と答弁は、質問のまとまりの ID の頭の字で分ける（事業・制度のページの行と同じ）。"""
@@ -1451,14 +1454,18 @@ class ShirushiIchiran(Buhin):
 
     def gyo(self, x):
         """1行：日、種類、事業・制度の名前（そのページの、その行へのリンク）、要約。"""
-        y = re.sub(r"\s", "", x["yoyaku"])
-        if any(n in y for n in self.giin):
-            self.nashi.append(x["id"])
-            y = ""
-        else:
-            y = f'<p>{M(hi_bun(x["yoyaku"]))}</p>'
         return (f'<li class="rg-ichigyo" data-k="{x["id"]}"><p class="rg-hi ln-hosoku"><span class="rg-ihi">{E(hi(x["hi"]))}</span><span class="ln-qshu">{self.shu(x)}</span>'
-                f'<a href="{x["ronten"]}.html#{x["id"]}">{M(self.D.name(x["ronten"]))}</a></p>{y}</li>')
+                f'<a href="{x["ronten"]}.html#{x["id"]}">{M(self.D.name(x["ronten"]))}</a></p><p>{M(hi_bun(x["yoyaku"]))}</p></li>')
+
+    def tsuki(self, rows):
+        """年度の欄の中：月ごとの行（論点の行と同じ部品。月の名前と、行の数）。開いた中は、日付の順。日の無い行は、月の初めに来る。"""
+        g = collections.OrderedDict()
+        for x in rows:
+            g.setdefault(x["hi"][:7], []).append(x)
+        return '<div data-jun>' + "".join(
+            f'<details class="rg-naka" id="{tsuki_id(d)}"><summary><h3>{E(hi(d))}</h3><span class="ln-hosoku"><span>{len(v)}</span></span></summary>'
+            f'<div class="rg-nakain">{self.hari(E(hi(d)), ronten=False)}<ul class="rg-ichi" data-jun>{"".join(self.gyo(x) for x in v)}</ul>{self.owari()}</div></details>'
+            for d, v in g.items()) + "</div>"
 
     def atama(self, hiraku):
         a, z = self.rows[0]["hi"][:7], self.rows[-1]["hi"][:7]
@@ -1480,7 +1487,7 @@ class ShirushiIchiran(Buhin):
         for n, (i, t, rows) in enumerate(ran):
             owari = self.owari(tsugi=ran[n + 1][:2] if n + 1 < len(ran) else None)
             owari = owari if "<a " in owari else owari.replace("</div>", "<a hidden></a></div>")      # 新しい順にしたときの、次の欄へのリンクの場所
-            h += sec(i, t, f'<ul class="rg-ichi" data-jun>{"".join(self.gyo(x) for x in rows)}</ul>{owari}', len(rows), sen=True, tojiru=i != hiraku)
+            h += sec(i, t, self.tsuki(rows) + owari, len(rows), sen=True, tojiru=i != hiraku)
         return self.waku(self.K.B(self.dai), self.atama(hiraku), [koumoku_menu(i, t, len(rows)) for i, t, rows in ran],
                          f'<div class="rg-jun" data-jun data-tsugi="{E(self.K.ji("rg-tsugi"))}">{h}</div>')
 
@@ -1668,7 +1675,7 @@ def tsukuru(out=OUT):
     for k, (f, _) in SHIRUSHI_PAGE.items():
         S = ShirushiIchiran(D, k)
         kaku(out, f, S.tsukuru())
-        kiroku["ichiran"][f] = dict(gyo=len(S.rows), nendo={n: len(v) for n, v in S.nen.items()}, nashi=S.nashi)
+        kiroku["ichiran"][f] = dict(gyo=len(S.rows), nendo={n: len(v) for n, v in S.nen.items()})
     I = Ichiran(D)
     for no in D.bunya:
         kaku(out, bunya_file(no), I.bunya(no))
@@ -1695,7 +1702,7 @@ def tsukuru(out=OUT):
     print(f"sq の行のうち、議案の名前を出した行 {sum(g.values()) - g[0]}（議案1つ {g[1]}、2つ以上 {sum(g.values()) - g[0] - g[1]}）、"
           f"入力に議案が無いので出さなかった行 {g[0]}")
     for f, x in kiroku["ichiran"].items():
-        print(f"{f}：経過の行 {x['gyo']:,}、名前があるので要約を出さなかった行 {len(x['nashi'])}{x['nashi'] or ''}、年ごと {x['nendo']}")
+        print(f"{f}：経過の行 {x['gyo']:,}、年ごと {x['nendo']}")
     print(f"事業・制度のページ {len(D.page)}、iq のページ {len(D.shitsumon)}、分野の一覧 {len(D.bunya)}、置く先の無いものの一覧 {int(bool(I.nashi_ids()))}（{len(I.nashi_ids())}）、"
           f"検索 1（ファイル {n_sagasu:,} バイト）、入口 1、部品の一覧 1、使い方 1（画像 {n_gazo}、{n_byte:,} バイト）、大きさ {size:,} バイト、{time.time() - t0:.0f}秒")
     return 0
