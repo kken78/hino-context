@@ -296,6 +296,62 @@ class TestPage(unittest.TestCase):
         self.assertEqual(self.D.oku("kaigo20"), ["⑱(1)"])
 
 
+class TestShirushi(unittest.TestCase):
+    """印の一覧（新型コロナと物価高騰）と、経過の行の印のリンク。"""
+
+    @classmethod
+    def setUpClass(cls):
+        cls.D = rg.Data()
+        cls.hyo = {"taio/ronten-keika": rg.rh.read_tsv("taio/ronten-keika.tsv")}
+        cls.S = {f: rg.ShirushiIchiran(cls.D, k) for k, (f, _) in rg.SHIRUSHI_PAGE.items()}
+        cls.h = {f: S.tsukuru() for f, S in cls.S.items()}
+        cls.ids = {f"{i}.html": {x["id"] for x in v} for i, v in cls.D.keika.items()}
+
+    def miru(self, f, h):
+        return rk.shirushi_kensa(self.D.K, self.hyo, self.D, f, h, self.ids)
+
+    def test_nendo(self):
+        self.assertEqual([rg.nendo_su(d) for d in ("2020-03-31", "2020-04-01", "2026-03", "2020-05")], [2019, 2020, 2025, 2020])
+        for d in ("2020", ""):
+            with self.assertRaises(SystemExit):
+                rg.nendo_su(d)
+
+    def test_gyo(self):
+        # 行の数と、2つの印が付いた行が両方に出ること。わざと変えると、検査が止まる
+        self.assertEqual({f: (len(S.rows), len({x["ronten"] for x in S.rows})) for f, S in self.S.items()}, {"corona.html": (1081, 173), "bukka.html": (295, 58)})
+        self.assertEqual(len({x["id"] for x in self.S["corona.html"].rows} & {x["id"] for x in self.S["bukka.html"].rows}), 17)
+        for f, h in self.h.items():
+            self.assertEqual(self.miru(f, h), [])
+            i, t = rg.nendo_id(list(self.S[f].nen)[0]), self.S[f].rows[0]
+            for a, z in ((rg.hi(t["hi"]), "令和1年1月1日"), (f'#{t["id"]}"', '#k0"'), (rg.E(rg.hi_bun(t["yoyaku"])), "別の文"), (f'id="{i}"', 'id="nd-1999"'),
+                         (f'<h1 class="ln-title">', '<h1 class="ln-title">池元法子')):
+                self.assertIn(a, h)
+                self.assertTrue(self.miru(f, h.replace(a, z, 1)), a)
+
+    def test_nashi(self):
+        # 要約に議員の氏名がある行は、行を残し、要約だけを出さない
+        self.assertEqual({x for S in self.S.values() for x in S.nashi}, rk.YOYAKU_NASHI)
+        self.assertRegex(self.h["corona.html"], r'data-k="k003014"><p [^>]*>(?:(?!</li>).)*</p></li>')
+
+    def test_link(self):
+        # 事業・制度のページの印は、一覧のその年度の欄へのリンク。質問項目のページの印は、リンクにしない
+        i = next(x["ronten"] for x in self.S["corona.html"].rows if ";" in x["shirushi"])
+        ids = {f: set(rk.Yomu(h).ids) for f, h in self.h.items()}
+        h = rg.Page(self.D, i).tsukuru()
+        ng, n = rk.shirushi_link(self.D.K, self.D, i, h, ids)
+        self.assertEqual((ng, n > 0), ([], True))
+        self.assertTrue(rk.shirushi_link(self.D.K, self.D, i, h.replace("corona.html#nd-", "corona.html#nd-1"), ids)[0])
+        k = next(k for k, v in self.D.shitsumon.items() if any(x["shirushi"] == "新型コロナ" for x in v))
+        h = rg.Shitsumon(self.D, k).tsukuru()
+        self.assertIn('class="rg-shirushi"', h)
+        self.assertNotIn("rg-shirushi-e", h)
+
+    def test_iriguchi(self):
+        h = rg.Ichiran(self.D).top()
+        self.assertEqual([x for x in rk.Yomu(h).href if x in self.h], list(self.h))
+        self.assertGreater(h.index("corona.html"), h.index(rg.NASHI))
+
+
 class TestTsukai(unittest.TestCase):
     """「使い方」のページ。画像は撮らずに、作った値で確認する。"""
 
