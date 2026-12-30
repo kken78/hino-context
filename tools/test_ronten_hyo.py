@@ -62,13 +62,13 @@ class TestRepo(unittest.TestCase):
         files = dict(self.aru)
         self.assertIn(a, files[f])
         files[f] = files[f].replace(a, b, 1)
-        ck = rh.kensa_zenbu(files, self.moto.jiko, self.nyu)
+        ck = rh.kensa_zenbu(files, self.moto, self.nyu)
         return [n for n, (_, bad) in enumerate(ck, 1) if bad]
 
     def test_repo(self):
         out = io.StringIO()
         self.assertEqual(rh.kensa(self.moto, self.nyu, out), 0, out.getvalue())
-        self.assertIn("検査 42 は全部通った", out.getvalue())
+        self.assertIn("検査 44 は全部通った", out.getvalue())
 
     def test_tomaru(self):
         keika = self.aru["taio/ronten-keika.tsv"].split("\n")[1].split("\t")
@@ -167,6 +167,72 @@ class TestDaicho(unittest.TestCase):
         d[rh.ID_KEIKA] = d[rh.ID_KEIKA] + d[rh.ID_KEIKA][:1]
         with self.assertRaises(rh.RontenError):
             self.tsukuru(lambda page: None, d)
+
+
+class TestNaoshi(unittest.TestCase):
+    """数値の項目の名前の直しの表（SCHEMA.md 9.10。2026-12-30）。"""
+
+    @classmethod
+    def setUpClass(cls):
+        cls.moto, cls.nyu = rh.Moto(), rh.Nyuryoku()
+
+    @staticmethod
+    def gyo(ronten, mae, atai, komoku):
+        return dict(zip(rh.COLUMNS_NAOSHI, (ronten, mae, atai, komoku)))
+
+    def moto_ni(self, naoshi):
+        m = copy.copy(self.moto)
+        m.naoshi = naoshi
+        return m
+
+    def test_jisho(self):
+        a, b = self.gyo("r1", "前", "", "後"), self.gyo("r1", "前", "3人", "後の人数")
+        jisho = rh.naoshi_jisho([a, b])
+        self.assertEqual(jisho, {("r1", "前", ""): "後", ("r1", "前", "3人"): "後の人数"})
+        self.assertEqual(rh.naoshi_key(jisho, "r1", "前", "3人"), ("r1", "前", "3人"))
+        self.assertEqual(rh.naoshi_key(jisho, "r1", "前", "4人"), ("r1", "前", ""))
+        self.assertIsNone(rh.naoshi_key(jisho, "r2", "前", "3人"))
+        self.assertIsNone(rh.naoshi_key({("r1", "前", "3人"): "後"}, "r1", "前", "4人"))
+        for bad in ([a, dict(a, komoku="別")], [dict(a, komoku=" ")], [dict(a, komoku="前")]):
+            with self.assertRaises(rh.RontenError):
+                rh.naoshi_jisho(bad)
+
+    def test_ateru(self):
+        # 直しの表を当てない表との違いは、数値の表の komoku の欄だけで、値も同じ直しは、その値の行だけに当たる
+        mae, ato = (rh.Tsukuru(m, self.nyu).files() for m in (self.moto_ni([]), self.moto))
+        f = "taio/ronten-suji.tsv"
+        self.assertEqual([k for k in mae if mae[k] != ato[k]], [f])
+        jisho, kazu = rh.naoshi_jisho(self.moto.naoshi), {True: 0, False: 0}
+        x, y = (inputs.read_tsv(t[f], f) for t in (mae, ato))
+        self.assertEqual(len(x), len(y))
+        for a, b in zip(x, y):
+            self.assertEqual(dict(a, komoku=""), dict(b, komoku=""))
+            key = rh.naoshi_key(jisho, a["ronten"], a["komoku"], a["atai"])
+            self.assertEqual(b["komoku"], jisho[key] if key else a["komoku"])
+            if key:
+                kazu[bool(key[2])] += 1
+        self.assertEqual(kazu, {True: 8, False: 3416})
+
+    def test_tomaru(self):
+        # 当たる数値の行が無い直しがあれば、作るときも、検査でも止まる
+        m = self.moto_ni(self.moto.naoshi + [self.gyo("r00001", "無い名前", "", "直した名前")])
+        with self.assertRaises(rh.RontenError):
+            rh.Tsukuru(m, self.nyu)
+        aru = rh.yomu([*rh.COLUMNS, *rh.COLUMNS_MOTO])
+        self.assertEqual([43], [n for n, (_, bad) in enumerate(rh.kensa_zenbu(aru, m, self.nyu), 1) if bad])
+
+    def test_tomaru_komoku(self):
+        # 直していない名前、直した名前のどちらを変えても、検査で止まる
+        f = "taio/ronten-suji.tsv"
+        aru = rh.yomu([*rh.COLUMNS, *rh.COLUMNS_MOTO])
+        gyo = aru[f].split("\n")
+        naoshita = {(r["ronten"], r["komoku"]) for r in self.moto.naoshi}
+        ari = [tuple(g.split("\t")[c] for c in (0, 2)) in naoshita for g in gyo[1:-1]]
+        for n in (1 + ari.index(True), 1 + ari.index(False)):
+            r = gyo[n].split("\t")
+            r[2] += "ほげ"
+            files = dict(aru, **{f: "\n".join(gyo[:n] + ["\t".join(r)] + gyo[n + 1:])})
+            self.assertEqual([44], [n for n, (_, bad) in enumerate(rh.kensa_zenbu(files, self.moto, self.nyu), 1) if bad])
 
 
 if __name__ == "__main__":

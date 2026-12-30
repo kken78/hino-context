@@ -10,11 +10,13 @@ ID の台帳は、読んでから書く。台帳にある物は台帳の ID を�
 台帳に在って、表のもとに無くなった物は、列 hazushita を 1 にして残し、番号を使い回さない（SCHEMA.md 9.2）。台帳のファイルが無いときだけ、
 初めから番号を付ける。
 
+数値の表の komoku（数値の項目の名前）には、直しの表（taio/yomi-ronten/komoku-naoshi.tsv）を当てる（SCHEMA.md 9.10。2026-12-30）。
+
 使い方：
   python3 -B tools/ronten_hyo.py
       12の表と、上の3つのファイルを作って書く。
   python3 -B tools/ronten_hyo.py --kensa
-      作り直し、コミット済みのファイルと1字も違わないことを確認し、42の検査を行う（tools/kensa.py に入っている）。違いか、止まった
+      作り直し、コミット済みのファイルと1字も違わないことを確認し、44の検査を行う（tools/kensa.py に入っている）。違いか、止まった
       検査があれば、件数と該当を示して終了コード 1 で終わる。ファイルは書かない。
 
 入力の場所は tools/inputs.py と同じ（環境変数 HINO_CONTEXT_INPUTS）。inputs-ronten.lock.json の SHA のファイルを
@@ -58,6 +60,8 @@ COLUMNS = {
     "taio/ronten-shiteki.tsv": ["moto", "ronten", "yomi", "riyu", "chu"],
 }
 ID_RONTEN, ID_KEIKA, IRENAI = f"{YOMI}/id-ronten.tsv", f"{YOMI}/id-keika.tsv", f"{YOMI}/irenai.tsv"
+NAOSHI = f"{YOMI}/komoku-naoshi.tsv"   # 数値の項目の名前の直しの表
+COLUMNS_NAOSHI = ["ronten", "komoku_mae", "atai", "komoku"]
 HAZUSHITA = "1"        # ID の台帳の列 hazushita。表のもとに無くなった物の行
 COLUMNS_MOTO = {
     ID_RONTEN: ["page", "kotogara", "id", "name", "hazushita"],
@@ -168,6 +172,7 @@ class Moto:
                 self.page[p] = json.load(f)
         with open(os.path.join(root, YOMI, "suji.json"), encoding="utf-8") as f:
             self.suji = json.load(f)
+        self.naoshi = inputs.read_tsv(yomu((NAOSHI,), root).get(NAOSHI, ""), NAOSHI, COLUMNS_NAOSHI)
         self.jiko = {r["id"]: r for r in read_tsv("teigi/jiko.tsv", root)}
         self.page_ronten = {r["page"]: r["ronten"] for r in yomi("page-ronten.tsv")}
         self.toi = {r["gyo"]: r for r in yomi("id-taio.tsv")}
@@ -280,6 +285,22 @@ def tsv_ji(columns, rows, name):
             raise RontenError(f"{name}：列の数が {len(r)}（{len(columns)} のはず）：{r[:3]}")
         out.append("\t".join(cell(v) for v in r))
     return "\n".join(out) + "\n"
+
+
+def naoshi_jisho(rows):
+    """数値の項目の名前の直しの表 → {(論点の ID, もとの名前, 値): 直した名前}。表の形が合わなければ止める。"""
+    key = [(r["ronten"], r["komoku_mae"], r["atai"]) for r in rows]
+    for wake, bad in (("論点の ID、もとの名前、値の組が重なっている", kasanaru(key)),
+                      ("直した名前が空", [k for k, r in zip(key, rows) if not r["komoku"].strip()]),
+                      ("直した名前が、もとの名前と同じ", [k for k, r in zip(key, rows) if r["komoku"] == r["komoku_mae"]])):
+        if bad:
+            raise RontenError(f"{NAOSHI}：{wake}行が {len(bad)}（{bad[:5]}）")
+    return dict(zip(key, (r["komoku"] for r in rows)))
+
+
+def naoshi_key(jisho, ronten, komoku, atai):
+    """数値の行に使う直しのキー。値も同じ直しを、値が空の直しより先に使う。当たる直しが無ければ None。"""
+    return next((k for k in ((ronten, cell(komoku), cell(atai)), (ronten, cell(komoku), "")) if k in jisho), None)
 
 
 def kasanari_nashi(rows):
@@ -565,6 +586,8 @@ class Tsukuru:
 
     def suji_no_gyo(self):
         self.suji = []
+        jisho = naoshi_jisho(self.m.naoshi)
+        ateta, irenai = set(), set()        # 当てた直しのキー。表に入れた行と、入れなかった行
         for q in self.m.suji:
             p, g, b, chu = q["_pid"], q.get("genten") or {}, str(q.get("basho") or ""), ""
             key = g.get("shiryo_key") or []
@@ -579,13 +602,24 @@ class Tsukuru:
                     if not ids and len(plan) == 1 and plan[0] in self.n.plans:
                         ids, chu = ["plan:" + plan[0]], f"資料のページは照合していない。行の字は「{b}」"
                         self.kazu["数値：資料を、計画の ID で持った行（ページは照合していない）"] += 1
+            ronten, komoku, atai = self.rid[p, None], q.get("suji") or "", q.get("atai") or ""
+            naoshi = naoshi_key(jisho, ronten, komoku, atai)
             if not ids:
                 self.nuku("suji", p, str(q.get("suji"))[:40], riyu)
+                irenai.add(naoshi)
                 continue
-            self.suji.append([self.rid[p, None], self.naka(p, q.get("kotogara")), q.get("suji") or "", q.get("kubun") or "",
-                              q.get("jiten") or "", q.get("atai") or "", q.get("shurui") or "", ",".join(ids), q.get("inyo") or "",
+            if naoshi:
+                ateta.add(naoshi)
+                komoku = jisho[naoshi]
+                self.kazu[f"数値：項目の名前の直しを当てた行（{'その値の行だけの直し' if naoshi[2] else '名前ごとの直し'}）"] += 1
+            self.suji.append([ronten, self.naka(p, q.get("kotogara")), komoku, q.get("kubun") or "", q.get("jiten") or "", atai,
+                              q.get("shurui") or "", ",".join(ids), q.get("inyo") or "",
                               g.get("kankei") or "", ",".join(genten), g.get("shogo") or "", "1" if g.get("ato_no_shiryo") else "",
                               "1人", " ".join(t for t in (q.get("chu") or "", chu) if t)])
+        nai = [k for k in jisho if k not in ateta | irenai]
+        if nai:
+            raise RontenError(f"{NAOSHI}：当たる数値の行が無い直しが {len(nai)}（{nai[:5]}）")
+        self.kazu["数値：項目の名前の直しのうち、表に入れなかった行にしか当たらない直し"] = len(set(jisho) & irenai - ateta)
 
     def shiteki_nashi(self):
         """当たるページが無い指摘と意見。"""
@@ -693,8 +727,27 @@ def modoru(ue):
     return out
 
 
-def kensa_zenbu(files, jiko, nyu):
-    """12の表と ID の台帳の字（files）の検査 → [(検査の名前, 合わない所の並び)]（42）。"""
+def komoku_kensa(moto, daicho, suji):
+    """数値の表の komoku を、表のもと（suji.json）と直しの表から、別に確認する。→ (当たる行が無い直し, 名前が合わない行)
+    表に入れなかった行があるので、表の行を、表のもとの並びの順に、論点、区分、時点、値、引用の字で対応させる。"""
+    page = {r["page"]: r["id"] for r in daicho if not r["kotogara"] and r["hazushita"] != HAZUSHITA}
+    jisho = {(r["ronten"], r["komoku_mae"], r["atai"]): r["komoku"] for r in moto.naoshi}
+    atatta, chigau, n = set(), [], 0
+    for q in moto.suji:
+        i, mae, *hoka = (cell(x or "") for x in (page.get(q["_pid"]), *(q.get(c) for c in ("suji", "atai", "kubun", "jiten", "inyo"))))
+        key = (i, mae, hoka[0]) if (i, mae, hoka[0]) in jisho else (i, mae, "")
+        atatta.add(key)
+        r = suji[n] if n < len(suji) else None
+        if r and [i, *hoka] == [r[c] for c in ("ronten", "atai", "kubun", "jiten", "inyo")]:
+            n += 1
+            if r["komoku"] != jisho.get(key, mae):
+                chigau.append((i, r["komoku"], "作るはずの名前", jisho.get(key, mae)))
+    return [k for k in jisho if k not in atatta], chigau + [(r["ronten"], r["komoku"], "表のもとに無い") for r in suji[n:]]
+
+
+def kensa_zenbu(files, moto, nyu):
+    """12の表と ID の台帳の字（files）の検査 → [(検査の名前, 合わない所の並び)]（44）。"""
+    jiko = moto.jiko
     T = {f: inputs.read_tsv(files[f], f) for f in COLUMNS if f in files}
     ck = [("表が12ある", [f for f in COLUMNS if f not in files])]
     if ck[0][1]:
@@ -825,6 +878,11 @@ def kensa_zenbu(files, jiko, nyu):
     ck.append(("台帳の番号に抜けが無く、印の字が正しい（外した物の行を消していない）",
                [(f, n) for f in D for n in sorted(set(range(1, max(no[f], default=0) + 1)) - set(no[f]))]
                + [(f, r["id"]) for f, rows in D.items() for r in rows if r["hazushita"] not in ("", HAZUSHITA)]))
+
+    # 数値の項目の名前
+    nai, chigau = komoku_kensa(moto, D[ID_RONTEN], SU)
+    ck.append((f"数値の項目の名前の直しの表の、どの行（{len(moto.naoshi):,}）にも、当たる数値の行がある", nai))
+    ck.append(("数値の項目の名前が、表のもとの名前に直しの表を当てたものと同じ", chigau))
     return ck
 
 
@@ -862,7 +920,7 @@ def kensa(moto, nyu, out=sys.stdout):
     if any(f not in aru for f in (ID_RONTEN, ID_KEIKA)):
         print("止めた：ID の台帳が無い", file=out)
         return 1
-    ck = kensa_zenbu(aru, moto.jiko, nyu)
+    ck = kensa_zenbu(aru, moto, nyu)
     ng = [n for n, (_, bad) in enumerate(ck, 1) if bad]
     for n, (name, bad) in enumerate(ck, 1):
         print(f"{n:2d} {f'止まった（{len(bad)}）' if bad else '通った'} {name}", file=out)
