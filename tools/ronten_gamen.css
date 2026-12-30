@@ -128,10 +128,64 @@ details.rg-naka{border:1px solid var(--ln-line);border-radius:6px;margin:0 0 4px
 .ln-secb>.rg-gz:first-child{margin-top:0}
 .rg-hiroi .rg-dl{margin-top:var(--ln-sp1)}
 .rg-hiroi .ln-ibun{margin-top:var(--ln-sp2)}
+/* 題の行の右の端の、印刷のボタン（幅の狭い画面では、題の下）と、「使い方」の、たたむ PC の画像 */
+.rg-dai{display:flex;align-items:flex-start;justify-content:space-between;gap:0 var(--ln-sp3)}
+.rg-dai .ln-title{flex:1 1 auto;min-width:0}
+.rg-dai .rg-insatsu{flex:none}
+details.rg-pcg{margin:0 0 var(--ln-sp1)}
+.ln-rp .rg-pcg>summary{box-sizing:border-box;min-height:40px;padding:8px 0}
 .rg-mado{display:block;border:1px solid var(--ln-line)}
 @media print{
  .rg-obi,.rg-ue,.rg-owari,.rg-hariw{display:none!important}
- .ln-rp #s-about:has(>.rg-toji){display:block!important}
+ /* 印刷の形（docs/design.md 4節の「印刷」）。用紙、余白、字の大きさは、旧版の論点のページの印刷（tools/gamen.css）と同じ値。旧版の印刷で
+    出さないもののうち、数の枠、「このページについて」、質問の種類の印は、新しい版ではそこにしか無いので出す */
+ .ln-rp #s-about{display:block!important}
+ .ln-rp .ln-qshu{display:inline-block!important;padding:0 4pt;border:1px solid var(--ln-ink);border-radius:2pt}
+ .ln-rp .rg-insatsu-atama{display:flex;flex-wrap:wrap;gap:0 16pt;margin:0 0 4pt;font-size:var(--ln-pfs-sub);color:var(--ln-muted)}
+ .rg-mihon{border:0}.rg-mihon p{padding:0 0 4pt;max-width:none;font-size:var(--ln-pfs-sub)}
+ .ln-rp .ln-kazu.ln-waku{display:flex!important;flex-wrap:wrap;gap:2pt 14pt;list-style:none;margin:4pt 0 0;padding:4pt 8pt;border:1px solid var(--ln-line);border-radius:3pt}
+ .ln-rp .ln-waku a,.ln-rp .ln-waku a:visited{display:flex;align-items:baseline;gap:4pt;color:var(--ln-ink);text-decoration:none}
+ .ln-rp .ln-waku .l{font-size:var(--ln-pfs-sub);color:var(--ln-muted)}.ln-rp .ln-waku .v{font-weight:700}
+ .ln-rp .ln-waku-m{display:none}
+ .rg-seireki,.rg-dl dt,.rg-moto,.rg-iki,.rg-nendo,.rg-shirushi,.rg-nakamei li,.ln-rp .rg-iki a,.ln-rp .rg-nh a,.ln-rp details.rg-midasu>summary{font-size:var(--ln-pfs-sub)}
+ .rg-iki a,.rg-nh a,.rg-kihon .rg-list a,.rg-kihon .rg-list .ln-hosoku{padding:1pt 0}
+ /* 欄と論点の見出し、質問と答弁 */
+ .rg-sen .ln-sech{border-bottom:2px solid var(--ln-ink)}
+ .rg-toji>summary,.rg-naka>summary{list-style:none}
+ details.rg-naka{border:0;border-radius:0;margin:0 0 8pt}
+ .rg-naka>summary,.rg-naka[open]>summary{min-height:0;padding:3pt 0;border-bottom:1px solid var(--ln-ink);border-radius:0}
+ .rg-naka>summary::after{content:none}
+ .rg-nakain{padding:4pt 0 0}
+ .rg-maein{padding:0}.rg-mae{margin:0}
+ .rg-list li{padding:3pt 0}.rg-gyo,.rg-suji,.rg-items li,.rg-toriage>li{padding:5pt 0}
+ .rg-setsumei>li{margin:0 0 5pt}
+ .rg-ko,.ln-rp .rg-h3,.rg-nh{margin-top:8pt}
+ .ln-rp .ln-turn.kotae{margin-left:0}
+ /* たたんだ所の見出しは出さず、中身を出す。見出しが、中身の名前を兼ねる所（対象の議案）だけは、字だけを出す */
+ .ln-rp details.ln-more.rg-midasu>summary{display:block!important;margin:0;padding:0;color:var(--ln-muted);text-decoration:none}
+ /* ページの切れ目：1行の途中と、見出しのすぐあとで切らない */
+ .ln-rp .ln-qa,.rg-gyo,.rg-items>li,.rg-setsumei>li,.rg-toriage>li,.rg-list>li,.ln-rp .rg-hyo tr,.rg-dai,.rg-insatsu-atama,
+ .ln-sech,.rg-naka>summary,.rg-ko,.rg-nh,.ln-rp .rg-h3,.rg-h3n{break-inside:avoid}
+ .ln-sech,.rg-naka>summary,.rg-ko,.rg-nendo,.rg-nh,.ln-rp .rg-h3,.rg-h3n,.ln-rp details.rg-midasu>summary,.rg-iki{break-after:avoid}
+ /* 表：紙の幅に入るように、余白を詰め、字を旧版の幅の広い表の字にする */
+ .ln-rp .rg-hyo th,.ln-rp .rg-hyo td{min-width:0;padding:2pt 3pt;font-size:var(--ln-pfs-hyo-1);line-height:1.5}
+ .ln-rp .rg-hyo td.rg-atai{font-size:var(--ln-pfs-sub)}
+ .ln-rp .rg-hyo thead th{background:#E4ECF7}
+ .ln-rp .rg-hyo thead{break-after:avoid}.ln-rp .rg-hyo tbody,.ln-rp .rg-hyo tbody tr:first-child{break-before:avoid}
+ .ln-rp .rg-hyo .ln-hosoku,.ln-rp .rg-hyo blockquote{font-size:var(--ln-pfs-hyo-1)}
+ /* 「使い方」の画像：両方を横に並べる */
+ .rg-gz{display:flex;gap:10pt;align-items:flex-start;break-inside:avoid;break-after:avoid}
+ .rg-gz .ln-tg{flex:0 1 auto;min-width:0;margin:0;overflow:visible}
+ .rg-gz .ln-tgw.ln-hiro{width:fit-content;max-width:100%}
+ .rg-gz .ln-tm{font-size:var(--ln-pfs-sub)}
+ .rg-pcg{display:block;flex:0 1 auto;min-width:0}
+}
+/* 「使い方」の PC の画像は、幅の広い画面では、見出しを出さずに見せる。details の中身を CSS で出せないブラウザでは、見出しを残す */
+@supports selector(::details-content){
+ @media screen and (min-width:768px){
+  .ln-rp .rg-pcg>summary{display:none}
+  .rg-pcg::details-content{content-visibility:visible}
+ }
 }
 @media (prefers-reduced-motion:no-preference){
  html:has(.ln-rp){scroll-behavior:smooth}
@@ -159,7 +213,8 @@ details.rg-naka{border:1px solid var(--ln-line);border-radius:6px;margin:0 0 4px
  .rg-hiroi .rg-dl,.rg-hiroi .ln-ibun{max-width:var(--ln-honbun)}
  .rg-hiroi .rg-dl{grid-template-columns:10em minmax(0,1fr)}
  .rg-gz{display:flex;gap:var(--ln-sp2);align-items:flex-start}
- .rg-gz .ln-tg{flex:0 1 auto;min-width:0;margin:0}
+ .rg-gz>.ln-tg,.rg-gz>.rg-pcg{flex:0 1 auto;min-width:0;margin:0}
+ .rg-gz .ln-tg{margin:0}
 }
 @media screen and (max-width:1247px){
  .rg-gz .ln-tg{overflow-x:auto}
@@ -168,6 +223,7 @@ details.rg-naka{border:1px solid var(--ln-line);border-radius:6px;margin:0 0 4px
 @media screen and (max-width:767px){
  .ln-rp{--rg-te:45px}
  .rg-toji:not([open])>summary{border-radius:0}
+ .rg-dai{display:block}
  .ln-sec .ln-sec{margin-left:0;margin-right:0}
  .ln-side{display:none}
  .rg-obi{display:block;position:sticky;top:0;z-index:15;margin:0 calc(-1*var(--ln-sp2));background:var(--ln-card);border-bottom:1px solid var(--ln-line);font-family:var(--ln-font);line-height:1.5}

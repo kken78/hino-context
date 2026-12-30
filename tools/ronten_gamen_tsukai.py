@@ -221,12 +221,12 @@ class Tsukai(rg.Buhin):
                 h += "".join(f'<h3 class="rg-h3">{E(r["koumoku"])}</h3>{ireru[r["naiyo"]]()}' for r in rows if r["naiyo"] in ireru)
             else:
                 i, t = f"t-{no}", self.b("gamen-tg-midashi", n=no, dai=dai)
-                h = "".join('<div class="rg-gz">' + "".join(self.gazo(f"{k}-{na}") for na, _, _ in KUMI) + "</div>" + self.gyo(H.gyo_of(k)) for k in H.kumi.get(no, []))
+                h = "".join('<div class="rg-gz">' + self.pc_gazo(self.gazo(f"{k}-pc")) + self.gazo(f"{k}-sp") + "</div>" + self.gyo(H.gyo_of(k)) for k in H.kumi.get(no, []))
                 h += self.gyo(H.gyo_of("", no))
             body += rg.sec(i, t, h)
             menu.append(rg.koumoku_menu(i, t))
         t = self.K.B("gamen-nav-tsukai")
-        return self.waku(t, self.crumb_html(self.crumb()) + f'<h1 class="ln-title">{E(t)}</h1>', menu, body, tsukai=True)
+        return self.waku(t, self.crumb_html(self.crumb()) + self.dai(E(t), rg.TSUKAI), menu, body, tsukai=True)
 
 
 def tsukuru(D, out):
