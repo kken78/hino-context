@@ -8,19 +8,24 @@
   3. 引用（全部のページ）：画面に出した引用の字が、表の引用の列の字と1字も違わない。指摘（表に引用の列が無く、入力から引く）は、
      表のもと（taio/yomi-ronten/page/）の引用の字と比較する
   4. 行（全部のページ）：表の行が、欄ごとに全部出ている（名前を引けないので出さない行と、同じ中身なので1つにした計画の記述を除く）。
-     名前を引けない行が HIKENAI_MAX を超えない
+     名前を引けない行が HIKENAI_MAX を超えない。数値の行は、表の行（data-r）が1つずつある。議案への質疑の行の、対象の議案の数が、入力と合う
   5. 画面の文（全部のページ）：2節の「使わない」言葉が無い。表と入力から出した字（data-d の印）と引用は除く。「中の論点」「ページの論点」は、
      引用のほかの、どの字にも無い
   6. 枠（全部のページ）：検索エンジンの設定と、上の帯の下の1行がある。外から読み込むものが無い。id が重ならず、リンクの先がある
-  7. ブラウザ（形の違うページ）：横のはみ出し、14px より小さい字、スクリプトの誤り、外への通信が無い
+  7. 質問項目のページ：経過の行が当たる質問項目の全部にページがあり、その質問項目の行の全部が出ていて、事業・制度のページの行からリンクがある
+  8. 検索：データが、表の事業・制度、論点、経過の行の全部を持ち、結果から行くリンクの先がある。ファイルの大きさが上限を超えない
+  9. ブラウザ（形の違うページ）：横のはみ出し、14px より小さい字、スクリプトの誤り、外への通信が無い。検索のページで、決まった言葉の結果が出る
 表と入力から出した字の中の「使わない」言葉は、数を出すだけで、止めない（画面の都合で、データの字を直さないため）。
 """
+import base64
 import collections
 import glob
+import gzip
 import json
 import os
 import re
 import sys
+import urllib.parse
 from html.parser import HTMLParser
 
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -57,6 +62,7 @@ class Yomu(HTMLParser):
         super().__init__(convert_charrefs=True)
         self.q, self.bun, self.data, self.ids, self.href, self.yomikomi = {}, [], [], [], [], []
         self.st, self.robots, self.mihon = [], 0, ""
+        self.gyo, self.gyo_link, self.gian = [], collections.defaultdict(list), {}      # 数値の表の行（data-r）、経過の行の id → 質問項目のページへのリンク、対象の議案の数
         self.feed(h)
         self.close()
         if self.st:
@@ -75,11 +81,18 @@ class Yomu(HTMLParser):
             self.bun.append(a["aria-label"])
         if a.get("id"):
             self.ids.append(a["id"])
+        if a.get("data-r"):
+            self.gyo.append(a["data-r"])
+        kado = next((x[4] for x in reversed(self.st) if x[4]), "")          # いま中にいる、質問と答弁の行の id
+        if t == "li" and kado and any(x[3] == "rg-gian" for x in self.st):
+            self.gian[kado] = self.gian.get(kado, 0) + 1
         if t == "a":
             self.href.append(a.get("href", ""))
+            if kado and a.get("href", "").startswith("iq-"):
+                self.gyo_link[kado].append(a["href"])
         if t in KARA:
             return
-        self.st.append((t, a.get("data-q"), "data-d" in a or t == "title", a.get("class", "")))
+        self.st.append((t, a.get("data-q"), "data-d" in a or t == "title", a.get("class", ""), a.get("id", "") if t == "article" else ""))
 
     def handle_endtag(self, t):
         if t in KARA:
@@ -114,14 +127,17 @@ def tsukawanai(t, ng, ok):
     return out
 
 
-def kotoba_kensa(K, src):
-    """ページを作るツールの文 src と、docs/design.md 3節の表が合うか。→ 問題の並び"""
+def kotoba_kensa(K, src, js=""):
+    """ページを作るツールの文 src（と、検索のスクリプト js）と、docs/design.md 3節の表が合うか。→ 問題の並び"""
     moji = bs.gamen_moji(src)
-    gyo = set(moji.split("\n"))
+    hiku = set(rg.RE_JS_KEY.findall(js))
+    gyo = set(moji.split("\n")) | hiku
     out = [f"新しい版の画面の言葉の行「{k}」を、ツールが引いていない" for k in K.rg if k not in gyo and k not in {i for v in K.data.values() for i in v.values()}]
     out += [f"データの側「{na}」を、ツールが引いていない" for na in K.data if na not in gyo]
     out += [f"ツールが引く ID「{k}」が、新しい版の画面の言葉の表に無い" for k in sorted(gyo) if re.fullmatch(r"rg-[a-z0-9-]+", k) and k in src
             and re.search(r'(?:\bb|\bB|gyo)\(\s*"' + re.escape(k) + '"', src) and k not in K.rg]
+    out += [f"検索のスクリプトが引く ID「{k}」が、画面の言葉の表に無い" for k in sorted(hiku) if k not in K.rg and k not in K.design.h2]
+    out += [f"検索のスクリプトに、画面の字になる字がある（{x}）" for x in re.findall(r"[^\x00-\x7f]+", js)[:5]]
     atta = collections.Counter(K.rg.values())
     kyu = set(K.design.h2.values()) | {v[0] for v in K.design.h1.values()}
     onaji = {k for v in K.data.values() for k in v.values()}
@@ -203,7 +219,8 @@ def erabu(hyo, out):
          ("指摘だけが多いページ", max(nashi, key=lambda i: n["shiteki"][i] - n["keika"][i])), ("課題・方針のページ", max(kadai, key=lambda i: n["keika"][i])),
          ("数値の多いページ", max(page, key=lambda i: n["suji"][i])), ("計画の記述の多いページ", max(page, key=lambda i: n["kisai"][i])),
          ("いちばん大きいページ", ookii)]
-    return [(a, f"{i}.html") for a, i in e] + [("分野の一覧", os.path.basename(bunya)), ("置く先の無いものの一覧", rg.NASHI), ("トップページ", rg.INDEX)]
+    shitsumon = max(glob.glob(os.path.join(out, "iq-*.html")), key=os.path.getsize)
+    return [(a, f"{i}.html") for a, i in e] + [("質問項目のページ", os.path.basename(shitsumon)), ("検索のページ", rg.SAGASU), ("分野の一覧", os.path.basename(bunya)), ("置く先の無いものの一覧", rg.NASHI), ("トップページ", rg.INDEX)]
 
 
 SHIRABE = """()=>{document.querySelectorAll('details').forEach(d=>d.open=true);const w=document.documentElement.clientWidth,o=[],s=[];
@@ -255,6 +272,76 @@ def browser_kensa(out, pages):
     return ng
 
 
+def sagasu_data(out):
+    """検索のデータのファイル → {P, N, R}（tools/ronten_gamen.py の sagasu_data）。"""
+    with open(os.path.join(out, rg.SAGASU_DATA), encoding="utf-8") as f:
+        m = re.fullmatch(r'window\.RG_KENSAKU="([A-Za-z0-9+/=]+)";\n', f.read())
+    return json.loads(gzip.decompress(base64.b64decode(m.group(1))))
+
+
+def sagasu_kensa(out, D, ids):
+    """検索のデータの中身と、結果から行くリンクの先と、ファイルの大きさ。→ 問題の並び"""
+    d = sagasu_data(out)
+    ng = [f"事業・制度が違う（{len(d['P'])}）"] if [x[0] for x in d["P"]] != list(D.page) else []
+    ng += ["論点が違う"] if [(d["P"][p][0], n) for p, n, _ in d["N"]] != [(i, n) for i in D.page for n in D.naka.get(i, [])] else []
+    keika = {x["id"]: x for v in D.keika.values() for x in v}
+    ng += ["経過の行が違う"] if collections.Counter(r[2] for r in d["R"]) != collections.Counter(keika.keys()) else []
+    for p, n, i, _, y, q in d["R"]:
+        x, saki = keika.get(i), ids.get(d["P"][p][0] + ".html", ())
+        if not x or q != rg.modosu(x["inyo"]).replace("\n", "") or y != rg.hi_bun(x["yoyaku"]):
+            ng.append(f"{i}：要約か引用の字が、表と違う")
+        if i not in saki or (n >= 0 and f"n-{d['N'][n][1]}" not in saki):
+            ng.append(f"{i}：結果から行くリンクの先が無い")
+    ng += [f"{d['P'][p][0]}.html#n-{n}：リンクの先が無い" for p, n, _ in d["N"] if f"n-{n}" not in ids.get(d["P"][p][0] + ".html", ())]
+    o = rg.sagasu_ookisa(out)
+    return ng + ([f"大きさ {o:,} バイト"] if o > rg.SAGASU_MAX else [])
+
+
+# 検索のページで入れる言葉 → 初めの結果に出るはずの、事業・制度のページ（空の並びは、結果が出ないはずの言葉。None は、結果が1つ以上あればよい）
+SAGASU_REI = (("公民館　機能強化", "r00444"), ("チョイソコひの", "r00009"), ("r02804", "r02804"), ("hoiku02", "r02804"),
+              ("町として今後の公共交通をどのように維持し、高齢者の移動手段の確保に取り組んでいくのか、町長の考えを伺う", None), ("橋", ""))
+
+
+def sagasu_browser(out, K, ids):
+    """検索のページと、上の帯の検索の欄を、ブラウザで動かす。→ 問題の並び"""
+    ng = []
+    with Browser() as b:
+        for q, saki in SAGASU_REI:
+            pg = b.hiraku(os.path.join(out, rg.INDEX if q == SAGASU_REI[0][0] else "r00009.html"), 1280)
+            if pg.locator(".ln-bbtn").count():
+                pg.click(".ln-bbtn")
+            pg.fill("form input[name=q]", q)
+            pg.press("form input[name=q]", "Enter")
+            dai = K.ji("sagasu-res-q").partition("{n}")[0].format(q=q)
+            try:
+                pg.wait_for_function("t=>document.getElementById('k-dai')&&document.getElementById('k-dai').textContent.startsWith(t)", arg=dai, timeout=20000)
+            except Exception as e:                      # 結果が出ないときは、ほかの言葉の検査も続ける
+                ng.append(f"「{q}」：結果が出ない（{type(e).__name__}）")
+                pg.close()
+                continue
+            r = pg.evaluate("[...document.querySelectorAll('.rg-klist h2 a')].map(a=>a.getAttribute('href').replace('.html',''))")
+            if (saki == "" and (r or K.B("rg-sagasu-1ji") not in pg.inner_text("#k-kekka"))) or (saki and r[:1] != [saki]) or (saki is None and not r):
+                ng.append(f"「{q}」：結果 {r[:3]}")
+            for h in pg.evaluate("[...document.querySelectorAll('.rg-klist a')].map(a=>a.getAttribute('href'))"):
+                a, _, z = h.partition("#")
+                if a not in ids or (z and z not in ids[a]):
+                    ng.append(f"「{q}」：リンクの先が無い（{h}）")
+            for w in HABA:
+                pg.set_viewport_size({"width": w, "height": 844})
+                x = pg.evaluate(SHIRABE)
+                ng += [f"「{q}」 幅{w}：{x}"] if x["haba"] > 0 or x["o"] or x["s"] else []
+            ng += [f"「{q}」：{m}" for m in pg.mondai]
+            pg.close()
+        # 結果の経過の行のリンクから、事業・制度のページのその論点が開く
+        pg = b.hiraku(os.path.join(out, rg.SAGASU), 1280)
+        pg.evaluate("q=>{location.hash='#q='+q}", urllib.parse.quote(SAGASU_REI[0][0]))
+        pg.click(".rg-kgyo a[href*='#k']")
+        pg.wait_for_load_state()
+        if not pg.evaluate("()=>{const x=document.getElementById(location.hash.slice(1));return !!x&&x.getBoundingClientRect().height>0}"):
+            ng.append("結果の経過の行のリンクから、その行が開かない")
+    return ng
+
+
 def gazo(out, saki, pages):
     """PC（幅1280px）とスマホ（幅390px）で、ページ全体（zentai）と、開いた直後の画面（hajime）を撮る。長いページは、分けて撮ってつなぐ。"""
     from io import BytesIO
@@ -293,8 +380,8 @@ def kensa(out=rg.OUT):
 
     K = rg.Kotoba()
     hyo = {f[:-4]: rh.read_tsv(f) for f in rh.COLUMNS}
-    with open(TOOL, encoding="utf-8") as f:
-        miru("ページを作るツールの中に、3節の言葉が書かれていない", kotoba_kensa(K, f.read()), f"新しい版の行 {len(K.rg)}")
+    with open(TOOL, encoding="utf-8") as f, open(rg.SAGASU_PATH, encoding="utf-8") as g:
+        miru("ページを作るツールの中に、3節の言葉が書かれていない", kotoba_kensa(K, f.read(), g.read()), f"新しい版の行 {len(K.rg)}")
     miru("データの側の値と、画面の言葉の表が合う", data_kensa(K, hyo))
     with open(os.path.join(out, rg.KIROKU), encoding="utf-8") as f:
         kiroku = json.load(f)
@@ -303,16 +390,21 @@ def kensa(out=rg.OUT):
          f"出さなかった行 {len(hikenai)}" + "".join(f"（{t} の {n} 行目 {r} {m}）" for t, n, r, m in hikenai[:10]))
     nozoku = {(re.search(r"ronten-(\w+)\.tsv", t).group(1), n) for t, n, _, _ in hikenai}
 
+    D = rg.Data()
+    shitsumon = {rg.shitsumon_file(k): {x["id"] for x in v} for k, v in D.shitsumon.items()}
     page = [x["id"] for x in hyo["teigi/ronten-page"]]
     files = {f for f in os.listdir(out) if f.endswith(".html")}
     bunya = [rg.bunya_file(chr(c)) for c in (*range(0x2460, 0x2474), *range(0x3251, 0x325f))]       # ①〜⑳、㉑〜㉞
-    hoshii = {f"{i}.html" for i in page} | set(bunya) | {rg.INDEX}
-    miru("ページを持つ論点の全部と、34の分野の一覧と、トップページがある", [f"無い：{x}" for x in sorted(hoshii - files)]
-         + [f"余り：{x}" for x in sorted(files - hoshii - {rg.NASHI})], f"事業・制度のページ {len(page)}、一覧 {len(files) - len(page) - 1}")
+    hoshii = {f"{i}.html" for i in page} | set(bunya) | {rg.INDEX, rg.SAGASU} | set(shitsumon)
+    miru("ページを持つ論点の全部と、質問項目の全部と、34の分野の一覧と、検索のページと、トップページがある", [f"無い：{x}" for x in sorted(hoshii - files)]
+         + [f"余り：{x}" for x in sorted(files - hoshii - {rg.NASHI})], f"事業・制度のページ {len(page)}、質問項目のページ {len(shitsumon)}、一覧 {len(files) - len(page) - len(shitsumon) - 2}")
 
     want, kasanari = inyo_hoshii(hyo, nozoku)
+    for k, v in D.shitsumon.items():           # 質問項目のページの引用は、事業・制度のページと同じ行の引用
+        want[rg.shitsumon_file(k)[:-5]] = {x["_q"]: want[x["ronten"]][x["_q"]] for x in v if x["_q"] in want[x["ronten"]]}
     kotoba_ng, kotoba_ok = bn.read_kotoba()
-    p_inyo, p_gyo, p_bun, p_naka, p_waku, p_link = [], [], [], [], [], []
+    p_inyo, p_gyo, p_bun, p_naka, p_waku, p_link, p_suji, p_gian, p_toi = [], [], [], [], [], [], [], [], []
+    n_suji, n_gian = 0, collections.Counter()
     n_inyo, data_ng, data_page = 0, collections.Counter(), set()
     n_gyo = {t: collections.Counter(x["ronten"] for n, x in enumerate(hyo[f"taio/ronten-{t}"], 1)
                                     if (t, n) not in nozoku and f"{t}:{n}" not in kasanari) for t in rg.Data.HYO}
@@ -339,6 +431,17 @@ def kensa(out=rg.OUT):
             kz = kiroku["page"][i]
             p_gyo += [f"{f} {t}：表の行 {n_gyo[t][i]}、出した行 {kz.get(t, 0)}" for t in rg.Data.HYO if n_gyo[t][i] != kz.get(t, 0)]
             p_gyo += [f"{f}：経過の行 {k} が無い" for k in keika_id.get(i, []) if k not in ids[f]]
+            n_suji += len(y.gyo)
+            p_suji += [f"{f}：表の行 {len(D.suji[i])}、出した行 {len(y.gyo)}"] if sorted(y.gyo) != sorted(x["_q"] for x in D.suji[i]) else []
+            for x in D.keika[i]:
+                if x["toi"].startswith("sq:"):
+                    n, m = len(D.seg[x["toi"][3:]]["bills"]) if x["toi"][3:] in D.seg else 0, y.gian.get(x["id"], 0)
+                    n_gian[min(n, 2)] += 1
+                    p_gian += [f"{f} {x['id']}：対象の議案 {n}、出した議案 {m}"] if m != (n if n > 1 else 0) else []
+                if x["toi"].startswith("iq:") and y.gyo_link.get(x["id"]) != [rg.shitsumon_file(D.shitsumon_no(x))]:
+                    p_toi.append(f"{f} {x['id']}：質問項目のページへのリンクが無い")
+        elif f in shitsumon:
+            p_toi += [f"{f}：行 {k} が無い" for k in sorted(shitsumon[f] - ids[f])]
         t = "\n".join(y.bun)
         p_bun += [f"{f}「{a}」：…{b}…" for a, b in tsukawanai(t, kotoba_ng, kotoba_ok)]
         zen = t + "\n" + "\n".join(y.data)
@@ -350,15 +453,22 @@ def kensa(out=rg.OUT):
             p_waku.append(f"{f}：検索エンジンの設定が1つでない")
         if y.mihon != mihon:
             p_waku.append(f"{f}：上の帯の下の1行が無い")
-        p_waku += [f"{f}：読み込むもの {x}" for x in y.yomikomi if x not in (rg.CSS_NAME, rg.JS_NAME)]
+        p_waku += [f"{f}：読み込むもの {x}" for x in y.yomikomi if x not in (rg.CSS_NAME, rg.JS_NAME) and (f, x) != (rg.SAGASU, rg.SAGASU_JS)]
         p_waku += [f"{f}：id が重なっている {k}" for k, n in collections.Counter(y.ids).items() if n > 1]
     for f, hs in link.items():
         for h in set(hs):
             a, _, z = h.partition("#")
+            z = "" if (a or f) == rg.SAGASU and z.startswith("q=") else z          # 検索のページの言葉
             if (a or f) not in ids or (z and z not in ids[a or f]):
                 p_link.append(f"{f} → {h}")
     miru("引用の字が、表の引用の字と1字も違わない（全部のページ）", p_inyo, f"照合した引用 {n_inyo:,}、違い {len(p_inyo)}")
     miru("表の行が、欄ごとに全部出ている", p_gyo, f"同じ中身なので1つにした計画の記述 {len(kasanari)}")
+    miru("数値の行が、表の行の数と合う", p_suji, f"数値の行 {len(hyo['taio/ronten-suji']):,}、出した行 {n_suji:,}、名前を引けないので出さなかった行 "
+         f"{sum(t == 'suji' for t, _ in nozoku)}")
+    p_gian += [] if {int(k): v for k, v in kiroku["gian"].items() if int(k) < 2} == {k: v for k, v in n_gian.items() if k < 2} else ["作った記録の数と違う"]
+    miru("議案への質疑の行に、対象の議案の全部が出ている", p_gian,
+         f"議案の名前を出した行 {n_gian[1] + n_gian[2]:,}（議案1つ {n_gian[1]:,}、2つ以上 {n_gian[2]:,}）、入力に議案が無いので出さなかった行 {n_gian[0]}")
+    miru("質問項目のページに行が全部あり、事業・制度のページの行からリンクがある", p_toi, f"一般質問の行 {sum(map(len, shitsumon.values())):,}")
     miru("画面の文に、2節の「使わない」言葉が無い", p_bun)
     miru("「中の論点」「ページの論点」の字が無い", p_naka)
     print(f"数（止めない）：表と入力から出した字の中の、2節の「使わない」言葉　ページ {len(data_page)}、"
@@ -370,6 +480,8 @@ def kensa(out=rg.OUT):
     miru("トップページから分野の一覧へ、分野の一覧から全部のページへ移れる",
          [f"トップページから移れない：{f}" for f in sorted(files) if f.startswith("bunya-") and f not in top]
          + [f"一覧から移れない：{i}" for i in page if f"{i}.html" not in itaru])
+    miru("検索のデータが表の行の全部を持ち、結果から行くリンクの先がある", sagasu_kensa(out, D, ids),
+         f"検索のファイルの大きさ {rg.sagasu_ookisa(out):,} バイト（上限 {rg.SAGASU_MAX:,}）")
     with open(os.path.join(out, rg.CSS_NAME), encoding="utf-8") as f:
         c = f.read()
     miru("スタイルに、外から読み込むものが無い", re.findall(r"@import[^;]*|url\((?!['\"]?data:)[^)]*\)|https?://[^\s\"')]+", c))
@@ -377,6 +489,7 @@ def kensa(out=rg.OUT):
         print("ブラウザの検査は、上の検査が通ってから行う")
     else:
         pages = erabu(hyo, out)
+        miru("検索のページで、決まった言葉の結果が出て、結果から行くリンクの先がある", sagasu_browser(out, K, ids), "入れた言葉 " + "、".join(f"「{q}」" for q, _ in SAGASU_REI))
         miru("ブラウザで開いて、横のはみ出し、小さい字、誤り、外への通信が無い", browser_kensa(out, pages),
              f"幅 {'・'.join(map(str, HABA))}px：" + "、".join(f"{a} {f}" for a, f in pages))
     bad = [k for k, v in ng.items() if v]

@@ -40,11 +40,14 @@ class TestKensa(unittest.TestCase):
         K = rg.Kotoba()
         with open(rk.TOOL, encoding="utf-8") as f:
             src = f.read()
-        self.assertEqual(rk.kotoba_kensa(K, src), [])
+        with open(rg.SAGASU_PATH, encoding="utf-8") as f:
+            js = f.read()
+        self.assertEqual(rk.kotoba_kensa(K, src, js), [])
         t = K.rg["rg-kazu-chui"]
-        self.assertIn(f"ツールの中に、表の字「{t}」が書かれている", rk.kotoba_kensa(K, src + f'\nX = "{t}"\n'))
+        self.assertIn(f"ツールの中に、表の字「{t}」が書かれている", rk.kotoba_kensa(K, src + f'\nX = "{t}"\n', js))
+        self.assertEqual(len(rk.kotoba_kensa(K, src, js + f'"{t}";K["rg-nai"]')), 2)      # スクリプトの中の画面の字と、表に無い ID
         K.rg["rg-amari"] = "あまりの行"
-        self.assertEqual(rk.kotoba_kensa(K, src), ["新しい版の画面の言葉の行「rg-amari」を、ツールが引いていない"])
+        self.assertEqual(rk.kotoba_kensa(K, src, js), ["新しい版の画面の言葉の行「rg-amari」を、ツールが引いていない"])
 
     def test_yomu(self):
         y = rk.Yomu('<p id="a">画面の文<span data-d>データの字</span></p><blockquote><span data-q="k:1">引<span hidden>\n</span>用</span></blockquote>'
@@ -53,6 +56,12 @@ class TestKensa(unittest.TestCase):
         self.assertEqual(y.bun, ["画面の文", "先"])
         with self.assertRaises(ValueError):
             rk.Yomu("<p><b>あ</p>")
+
+    def test_yomu_gyo(self):
+        # 数値の表の行、質問と答弁の行の対象の議案の数と、質問項目のページへのリンク
+        y = rk.Yomu('<table><tr data-r="suji:1"><td>1</td></tr></table><article id="k1"><a href="iq-a-1.html">名前</a><ul class="rg-gian"><li>一</li></ul>'
+                    '<details><ul class="rg-gian"><li>二</li></ul></details></article><ul><li>外</li></ul>')
+        self.assertEqual((y.gyo, y.gian, dict(y.gyo_link)), (["suji:1"], {"k1": 2}, {"k1": ["iq-a-1.html"]}))
 
     def test_tsukawanai(self):
         ng, ok = bn.read_kotoba()
@@ -86,6 +95,42 @@ class TestPage(unittest.TestCase):
         self.assertEqual(P.naka, [])
         self.assertIn("s-korekara", y.ids)
         self.assertNotIn("s-suji", y.ids)
+
+    def test_kazoe(self):
+        # 一般質問は、区切りごとではなく質問項目ごとに数える
+        rows = self.D.keika["hoiku11"]
+        kugiri = {x["toi"] for x in rows if x["toi"].startswith("iq:")}
+        koumoku = {self.D.shitsumon_no(x) for x in rows if x["toi"].startswith("iq:")}
+        self.assertEqual((len(kugiri), len(koumoku)), (18, 20))
+        self.assertEqual(rg.Buhin(self.D).kazoe(rows)[0][1], 20)
+
+    def test_shitsumon(self):
+        # 質問項目のページ：行の全部が出る。同じ区切りのほかの質問項目へ移れる。名前の無いものは、日と議員の名前で示す
+        k = next(k for k in self.D.shitsumon if (k[0], 3 - k[1]) in self.D.shitsumon)
+        y = rk.Yomu(rg.Shitsumon(self.D, k).tsukuru())
+        self.assertEqual({x["id"] for x in self.D.shitsumon[k]} - set(y.ids), set())
+        self.assertIn(rg.shitsumon_file((k[0], 3 - k[1])), y.href)
+        k = next(k for k in self.D.shitsumon if not self.D.shitsumon_mei(k))
+        self.assertRegex(rg.Buhin(self.D).shitsumon_ji(k), r"^(平成|令和)\S+日　\S+ 議員$")
+
+    def test_gian(self):
+        # 議案が1つなら「議案」、2つ以上なら全部。4つ以上は、初めの1つだけを見せる
+        P = rg.Page(self.D, "r00444")
+        for n, miseru in ((2, 2), (3, 3), (4, 1)):
+            x = next(x for v in self.D.keika.values() for x in v if x["toi"].startswith("sq:") and len(self.D.gian_narabi(x)) == n)
+            h = P.koumoku(x)
+            self.assertIn(self.D.K.B("rg-gian-taisho"), h)
+            self.assertEqual((h.count("<li>"), h.partition("<details")[0].count("<li>")), (n, miseru))
+
+    def test_suji(self):
+        # 論点ごとに1つの表。行は全部出る。ページの論点の並びは、経過の欄と同じ
+        P, y = self.yomu("r00009")
+        rows = self.D.suji["r00009"]
+        self.assertEqual(sorted(y.gyo), sorted(x["_q"] for x in rows))
+        naka = {x["_q"]: x["naka"] for x in rows}
+        jun = list(dict.fromkeys(naka[q] for q in y.gyo))
+        self.assertEqual(jun, [n for n in P.naka_jun() if n in set(naka.values())])
+        self.assertEqual(sum(naka[a] != naka[b] for a, b in zip(y.gyo, y.gyo[1:])), len(jun) - 1)
 
     def test_wakareta(self):
         # 3回読んで分かれた行にだけ、注を付ける
