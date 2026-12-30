@@ -96,6 +96,64 @@ class TestPage(unittest.TestCase):
         self.assertIn("s-korekara", y.ids)
         self.assertNotIn("s-suji", y.ids)
 
+    def test_tatami(self):
+        # 論点1つの中の「残りを表示」は1つまで。初めに見せる行は、種類を合わせて3つ
+        P, y = self.yomu("r00009")
+        self.assertGreater(len(y.mae), 1)
+        self.assertLessEqual(max(y.mae), 1)
+        rows = max(rg.group(P.k, "naka").values(), key=lambda r: len({x["shu"] for x in r}))
+        mae, sep, ato = P.keika_naka(rows).partition('<details class="ln-keika-mae rg-mae">')
+        gyo = [sum(f' id="{x["id"]}"' in h for x in rows) for h in (mae, ato)]
+        self.assertEqual((gyo, bool(sep)), ([rg.MISERU, len(rows) - rg.MISERU], True))
+
+    def test_yukiki(self):
+        # 論点の経過、要因、数値を行き来するリンクの先がある。論点に付かない行（そのほかの経過）には置かない
+        P, y = self.yomu("r00009")
+        saki = {h[1:] for h in y.href if h[:3] in ("#n-", "#y-", "#v-")}
+        self.assertEqual(saki - set(y.ids), set())
+        self.assertTrue({"y-", "v-"} <= {h[:2] for h in saki})
+        self.assertEqual(P.ikisaki(""), "")
+
+    def test_obi(self):
+        # 欄の帯と左のメニューは、同じ欄へのリンク。帯の短い名前には、読み上げのもとの名前を添える
+        P, y = self.yomu("r00009")
+        menu = [rg.koumoku_menu("a", "ながい名前", 3, "名前"), rg.koumoku_menu("b", "欄")]
+        self.assertEqual(rk.Yomu(P.obi(menu)).href, ["#a", "#b"])
+        self.assertIn('<span aria-hidden="true">名前</span><span class="ln-sr">ながい名前</span><span class="ln-hosoku">3</span>', P.obi(menu))
+        self.assertIn('ながい名前<span class="ln-hosoku">3</span></a>', P.menu(menu))
+
+    def test_onaji(self):
+        # 同じ質問項目で取り上げられた事業・制度は、日の新しい順。自分のページは出さない。無いページには欄を出さない
+        hoshii = rk.onaji_hoshii(self.hyo, self.D)
+        P, y = self.yomu("r00009")
+        self.assertEqual(P.onaji(), hoshii["r00009"])
+        self.assertEqual(y.onaji, [f"{i}.html" for i, _ in P.onaji()])
+        self.assertNotIn("r00009.html", y.onaji)
+        d = [d for _, d in P.onaji()]
+        self.assertEqual(d, sorted(d, reverse=True))
+        i = next(i for i in self.D.page if not hoshii.get(i))
+        self.assertNotIn("s-onaji", self.yomu(i)[1].ids)
+
+    def test_bunya(self):
+        # 分野の一覧の頭の、基本施策の一覧から、基本施策の欄へ移れる
+        h = rg.Ichiran(self.D).bunya("②")
+        li = h.partition('<nav class="rg-kihon"')[2].partition("</nav>")[0]
+        self.assertEqual(li.count("<li>"), 7)
+        self.assertLessEqual(set(rk.Yomu(f"<nav{li}</nav>").href), {"#" + i for i in rk.Yomu(h).ids})
+
+    def test_buhin(self):
+        # 部品の一覧の部品の名前は、docs/design.md 5節の表にある。引用は、中身に使った事業・制度の表の字と同じ
+        dai, mei = rg.read_buhin()
+        y = rk.Yomu(rg.BuhinIchiran(self.D, rg.BUHIN_REI).tsukuru())
+        self.assertIn(dai, y.data)
+        self.assertTrue({i[2:] for i in y.ids if i.startswith("b-") and not i.endswith("-h")} <= set(mei))
+        for k, v in y.q.items():
+            self.assertIn(v, self.want[rg.BUHIN_REI][k])
+
+    def test_giin_kazu(self):
+        self.assertTrue(rk.RE_GIIN_KAZU.search("山田 議員\n12\n"))
+        self.assertFalse(rk.RE_GIIN_KAZU.search("山田 議員\n令和8年6月11日\n"))
+
     def test_kazoe(self):
         # 一般質問は、区切りごとではなく質問項目ごとに数える
         rows = self.D.keika["hoiku11"]
