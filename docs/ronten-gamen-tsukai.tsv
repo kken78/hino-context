@@ -1,0 +1,81 @@
+shu	setsu	gazo	n	haba	page	sousa	sel	ichi	href	koumoku	naiyo
+hajime											論点ノートは、日野町の事業や制度について、町の説明と、議会での質問と答弁を、もとの資料までたどれるように並べたものです。
+setsu	1									探す
+gazo	1	01-kensaku-pc		1280	r00009.html	click:.ln-bbtn；fill:#bq=「チョイソコひの」運行拡大のための施策はあるのか	.ln-barin；.ln-bpanelin；.rg-mihon p				上の「検索」を押して、開いた検索の欄に質問の文を入力した画面（PC）
+gazo	1	01-kensaku-sp		390	r00009.html	click:.ln-bbtn；fill:#bq=「チョイソコひの」運行拡大のための施策はあるのか	.ln-barin；.ln-bpanelin；.rg-mihon p				上の「検索」を押して、開いた検索の欄に質問の文を入力した画面（スマホ）
+gyo	1	01-kensaku	1				.ln-bbtn			言葉で探す	上の「検索」を押し、事業や制度の名前、気になる言葉を入力します。2つ以上の言葉は、空白で区切ります。
+gyo	1	01-kensaku	2				#bq			文で探す	質問の文をそのまま入力しても、文の中の言葉で探します。
+gazo	1	02-top-pc		1280	index.html		.ln-page；#s-bunya .ln-sech；#s-bunya .ln-ihashira.p1				トップページの、検索の欄と「総合計画の分野」の画面（PC）
+gazo	1	02-top-sp		390	index.html		.ln-page；#s-bunya .ln-sech；#s-bunya .ln-ihashira.p1				トップページの、検索の欄と「総合計画の分野」の画面（スマホ）
+gyo	1	02-top	3				#s-bunya-h			分野から探す	トップページの「総合計画の分野」から、分野を選びます。
+setsu	2									検索結果から選ぶ
+gazo	2	03-kekka-pc		1280	sagasu.html#q=チョイソコ	wait:.rg-klist	#f；#k-dai；#k-narabi；.rg-klist>li:nth-child(1)；.rg-klist>li:nth-child(2)				「チョイソコ」の検索結果の、初めの2件の画面（PC）
+gazo	2	03-kekka-sp		390	sagasu.html#q=チョイソコ	wait:.rg-klist	#f；#k-dai；#k-narabi；.rg-klist>li:nth-child(1)；.rg-klist>li:nth-child(2)				「チョイソコ」の検索結果の、初めの2件の画面（スマホ）
+gyo	2	03-kekka	1				.rg-klist>li:first-child h2 a			1件の単位	事業・制度1つが1件です。名前を押すと、その事業・制度のページが開きます。
+gyo	2	03-kekka	2				#k-narabi			並び	入力した言葉との関連が強い順です。議論の量や重要さの順ではありません。
+gyo	2	03-kekka	3				.rg-klist>li:first-child .rg-kgyo>li:first-child a			論点と経過の行	言葉が見つかった論点と、質問と答弁の行を、3つまで表示します。日を押すと、その行が開きます。
+setsu	3									事業・制度のページを読む
+gazo	3	04-atama-pc		1280	r00009.html		.ln-page；#s-setsumei				事業・制度「チョイソコひの」のページの、頭と説明の画面（PC）
+gazo	3	04-atama-sp		390	r00009.html		.ln-page；#s-setsumei				事業・制度「チョイソコひの」のページの、頭と説明の画面（スマホ）
+gyo	3	04-atama	1				#s-setsumei-h			説明	その事業や制度が何かを、町の資料と答弁から書いた文です。生成AIが書きました。
+gyo	3	04-atama	2				.ln-page .ln-kazu .l			数	一般質問は質問項目ごと、議案への質疑は議員ごと、委員会での質問は1つずつ数えています。
+gazo	3	05-ran-pc		1280	r00009.html	susumu:.rg-naka:nth-of-type(10)	main				事業・制度「チョイソコひの」のページの、論点の並びの終わりと、閉じている欄の画面（PC）
+gazo	3	05-ran-sp		390	r00009.html	susumu:.rg-naka:nth-of-type(10)	main				事業・制度「チョイソコひの」のページの、論点の並びの終わりと、閉じている欄の画面（スマホ）
+gyo	3	05-ran	3				.rg-naka:nth-of-type(12)>summary h3			論点	その事業・制度について、議会で取り上げられた話題です。押すと、質問と答弁が新しい順に開きます。
+gyo	3	05-ran	4				#s-yoin-h			閉じている欄	「要因」「数値」「これから」などの欄は、初めは閉じています。見出しを押すと開きます。見出しの横の数は、その欄にある数です。
+gazo	3	06-menu-pc		1280	r00009.html	susumu:#s-keika	.ln-side, .rg-obi				事業・制度「チョイソコひの」のページの、左のメニューの画面（PC）
+gazo	3	06-menu-sp		390	r00009.html	susumu:#s-keika	.ln-side, .rg-obi				事業・制度「チョイソコひの」のページの、上に残る欄の帯の画面（スマホ）
+gyo	3	06-menu	5				.ln-side a[href="#s-suji"], .rg-obi a[href="#s-keika"]			ページの中を移る	スマホでは画面の上の帯、PC では左のメニューから、欄と論点へ移れます。「戻る」で、もとの場所に戻れます。
+setsu	4									質問と答弁を読む
+gazo	4	07-toi-pc		1280	r00009.html	open:.rg-naka:nth-of-type(7)	.rg-naka[open]>summary；.rg-naka[open] .rg-ko；.rg-naka[open] .ln-qa:has(a[href^="iq-"])				事業・制度「チョイソコひの」のページの、論点を1つ開いて、質問と答弁を表示した画面（PC）
+gazo	4	07-toi-sp		390	r00009.html	open:.rg-naka:nth-of-type(7)	.rg-naka[open]>summary；.rg-naka[open] .rg-ko；.rg-naka[open] .ln-qa:has(a[href^="iq-"])				事業・制度「チョイソコひの」のページの、論点を1つ開いて、質問と答弁を表示した画面（スマホ）
+gyo	4	07-toi	1				.rg-naka[open] .ln-qa:has(a[href^="iq-"]) .body dt			要約	質問と答弁の要約です。生成AIが書きました。人は確認していません。
+gyo	4	07-toi	2				.rg-naka[open] .ln-qa:has(a[href^="iq-"]) blockquote			引用	左に線のある部分は、会議録の字のままです。
+gyo	4	07-toi	3				.rg-naka[open] .ln-qa:has(a[href^="iq-"]) .spk a			「会議録の該当発言」	会議録検索の、その発言が開きます。
+gyo	4	07-toi	4				.rg-naka[open] .ln-qa:has(a[href^="iq-"]) header .rg-dl a			質問項目の名前	押すと、その質問項目のページが開きます。同じ質問で取り上げられた、ほかの事業・制度も分かります。
+gyo	4									「この議員の質疑の対象の議案」	議案への質疑で、どの議案についての質問かが会議録の区切りから決まらないときに、対象の議案を全部表示します。
+setsu	5									数値を読む
+gazo	5	08-suji-pc		1280	r00009.html	open:#s-suji>details	#s-suji .ln-sech；#s-suji .rg-suji				事業・制度「チョイソコひの」のページの、「数値」の欄を開いて、論点1つの数値の表を表示した画面（PC）
+gazo	5	08-suji-sp		390	r00009.html	open:#s-suji>details	#s-suji .ln-sech；#s-suji .rg-suji				事業・制度「チョイソコひの」のページの、「数値」の欄を開いて、論点1つの数値の表を表示した画面（スマホ）
+gyo	5	08-suji	1				#s-suji .rg-suji .rg-h3			表	「数値」の欄を開くと、論点ごとに、議会の発言や町の資料に出た数値を並べています。論点を開いた中の「この論点の数値」からも移れます。
+gyo	5	08-suji	2				#s-suji tbody th			項目の名前	生成AIが付けた名前です。数値は、発言や資料の字のままです。
+gyo	5	08-suji	3				#s-suji thead .rg-c-moto, #s-suji tbody .rg-c-moto			「もとの資料との関係」	発言の数値が、どの資料によるものかを示します。資料が分からない数値は、そのように書いています。
+gyo	5	08-suji	4				#s-suji tbody td.rg-c-dare .rg-src			並び	新しい順です。年度の順に並べた推移ではありません。発言の時点や数え方が、行によって違います。
+setsu	6									町の資料に書かれていることと、指摘を読む
+gazo	6	09-korekara-pc		1280	r00009.html	open:#s-korekara>details	#s-korekara .ln-sech；#s-korekara .rg-gyo:nth-of-type(1)；#s-korekara .rg-gyo:nth-of-type(2)				事業・制度「チョイソコひの」のページの、「これから」の欄を開いた画面（PC）
+gazo	6	09-korekara-sp		390	r00009.html	open:#s-korekara>details	#s-korekara .ln-sech；#s-korekara .rg-gyo:nth-of-type(1)；#s-korekara .rg-gyo:nth-of-type(2)				事業・制度「チョイソコひの」のページの、「これから」の欄を開いた画面（スマホ）
+gazo	6	10-yosan-pc		1280	r00009.html	open:#s-yosan>details	#s-yosan				事業・制度「チョイソコひの」のページの、「予算」の欄を開いた画面（PC）
+gazo	6	10-yosan-sp		390	r00009.html	open:#s-yosan>details	#s-yosan				事業・制度「チョイソコひの」のページの、「予算」の欄を開いた画面（スマホ）
+gyo	6	10-yosan	1				#s-yosan-h			予算	当初予算の資料の、その事業の行です。
+gazo	6	11-shiteki-pc		1280	r00009.html	open:#s-shiteki>details	#s-shiteki .ln-sech；#s-shiteki .rg-h3；#s-shiteki .rg-gyo				事業・制度「チョイソコひの」のページの、「監査や検証の指摘」の欄を開いた画面（PC）
+gazo	6	11-shiteki-sp		390	r00009.html	open:#s-shiteki>details	#s-shiteki .ln-sech；#s-shiteki .rg-h3；#s-shiteki .rg-gyo				事業・制度「チョイソコひの」のページの、「監査や検証の指摘」の欄を開いた画面（スマホ）
+gyo	6	11-shiteki	2				#s-shiteki-h			指摘	施策検証結果報告書と決算審査意見書の、その事業・制度に当たる部分です。資料の字のままです。
+gyo	6									計画の記述	計画や町の資料に、その事業・制度について書かれている部分です。
+setsu	7									もとの資料で確認する
+gazo	7	12-moto-pc		1280	r00009.html		#s-setsumei				事業・制度「チョイソコひの」のページの、説明の文と、もとの発言と資料へのリンクの画面（PC）
+gazo	7	12-moto-sp		390	r00009.html		#s-setsumei				事業・制度「チョイソコひの」のページの、説明の文と、もとの発言と資料へのリンクの画面（スマホ）
+gyo	7	12-moto	1				#s-setsumei .rg-moto a			確認	要約と説明は、生成AIが書いた文です。使うときは、引用と、リンクの先のもとの資料で確認してください。
+gazo	7	13-about-pc		1280	r00009.html	open:#s-about>details	#s-about				事業・制度「チョイソコひの」のページの、「このページについて」の欄を開いた画面（PC）
+gazo	7	13-about-sp		390	r00009.html	open:#s-about>details	#s-about				事業・制度「チョイソコひの」のページの、「このページについて」の欄を開いた画面（スマホ）
+gyo	7	13-about	2				#s-about-h			「このページについて」	そのページの文が、どのように作られたかを、数で示しています。
+setsu	8									分野から探す
+gazo	8	14-bunya-pc		1280	bunya-25.html		.ln-page；#k-1 .ln-sech；#k-1 .rg-gyo				総合計画の分野㉕の一覧の、頭と、基本施策の初めの事業・制度の画面（PC）
+gazo	8	14-bunya-sp		390	bunya-25.html		.ln-page；#k-1 .ln-sech；#k-1 .rg-gyo				総合計画の分野㉕の一覧の、頭と、基本施策の初めの事業・制度の画面（スマホ）
+gyo	8	14-bunya	1				#k-1-h			分野の一覧	総合計画の基本施策ごとに、事業・制度を、経過の新しい順に並べています。
+gazo	8	15-nokori-pc		1280	bunya-25.html		#k-1 .rg-gyo:has(+details.rg-mae)；#k-1 details.rg-mae				総合計画の分野㉕の一覧の、20番目の事業・制度と「残りを表示」の画面（PC）
+gazo	8	15-nokori-sp		390	bunya-25.html		#k-1 .rg-gyo:has(+details.rg-mae)；#k-1 details.rg-mae				総合計画の分野㉕の一覧の、20番目の事業・制度と「残りを表示」の画面（スマホ）
+gyo	8	15-nokori	2				#k-1 .rg-mae>summary			「残りを表示」	基本施策ごとに、初めの20を表示しています。残りは、押すと開きます。
+gyo	8	15-nokori	3				#k-1 .rg-gyo:has(+details.rg-mae) .ln-hosoku			数	質問の数は、取り上げられた量の目安です。数が少ないことは、取り組みや議論が無いことを意味しません。
+setsu	9									そのほか
+gazo	9	16-id-pc		1280	sagasu.html#q=r02804	wait:.rg-klist	#f；#k-dai；.rg-klist				検索の欄に論点の ID を入力した結果の画面（PC）
+gazo	9	16-id-sp		390	sagasu.html#q=r02804	wait:.rg-klist	#f；#k-dai；.rg-klist				検索の欄に論点の ID を入力した結果の画面（スマホ）
+gyo	9	16-id	1				#q			論点の ID	検索の欄に、論点の ID（例：r02804）を入力すると、その事業・制度のページが開きます。
+gyo	9									掲載していないこと	論点ノートに掲載していないことは、作業がそこまで進んでいないだけの場合があります。町の資料や担当課で確認してください。
+setsu	ato									論点ノートについて
+gyo	ato									論点ノートとは	日野町が公開している資料（計画、予算、議会の会議録など）から作った案内です。日野町および日野町議会の公式のものではありません。
+gyo	ato									作り方	生成AIが資料を読んで、事業・制度ごとに整理しました。引用は、もとの資料の字と機械で照合しています。要約と名前は、人が1つずつ確認したものではありません。
+gyo	ato									しないこと	良し悪しの評価をしません。議員ごとに質問を数えたり、並べたりしません。数値を計算で作りません。
+gyo	ato									掲載している資料	会議録（{hani}）、町の計画、当初予算の資料、施策検証結果報告書、決算審査意見書。
+gyo	ato									誤りと欠け	誤りを見つけたときは、連絡先にお知らせください。
+gyo	ato									作成者・ライセンス・連絡先	{sakusei}
+gyo	ato									版	{han}
