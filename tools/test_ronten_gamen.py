@@ -264,6 +264,19 @@ class TestPage(unittest.TestCase):
         self.assertEqual(jun, [n for n in P.naka_jun() if n in set(naka.values())])
         self.assertEqual(sum(naka[a] != naka[b] for a, b in zip(y.gyo, y.gyo[1:])), len(jun) - 1)
 
+    def test_suji_moto(self):
+        # 発言がもとの資料に触れていない数値は、「数値のもとの資料」の欄を空にする。その論点の全部の行が空のときは、列を出さない
+        P, _ = self.yomu("r00009")
+        kara = [x for x in self.D.suji["r00009"] if x["genten_kankei"] == "出どころを述べていない"]
+        aru = [x for x in self.D.suji["r00009"] if x["genten_kankei"] != "出どころを述べていない"]
+        self.assertTrue(kara and aru)
+        midashi = self.D.K.B("rg-suji-moto")
+        for rows, n in ((kara, 0), (aru[:1] + kara, len(kara))):
+            h = P.suji_hyo("", rows)
+            self.assertEqual(h.count(" data-r="), len(rows))
+            self.assertEqual((midashi in h, h.count(f'<td data-l="{midashi}" class=rg-c-moto><div></div></td>')), (n > 0, n))
+            self.assertNotIn(self.D.K.B("rg-kankei-5"), h)
+
     def test_wakareta(self):
         # 3回読んで分かれた行にだけ、注を付ける
         for i, aru in ((next(x["ronten"] for x in self.hyo["taio/ronten-korekara"] if x["nani_jotai"] == "分かれた"), True), ("r00009", False)):

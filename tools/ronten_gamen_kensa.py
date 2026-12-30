@@ -47,7 +47,6 @@ import ronten_hyo as rh  # noqa: E402
 
 TOOL = os.path.join(HERE, "ronten_gamen.py")
 TOOL_TSUKAI = os.path.join(HERE, "ronten_gamen_tsukai.py")
-TSUKAI_YOI = {"当たる", "区切り"}      # 2節の「使わない」言葉のうち、依頼者が了承した「使い方」のページの文（2026-12-30）にあるもの。このページだけで使う
 BROWSER_JI = {"戻る"}        # 「使い方」のページの「」の字のうち、画面ではなく、ブラウザのボタンの名前
 HIKENAI_MAX = 50
 HABA = (320, 360, 390, 768, 1280)
@@ -963,7 +962,7 @@ def kensa(out=rg.OUT):
         elif f in shitsumon:
             p_toi += [f"{f}：行 {k} が無い" for k in sorted(shitsumon[f] - ids[f])]
         t = "\n".join(y.bun)
-        p_bun += [f"{f}「{a}」：…{b}…" for a, b in tsukawanai(t, kotoba_ng, kotoba_ok) if not (f == rg.TSUKAI and a in TSUKAI_YOI)]
+        p_bun += [f"{f}「{a}」：…{b}…" for a, b in tsukawanai(t, kotoba_ng, kotoba_ok)]
         zen = t + "\n" + "\n".join(y.data)
         p_naka += [f"{f}「{a}」" for a in ("中の論点", "ページの論点") if a in zen]
         d = tsukawanai("\n".join(y.data), kotoba_ng, kotoba_ok)
