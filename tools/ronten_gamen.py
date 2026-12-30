@@ -1,6 +1,6 @@
 """新しい版の論点ノートの画面（docs/design.md 4節の「新しい版の論点ノートの画面」。2026-12-30）を作る：事業・制度のページ
 （ページを持つ論点1つに1ページ）、質問項目のページ（一般質問の質問項目1つに1ページ）、分野の一覧（総合計画の分野1つに1ページと、
-置く先の無いものの一覧）、検索のページ、トップページ、部品の一覧（buhin.html。どのページからもリンクしない）、「使い方」のページ（tools/ronten_gamen_tsukai.py）。
+置く先の無いものの一覧）、印の一覧（新型コロナと物価高騰の、経過の行の一覧。2ページ）、検索のページ、トップページ、部品の一覧（buhin.html。どのページからもリンクしない）、「使い方」のページ（tools/ronten_gamen_tsukai.py）。
 生成物は build/gamen-ronten/ に作り、コミットしない。公開する画面（build/gamen/）には何も置かない。
 
   python3 -B tools/ronten_gamen.py              全部を作る
@@ -60,6 +60,7 @@ BUHIN_REI = "r00009"   # 部品の一覧の中身に使う事業・制度
 MISERU_NAKA = 6        # 分野の一覧で、これより多い論点の名前はたたむ
 INYO_NAGASA = 160      # これより長い引用は、初めの部分を見せて残りをたたむ
 SEIREKI_KARA = 2030    # 生成AIが書いた文の中の「2030年」以後の、年だけの書き方は、目標の年の呼び名なので、和暦に直さない
+SHIRUSHI_PAGE = {"rg-shirushi-1": ("corona.html", "rg-corona"), "rg-shirushi-2": ("bukka.html", "rg-bukka")}      # 印の言葉の ID → 印の一覧のページと、題の ID
 KAIGIROKU = "https://kken78.github.io/hino-council-search/#sid={}"
 SHITSUMON = rh.SHITSUMON
 RE_JS_KEY = re.compile(r'K\["([a-z0-9-]+)"\]')      # 検索のスクリプトが使う、画面の言葉の ID
@@ -469,6 +470,14 @@ def nendo(d):
     return nen(p[0] if p[1] >= 4 else p[0] - 1) + "度"
 
 
+def nendo_su(d):
+    """日 → 年度の、西暦の数。月の分からない日は、年度を決められないので止まる。"""
+    p = [int(x) for x in d.split("-")] if d else []
+    if len(p) < 2:
+        tomeru(f"印の付いた経過の行の、年度が決まらない（{d}）")
+    return p[0] if p[1] >= 4 else p[0] - 1
+
+
 RE_WAREKI_ATO = r"(?!（(?:令和|平成|昭和|[RH]\d))"       # すぐあとに和暦が添えてあるものは、直さない
 RE_WAREKI_MAE = r"(?<!\d)(?<!年（)(?<!年度（)"             # 和暦のあとの括弧の中の西暦は、直さない
 RE_NEN = re.compile(RE_WAREKI_MAE + r"(20\d\d)年(?!度|代|問題|世界農林業|\d+月)" + RE_WAREKI_ATO)
@@ -719,6 +728,11 @@ class Buhin:
 """
 
 
+def nendo_id(n):
+    """年度の数 → 印の一覧の中の、年度の欄の id。"""
+    return f"nd-{n}"
+
+
 def kihon_id(a):
     """基本施策の番号「(1)」→ 分野の一覧の中の id。"""
     return "k-" + a.strip("()")
@@ -726,6 +740,8 @@ def kihon_id(a):
 
 class Page(Buhin):
     """事業・制度のページ1つ。"""
+
+    SHIRUSHI_E = True      # 経過の行の印から、印の一覧へ移れるようにするか
 
     def __init__(self, D, i):
         super().__init__(D)
@@ -861,7 +877,11 @@ class Page(Buhin):
         return next((h for h in hs if q and all(t in self.D.nyu.honbun(h["sid"]) for t in q)), hs[0])
 
     def shirushi(self, x):
-        return "".join(f'<span class="rg-shirushi">{E(self.K.D("経過の印", s))}</span>' for s in x["shirushi"].split(";") if s)
+        def h(s):
+            t = f'<span class="rg-shirushi">{E(self.K.D("経過の印", s))}</span>'
+            f = SHIRUSHI_PAGE.get(self.K.data["経過の印"][s]) if self.SHIRUSHI_E else None
+            return f'<a class="rg-shirushi-e" href="{f[0]}#{nendo_id(nendo_su(x["hi"]))}">{t}</a>' if f else t
+        return "".join(h(s) for s in x["shirushi"].split(";") if s)
 
     def kaki(self, x):
         return (f'<p class="ln-hosoku">{E(self.K.D("引用の字の種類", x["inyo_shu"]))}</p>'
@@ -1241,6 +1261,8 @@ class Page(Buhin):
 class Shitsumon(Page):
     """質問項目のページ1つ：質問した議員、日、会議、取り上げられた事業・制度と論点、質問と答弁、同じ議員の同じ日のほかの質問項目。"""
 
+    SHIRUSHI_E = False
+
     def __init__(self, D, k):
         Buhin.__init__(self, D)
         self.k, self.seg = k, D.seg[k[0]]
@@ -1354,7 +1376,7 @@ class Ichiran(Buhin):
             + "".join(f'<li><a class="pm p{h}" href="{bunya_file(no)}">{M(f"{no} {D.bunya[no][0]}")}</a></li>' for no in D.bunya if D.hashira[no] == h)
             + "</ul></div>" for h, n in D.hashira_mei.items())
         nashi = f'<p class="rg-inashi"><a href="{NASHI}">{self.b("rg-bunya-nashi")}</a></p>' if self.nashi_ids() else ""
-        body = f'<div class="ln-iview">{sec("s-bunya", self.b("gamen-i-bunya"), hashira + nashi)}</div>'
+        body = f'<div class="ln-iview">{sec("s-bunya", self.b("gamen-i-bunya"), hashira + nashi)}{shirushi_iriguchi(self)}</div>'
         atama = (f'<h1 class="ln-title">{self.b("gamen-i-dai")}</h1><p class="ln-ibun">{self.b("gamen-i-bun")}</p>{gamen.kensaku_form(self.K, "q")}'
                  + self.rei())
         return self.waku(self.K.B("gamen-i-title"), atama, [], body, kensaku=False)
@@ -1379,7 +1401,7 @@ class Ichiran(Buhin):
         howto = dl([self.K.gyo("sagasu-howto-nyuryoku"), self.K.gyo("rg-sagasu-hani"), self.K.gyo("sagasu-howto-hyoki"),
                     self.K.gyo("sagasu-howto-id")])
         body = (f'<div id="k-hajime" class="rg-kekka"><p>{self.b("sagasu-annai")}</p>{self.rei()}</div><div id="k-kekka" class="rg-kekka" aria-live="polite" hidden></div>'
-                f'<details class="ln-more rg-howto"><summary>{self.b("sagasu-q-setsumei-sum")}</summary>{howto}</details>')
+                f'<details class="ln-more rg-howto"><summary>{self.b("sagasu-q-setsumei-sum")}</summary>{howto}</details>{shirushi_iriguchi(self)}')
         return self.waku(self.K.B("sagasu-title"), atama, [], body, kensaku=False,
                          owari=f'<script type="application/json" id="k-data">{ji}</script><script src="{SAGASU_JS}"></script>')
 
@@ -1396,6 +1418,71 @@ class Ichiran(Buhin):
               modosu(x["inyo"]).replace("\n", "")] for x in rows]
         b = json.dumps(dict(P=P, N=N, R=R), ensure_ascii=False, separators=(",", ":")).encode("utf-8")
         return f'window.RG_KENSAKU="{base64.b64encode(gzip.compress(b, compresslevel=9, mtime=0)).decode("ascii")}";\n'
+
+
+# ---- 印の一覧（新型コロナと物価高騰。docs/design.md 4節の「印の一覧」） ----
+
+def shirushi_iriguchi(B):
+    """トップページと検索のページに置く、印の一覧へのリンク。B は Buhin。"""
+    return '<ul class="rg-ie">' + "".join(f'<li><a href="{f}">{B.b(dai)}</a></li>' for f, dai in SHIRUSHI_PAGE.values()) + "</ul>"
+
+
+class ShirushiIchiran(Buhin):
+    """経過の行のうち、印が1つ付いたものを、事業・制度をまたいで、日付の順に並べるページ1つ。shirushi は、印の言葉の ID。"""
+
+    def __init__(self, D, shirushi):
+        super().__init__(D)
+        self.f, self.dai = SHIRUSHI_PAGE[shirushi]
+        jun = {i: n for n, i in enumerate(D.page)}
+        # 日付の古い順。同じ日の同じ事業・制度の行は、続けて並べる
+        self.rows = sorted((x for v in D.keika.values() for x in v if shirushi in [self.K.data["経過の印"][s] for s in x["shirushi"].split(";") if s]),
+                           key=lambda x: (x["hi"], jun[x["ronten"]], x["moto"], x["id"]))
+        self.nen = collections.OrderedDict()          # 年度の数 → 行
+        for x in self.rows:
+            self.nen.setdefault(nendo_su(x["hi"]), []).append(x)
+        self.giin = {re.sub(r"\s", "", x["name"]) for x in D.sid.values() if x["name"] and re.fullmatch(r"\d+番", x["role"] or "")}
+        self.nashi = []          # 要約に議員の氏名があるので、要約を出さなかった行の ID
+
+    def shu(self, x):
+        """新しい版の種類の言葉。質問と答弁は、質問のまとまりの ID の頭の字で分ける（事業・制度のページの行と同じ）。"""
+        if x["shu"] not in SHITSUMON:
+            return E(self.K.D("経過の種類", x["shu"]))
+        return self.b({"iq": "mcp-issue-ippan", "sq": "mcp-issue-shitsugi", "sp": "rg-iinkai"}[x["toi"][:2]])
+
+    def gyo(self, x):
+        """1行：日、種類、事業・制度の名前（そのページの、その行へのリンク）、要約。"""
+        y = re.sub(r"\s", "", x["yoyaku"])
+        if any(n in y for n in self.giin):
+            self.nashi.append(x["id"])
+            y = ""
+        else:
+            y = f'<p>{M(hi_bun(x["yoyaku"]))}</p>'
+        return (f'<li class="rg-ichigyo" data-k="{x["id"]}"><p class="rg-hi ln-hosoku"><span class="rg-ihi">{E(hi(x["hi"]))}</span><span class="ln-qshu">{self.shu(x)}</span>'
+                f'<a href="{x["ronten"]}.html#{x["id"]}">{M(self.D.name(x["ronten"]))}</a></p>{y}</li>')
+
+    def atama(self, hiraku):
+        a, z = self.rows[0]["hi"][:7], self.rows[-1]["hi"][:7]
+        w, s = (self.b("kikan", a=hi(a, x), z=hi(z, x)) for x in (False, True))
+        li = "".join(f'<li><a href="#{hiraku}"><span class="l">{t}</span><span class="v">{n:,}</span></a></li>'
+                     for t, n in ((self.b("rg-keika"), len(self.rows)), (self.b("rg-page"), len({x["ronten"] for x in self.rows}))))
+        li += (f'<li class="rg-kikan"><a href="#{hiraku}"><span class="l">{self.b("rg-kikan")}</span><span class="v">{w}</span>'
+               f'<span class="rg-seireki">{s}</span></a></li>')
+        # 並びの切り替えは、スクリプトが動くときだけ出す
+        narabi = "".join(f'<button type="button" aria-pressed="{p}">{self.b(k)}</button>' for k, p in (("rg-furui", "true"), ("rg-atarashii", "false")))
+        return (self.crumb_html(self.crumb() + [f"<li><span>{self.b(self.dai)}</span></li>"]) + f'<h1 class="ln-title">{self.b(self.dai)}</h1>'
+                f'<p class="ln-ibun">{self.b("rg-ichi-narabi")}<br>{self.b("rg-ichi-ai")}</p>'
+                f'<ul class="ln-kazu ln-waku rg-waku rg-matome" style="--rg-n:2">{li}</ul><div class="rg-narabi" hidden>{narabi}</div>')
+
+    def tsukuru(self):
+        ran = [(nendo_id(n), E(nen(n) + "度"), rows) for n, rows in self.nen.items()]
+        hiraku = max(ran, key=lambda r: len(r[2]))[0]          # 行のいちばん多い年度だけを開いておく
+        h = ""
+        for n, (i, t, rows) in enumerate(ran):
+            owari = self.owari(tsugi=ran[n + 1][:2] if n + 1 < len(ran) else None)
+            owari = owari if "<a " in owari else owari.replace("</div>", "<a hidden></a></div>")      # 新しい順にしたときの、次の欄へのリンクの場所
+            h += sec(i, t, f'<ul class="rg-ichi" data-jun>{"".join(self.gyo(x) for x in rows)}</ul>{owari}', len(rows), sen=True, tojiru=i != hiraku)
+        return self.waku(self.K.B(self.dai), self.atama(hiraku), [koumoku_menu(i, t, len(rows)) for i, t, rows in ran],
+                         f'<div class="rg-jun" data-jun data-tsugi="{E(self.K.ji("rg-tsugi"))}">{h}</div>')
 
 
 # ---- 部品の一覧（公開しない。どのページからもリンクしない） ----
@@ -1460,6 +1547,14 @@ JS = """
  function all(s,o){return [].slice.call((o||D).querySelectorAll(s))}
  var ls=all('a[data-spy]'),ds=all('details',main),me=all('a,p,li,tr,summary',main),ue=D.querySelector('.rg-ue');
  function id(h){try{return D.getElementById(decodeURIComponent(h.slice(1)))}catch(e){return null}}
+ var nb=all('.rg-narabi button'),jun=0;
+ function narabe(j){if(!nb.length||j===jun)return;jun=j;
+  all('[data-jun],.rg-obi ul,.ln-side ul').forEach(function(p){[].slice.call(p.children).reverse().forEach(function(c){p.appendChild(c)})});
+  nb.forEach(function(b,i){b.setAttribute('aria-pressed',i===j?'true':'false')});ls=all('a[data-spy]');
+  var w=D.querySelector('.rg-jun'),ss=[].slice.call(w.children);
+  ss.forEach(function(s,i){var a=s.querySelector('.rg-owari>a'),t=ss[i+1];a.hidden=!t;
+   if(t){a.href='#'+t.id;a.textContent=w.getAttribute('data-tsugi').replace('{name}',t.querySelector('h2').textContent)}else a.removeAttribute('href')})}
+ nb.forEach(function(b,i){b.parentElement.hidden=false;b.addEventListener('click',function(){narabe(i);ugoita()})});
  function te(){return (parseFloat(getComputedStyle(D.body).getPropertyValue('--rg-te'))||0)}
  function hiraku(t){var c=t.firstElementChild,x=t,p;if(t.tagName==='DETAILS')t.open=true;if(t.tagName==='SECTION'&&c&&c.tagName==='DETAILS')c.open=true;
   for(;(p=x.parentElement);x=p)if(p.tagName==='DETAILS'&&x.tagName!=='SUMMARY')p.open=true}
@@ -1473,9 +1568,9 @@ JS = """
   tomattara(function(){setTimeout(function(){w.classList.remove('rg-tsuita')},2000)})}
  function hozon(a){if(!nav||insatsu)return;var e=me.indexOf(a),y,t,m=main.getBoundingClientRect(),v=W.innerHeight;
   for(y=te()+60;e<0&&y<v;y+=40){t=D.elementFromPoint(m.left+40,y);t=t&&t.closest('a,p,li,tr,summary');e=t?me.indexOf(t):-1}
-  try{history.replaceState({rg:{n:ds.length,o:ds.reduce(function(o,d,i){if(d.open)o.push(i);return o},[]),e:e,t:e<0?0:me[e].getBoundingClientRect().top,y:W.pageYOffset}},'')}catch(x){}}
+  try{history.replaceState({rg:{n:ds.length,o:ds.reduce(function(o,d,i){if(d.open)o.push(i);return o},[]),e:e,t:e<0?0:me[e].getBoundingClientRect().top,y:W.pageYOffset,j:jun}},'')}catch(x){}}
  function atode(){clearTimeout(matsu);matsu=setTimeout(function(){hozon()},250)}
- function modosu(s){var e=me[s.e];if(!e){iku(0,s.y);return}hiraku(e);iku(0,W.pageYOffset+e.getBoundingClientRect().top-s.t)}
+ function modosu(s){narabe(s.j||0);var e=me[s.e];if(!e){iku(0,s.y);return}hiraku(e);iku(0,W.pageYOffset+e.getBoundingClientRect().top-s.t)}
  function rireki(){try{return history.state&&history.state.rg}catch(e){return null}}
  function toji(d){var s=d.firstElementChild;d.open=false;(d.parentElement.tagName==='SECTION'?d.parentElement:d).scrollIntoView({behavior:'instant',block:'start'});tsuku(d)}
  D.addEventListener('click',function(e){var c=e.target.closest;if(!c)return;var b=e.target.closest('.rg-tojiru,.rg-hari'),a=e.target.closest('a[href]'),t,s;
@@ -1569,6 +1664,11 @@ def tsukuru(out=OUT):
     for k, rows in D.shitsumon.items():
         kaku(out, shitsumon_file(k), Shitsumon(D, k).tsukuru())
         kiroku["shitsumon"][shitsumon_file(k)] = len(rows)
+    kiroku["ichiran"] = {}
+    for k, (f, _) in SHIRUSHI_PAGE.items():
+        S = ShirushiIchiran(D, k)
+        kaku(out, f, S.tsukuru())
+        kiroku["ichiran"][f] = dict(gyo=len(S.rows), nendo={n: len(v) for n, v in S.nen.items()}, nashi=S.nashi)
     I = Ichiran(D)
     for no in D.bunya:
         kaku(out, bunya_file(no), I.bunya(no))
@@ -1594,6 +1694,8 @@ def tsukuru(out=OUT):
     g = kiroku["gian"]
     print(f"sq の行のうち、議案の名前を出した行 {sum(g.values()) - g[0]}（議案1つ {g[1]}、2つ以上 {sum(g.values()) - g[0] - g[1]}）、"
           f"入力に議案が無いので出さなかった行 {g[0]}")
+    for f, x in kiroku["ichiran"].items():
+        print(f"{f}：経過の行 {x['gyo']:,}、名前があるので要約を出さなかった行 {len(x['nashi'])}{x['nashi'] or ''}、年ごと {x['nendo']}")
     print(f"事業・制度のページ {len(D.page)}、iq のページ {len(D.shitsumon)}、分野の一覧 {len(D.bunya)}、置く先の無いものの一覧 {int(bool(I.nashi_ids()))}（{len(I.nashi_ids())}）、"
           f"検索 1（ファイル {n_sagasu:,} バイト）、入口 1、部品の一覧 1、使い方 1（画像 {n_gazo}、{n_byte:,} バイト）、大きさ {size:,} バイト、{time.time() - t0:.0f}秒")
     return 0
