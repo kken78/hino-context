@@ -120,12 +120,23 @@ details.rg-naka{border:1px solid var(--ln-line);border-radius:6px;margin:0 0 4px
 .rg-obi{display:none}
 .rg-ue{width:fit-content;margin:var(--ln-sp3) 0 0 auto}
 .rg-ue a,.rg-ue a:visited{display:flex;align-items:center;justify-content:center;box-sizing:border-box;width:44px;height:44px;background:var(--ln-card);border:1px solid var(--ln-ai);border-radius:50%;color:var(--ln-ai)}
+.rg-ue.rg-kakusu{visibility:hidden;opacity:0}
+/* 「使い方」のページの画像の組（PC とスマホ）と、番号の印 */
+.rg-gz{margin:var(--ln-sp2) 0 var(--ln-sp1)}
+.rg-gz .ln-tg{margin:0 0 var(--ln-sp1)}
+.rg-gz .ln-tm{font-size:var(--ln-fs)}
+.ln-secb>.rg-gz:first-child{margin-top:0}
+.rg-hiroi .rg-dl{margin-top:var(--ln-sp1)}
+.rg-hiroi .ln-ibun{margin-top:var(--ln-sp2)}
 .rg-mado{display:block;border:1px solid var(--ln-line)}
 @media print{
  .rg-obi,.rg-ue,.rg-owari,.rg-hariw{display:none!important}
  .ln-rp #s-about:has(>.rg-toji){display:block!important}
 }
-@media (prefers-reduced-motion:no-preference){html:has(.ln-rp){scroll-behavior:smooth}}
+@media (prefers-reduced-motion:no-preference){
+ html:has(.ln-rp){scroll-behavior:smooth}
+ .rg-ue{transition:opacity .2s,visibility .2s}
+}
 @media screen{
  .rg-toji>summary{cursor:pointer;list-style:none;position:relative;padding-right:40px}
  .rg-toji>summary::-webkit-details-marker{display:none}
@@ -143,6 +154,16 @@ details.rg-naka{border:1px solid var(--ln-line);border-radius:6px;margin:0 0 4px
 }
 @media screen and (min-width:1248px){
  .ln-has-side .rg-ue{margin-right:-60px}
+ .ln-shell.rg-hiroi{max-width:1560px;padding-right:76px;grid-template-columns:250px minmax(0,1fr)}
+ .ln-rp:has(.rg-hiroi) .ln-barin,.ln-rp:has(.rg-hiroi) .ln-bpanelin,.ln-rp:has(.rg-hiroi) .ln-wrap,.ln-rp:has(.rg-hiroi) .rg-mihon p{max-width:1560px;box-sizing:border-box}
+ .rg-hiroi .rg-dl,.rg-hiroi .ln-ibun{max-width:var(--ln-honbun)}
+ .rg-hiroi .rg-dl{grid-template-columns:10em minmax(0,1fr)}
+ .rg-gz{display:flex;gap:var(--ln-sp2);align-items:flex-start}
+ .rg-gz .ln-tg{flex:0 1 auto;min-width:0;margin:0}
+}
+@media screen and (max-width:1247px){
+ .rg-gz .ln-tg{overflow-x:auto}
+ .rg-gz .ln-tgw.ln-hiro{width:max-content;max-width:max(100%,600px)}
 }
 @media screen and (max-width:767px){
  .ln-rp{--rg-te:45px}
@@ -165,12 +186,15 @@ details.rg-naka{border:1px solid var(--ln-line);border-radius:6px;margin:0 0 4px
  .rg-matome .rg-seireki{display:none}
  .rg-naka>summary .ln-hosoku{flex:0 0 100%}
  .rg-dl:not(.rg-jotai){grid-template-columns:5.5em minmax(0,1fr)}
+ .rg-hiroi .rg-dl:not(.rg-jotai){grid-template-columns:minmax(0,1fr);gap:0}
+ .rg-hiroi .rg-dl dd{margin:0 0 var(--ln-sp1)}
  .rg-nakain{padding:4px 8px 8px}
  .rg-hyo,.rg-hyo tbody,.rg-hyo tr,.rg-hyo td,.rg-hyo tbody th{display:block;width:auto}
  .rg-hyo thead{display:none}
  .rg-hyo tr{border:1px solid var(--ln-line);border-radius:4px;margin:0 0 var(--ln-sp1);padding:4px 0}
  .rg-hyo td,.rg-hyo tbody th{border:0;display:grid;grid-template-columns:92px minmax(0,1fr);gap:var(--ln-sp1);padding:4px var(--ln-sp1)}
  .rg-hyo tbody th{background:none;font-weight:700}
+ .rg-hyo-suji td:has(>div:empty){display:none}
  .rg-hyo td::before,.rg-hyo tbody th::before{content:attr(data-l);font-weight:400;color:var(--ln-muted);font-size:var(--ln-fs-sub)}
  .ln-qa .spk a{margin-left:0}
 }
