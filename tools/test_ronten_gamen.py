@@ -196,10 +196,28 @@ class TestPage(unittest.TestCase):
         for h, f in ((rg.Page(self.D, "r00009").tsukuru(), "r00009.html"), (rg.Shitsumon(self.D, k).tsukuru(), rg.shitsumon_file(k)), (I.bunya("㉕"), "bunya-25.html"), (I.nashi(), rg.NASHI)):
             y = rk.Yomu(h)
             self.assertEqual((y.insatsu, y.zenbu.split("\n").count(f)), (1, 1))
-            self.assertIn(f'<button type="button" class="ln-plink rg-insatsu" hidden>{self.D.K.B("gamen-insatsu-btn")}</button></div><p class="ln-pr rg-insatsu-atama">', h)
+            self.assertRegex(h, f'<button type="button" class="ln-plink rg-insatsu" hidden[^>]*>{self.D.K.B("gamen-insatsu-btn")}</button></div><p class="ln-pr rg-insatsu-atama">')
+            self.assertNotIn(f[:-5], y.hako["data-shita"])          # 各ページの下の左には、名前だけを出し、ID は出さない
+            self.assertEqual(rk.erabu_mondai(y, self.D.K, f == "r00009.html", self.D.name("r00009")), [])
+            self.assertEqual("ln-insp" in h, f == "r00009.html")          # 欄を選ぶ画面は、事業・制度のページだけ
             self.assertRegex(h, self.D.K.B("gamen-insatsu-hi", hi="").partition("｜")[0] + r"　令和\S+?年\d+月\d+日</span>")
         for h in (I.top(), rg.BuhinIchiran(self.D, rg.BUHIN_REI).tsukuru()):
             self.assertEqual(rk.Yomu(h).insatsu, 0)
+
+    def test_erabu(self):
+        # 印刷する欄を選ぶ画面：チェックの行は、欄の並び、名前、数のまま。「全部の論点の質問と答弁」は、論点の経過があるページだけ。違うときは止まる
+        K = self.D.K
+        nashi = next(i for i in self.D.page if not self.D.naka.get(i) and self.D.keika[i])
+        for i, n in (("r00009", 1), (nashi, 0)):
+            y = rk.Yomu(rg.Page(self.D, i).tsukuru())
+            self.assertEqual(rk.erabu_mondai(y, K, True, self.D.name(i)), [])
+            self.assertEqual([x[0] for x in y.erabu if x[0]], y.ran)
+            self.assertEqual([x[2] for x in y.erabu if not x[0]], [[K.B("rg-insatsu-zenbu")]] * n)
+            self.assertEqual([x[0] for x in y.erabu if x[1]], list(rg.HIRAKU))
+        y.erabu.pop()
+        y.hanni += "あ"
+        y.hako["data-shita"] = ""
+        self.assertEqual(len(rk.erabu_mondai(y, K, True, self.D.name(i))), 3)
 
     def test_insatsu_css(self):
         # 用紙と余白は、旧版の論点のページの印刷と同じ（名前付きのページ ln-rp）。新しい版の側で、用紙の決まりを足さない
