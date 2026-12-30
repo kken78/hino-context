@@ -52,7 +52,7 @@ MISERU_KOREKARA = 2    # これからの区分ごとに、初めから見せる�
 MISERU_SHITEKI = 1     # 資料ごとの指摘で、初めから見せる数
 MISERU_YOIN = 3        # 要因と数値で、初めから見せる論点の数
 MISERU_SUJI = 3        # 数値で、論点ごとに、初めから見せる行の数
-MISERU_GIAN = 3        # 議案への質疑の議案が、これより多いときは、全部をたたんで、数だけを見せる
+MISERU_GIAN = 3        # 議案への質疑の議案が、これより多いときは、全部をたたんで、数だけを見せる（印刷の紙では、数だけを出す）
 MISERU_ICHIRAN = 20    # 分野の一覧で、基本施策ごとに、初めから見せる数
 MISERU_MENU = 8        # 左のメニューの経過の下に、初めから見せる論点の名前の数
 MISERU_ONAJI = 5       # 同じ質問項目で取り上げられた事業・制度で、初めから見せる数
@@ -74,6 +74,7 @@ def tomeru(s):
 
 
 HIRAKU = ("s-setsumei", "s-keika")      # 事業・制度のページで、いつも開いている欄。ほかの欄は、初めは閉じておく
+KAMI_HAJIME = ("s-setsumei", "s-nendo", "s-keika")      # 印刷で、初めにチェックを入れておく欄（s-nendo は、紙だけにある、年度ごとの表）。1つめは外せない
 YAJIRUSHI = '<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M12 20V5M5 12l7-7 7 7"/></svg>'
 
 
@@ -568,16 +569,24 @@ class Buhin:
     def kaigi_link(self, h):
         return self.soto(KAIGIROKU.format(h["sid"]) + (f'&p={h["p"]}' if h["p"] else ""), self.b("rg-link"))
 
+    def shiryo_na(self, s):
+        """資料の名前とページ。HTML にする前の字。"""
+        return self.K.B("rg-tokoro", name=s["name"], n=s["page"]) if s["page"] else s["name"]
+
     def shiryo_ji(self, s):
-        return M(self.K.B("rg-tokoro", name=s["name"], n=s["page"]) if s["page"] else s["name"])
+        return M(self.shiryo_na(s))
 
     def shiryo_link(self, m):
         s = self.D.shiryo(m)
         return self.soto(s["url"], self.shiryo_ji(s))
 
-    def hito(self, h):
+    def hito_na(self, h):
+        """発言者（議員は氏名、ほかは職名と氏名）。HTML にする前の字。"""
         x = h["x"]
-        return M(self.K.B("rg-giin", name=x["name"]) if h["giin"] else f'{x["role"]} {x["name"]}'.strip())
+        return self.K.B("rg-giin", name=x["name"]) if h["giin"] else f'{x["role"]} {x["name"]}'.strip()
+
+    def hito(self, h):
+        return M(self.hito_na(h))
 
     def inyo(self, s, key):
         """引用。長いものは、文の切れ目で分け、残りをたたむ。"""
@@ -675,16 +684,21 @@ class Buhin:
         return (f'<nav class="rg-obi" aria-label="{self.b("gamen-mokuji-aria")}"><ul>'
                 + "".join(f'<li><a href="#{x["i"]}" data-spy="1">{t(x)}</a></li>' for x in menu) + "</ul></nav>")
 
+    def sakusei_hi(self):
+        """作った日の行（gamen-insatsu-hi）→ (項目の字, 和暦の日)。HTML にする前の字。"""
+        d = hi("-".join(f"{int(x):02}" for x in re.findall(r"\d+", gamen.han()["hi"])))
+        a, _, z = self.K.B("gamen-insatsu-hi", hi=d).partition("｜")
+        return a, z
+
     def dai(self, t, name, shita, mado=""):
         """題（h1）の行と、右の端の印刷のボタン（スクリプトが動くときだけ出すので、初めは hidden）と、印刷だけに出す、作った日とファイルの名前。
         ボタンは、印刷の各ページの上と下の欄の字を持つ（旧版の gamen.insatsu_data と同じ形。日は和暦）。shita は、下の左に出すページの名前（HTML に
-        する前の字）。mado は、印刷する欄を選ぶ画面と、印刷の範囲の行（事業・制度のページだけ）。"""
-        d = hi("-".join(f"{int(x):02}" for x in re.findall(r"\d+", gamen.han()["hi"])))
-        a, _, z = self.K.B("gamen-insatsu-hi", hi=d).partition("｜")
-        ran = gamen.insatsu_data(self.K, shita).replace(E(self.K.B("gamen-insatsu-ue-hi", hi=gamen.han()["hi"])), self.b("gamen-insatsu-ue-hi", hi=d))
+        する前の字）。mado は、印刷する欄を選ぶ画面（事業・制度のページだけ。作った日とファイルの名前は、紙の領域に置くので、ここには出さない）。"""
+        a, z = self.sakusei_hi()
+        ran = gamen.insatsu_data(self.K, shita).replace(E(self.K.B("gamen-insatsu-ue-hi", hi=gamen.han()["hi"])), self.b("gamen-insatsu-ue-hi", hi=z))
         aria = ' aria-haspopup="dialog" aria-controls="ln-insp"' if mado else ""
         return (f'<div class="rg-dai"><h1 class="ln-title">{t}</h1><button type="button" class="ln-plink rg-insatsu" hidden{aria}{ran}>{self.b("gamen-insatsu-btn")}</button></div>'
-                f'<p class="ln-pr rg-insatsu-atama"><span>{E(a)}　{E(z)}</span>{M(name)}</p>{mado}')
+                + (mado or f'<p class="ln-pr rg-insatsu-atama"><span>{E(a)}　{E(z)}</span>{M(name)}</p>'))
 
     def pc_gazo(self, h):
         """「使い方」のページの、PC の画面の画像。幅の狭い画面ではたたみ、幅の広い画面と印刷では、見出しを出さずに、開いて見せる。"""
@@ -698,10 +712,11 @@ class Buhin:
     def about_menu(self):
         return koumoku_menu("s-about", self.b("gamen-about"), mijikai=self.b("gamen-side-page"))
 
-    def waku(self, dai, atama, menu, honbun, kensaku=True, owari="", tsukai=False):
+    def waku(self, dai, atama, menu, honbun, kensaku=True, owari="", tsukai=False, kami=""):
         """ページの枠。menu は koumoku_menu の並び。空なら左のメニューと欄の帯を置かない（トップページと検索のページ）。kensaku は、
         上の帯に検索のボタンを置くか（本文の頭に検索の欄があるページでは、置かない）。owari は、終わりに足す HTML。
-        tsukai は、「使い方」のページか（上の帯の「使い方」をリンクにせず、画像を並べるため、幅の広い画面で、枠を広くする）。"""
+        tsukai は、「使い方」のページか（上の帯の「使い方」をリンクにせず、画像を並べるため、幅の広い画面で、枠を広くする）。
+        kami は、紙の領域（事業・制度のページだけ）。あるときは、印刷の形に、画面の領域を出さずに、この領域を出す。"""
         btn = panel = ""
         if kensaku:
             btn = (f'<a class="ln-bbtn" href="{SAGASU}" aria-controls="ln-bpanel" aria-expanded="false">{gamen.MUSHI}'
@@ -719,14 +734,14 @@ class Buhin:
 <title>{E(dai)}｜{self.b("gamen-title-ato")}</title>
 <link rel="stylesheet" href="{CSS_NAME}">
 </head>
-<body id="top" class="ln-rp">
+<body id="top" class="ln-rp{" rg-k" if kami else ""}">
 <header class="ln-bar" id="bar"><div class="ln-barin"><a class="ln-app" href="{INDEX}">{self.b("gamen-app")}</a><div class="ln-bmigi">{btn}{t}</div></div>{panel}</header>
 <div class="rg-mihon"><p>{self.b("rg-mihon")}</p></div>
 <div class="ln-shell{" ln-has-side" if menu else ""}{" rg-hiroi" if tsukai else ""}">
 <div class="ln-page">{atama}</div>
 {side}
 <main class="ln-wrapmain">{honbun}{self.ue()}</main>
-</div>
+</div>{kami}
 <footer class="ln-foot"><div class="ln-wrap"><p>{self.b("gamen-foot-sakusei")}</p></div></footer>
 <script src="{JS_NAME}"></script>{owari}
 </body>
@@ -802,27 +817,20 @@ class Page(Buhin):
                    f'<span class="rg-seireki">{s}</span></a></li>')
         return f'<ul class="ln-kazu ln-waku rg-waku rg-matome" style="--rg-n:{max(len(waku), 1)}">{li}</ul>' if li else ""
 
-    def insatsu_mado(self, menu):
-        """印刷する欄を選ぶ画面（旧版の印刷の窓と同じ部品）と、印刷だけに出す、印刷の範囲の行。menu は、このページの欄（koumoku_menu の並び）。
-        初めのチェックは、いつも開いている欄だけに付けておき、ほかの欄は、押したときに、スクリプトが、画面で開いているかで決める。
-        範囲の行は、全部を出すときの字にしておき（スクリプトが動かないとき）、スクリプトが、選んだ欄に合わせて直す。"""
-        naka = bool(self.naka and self.k)          # 論点の経過の、開け閉めがあるか
-        bubun, zenbu = self.b("rg-insatsu-keika", n="{n}").split("／")
-        li, hani = "", []
-        for x in menu:
-            i, keika = x["i"], x["i"] == "s-keika"
-            kz = f'<span class="ln-hosoku">{x["kazu"]}</span>' if x["kazu"] != "" and not keika else ""      # 経過の見出しの横には、数が無い
-            sub = f'<ul><li><label><input type="checkbox" data-zenbu="1"><span>{self.b("rg-insatsu-zenbu")}</span></label></li></ul>' if keika and naka else ""
-            li += (f'<li><label><input type="checkbox"{" checked" if i in HIRAKU else ""} data-ryoiki="{i}"><span>{x["midashi"]}</span>{kz}</label>{sub}</li>')
-            hani.append(zenbu if keika and naka else x["midashi"])
-        a, z = (E(t) for t in self.K.B("gamen-insatsu-hanni", bun="\0").split("｜"))
-        kotoba = f' data-bubun="{bubun}" data-zenbu="{zenbu}" data-hoka="{self.b("rg-hoka")}"' if naka else ""
-        return (f'<p class="ln-pr rg-hanni"><span>{a}　</span><span{kotoba}>{z.replace(chr(0), "、".join(hani))}</span></p>'
-                + gamen.insatsu_mado(self.K, self.K.B("gamen-insatsu-midashi"), li, ""))
+    def insatsu_mado(self, ran):
+        """印刷する欄を選ぶ画面（旧版の印刷の窓と同じ部品）。ran は、紙の領域の欄（kami_ran の並び）。初めのチェックは、いつも出す欄だけに付けておき、
+        ほかの欄は、押したときに、スクリプトが、画面で開いているかで決める。説明の欄は外せない。"""
+        li = ""
+        for x in ran:
+            kz = f'<span class="ln-hosoku">{x["kazu"]}</span>' if x["kazu"] != "" else ""
+            sub = f'<ul><li><label><input type="checkbox" data-inyo="1"><span>{self.b("rg-insatsu-inyo")}</span></label></li></ul>' if x["inyo"] else ""
+            li += (f'<li><label><input type="checkbox"{" checked" if x["i"] in KAMI_HAJIME else ""}{" disabled" if x["i"] == KAMI_HAJIME[0] else ""} data-ryoiki="{x["i"]}">'
+                   f'<span>{x["midashi"]}</span>{kz}</label>{sub}</li>')
+        return gamen.insatsu_mado(self.K, self.K.B("rg-insatsu-midashi"), li, "")
 
-    def atama(self, menu):
+    def atama(self, ran):
         oku = self.D.oku(self.i)
-        h = (self.crumb_html(self.crumb(oku[0] if oku else "")) + self.dai(self.namae(self.i), f"{self.i}.html", self.D.name(self.i), self.insatsu_mado(menu))
+        h = (self.crumb_html(self.crumb(oku[0] if oku else "")) + self.dai(self.namae(self.i), f"{self.i}.html", self.D.name(self.i), self.insatsu_mado(ran))
              + self.kazu_waku())
         if len(oku) > 1:
             x = "".join(f'<ol class="ln-mcrumb">{"".join(self.crumb(o)[1:])}</ol>' for o in oku[1:])
@@ -831,31 +839,42 @@ class Page(Buhin):
 
     # ---- 説明 ----
 
-    def moto_link(self, m):
+    def moto_ji(self, m):
+        """説明の文のもと（経過の行の ID か、資料の場所）→ (ページの中のリンクの先, 日, 名前)。HTML にする前の字。"""
         x = next((x for x in self.k if x["id"] == m), None)
         if x:
             if x["shu"] in SHITSUMON:
-                t = self.b("gamen-waku-gikai-m")
+                t = self.K.B("gamen-waku-gikai-m")
             elif x["moto"].startswith("sp:"):
-                t = E(self.K.D("経過の種類", x["shu"]))
+                t = self.K.D("経過の種類", x["shu"])
             else:
-                t = self.shiryo_ji(self.D.shiryo(x["moto"].split(",")[0]))
-            return f'<a href="#{m}">{E(hi(x["hi"])) + "　" if x["hi"] else ""}{t}</a>'
+                t = self.shiryo_na(self.D.shiryo(x["moto"].split(",")[0]))
+            return m, hi(x["hi"]) if x["hi"] else "", t
         if any(x["moto"] == m for x in self.D.shiteki[self.i]):
             v = self.D.shiteki_yomu(m)
-            return f'<a href="#{shi_id(m)}">{E(hi(v["hi"]))}　{M(self.D.doc[v["doc"]]["title"])}</a>'
+            return shi_id(m), hi(v["hi"]), self.D.doc[v["doc"]]["title"]
         if any(m in x["moto"].split(",") for x in self.D.kisai[self.i]):
-            return f'<a href="#{shi_id(m)}">{self.shiryo_ji(self.D.shiryo(m))}</a>'
+            return shi_id(m), "", self.shiryo_na(self.D.shiryo(m))
         return tomeru(f"説明の文のもとが、ページに無い（{self.i} {m}）")
 
-    def setsumei(self):
+    def moto_link(self, m):
+        saki, d, t = self.moto_ji(m)
+        x = next((x for x in self.k if x["id"] == m), None)
+        return f'<a href="#{saki}">{E(d) + "　" if d else ""}{E(t) if x and x["moto"].startswith("sp:") else M(t)}</a>'
+
+    def setsumei_bun(self):
+        """説明の文 → [(文, もとの並び)]。"""
         p = self.D.page[self.i]
         bun, moto = bun_wakeru(p["setsumei"]), p["setsumei_moto"].split(";")
         if len(bun) != len(moto):
             tomeru(f"説明の文の数と、もとの数が違う（{self.i}）")
+        return [(t, [y for y in m.split(",") if y]) for t, m in zip(bun, moto)]
+
+    def setsumei(self):
+        p = self.D.page[self.i]
         li = ""
-        for t, m in zip(bun, moto):
-            ls = [f"<li>{self.moto_link(x)}</li>" for x in m.split(",") if x]
+        for t, m in self.setsumei_bun():
+            ls = [f"<li>{self.moto_link(x)}</li>" for x in m]
             if len(ls) > 2:
                 x = f'<details class="ln-more"><summary>{self.b("rg-moto-n", n=len(ls))}</summary><ul class="rg-moto">{"".join(ls)}</ul></details>'
             else:
@@ -1024,21 +1043,30 @@ class Page(Buhin):
     # ---- 要因 ----
 
     def yoin_html(self):
-        rows = self.D.yoin[self.i]
-        g = group(rows, "naka")
-        jun = sorted(g, key=lambda n: max(self.hi_of(x) for x in g[n]), reverse=True)
-        out = []
-        for n in jun:
-            li = "".join(f'<li><p>{M(hi_bun(x["yoin"]))}</p><p class="ln-hosoku rg-src">{self.moto_html(x["moto"])}</p>{self.chu(x["yoin_jotai"])}</li>'
-                         for x in sorted(g[n], key=self.hi_of, reverse=True))
+        out, g = [], self.yoin_jun()
+        for n, rows in g:
+            li = "".join(f'<li><p>{M(hi_bun(x["yoin"]))}</p><p class="ln-hosoku rg-src">{self.moto_html(x["moto"])}</p>{self.chu(x["yoin_jotai"])}</li>' for x in rows)
             out.append(f'{self.naka_midashi("y", n, self.b("rg-hoka"))}<ul class="rg-items">{li}</ul>')
-        self.kazu["yoin"] = len(rows)
-        return self.tatamu(out, MISERU_YOIN, [len(g[n]) for n in jun])
+        self.kazu["yoin"] = len(self.D.yoin[self.i])
+        return self.tatamu(out, MISERU_YOIN, [len(rows) for _, rows in g])
+
+    def yoin_jun(self):
+        """要因の行の並び → [(論点, 行の並び)]。どちらも新しい順。"""
+        g = {n: sorted(r, key=self.hi_of, reverse=True) for n, r in group(self.D.yoin[self.i], "naka").items()}
+        return [(n, g[n]) for n in sorted(g, key=lambda n: self.hi_of(g[n][0]), reverse=True)]
 
     # ---- 数値 ----
 
     def suji_html(self):
-        """論点ごとに1つの表。項目の並びは、項目の最も新しい日が新しい順（ページの全体で決める）。項目の中は、種類ごとに、新しい順。"""
+        """論点ごとに1つの表。"""
+        out, g = [], self.suji_jun()
+        for n, rows in g:
+            out.append(f'<div class="rg-suji">{self.naka_midashi("v", n, self.b("rg-suji-hoka"))}{self.suji_hyo(self.D.name(n) if n else "", rows, bool(n))}</div>')
+        self.kazu["suji"] = len(self.D.suji[self.i])
+        return self.tatamu(out, MISERU_YOIN, [len(rows) for _, rows in g], key="rg-nokori-suji-hoka")
+
+    def suji_jun(self):
+        """数値の行の並び → [(論点, 行の並び)]。項目の並びは、項目の最も新しい日が新しい順（ページの全体で決める）。項目の中は、種類ごとに、新しい順。"""
         rows = self.D.suji[self.i]
         k = group(rows, "komoku")
         jun = []
@@ -1047,13 +1075,9 @@ class Page(Buhin):
                 jun += r
         g = group(jun, "naka")
         ns = [n for n in self.naka_jun() if g.get(n)]
-        out = []
-        for n in ns:
-            out.append(f'<div class="rg-suji">{self.naka_midashi("v", n, self.b("rg-suji-hoka"))}{self.suji_hyo(self.D.name(n) if n else "", g[n], bool(n))}</div>')
-        self.kazu["suji"] = len(rows)
         if sum(len(g[n]) for n in ns) != len(rows):
             tomeru(f"数値の行の論点が、ページの論点に無い（{self.i}）")
-        return self.tatamu(out, MISERU_YOIN, [len(g[n]) for n in ns], key="rg-nokori-suji-hoka")
+        return [(n, g[n]) for n in ns]
 
     def suji_hyo(self, caption, rows, ronten=True):
         """論点1つの数値の表。初めの MISERU_SUJI 行を見せ、残りの行は、同じ欄の見出しの、もう1つの表にしてたたむ。ronten は、論点に付く行か
@@ -1111,12 +1135,8 @@ class Page(Buhin):
     # ---- これから ----
 
     def korekara_html(self):
-        rows = self.D.korekara[self.i]
         h = ""
-        for k in self.K.data["これからの区分"]:
-            r = sorted((x for x in rows if x["kubun"] == k), key=self.hi_of, reverse=True)
-            if not r:
-                continue
+        for k, r in self.korekara_jun():
             out = []
             for x in r:
                 chu = self.chu(x["nani_jotai"])
@@ -1129,19 +1149,19 @@ class Page(Buhin):
                            + (dl(dr) if any(v for _, v in dr) else "") + f"{ato}</div>")
             h += (f'<h3 class="rg-h3">{E(self.K.D("これからの区分", k))}<span class="ln-hosoku">{len(r)}</span></h3>'
                   + self.tatamu(out, MISERU_KOREKARA))
-        self.kazu["korekara"] = len(rows)
+        self.kazu["korekara"] = len(self.D.korekara[self.i])
         return h
+
+    def korekara_jun(self):
+        """これからの行の並び → [(区分, 行の並び)]。区分は、言葉の表の行の順、行は新しい順。"""
+        g = {k: sorted((x for x in self.D.korekara[self.i] if x["kubun"] == k), key=self.hi_of, reverse=True) for k in self.K.data["これからの区分"]}
+        return [(k, r) for k, r in g.items() if r]
 
     # ---- 予算 ----
 
     def yosan_html(self):
-        rows = [(x, self.D.jigyo(x["jigyo"])) for x in self.D.yosan[self.i]]
         h = ""
-        for t, midashi, gk in (("tousho", self.b("rg-yosan-tousho"), self.b("rg-yosan-gaku")), ("hosei", self.b("rg-yosan-hosei"), self.b("rg-yosan-gaku")),
-                               ("jisshi", self.b("rg-yosan-jisshi"), self.b("rg-yosan-gaisan"))):
-            r = sorted(((x, v) for x, v in rows if v["hyo"] == t), key=lambda a: a[1]["nen"], reverse=True)
-            if not r:
-                continue
+        for midashi, gk, r in self.yosan_jun():
             nashi = self.b("gamen-insatsu-nashi")
             body = []
             for x, v in r:
@@ -1155,18 +1175,26 @@ class Page(Buhin):
                 td.append((E(self.K.T("資料の一覧の表 namae と、shiryo のページ")), (M(v["kai"]) + "<br>" if v["kai"] else "") + s, ""))
                 body.append(td)
             h += f'<h3 class="rg-h3">{midashi}</h3>' + self.hyo([(a, "") for a, _, _ in body[0]], body)
-        self.kazu["yosan"] = len(rows)
+        self.kazu["yosan"] = len(self.D.yosan[self.i])
         return h
+
+    def yosan_jun(self):
+        """予算の行の並び → [(表の見出し, 額の欄の見出し, [(行, 事業)])]。当初予算、補正予算、実施計画の概算事業費は、分けたままにする。表の中は、新しい年度の順。"""
+        rows = [(x, self.D.jigyo(x["jigyo"])) for x in self.D.yosan[self.i]]
+        out = []
+        for t, midashi, gk in (("tousho", self.b("rg-yosan-tousho"), self.b("rg-yosan-gaku")), ("hosei", self.b("rg-yosan-hosei"), self.b("rg-yosan-gaku")),
+                               ("jisshi", self.b("rg-yosan-jisshi"), self.b("rg-yosan-gaisan"))):
+            r = sorted(((x, v) for x, v in rows if v["hyo"] == t), key=lambda a: a[1]["nen"], reverse=True)
+            out += [(midashi, gk, r)] if r else []
+        return out
 
     # ---- 計画の記述 ----
 
     def kisai_html(self):
-        rows = {}
-        for x in self.D.kisai[self.i]:            # 同じ場所、同じ引用、同じ要約のものは、1つにする
-            rows.setdefault((x["moto"], x["inyo"], x["naiyo"], x["naka"]), x)
+        rows = self.kisai_jun()
         self.kasanari = len(self.D.kisai[self.i]) - len(rows)
         out, ids = [], set()
-        for x in sorted(rows.values(), key=lambda x: self.D.hiduke(x["moto"]), reverse=True):
+        for x in rows:
             d, ms = self.D.hiduke(x["moto"]), x["moto"].split(",")
             a = "".join(f'<span id="{i}"></span>' for i in map(shi_id, ms) if i not in ids)       # 説明の文からのリンクの先
             ids |= set(map(shi_id, ms))
@@ -1179,16 +1207,19 @@ class Page(Buhin):
         self.kazu["kisai"] = len(rows)
         return self.tatamu(out, MISERU_HOKA)
 
+    def kisai_jun(self):
+        """計画の記述の行の並び。資料の日付の新しい順。同じ場所、同じ引用、同じ要約のものは、1つにする。"""
+        rows = {}
+        for x in self.D.kisai[self.i]:
+            rows.setdefault((x["moto"], x["inyo"], x["naiyo"], x["naka"]), x)
+        return sorted(rows.values(), key=lambda x: self.D.hiduke(x["moto"]), reverse=True)
+
     # ---- 監査や検証の指摘 ----
 
     def shiteki_html(self):
         """資料ごとにまとめ、資料の名前と日付を1回出し、その下に、欄の名前と引用を並べる。資料の日付の新しい順。"""
-        rows = [(x, self.D.shiteki_yomu(x["moto"])) for x in self.D.shiteki[self.i]]
-        g = collections.OrderedDict()
-        for x, y in sorted(rows, key=lambda a: a[1]["hi"], reverse=True):
-            g.setdefault(y["doc"], []).append((x, y))
         h = ""
-        for doc, r in g.items():
+        for doc, r in self.shiteki_jun():
             out = []
             for x, y in r:
                 s = self.D.shiryo(f'doc:{doc}/{y["page"]}')
@@ -1197,8 +1228,15 @@ class Page(Buhin):
                            f'<p class="ln-hosoku">{self.soto(s["url"], self.b("page", n=y["page"]))}</p>{self.chu(x["yomi"], "shiteki")}</div>')
             h += (f'<h3 class="rg-h3">{M(self.D.doc[doc]["title"])}<span class="ln-hosoku rg-hidzuke">{E(hi(r[0][1]["hi"]))}</span></h3>'
                   + self.tatamu(out, MISERU_SHITEKI))
-        self.kazu["shiteki"] = len(rows)
+        self.kazu["shiteki"] = len(self.D.shiteki[self.i])
         return h
+
+    def shiteki_jun(self):
+        """監査や検証の指摘の行の並び → [(資料, [(行, 指摘)])]。資料の日付の新しい順。"""
+        g = collections.OrderedDict()
+        for x, y in sorted(((x, self.D.shiteki_yomu(x["moto"])) for x in self.D.shiteki[self.i]), key=lambda a: a[1]["hi"], reverse=True):
+            g.setdefault(y["doc"], []).append((x, y))
+        return list(g.items())
 
     # ---- 同じ質問項目で取り上げられた事業・制度 ----
 
@@ -1232,6 +1270,232 @@ class Page(Buhin):
                 h += f'<h3 class="rg-h3">{midashi}</h3>' + dl([(E(self.K.D("状態", k)), str(c[k])) for k in self.K.data["状態"] if c[k]], "rg-dl rg-jotai")
         return h
 
+    # ---- 印刷の紙の領域（docs/design.md 4節の「印刷」）。画面には出さない。並びは画面の欄と同じ関数から取り、字は、同じ表の同じ行から作る ----
+
+    def kchu(self, j):
+        return f'<p class="rg-ks">{self.b("rg-wakareta")}</p>' if j == "分かれた" else ""
+
+    def kmoto(self, moto):
+        """もとの場所の、日、発言者か資料の名前（画面の moto_html と同じ字。リンクは付けない）。"""
+        out = []
+        for m in moto.split(","):
+            if m.startswith("sp:"):
+                h = self.D.hatsugen(m)
+                hokoku = self.D.seg.get(h["sid"], {}).get("kind") == "report"
+                out.append((h["x"]["date"], (self.K.B("rg-hokoku") + "　" if hokoku else "") + self.hito_na(h)))
+            else:
+                out.append((self.D.hiduke(m), self.shiryo_na(self.D.shiryo(m))))
+        return "<br>".join(dict.fromkeys(E((hi(d) + "　" if d else "") + t) for d, t in out))
+
+    def shurui(self, x):
+        """経過の行の種類。HTML にする前の字。"""
+        if x["shu"] not in SHITSUMON:
+            return self.K.D("経過の種類", x["shu"])
+        return self.K.B({"iq": "mcp-issue-ippan", "sq": "mcp-issue-shitsugi", "sp": "rg-iinkai"}[x["toi"][:2]])
+
+    def waku_kami(self, midashi, naka, kazu=""):
+        """紙の枠1つ：濃い帯の見出しと、右の数と、中身。"""
+        k = f'<span class="rg-ks">{kazu}</span>' if kazu else ""
+        return f'<div class="rg-kw"><h2><span>{midashi}</span>{k}</h2>{naka}</div>'
+
+    def khyo(self, cls, head, gun):
+        """添える欄の表。head は欄の見出し、gun は [(小見出し, 行の並び)]。小見出しが空なら出さない。行は [(表の行の字, [(中身, 補足の字か)])]。"""
+        th = "".join(f'<th scope="col">{a}</th>' for a in head)
+        tb = ""
+        for midashi, rows in gun:
+            tb += "<tbody>" + (f'<tr class="rg-kg"><th colspan="{len(head)}" scope="rowgroup">{midashi}</th></tr>' if midashi else "")
+            tb += "".join(f'<tr data-k="{q}">' + "".join(f'<td data-d{" class=rg-ks" if s else ""}>{v}</td>' for v, s in td) + "</tr>" for q, td in rows) + "</tbody>"
+        return f'<table class="rg-kt {cls}"><thead><tr>{th}</tr></thead>{tb}</table>'
+
+    def kami_atama(self):
+        """頭：分野の色の帯、パンくず（字だけ）、題、数の行、断りの文。"""
+        oku = self.D.oku(self.i)
+        a, z = self.sakusei_hi()
+        kz = [f"{x} {n}" for x, n in ([(self.b("rg-ronten"), len(self.naka))] if self.naka else []) + self.kazoe(self.k)]
+        ds = sorted(x["hi"] for x in self.k if x["hi"])
+        if ds:
+            kz.append(f'{self.b("rg-kikan")} {self.b("kikan", a=hi(ds[0][:7]), z=hi(ds[-1][:7]))}')
+        kz.append(f"{E(a)} {E(z)}")
+        crumb = re.sub(r"</?a\b[^>]*>", "", "".join(self.crumb(oku[0] if oku else "")))
+        ai, ai_z = self.K.gyo("rg-ab-ai")
+        return (f'<div class="rg-kh{f" p{self.D.hashira[oku[0][0]]}" if oku else ""}"><div class="ln-crumb"><ol>{crumb}</ol></div><h1 class="ln-title">{self.namae(self.i)}</h1>'
+                f'<p class="rg-kn">{"".join(f"<span>{x}</span>" for x in kz)}</p><p class="rg-ks">{self.b("rg-mihon")}<br>{ai}：{ai_z}</p></div>')
+
+    def kami_setsumei(self, midashi):
+        """説明（文の終わりに、もとの資料の名前とページ）と、論点の一覧（番号、名前、いちばん新しい日）。"""
+        p = "".join(f'{E(hi_bun(t))}' + (f'<span class="rg-ks">（{E("、".join(dict.fromkeys("　".join(y for y in self.moto_ji(x)[1:] if y) for x in m)))}）</span>' if m else "")
+                    for t, m in self.setsumei_bun())
+        h = f'<p data-d class="rg-kz">{p}</p>{self.kchu(self.D.page[self.i]["setsumei_jotai"])}'
+        if not self.naka:
+            return self.waku_kami(midashi, f'<div class="rg-kb">{h}</div>')
+        li, g = "", group(self.k, "naka")
+        for n in self.naka_jun():
+            if n:
+                d = hi(max(x["hi"] for x in g[n])) if g.get(n) else self.K.B("rg-naka-nashi")
+                li += f'<li>{self.namae(n)}　<span class="rg-ks">{E(d)}</span></li>'
+        return self.waku_kami(midashi, f'<div class="rg-kb rg-k2"><div><h3>{E(self.K.T("項目の表 nani"))}</h3>{h}</div>'
+                                       f'<div><h3>{self.b("rg-kami-ichiran")}</h3><ol>{li}</ol></div></div>')
+
+    def kami_nendo(self, midashi):
+        """年度ごとの表：一般質問（日、質問項目の名前、議員）、議案への質疑（議案の名前と、質問の数）、委員会での問いの数、ほかの種類と数。年度も、年度の中も、
+        新しい順。委員会での問いの数は、議員の氏名のすぐあとの欄に数だけが並ばないように、ほかの種類の数と同じ列に、種類の名前を付けて出す。
+        議員ごとに数えたり、まとめたりしない。"""
+        g = collections.OrderedDict()
+        # 月の分からない日は、年だけの行にし、同じ数の年度の行のあとに置く。日の分からない行は、終わりに置く
+        def kagi(x):
+            p = x["hi"].split("-")
+            return (int(p[0]) - (len(p) > 1 and int(p[1]) < 4), len(p) > 1) if x["hi"] else (0, False)
+        for x in sorted(sorted(self.k, key=lambda x: x["moto"]), key=lambda x: (kagi(x), x["hi"]), reverse=True):
+            g.setdefault(nendo(x["hi"]), []).append(x)
+        ran = collections.OrderedDict((k, []) for k in ("ippan", "shitsugi", "hoka"))
+        for rows in g.values():
+            iq, sq, hoka = {}, {}, collections.Counter()
+            for x in rows:
+                if x["toi"].startswith("iq:"):
+                    iq.setdefault(self.D.shitsumon_no(x), x)
+                elif x["toi"].startswith("sq:"):
+                    sq.setdefault(tuple(self.D.gian_narabi(x)), set()).add(x["toi"])
+                else:
+                    hoka[self.shurui(x)] += 1
+            li = []
+            for k, x in iq.items():
+                p = x["hi"].split("-")
+                d = hi(x["hi"]) if int(p[1]) < 4 else hi(x["hi"]).partition("年")[2]          # 1月から3月は、年度の数の翌年なので、年を付ける
+                li.append("　".join(y for y in (d, self.D.shitsumon_mei(k), self.hito_na(self.D.hatsugen("sp:" + k[0]))) if y))
+            ran["ippan"].append(li)
+            ran["shitsugi"].append(["　".join(y for y in ("、".join(t) if len(t) <= MISERU_GIAN else f'{self.K.B("rg-gian")} {len(t)}',
+                                                          self.K.B("gamen-kazu-shitsumon", n=len(v))) if y) for t, v in sq.items()])
+            ran["hoka"].append([f"{t} {hoka[t]}" for t in [self.K.B("rg-iinkai")] + [self.K.D("経過の種類", y) for y in self.K.data["経過の種類"]] if hoka[t]])
+        na = dict(ippan=self.b("mcp-issue-ippan"), shitsugi=self.b("mcp-issue-shitsugi"), hoka=self.b("sagasu-sonota"))
+        ks = [k for k in ran if any(ran[k])]
+        th = f'<th scope="col" class="rg-kn-n">{self.b("gamen-insatsu-nen")}</th>' + "".join(f'<th scope="col" class="rg-kn-{k}">{na[k]}</th>' for k in ks)
+        tr = "".join(f'<tr data-k="nendo:{n}"><th scope="row">{E(y) or self.b("gamen-insatsu-nashi")}</th>'
+                     + "".join(f'<td data-d class="rg-kn-{k}">{"".join(f"<p>{E(t)}</p>" for t in ran[k][n])}</td>' for k in ks) + "</tr>" for n, y in enumerate(g))
+        return self.waku_kami(midashi, f'<table class="rg-kt rg-kt-nendo"><thead><tr>{th}</tr></thead><tbody>{tr}</tbody></table>')
+
+    def kami_gyo(self, x):
+        """経過の1行：種類、要約（質問と答弁を分ける）と引用、日と、質問項目か議案の名前と、質問した議員と、答弁した人（画面の行に出しているもの）。"""
+        D, B = self.D, self.K.B
+        ms = x["moto"].split(",")
+        hs = [D.hatsugen(m) for m in ms if m.startswith("sp:")]
+        ue = "　".join(([hi(x["hi"])] if x["hi"] else []) + ([self.K.D("討論の賛否", x["sanpi"])] if x["sanpi"] else []) + [self.K.D("経過の印", s) for s in x["shirushi"].split(";") if s])
+        li, yaku = [ue], ""
+        if x["toi"]:
+            t, iin = D.hatsugen("sp:" + x["toi"][3:]), x["toi"].startswith("sp:")
+            if x["toi"].startswith("iq:"):
+                li.append(D.shitsumon_mei(D.shitsumon_no(x)))
+            elif not iin:
+                g = D.gian_narabi(x)
+                li += g if len(g) <= MISERU_GIAN else [f'{B("rg-gian-taisho")}（{len(g)}）']
+            li.append(f'{B("gamen-role-toi")} {B("rg-iin") if iin else self.hito_na(t)}')
+            kotae = "、".join(dict.fromkeys(self.hito_na(h) for h in hs if not h["giin"]))
+            li.append(f'{B("rg-hokoku")} {hi(hs[0]["x"]["date"])}　{self.hito_na(hs[0])}' if iin else f'{B("gamen-role-kotae")} {kotae}' if kotae else "")
+            yaku = B("rg-hokoku" if iin else "gamen-role-toi" if self.inyo_moto(x, hs)["giin"] else "gamen-role-kotae")
+        else:
+            li += [x["shutai"], D.gian_mei(*x["gian"][3:].split("/")) if x["gian"] else ""]
+            if hs:
+                d = hs[0]["x"]["date"]
+                li.append("　".join([f'{B("rg-nobeta")} ' + "、".join(dict.fromkeys(self.hito_na(h) for h in hs)), re.sub("会議録$", "", hs[0]["x"]["meeting"])] + ([hi(d)] if d != x["hi"] else [])))
+            li += dict.fromkeys(self.shiryo_na(D.shiryo(m)) for m in ms if not m.startswith("sp:"))      # 版の違う資料で、名前とページが同じものは、1回だけ書く
+        y = re.sub(r"(?:(?<=。)|^)((?:質問|再質問|答弁)(?:（[^（）]*）)?：)", "\n\\1", hi_bun(x["yoyaku"])).strip("\n").split("\n")
+        y = "<br>".join(re.sub(r"^((?:質問|再質問|答弁)(?:（[^（）]*）)?)：", r"<b>\1</b>：", E(t)) for t in y)
+        q = ""
+        if x["inyo"]:
+            q = (f'<div class="rg-kq"><p class="rg-ks">{E("　".join(t for t in (yaku, B("rg-inyo")) if t))}</p><blockquote>{E(modosu(x["inyo"]).replace(chr(10), ""))}</blockquote>'
+                 + (f'<p class="rg-ks">{E(self.K.D("引用の字の種類", x["inyo_shu"]))}</p>' if x["inyo_shu"] in self.K.data["引用の字の種類"] else "") + "</div>")
+        return (f'<tr data-k="{x["_q"]}"><th scope="row">{E(self.shurui(x))}</th><td><div data-d class="rg-ky">{y}</div>{self.kchu(x["yoyaku_jotai"])}{q}</td>'
+                f'<td data-d class="rg-km">{"<br>".join(E(t) for t in li if t)}</td></tr>')
+
+    def kami_keika(self, midashi):
+        """論点ごとの枠。論点の並びと番号は、論点の一覧と同じ。論点の無いページは、1つの枠にする。"""
+        g = group(self.k, "naka")
+        h = ""
+        for n, i in enumerate(self.naka_jun() if self.naka else [""], 1):
+            if g.get(i):
+                rows = sorted(sorted(g[i], key=lambda x: x["moto"]), key=lambda x: x["hi"], reverse=True)
+                m = f"({n})　{self.namae(i)}" if i else self.b("rg-hoka") if self.naka else self.b("rg-keika")
+                h += self.waku_kami(m, f'<table class="rg-kt rg-kt-keika"><tbody>{"".join(self.kami_gyo(x) for x in rows)}</tbody></table>',
+                                    "　".join(f"{a} {c}" for a, c in self.kazoe(rows)))
+        return h
+
+    def kami_gun(self, g, hoka):
+        """論点ごとの小見出し。論点の無いページでは、出さない。"""
+        return [((self.namae(n) if n else hoka) if self.naka else "", rows) for n, rows in g]
+
+    def kami_yoin(self, midashi):
+        gun = [(n, [(x["_q"], [(E(hi_bun(x["yoin"])) + self.kchu(x["yoin_jotai"]), 0), (self.kmoto(x["moto"]), 1)]) for x in rows]) for n, rows in self.yoin_jun()]
+        return self.waku_kami(midashi, self.khyo("rg-kt-2", [self.b("rg-yoin"), self.b("rg-suji-dare")], self.kami_gun(gun, self.b("rg-hoka"))))
+
+    def kami_suji(self, midashi):
+        nashi, K = self.b("gamen-insatsu-nashi"), self.K
+        gun = []
+        for n, rows in self.suji_jun():
+            out = []
+            for x in rows:
+                t = K.D("もとの資料との関係", x["genten_kankei"])
+                m = [] if bs.RE_DASANAI.fullmatch(t) else [E(t)]
+                if x["genten"] and x["genten"] != x["moto"]:
+                    m += [E(self.shiryo_na(self.D.jigyo(y)["shiryo"] if y.split(":")[0] in ("node", "hj", "hz") else self.D.shiryo(y))) for y in x["genten"].split(",")]
+                m += [self.b("rg-suji-ato")] if x["ato"] else []
+                kj = "、".join(E(x[c]) for c in ("kubun", "jiten") if x[c])
+                out.append((x["_q"], [(E(x["komoku"]), 0), (kj or nashi, 1), (E(x["atai"]), 0), (E(x["shurui"]) or nashi, 1),
+                                      ("<br>".join([self.kmoto(x["moto"])] + m) + self.kchu(x["yomi"]), 1)]))
+            gun.append((n, out))
+        head = [E(K.T("施設の記録 aspect")), f'{E(K.T("施設の記録 kind"))}・{self.b("kisai-shihyo-ran-jiten")}', self.b("kisai-shihyo-ran-suchi"), E(K.T("事項の表 shurui")),
+                f'{self.b("rg-suji-dare")}・{E(K.T("資料の一覧の表 namae と、shiryo のページ"))}']
+        return self.waku_kami(midashi, self.khyo("rg-kt-suji", head, self.kami_gun(gun, self.b("rg-suji-hoka"))))
+
+    def kami_korekara(self, midashi):
+        gun = [(E(self.K.D("これからの区分", k)), [(x["_q"], [(E(hi_bun(x["nani"])) + self.kchu(x["nani_jotai"]), 0), (self.kmoto(x["moto"]), 1)]) for x in rows])
+               for k, rows in self.korekara_jun()]
+        return self.waku_kami(midashi, self.khyo("rg-kt-2", [midashi, self.b("rg-suji-dare")], gun))
+
+    def kami_yosan(self, midashi):
+        h = ""
+        for m, gk, rows in self.yosan_jun():
+            r = [(x["_q"], [(E(v["nendo"]), 1), (E(v["name"]) + (f'<br><span class="rg-ks">{E(v["kubun"])}</span>' if v["kubun"] else ""), 0), (E(v["gaku"]), 0),
+                            ((E(v["kai"]) + "<br>" if v["kai"] else "") + E(self.shiryo_na(v["shiryo"])), 1)]) for x, v in rows]
+            h += self.khyo("rg-kt-yosan", [self.b("gamen-insatsu-nen"), self.b("rg-yosan-jigyo"), gk, E(self.K.T("資料の一覧の表 namae と、shiryo のページ"))], [(m, r)])
+        return self.waku_kami(midashi, h)
+
+    def kami_kisai(self, midashi):
+        rows = [(x["_q"], [("<br>".join(E(self.shiryo_na(self.D.shiryo(m))) for m in x["moto"].split(",")), 1), (E(hi_bun(x["naiyo"])) + self.kchu(x["naiyo_jotai"]), 0)])
+                for x in self.kisai_jun()]
+        return self.waku_kami(midashi, self.khyo("rg-kt-3", [E(self.K.T("資料の一覧の表 namae と、shiryo のページ")), self.b("rg-youyaku")], [("", rows)]))
+
+    def kami_shiteki(self, midashi):
+        gun = [(f'{M(self.D.doc[doc]["title"])}<span class="rg-ks">　{E(hi(r[0][1]["hi"]))}</span>',
+                [(x["_q"], [(self.b("page", n=y["page"]), 1), (E("　".join(t for t in (y["ran"], y["tori"]) if t)), 1),
+                            (f'<blockquote>{E(y["ji"].replace(chr(10), ""))}</blockquote>{self.kchu(x["yomi"])}', 0)]) for x, y in r]) for doc, r in self.shiteki_jun()]
+        return self.waku_kami(midashi, self.khyo("rg-kt-shiteki", [E(self.K.T("資料の一覧の表 namae と、shiryo のページ")), self.b("rg-ran"), self.b("rg-inyo")], gun))
+
+    def kami_onaji(self, midashi):
+        rows = [(f"onaji:{i}", [(E(self.D.name(i)), 0), (E(hi(d)), 1)]) for i, d in self.onaji()]
+        return self.waku_kami(midashi, self.khyo("rg-kt-2", [self.b("rg-page"), self.b("rg-t-hi")], [("", rows)]))
+
+    def kami_ran(self, s):
+        """紙の領域の欄の並び：印刷する欄を選ぶ画面のチェックの行の、id、名前、数、「引用も出す」を置くか。s は、このページの画面の欄 id → (見出し, 数)。"""
+        out = [dict(i="s-setsumei", midashi=self.b("rg-kami-setsumei") if self.naka else s["s-setsumei"][0], kazu="", inyo=False)]
+        if self.k:
+            out += [dict(i="s-nendo", midashi=self.b("rg-kami-nendo"), kazu="", inyo=False),
+                    dict(i="s-keika", midashi=self.b("rg-insatsu-keika").split("／")[0], kazu="", inyo=any(x["inyo"] for x in self.k))]
+        return out + [dict(i=i, midashi=t, kazu=n, inyo=False) for i, (t, n) in s.items() if i not in HIRAKU]
+
+    def kami(self, ran, hiraku):
+        """紙の領域。初めのチェックの形にしておき（スクリプトが動かないとき）、スクリプトが、選んだ欄に合わせて直す。hiraku は、画面で初めに開いている欄。"""
+        h, hani = "", []
+        for x in ran:
+            deru = x["i"] in KAMI_HAJIME or x["i"] in hiraku
+            hani += [x["midashi"]] if deru else []
+            h += f'<div data-kami="{x["i"]}"{"" if deru else " class=ln-pr-off"}>{getattr(self, "kami_" + x["i"][2:])(x["midashi"])}</div>'
+        a, z = (E(t) for t in self.K.B("gamen-insatsu-hanni", bun="\0").split("｜"))
+        keika = self.b("rg-insatsu-keika").split("／")
+        rows = [(a, z.replace("\0", f'<span class="rg-hanni" data-nashi="{keika[0]}" data-inyo="{keika[1]}">{"、".join(hani)}</span>')),
+                self.K.B("gamen-insatsu-kakunin-gyo").split("｜")]
+        s, d = self.sakusei_hi()
+        rows.append((s, f"{E(d)}　{M(self.i + '.html')}"))
+        return f'\n<div class="ln-pr rg-kami">{self.kami_atama()}{h}{gamen.insatsu_owari(self.K, rows, hi=False)}</div>'
+
     def tsukuru(self):
         D, i = self.D, self.i
         # (領域の id, 見出し, 行があるか, 中身を作る関数)。このページについては、状態の数を数え終わってから作る
@@ -1258,7 +1522,8 @@ class Page(Buhin):
             honbun += sec(a, t, naka, kz, sen=a != "s-keika", tojiru=None if a in HIRAKU else a not in hiraku)
             menu.append(self.about_menu() if a == "s-about" else koumoku_menu(a, t, (len(self.naka) or "") if a == "s-keika" else kz, mijikai.get(a, ""),
                                                                             self.naka_menu() if a == "s-keika" else ""))
-        return self.waku(D.name(i), self.atama(menu), menu, honbun)
+        ran = self.kami_ran({a: (t, "" if a in HIRAKU else self.kazu[a[2:]]) for a, t, *_ in s if a != "s-about"})
+        return self.waku(D.name(i), self.atama(ran), menu, honbun, kami=self.kami(ran, hiraku))
 
     def naka_menu(self):
         """左のメニューの、経過の下の、論点の名前。並びは経過の欄と同じ。"""
@@ -1546,32 +1811,25 @@ JS = gamen.HAKO_SCRIPT + """
  D.addEventListener('toggle',function(){owari();ugoita()},true);
  ['wheel','touchstart','keydown','mousedown'].forEach(function(k){W.addEventListener(k,function(){sawatta=true},{passive:true})});
  W.addEventListener('pagehide',function(){hozon()});
- var ib=D.querySelector('.rg-insatsu'),ip=D.getElementById('ln-insp'),ic=ip?all('input[data-ryoiki]',ip):[],iz=ip&&ip.querySelector('input[data-zenbu]'),ih=D.querySelector('.rg-hanni>span:last-child');
- function ran(c){return D.getElementById(c.getAttribute('data-ryoiki'))}
- function hajimeno(){return {r:ic.filter(function(c){var d=ran(c).firstElementChild;return c.defaultChecked||(d.tagName==='DETAILS'&&d.open)}),z:false}}
- function junbi(o){if(insatsu)return;var i=insatsu={y:W.pageYOffset,d:[],k:[]};
-  function akeru(d){if(!d.open){i.d.push(d);d.open=true}}
-  function tsukeru(e,k){i.k.push([e,k]);e.classList.add(k)}
-  if(!ip){all('details').forEach(akeru);return}
-  var h=[];
-  ic.forEach(function(c){var s=ran(c),k=s.id==='s-keika'&&ih.dataset,n=0,t=c.nextElementSibling.textContent;if(o.r.indexOf(c)<0){tsukeru(s,'ln-pr-off');return}
-   if(k&&k.bubun){n=all('.rg-naka[open]:not(#n-hoka)',s).length;t=o.z?k.zenbu:k.bubun.replace('{n}',n)+(s.querySelector('#n-hoka[open]')?'、'+k.hoka:'')}
-   all('details',s).forEach(function(d){if(!d.open&&!o.z&&d.classList.contains('rg-naka'))tsukeru(d,'rg-pr-gyo');else akeru(d)});h.push(t)});
-  ih.textContent=h.join('、')}
- function modosu_insatsu(){var i=insatsu;if(!i)return;i.d.forEach(function(d){d.open=false});i.k.forEach(function(x){x[0].classList.remove(x[1])});iku(0,i.y);insatsu=null}
+ var ib=D.querySelector('.rg-insatsu'),ip=D.getElementById('ln-insp'),ic=ip?all('input[data-ryoiki]',ip):[],iz=ip&&ip.querySelector('input[data-inyo]'),ih=D.querySelector('.rg-hanni'),kp=D.querySelector('.rg-kami');
+ function hajimeno(){return {r:ic.filter(function(c){var s=D.getElementById(c.getAttribute('data-ryoiki')),d=s&&s.firstElementChild;return c.defaultChecked||(d&&d.tagName==='DETAILS'&&d.open)}),q:false}}
+ function junbi(o){if(insatsu)return;var i=insatsu={y:W.pageYOffset,d:[],k:[],h:''},h=[];
+  if(!ip){all('details').forEach(function(d){if(!d.open){i.d.push(d);d.open=true}});return}
+  function kaeru(e,k,a){if(e.classList.contains(k)!==a){i.k.push([e,k]);e.classList.toggle(k)}}
+  ic.forEach(function(c){var r=c.getAttribute('data-ryoiki'),a=o.r.indexOf(c)>=0;kaeru(kp.querySelector('[data-kami="'+r+'"]'),'ln-pr-off',!a);
+   if(a)h.push(r==='s-keika'?(o.q?ih.dataset.inyo:ih.dataset.nashi):c.nextElementSibling.textContent)});
+  kaeru(kp,'rg-kq-deru',o.q);i.h=ih.textContent;ih.textContent=h.join('、')}
+ function modosu_insatsu(){var i=insatsu;if(!i)return;i.d.forEach(function(d){d.open=false});i.k.forEach(function(x){x[0].classList.toggle(x[1])});if(i.h)ih.textContent=i.h;iku(0,i.y);insatsu=null}
  W.addEventListener('beforeprint',function(){junbi(hajimeno())});W.addEventListener('afterprint',modosu_insatsu);
  if(ib){var st=D.createElement('style');st.textContent='@page ln-rp{'+lnHako(ib.dataset,ib.dataset.shita)+'}';D.head.appendChild(st)}
  function insatsu_suru(){var g=all('img',main).filter(function(i){return !i.complete});if(!g.length){W.print();return}
   Promise.all(g.map(function(i){i.loading='eager';return i.decode().catch(function(){})})).then(function(){W.print()})}
  if(ib&&typeof W.print==='function'&&(!ip||typeof ip.showModal==='function')){ib.hidden=false;
   if(!ip)ib.addEventListener('click',function(){junbi();insatsu_suru()});
-  else{var is=ip.querySelector('[data-ins="suru"]');
-   var ichk=function(){is.disabled=!ic.some(function(c){return c.checked})};
-   ic.forEach(function(c){c.addEventListener('change',ichk)});
-   ib.addEventListener('click',function(){var o=hajimeno();ic.forEach(function(c){c.checked=o.r.indexOf(c)>=0});if(iz)iz.checked=o.z;ichk();if(!ip.open)ip.showModal();ic[0].focus()});
+  else{ib.addEventListener('click',function(){var o=hajimeno();ic.forEach(function(c){c.checked=o.r.indexOf(c)>=0});if(iz)iz.checked=o.q;if(!ip.open)ip.showModal();(ic[1]||ip.querySelector('[data-ins="suru"]')).focus()});
    ip.addEventListener('close',function(){ib.focus()});
    ip.querySelector('[data-ins="tojiru"]').addEventListener('click',function(){ip.close()});
-   is.addEventListener('click',function(){if(is.disabled)return;var o={r:ic.filter(function(c){return c.checked}),z:!!iz&&iz.checked};ip.close();junbi(o);insatsu_suru()})}}
+   ip.querySelector('[data-ins="suru"]').addEventListener('click',function(){var k=ic.filter(function(c){return c.getAttribute('data-ryoiki')==='s-keika'&&c.checked}).length,o={r:ic.filter(function(c){return c.checked}),q:!!(iz&&iz.checked&&k)};ip.close();junbi(o);insatsu_suru()})}}
  var s0=rireki(),t0=id(location.hash);
  function hajime(){if(s0){if(s0.n===ds.length)s0.o.forEach(function(i){ds[i].open=true});modosu(s0)}else if(t0&&t0!==D.body)ue_e(t0)}
  if(nav&&(s0||t0)){hajime();if(!s0)tsuku(t0);W.addEventListener('load',function(){if(!sawatta)hajime();upd()})}
