@@ -14,7 +14,8 @@
   6. 枠（全部のページ）：検索エンジンの設定と、上の帯の下の1行がある。外から読み込むものが無い。id が重ならず、リンクの先がある
   7. 質問項目のページ：経過の行が当たる質問項目の全部にページがあり、その質問項目の行の全部が出ていて、事業・制度のページの行からリンクがある
   8. 検索：データが、表の事業・制度、論点、経過の行の全部を持ち、結果から行くリンクの先がある。ファイルの大きさが上限を超えない
-  9. ブラウザ（形の違うページ）：横のはみ出し、14px より小さい字、スクリプトの誤り、外への通信が無い。検索のページで、決まった言葉の結果が出る
+  9. ブラウザ（形の違うページ）：横のはみ出し、14px より小さい字、スクリプトの誤り、外への通信が無い。検索のページで、決まった言葉の結果が出る。異体字の組と、
+     同じ意味の言葉の組は、どちらの字で探しても、同じ事業・制度が出る
 表と入力から出した字の中の「使わない」言葉は、数を出すだけで、止めない（画面の都合で、データの字を直さないため）。
 """
 import base64
@@ -302,6 +303,34 @@ SAGASU_REI = (("公民館　機能強化", "r00444"), ("チョイソコひの", 
               ("町として今後の公共交通をどのように維持し、高齢者の移動手段の確保に取り組んでいくのか、町長の考えを伺う", None), ("橋", ""))
 
 
+# 同じ結果になるはずの2つの言葉：異体字の表の組（曽と曾）と、同じ意味の言葉の表の組。どの事業・制度が出るかだけを比較し、並びは比較しない
+# （並びは、入力の字と名前が同じかでも決まるため）
+SAGASU_ONAJI = (("宇曽川", "宇曾川"), ("空き家", "空家"))
+KEKKA = "[...document.querySelectorAll('.rg-klist h2 a')].map(a=>a.getAttribute('href').replace('.html',''))"
+
+
+def sagasu_onaji(b, out, K, kumi):
+    """2つの言葉のそれぞれで探し、残りも全部表示して、結果の事業・制度を比較する。→ 問題の並び"""
+    r = []
+    for q in kumi:
+        pg = b.hiraku(os.path.join(out, rg.SAGASU), 1280)
+        pg.fill("form input[name=q]", q)
+        pg.press("form input[name=q]", "Enter")
+        dai = K.ji("sagasu-res-q").partition("{n}")[0].format(q=q)
+        try:
+            pg.wait_for_function("t=>document.getElementById('k-dai').textContent.startsWith(t)", arg=dai, timeout=20000)
+        except Exception as e:
+            pg.close()
+            return [f"「{q}」：結果が出ない（{type(e).__name__}）"]
+        while pg.locator("#k-motto").count():
+            pg.click("#k-motto")
+        r.append(set(pg.evaluate(KEKKA)))
+        pg.close()
+    if r[0] and r[0] == r[1]:
+        return []
+    return [f"「{kumi[0]}」の結果 {len(r[0])} と「{kumi[1]}」の結果 {len(r[1])} が同じでない（片方だけ：{sorted(r[0] ^ r[1])[:5]}）"]
+
+
 def sagasu_browser(out, K, ids):
     """検索のページと、上の帯の検索の欄を、ブラウザで動かす。→ 問題の並び"""
     ng = []
@@ -319,7 +348,7 @@ def sagasu_browser(out, K, ids):
                 ng.append(f"「{q}」：結果が出ない（{type(e).__name__}）")
                 pg.close()
                 continue
-            r = pg.evaluate("[...document.querySelectorAll('.rg-klist h2 a')].map(a=>a.getAttribute('href').replace('.html',''))")
+            r = pg.evaluate(KEKKA)
             if (saki == "" and (r or K.B("rg-sagasu-1ji") not in pg.inner_text("#k-kekka"))) or (saki and r[:1] != [saki]) or (saki is None and not r):
                 ng.append(f"「{q}」：結果 {r[:3]}")
             for h in pg.evaluate("[...document.querySelectorAll('.rg-klist a')].map(a=>a.getAttribute('href'))"):
@@ -332,6 +361,8 @@ def sagasu_browser(out, K, ids):
                 ng += [f"「{q}」 幅{w}：{x}"] if x["haba"] > 0 or x["o"] or x["s"] else []
             ng += [f"「{q}」：{m}" for m in pg.mondai]
             pg.close()
+        for kumi in SAGASU_ONAJI:
+            ng += sagasu_onaji(b, out, K, kumi)
         # 結果の経過の行のリンクから、事業・制度のページのその論点が開く
         pg = b.hiraku(os.path.join(out, rg.SAGASU), 1280)
         pg.evaluate("q=>{location.hash='#q='+q}", urllib.parse.quote(SAGASU_REI[0][0]))
@@ -489,7 +520,8 @@ def kensa(out=rg.OUT):
         print("ブラウザの検査は、上の検査が通ってから行う")
     else:
         pages = erabu(hyo, out)
-        miru("検索のページで、決まった言葉の結果が出て、結果から行くリンクの先がある", sagasu_browser(out, K, ids), "入れた言葉 " + "、".join(f"「{q}」" for q, _ in SAGASU_REI))
+        miru("検索のページで、決まった言葉の結果が出て、結果から行くリンクの先がある", sagasu_browser(out, K, ids), "入れた言葉 " + "、".join(f"「{q}」" for q, _ in SAGASU_REI)
+             + "、同じ結果になる組 " + "、".join(f"「{x}」と「{y}」" for x, y in SAGASU_ONAJI))
         miru("ブラウザで開いて、横のはみ出し、小さい字、誤り、外への通信が無い", browser_kensa(out, pages),
              f"幅 {'・'.join(map(str, HABA))}px：" + "、".join(f"{a} {f}" for a, f in pages))
     bad = [k for k, v in ng.items() if v]

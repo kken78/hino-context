@@ -114,13 +114,15 @@ class TestPage(unittest.TestCase):
         self.assertRegex(rg.Buhin(self.D).shitsumon_ji(k), r"^(平成|令和)\S+日　\S+ 議員$")
 
     def test_gian(self):
-        # 議案が1つなら「議案」、2つ以上なら全部。4つ以上は、初めの1つだけを見せる
+        # 議案が1つなら「議案」、2つ以上なら全部。4つ以上は、全部をたたんで、見出しに数を出す
         P = rg.Page(self.D, "r00444")
-        for n, miseru in ((2, 2), (3, 3), (4, 1)):
+        for n, miseru in ((2, 2), (3, 3), (4, 0)):
             x = next(x for v in self.D.keika.values() for x in v if x["toi"].startswith("sq:") and len(self.D.gian_narabi(x)) == n)
             h = P.koumoku(x)
             self.assertIn(self.D.K.B("rg-gian-taisho"), h)
             self.assertEqual((h.count("<li>"), h.partition("<details")[0].count("<li>")), (n, miseru))
+            midashi = f'<summary>{self.D.K.B("rg-gian-taisho")}（{n}）</summary>'
+            self.assertEqual(midashi in h, miseru == 0)
 
     def test_suji(self):
         # 論点ごとに1つの表。行は全部出る。ページの論点の並びは、経過の欄と同じ

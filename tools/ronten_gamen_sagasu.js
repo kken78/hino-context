@@ -10,13 +10,16 @@ const fmt=(t,o)=>t.replace(/\{(\w+)\}/g,(m,k)=>(k in o)?o[k]:m);
 const SP="\u3000",JN="\u3001",CUT="\u0001",MID="\u0002";
 const SEP=/[\s\u3000\u3001\u3002\u30fb\u300c\u300d\u300e\u300f\uff08\uff09()\uff3b\uff3d\[\]?\uff1f!\uff01,\uff0c.\uff0e:\uff1a;\uff1b\u301c\uff5e\uff0d\-\/\uff0f"'\u201c\u201d]+/;
 const isH=c=>c>="\u3041"&&c<="\u309f";
-/* ---- normalization: NFKC and lower case, letter by letter, without white space ---- */
-const CM=new Map();
-const nzc=c=>{let m=CM.get(c);if(m===undefined){m=c.normalize("NFKC").toLowerCase().replace(/\s+/g,"");CM.set(c,m);}return m;};
+/* ---- normalization, the same as the council search: the table of the variants of letters (CONF.J.v), NFKC and lower case, letter by
+   letter, without white space ---- */
+const CM=new Map(),VAR=CONF.J.v;
+const nzc=c=>{let m=CM.get(c);if(m===undefined){m=(VAR[c]??c).normalize("NFKC").toLowerCase().replace(/\s+/g,"");CM.set(c,m);}return m;};
 const nz=s=>{let r="";for(const c of s)r+=nzc(c);return r;};
 const flat=s=>nz(s.split(SEP).join(""));
+/* the words of the same meaning (CONF.J.s, the dictionary of the council search): a word -> the words of its group */
+const SYN=new Map();for(const g of CONF.J.s){const f=g.map(flat);for(const k of f)SYN.set(k,f);}
 /* ---- the data ---- */
-let P,N,R,FP,FN,FS,BODY,ST,NAMES,DW,YET=null;
+let P,N,R,FP,FN,FS,BODY,ST,NAMES,PNAMES,DW,NW,YET=null;
 function load(){
   if(YET)return YET;
   YET=new Promise((ok,ng)=>{const s=document.createElement("script");s.src=CONF.f;
@@ -33,19 +36,28 @@ async function open(z){
   ST=new Int32Array(R.length+1);let p=0;
   for(let i=0;i<R.length;i++){ST[i]=p;const q=BODY.indexOf(CUT,p);p=q<0?BODY.length+1:q+1;}
   ST[R.length]=BODY.length+1;
-  DW=[...new Set([...FP,...FN])].filter(w=>w.length>=2).sort((a,b)=>b.length-a.length);
-  NAMES=CUT+DW.join(CUT)+CUT;}
+  NW=new Set([...FP,...FN]);
+  DW=[...new Set([...NW,...SYN.keys()])].filter(w=>w.length>=2).sort((a,b)=>b.length-a.length);
+  NAMES=CUT+DW.join(CUT)+CUT;PNAMES=CUT+[...NW].join(CUT)+CUT;}
 function rowAt(pos){let lo=0,hi=R.length-1;while(lo<hi){const m=(lo+hi+1)>>1;if(ST[m]<=pos)lo=m;else hi=m-1;}return lo;}
-/* the rows with a word */
-function rowsOf(w){const out=[];let i=BODY.indexOf(w);
-  while(i>=0){const r=rowAt(i);out.push(r);i=BODY.indexOf(w,ST[r+1]);}
-  return out;}
-/* ---- the input cut into words of 2 or more letters: at white space and marks, then by the names of the notebook (the longest first),
-   and the rest at hiragana (kept when the hiragana with the letters on both sides is in a name) ---- */
+/* the rows with a word, or with a word of the same meaning */
+function rowsOf(alts){const out=new Set();
+  for(const w of alts){let i=BODY.indexOf(w);while(i>=0){const r=rowAt(i);out.add(r);i=BODY.indexOf(w,ST[r+1]);}}
+  return [...out].sort((a,b)=>a-b);}
+/* ---- the input cut into words of 2 or more letters: at white space and marks, then by the names of the notebook and the words of the
+   dictionary (the longest first), and the rest at hiragana (kept when the hiragana with the letters on both sides is in a name) ---- */
 function seg(p){
-  const L=p.length,own=new Array(L).fill(false),out=[];
+  const L=p.length,own=new Array(L).fill(false),sp=[];
   for(const w of DW){if(w.length>L)continue;let i=p.indexOf(w);
-    while(i>=0){if(!own.slice(i,i+w.length).some(Boolean)){own.fill(true,i,i+w.length);out.push([i,w]);}i=p.indexOf(w,i+1);}}
+    while(i>=0){if(!own.slice(i,i+w.length).some(Boolean)){own.fill(true,i,i+w.length);sp.push([i,i+w.length,NW.has(w)]);}i=p.indexOf(w,i+1);}}
+  /* a word of the dictionary that is not a name is joined with the kanji or katakana next to it when the joined form is in a name
+     (kaigo + yobou), as in the search of the old version */
+  for(const s of sp){if(s[2])continue;
+    let e=s[1];while(e<L&&!own[e]&&!isH(p[e]))e++;
+    if(e>s[1]&&NAMES.includes(p.slice(s[0],e))){own.fill(true,s[1],e);s[1]=e;}
+    let a=s[0];while(a>0&&!own[a-1]&&!isH(p[a-1]))a--;
+    if(a<s[0]&&NAMES.includes(p.slice(a,s[1]))){own.fill(true,a,s[0]);s[0]=a;}}
+  const out=sp.map(([a,e])=>[a,p.slice(a,e)]);
   for(let i=0;i<L;){if(own[i]){i++;continue;}let j=i;while(j<L&&!own[j])j++;
     let cur="",ci=i;const push=()=>{if([...cur].filter(c=>!isH(c)).length>=2)out.push([ci,cur]);cur="";};
     for(let x=i;x<j;){if(!isH(p[x])){if(!cur)ci=x;cur+=p[x];x++;continue;}
@@ -54,9 +66,9 @@ function seg(p){
       x=y;}
     push();i=j;}
   return out.sort((a,b)=>a[0]-b[0]).map(x=>x[1]);}
-/* a word that is found nowhere: its parts of 2 or more letters that are in a name */
+/* a word that is found nowhere: its parts of 2 or more letters that are in a name (not in the dictionary) */
 function parts(w){const out=[];
-  for(let i=0;i<w.length-1;){let L=0;for(let n=w.length-i;n>=2;n--){const s=w.substr(i,n);if(n<w.length&&NAMES.includes(s)&&[...s].filter(c=>!isH(c)).length>=2){L=n;break;}}
+  for(let i=0;i<w.length-1;){let L=0;for(let n=w.length-i;n>=2;n--){const s=w.substr(i,n);if(n<w.length&&PNAMES.includes(s)&&[...s].filter(c=>!isH(c)).length>=2){L=n;break;}}
     if(L){out.push(w.substr(i,L));i+=L;}else i++;}
   return out;}
 function terms(q){
@@ -64,13 +76,14 @@ function terms(q){
   for(const x of q.split(SEP)){const p=nz(x);if(p.length<2)continue;
     const s=p.length>=3&&NAMES.includes(p)?[p]:seg(p);ws.push(...(s.length?s:[p]));}
   return [...new Set(ws)];}
-/* where a word is found: names of the pages, names of the issues, descriptions, rows */
+/* where a word, or a word of the same meaning (alts), is found: names of the pages, names of the issues, descriptions, rows */
 function basho(w){
-  const o={w,p:new Set(),n:new Map(),s:new Set(),r:new Map(),rs:new Set()};
-  FP.forEach((f,i)=>{if(f.includes(w))o.p.add(i);});
-  FN.forEach((f,k)=>{if(f.includes(w)){const i=N[k][0];if(!o.n.has(i))o.n.set(i,[]);o.n.get(i).push(k);}});
-  FS.forEach((f,i)=>{if(f.includes(w))o.s.add(i);});
-  for(const r of rowsOf(w)){const i=R[r][0];o.rs.add(r);if(!o.r.has(i))o.r.set(i,[]);o.r.get(i).push(r);}
+  const alts=SYN.get(w)||[w],inc=f=>alts.some(a=>f.includes(a));
+  const o={w,alts,inc,p:new Set(),n:new Map(),s:new Set(),r:new Map(),rs:new Set()};
+  FP.forEach((f,i)=>{if(inc(f))o.p.add(i);});
+  FN.forEach((f,k)=>{if(inc(f)){const i=N[k][0];if(!o.n.has(i))o.n.set(i,[]);o.n.get(i).push(k);}});
+  FS.forEach((f,i)=>{if(inc(f))o.s.add(i);});
+  for(const r of rowsOf(alts)){const i=R[r][0];o.rs.add(r);if(!o.r.has(i))o.r.set(i,[]);o.r.get(i).push(r);}
   o.all=new Set([...o.p,...o.n.keys(),...o.s,...o.r.keys()]);
   return o;}
 /* ---- the order (docs/design.md 4): the page or the issue named by the whole input, then the pages with all the words, then by the
@@ -111,41 +124,41 @@ function find(q){
     if(ts.length>1)s+=2*best;
     const nk=[...ns];
     const top=FP[i]===qf?3:nk.some(k=>FN[k]===qf)?2:qf.length>=2&&(FP[i].includes(qf)||nk.some(k=>FN[k].includes(qf)))?1:0;
-    const nw=k=>ts.reduce((a,t,j)=>a+(FN[k].includes(t.w)?wt[j]:0),0);
+    const nw=k=>ts.reduce((a,t,j)=>a+(t.inc(FN[k])?wt[j]:0),0);
     nk.sort((a,b)=>nw(b)-nw(a)||a-b);
     res.push({i,s,tier,top,all:n===ts.length?1:0,ns:nk,rs:[...cnt.keys()].sort((a,b)=>cnt.get(b)-cnt.get(a)||a-b)});}
   res.sort((a,b)=>b.top-a.top||b.all-a.all||b.tier-a.tier||b.s-a.s||a.i-b.i);
   return {ts,res,full:res.some(x=>x.all)};}
-/* ---- the text with the words marked. haba: only the part from the first word (in the words ws), haba letters on each side ---- */
-function iti(t,ws){let n="";const m=[];
+/* ---- the text with the words, and the words of the same meaning, marked (ts: the words of the search). haba: only the part from the first word (in the words one), haba letters on each side ---- */
+function iti(t,ts){let n="";const m=[];
   for(let i=0;i<t.length;){const ch=String.fromCodePoint(t.codePointAt(i));for(const c of nzc(ch)){n+=c;m.push([i,i+ch.length]);}i+=ch.length;}
-  const rg=[];for(const w of ws)for(let p=n.indexOf(w);p>=0;p=n.indexOf(w,p+w.length))rg.push([m[p][0],m[p+w.length-1][1]]);
+  const rg=[];for(const w of ts.flatMap(x=>x.alts))for(let p=n.indexOf(w);p>=0;p=n.indexOf(w,p+w.length))rg.push([m[p][0],m[p+w.length-1][1]]);
   rg.sort((a,b)=>a[0]-b[0]||b[1]-a[1]);
   const out=[];for(const x of rg){const l=out[out.length-1];if(l&&x[0]<=l[1])l[1]=Math.max(l[1],x[1]);else out.push(x);}
   return out;}
-function mark(t,ws,a,z){a=a||0;z=z===undefined?t.length:Math.min(z,t.length);let h=a>0?K["sagasu-hb-ryaku"]:"",p=a;
-  for(const [x,y] of iti(t,ws)){if(y<=a)continue;if(x>=z)break;h+=esc(t.slice(p,Math.max(p,x)))+"<mark>"+esc(t.slice(Math.max(p,x),Math.min(y,z)))+"</mark>";p=Math.min(y,z);}
+function mark(t,ts,a,z){a=a||0;z=z===undefined?t.length:Math.min(z,t.length);let h=a>0?K["sagasu-hb-ryaku"]:"",p=a;
+  for(const [x,y] of iti(t,ts)){if(y<=a)continue;if(x>=z)break;h+=esc(t.slice(p,Math.max(p,x)))+"<mark>"+esc(t.slice(Math.max(p,x),Math.min(y,z)))+"</mark>";p=Math.min(y,z);}
   return h+esc(t.slice(p,z))+(z<t.length?K["sagasu-hb-ryaku"]:"");}
 const HAJIME=60,HABA=40,MAXN=3,MAXR=3,PER=20;
 const ji=h=>`<span data-d>${h}</span>`;
-function mae_ato(t,ws,one){const x=iti(t,one)[0];return ji(mark(t,ws,Math.max(0,x[0]-HABA),x[1]+HABA));}
-function rowHtml(r,ws){
+function mae_ato(t,ts,one){const x=iti(t,one)[0];return ji(mark(t,ts,Math.max(0,x[0]-HABA),x[1]+HABA));}
+function rowHtml(r,ts){
   const [i,k,id,hi,y,q]=R[r],pg=P[i][0]+".html";
   const no=k>=0?`<a href="${pg}#n-${N[k][1]}">${ji(esc(N[k][2]))}</a>`:"";
   /* the head of the summary, then the text around the words that are not in it */
-  let h=`<li><p class="ln-hosoku"><a href="${pg}#${id}">${esc(hi)||esc(K["rg-keika"])}</a>${no?SP+no:""}</p><p class="rg-kbun">${ji(mark(y,ws,0,y.length>HAJIME+20?HAJIME:y.length))}</p>`;
-  const a=nz(y.length>HAJIME+20?y.slice(0,HAJIME):y),nokori=ws.filter(w=>!a.includes(w)),ny=nz(y),nq=nz(q);
-  const wy=nokori.filter(w=>ny.includes(w)),wq=nokori.filter(w=>!ny.includes(w)&&nq.includes(w));
-  if(wy.length)h+=`<p class="rg-kbun"><span class="ln-hosoku">${esc(K["rg-youyaku"])}</span>${SP}${mae_ato(y,ws,wy)}</p>`;
-  if(wq.length)h+=`<p class="rg-kbun"><span class="ln-hosoku">${esc(K["rg-inyo"])}</span>${SP}${mae_ato(q,ws,wq)}</p>`;
+  let h=`<li><p class="ln-hosoku"><a href="${pg}#${id}">${esc(hi)||esc(K["rg-keika"])}</a>${no?SP+no:""}</p><p class="rg-kbun">${ji(mark(y,ts,0,y.length>HAJIME+20?HAJIME:y.length))}</p>`;
+  const a=nz(y.length>HAJIME+20?y.slice(0,HAJIME):y),nokori=ts.filter(t=>!t.inc(a)),ny=nz(y),nq=nz(q);
+  const wy=nokori.filter(t=>t.inc(ny)),wq=nokori.filter(t=>!t.inc(ny)&&t.inc(nq));
+  if(wy.length)h+=`<p class="rg-kbun"><span class="ln-hosoku">${esc(K["rg-youyaku"])}</span>${SP}${mae_ato(y,ts,wy)}</p>`;
+  if(wq.length)h+=`<p class="rg-kbun"><span class="ln-hosoku">${esc(K["rg-inyo"])}</span>${SP}${mae_ato(q,ts,wq)}</p>`;
   return h+"</li>";}
-function kekkaHtml(x,ws){
+function kekkaHtml(x,ts){
   const p=P[x.i],pg=p[0]+".html";
-  let h=`<li class="rg-gyo"><h2 class="rg-h3n"><a href="${pg}">${ji(mark(p[1],ws))}</a></h2>`;
-  if(x.ns.length)h+=`<p class="ln-hosoku">${esc(K["rg-ronten"])}${SP}${x.ns.slice(0,MAXN).map(k=>`<a href="${pg}#n-${N[k][1]}">${ji(mark(N[k][2],ws))}</a>`).join(JN)}</p>`;
-  const s=ws.filter(w=>FS[x.i].includes(w));
-  if(s.length)h+=`<p class="rg-kbun"><span class="ln-hosoku">${esc(K.setsumei)}</span>${SP}${mae_ato(p[2],ws,s)}</p>`;
-  if(x.rs.length)h+=`<ul class="rg-kgyo">${x.rs.slice(0,MAXR).map(r=>rowHtml(r,ws)).join("")}</ul>`;
+  let h=`<li class="rg-gyo"><h2 class="rg-h3n"><a href="${pg}">${ji(mark(p[1],ts))}</a></h2>`;
+  if(x.ns.length)h+=`<p class="ln-hosoku">${esc(K["rg-ronten"])}${SP}${x.ns.slice(0,MAXN).map(k=>`<a href="${pg}#n-${N[k][1]}">${ji(mark(N[k][2],ts))}</a>`).join(JN)}</p>`;
+  const s=ts.filter(t=>t.inc(FS[x.i]));
+  if(s.length)h+=`<p class="rg-kbun"><span class="ln-hosoku">${esc(K.setsumei)}</span>${SP}${mae_ato(p[2],ts,s)}</p>`;
+  if(x.rs.length)h+=`<ul class="rg-kgyo">${x.rs.slice(0,MAXR).map(r=>rowHtml(r,ts)).join("")}</ul>`;
   const n=Math.max(0,x.ns.length-MAXN)+Math.max(0,x.rs.length-MAXR);
   if(n)h+=`<p class="ln-hosoku">${esc(fmt(K["sagasu-hb-hoka"],{n:n.toLocaleString("en-US")}))}</p>`;
   return h+"</li>";}
@@ -163,7 +176,7 @@ function dasu(){
   const raw=q.split(SEP).map(nz).filter(Boolean);
   if(ws.length&&ws.join(CUT)!==raw.join(CUT))h+=`<p class="ln-hosoku">${esc(fmt(K["sagasu-kz-kotoba"],{list:ws.map(qw).join(JN)}))}</p>`;
   if(f.res.length&&!f.full)h+=`<p class="ln-hosoku">${esc(fmt(K["rg-sagasu-zenbu-nashi"],{all:ws.map(qw).join("")}))}</p>`;
-  if(f.res.length)h+=`<ul class="rg-klist">${f.res.slice(0,MISE).map(x=>kekkaHtml(x,ws)).join("")}</ul>`;
+  if(f.res.length)h+=`<ul class="rg-klist">${f.res.slice(0,MISE).map(x=>kekkaHtml(x,f.ts)).join("")}</ul>`;
   const n=f.res.length-MISE;
   if(n>0)h+=`<button type="button" class="ln-btn" id="k-motto">${esc(fmt(K["sagasu-motto-10"],{n:Math.min(PER,n)}))}</button>`;
   $("k-kekka").innerHTML=h;}

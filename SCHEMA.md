@@ -2156,7 +2156,7 @@ ID：
 
 | 入力 | 版 | 読むファイル |
 | --- | --- | --- |
-| hino-council-search | e701914fa895e187c8fd6c96507b5c6cc23620c4 | public/data/index/*.json（会議録の索引）、public/data/proceedings.json（区切り）、public/data/gian.json（議案） |
+| hino-council-search | e701914fa895e187c8fd6c96507b5c6cc23620c4 | public/data/index/*.json（会議録の索引）、public/data/proceedings.json（区切り）、public/data/gian.json（議案）、dict/variants.json（異体字の表）、dict/synonyms.json（同じ意味の言葉の表。この2つは、新しい版の画面の検索が使う。2026-12-30 に足した。版は変えていない） |
 | hino-town-docs | 616a1050a1790515c86aee65e55d210f48991b5f | data/sources.tsv、data/struct/hosei-maru.tsv、data/struct/hosei-jiko.tsv。画面（docs/design.md 4節の「新しい版の論点ノートの画面」）で指摘の字と日付、補正予算の回を引くために、data/struct の hosei-kai.tsv、senryaku-sheet.tsv、senryaku-bun.tsv、kessan-iken.tsv と、data/text の施策検証結果報告書（hyoka-*-senryaku-kensho.txt）と決算審査意見書（kessan-*-ikensho.txt）を足した（2026-12-30） |
 | shiga-hino-plans | 12421c82ed89c5bcac5dd16de542bba19ebf4eb0 | data/plans/*.json、data/sources_index.tsv、data/fuhyo/fuhyo-*.json |
 
