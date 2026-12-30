@@ -675,11 +675,16 @@ class Buhin:
         return (f'<nav class="rg-obi" aria-label="{self.b("gamen-mokuji-aria")}"><ul>'
                 + "".join(f'<li><a href="#{x["i"]}" data-spy="1">{t(x)}</a></li>' for x in menu) + "</ul></nav>")
 
-    def dai(self, t, name):
-        """題（h1）の行と、右の端の印刷のボタン（スクリプトが動くときだけ出すので、初めは hidden）と、印刷だけに出す、作った日とファイルの名前。"""
-        a, _, z = self.K.B("gamen-insatsu-hi", hi=hi("-".join(f"{int(x):02}" for x in re.findall(r"\d+", gamen.han()["hi"])))).partition("｜")
-        return (f'<div class="rg-dai"><h1 class="ln-title">{t}</h1><button type="button" class="ln-plink rg-insatsu" hidden>{self.b("gamen-insatsu-btn")}</button></div>'
-                f'<p class="ln-pr rg-insatsu-atama"><span>{E(a)}　{E(z)}</span>{M(name)}</p>')
+    def dai(self, t, name, shita, mado=""):
+        """題（h1）の行と、右の端の印刷のボタン（スクリプトが動くときだけ出すので、初めは hidden）と、印刷だけに出す、作った日とファイルの名前。
+        ボタンは、印刷の各ページの上と下の欄の字を持つ（旧版の gamen.insatsu_data と同じ形。日は和暦）。shita は、下の左に出すページの名前（HTML に
+        する前の字）。mado は、印刷する欄を選ぶ画面と、印刷の範囲の行（事業・制度のページだけ）。"""
+        d = hi("-".join(f"{int(x):02}" for x in re.findall(r"\d+", gamen.han()["hi"])))
+        a, _, z = self.K.B("gamen-insatsu-hi", hi=d).partition("｜")
+        ran = gamen.insatsu_data(self.K, shita).replace(E(self.K.B("gamen-insatsu-ue-hi", hi=gamen.han()["hi"])), self.b("gamen-insatsu-ue-hi", hi=d))
+        aria = ' aria-haspopup="dialog" aria-controls="ln-insp"' if mado else ""
+        return (f'<div class="rg-dai"><h1 class="ln-title">{t}</h1><button type="button" class="ln-plink rg-insatsu" hidden{aria}{ran}>{self.b("gamen-insatsu-btn")}</button></div>'
+                f'<p class="ln-pr rg-insatsu-atama"><span>{E(a)}　{E(z)}</span>{M(name)}</p>{mado}')
 
     def pc_gazo(self, h):
         """「使い方」のページの、PC の画面の画像。幅の狭い画面ではたたみ、幅の広い画面と印刷では、見出しを出さずに、開いて見せる。"""
@@ -797,9 +802,28 @@ class Page(Buhin):
                    f'<span class="rg-seireki">{s}</span></a></li>')
         return f'<ul class="ln-kazu ln-waku rg-waku rg-matome" style="--rg-n:{max(len(waku), 1)}">{li}</ul>' if li else ""
 
-    def atama(self):
+    def insatsu_mado(self, menu):
+        """印刷する欄を選ぶ画面（旧版の印刷の窓と同じ部品）と、印刷だけに出す、印刷の範囲の行。menu は、このページの欄（koumoku_menu の並び）。
+        初めのチェックは、いつも開いている欄だけに付けておき、ほかの欄は、押したときに、スクリプトが、画面で開いているかで決める。
+        範囲の行は、全部を出すときの字にしておき（スクリプトが動かないとき）、スクリプトが、選んだ欄に合わせて直す。"""
+        naka = bool(self.naka and self.k)          # 論点の経過の、開け閉めがあるか
+        bubun, zenbu = self.b("rg-insatsu-keika", n="{n}").split("／")
+        li, hani = "", []
+        for x in menu:
+            i, keika = x["i"], x["i"] == "s-keika"
+            kz = f'<span class="ln-hosoku">{x["kazu"]}</span>' if x["kazu"] != "" and not keika else ""      # 経過の見出しの横には、数が無い
+            sub = f'<ul><li><label><input type="checkbox" data-zenbu="1"><span>{self.b("rg-insatsu-zenbu")}</span></label></li></ul>' if keika and naka else ""
+            li += (f'<li><label><input type="checkbox"{" checked" if i in HIRAKU else ""} data-ryoiki="{i}"><span>{x["midashi"]}</span>{kz}</label>{sub}</li>')
+            hani.append(zenbu if keika and naka else x["midashi"])
+        a, z = (E(t) for t in self.K.B("gamen-insatsu-hanni", bun="\0").split("｜"))
+        kotoba = f' data-bubun="{bubun}" data-zenbu="{zenbu}" data-hoka="{self.b("rg-hoka")}"' if naka else ""
+        return (f'<p class="ln-pr rg-hanni"><span>{a}　</span><span{kotoba}>{z.replace(chr(0), "、".join(hani))}</span></p>'
+                + gamen.insatsu_mado(self.K, self.K.B("gamen-insatsu-midashi"), li, ""))
+
+    def atama(self, menu):
         oku = self.D.oku(self.i)
-        h = self.crumb_html(self.crumb(oku[0] if oku else "")) + self.dai(self.namae(self.i), f"{self.i}.html") + self.kazu_waku()
+        h = (self.crumb_html(self.crumb(oku[0] if oku else "")) + self.dai(self.namae(self.i), f"{self.i}.html", self.D.name(self.i), self.insatsu_mado(menu))
+             + self.kazu_waku())
         if len(oku) > 1:
             x = "".join(f'<ol class="ln-mcrumb">{"".join(self.crumb(o)[1:])}</ol>' for o in oku[1:])
             h += f'<div class="rg-hoka"><p class="ln-hosoku">{self.b("gamen-hoka-bunrui")}</p>{x}</div>'
@@ -1234,7 +1258,7 @@ class Page(Buhin):
             honbun += sec(a, t, naka, kz, sen=a != "s-keika", tojiru=None if a in HIRAKU else a not in hiraku)
             menu.append(self.about_menu() if a == "s-about" else koumoku_menu(a, t, (len(self.naka) or "") if a == "s-keika" else kz, mijikai.get(a, ""),
                                                                             self.naka_menu() if a == "s-keika" else ""))
-        return self.waku(D.name(i), self.atama(), menu, honbun)
+        return self.waku(D.name(i), self.atama(menu), menu, honbun)
 
     def naka_menu(self):
         """左のメニューの、経過の下の、論点の名前。並びは経過の欄と同じ。"""
@@ -1287,7 +1311,7 @@ class Shitsumon(Page):
         dai, hoka = self.shitsumon_ji(self.k), self.hoka()
         crumb = self.crumb_html(self.crumb() + [f'<li><span>{self.b("gamen-t-crumb")}</span></li>'])
         kaigi = re.sub("会議録$", "", t["x"]["meeting"])
-        atama = (crumb + self.dai(M(dai), shitsumon_file(self.k))
+        atama = (crumb + self.dai(M(dai), shitsumon_file(self.k), dai)
                  + dl([(self.b("rg-t-giin"), self.hito(t)), (self.b("rg-t-hi"), E(hi(self.seg["date"]))), (self.b("rg-t-kaigi"), M(kaigi))]))
         s = [("s-toriage", self.b("rg-t-toriage"), self.toriage()), ("s-gikai", self.b("gamen-waku-gikai-m"), self.gikai())]
         if hoka:
@@ -1344,7 +1368,7 @@ class Ichiran(Buhin):
         s = [(kihon_id(a), M(a + n), self.narabi(i for i in ids if no + a in self.oku[i])) for a, n in shisaku]
         s.append(("k-hoka", self.b("rg-bunya-hoka"), self.narabi(i for i in ids if no in self.oku[i])))
         s = [x for x in s if x[2]]
-        h = self.crumb_html(self.crumb(no, naka=True)) + self.dai(M(f"{no}　{nm}"), bunya_file(no))
+        h = self.crumb_html(self.crumb(no, naka=True)) + self.dai(M(f"{no}　{nm}"), bunya_file(no), f"{no}　{nm}")
         kihon = [x for x in s if x[0] != "k-hoka"]
         mijikai = {kihon_id(a): M(a) for a, _ in shisaku} | {"k-hoka": self.b("sagasu-sonota")}
         return self.tsukuru(f"{no} {nm}", h, s, [(self.b("rg-page"), len(ids)), (self.b("rg-ronten"), self.n_naka(ids)), (self.b("rg-kihon"), len(kihon))], mijikai, kihon)
@@ -1354,7 +1378,7 @@ class Ichiran(Buhin):
 
     def nashi(self):
         ids, t = self.narabi(self.nashi_ids()), self.K.B("rg-bunya-nashi")
-        return self.tsukuru(t, self.crumb_html(self.crumb()) + self.dai(E(t), NASHI), [("k-hoka", self.b("rg-page"), ids)],
+        return self.tsukuru(t, self.crumb_html(self.crumb()) + self.dai(E(t), NASHI, t), [("k-hoka", self.b("rg-page"), ids)],
                             [(self.b("rg-page"), len(ids)), (self.b("rg-ronten"), self.n_naka(ids))])
 
     def top(self):
@@ -1464,7 +1488,7 @@ class BuhinIchiran(Page):
 
 # ---- スタイルとスクリプト ----
 
-JS = """
+JS = gamen.HAKO_SCRIPT + """
 (function(){
  var D=document,W=window,main=D.querySelector('main'),nav=!!D.querySelector('a[data-spy]'),nerai='',ugoki=0,tick=false,sawatta=false,insatsu=null,matsu=0,mae=W.pageYOffset,ageta=false,modoru=null;
  function all(s,o){return [].slice.call((o||D).querySelectorAll(s))}
@@ -1522,13 +1546,32 @@ JS = """
  D.addEventListener('toggle',function(){owari();ugoita()},true);
  ['wheel','touchstart','keydown','mousedown'].forEach(function(k){W.addEventListener(k,function(){sawatta=true},{passive:true})});
  W.addEventListener('pagehide',function(){hozon()});
- function junbi(){if(insatsu)return;insatsu={y:W.pageYOffset,d:all('details').filter(function(d){return !d.open})};insatsu.d.forEach(function(d){d.open=true})}
- W.addEventListener('beforeprint',junbi);
- W.addEventListener('afterprint',function(){var i=insatsu;if(!i)return;i.d.forEach(function(d){d.open=false});iku(0,i.y);insatsu=null});
- var ib=D.querySelector('.rg-insatsu');
- if(ib&&typeof W.print==='function'){ib.hidden=false;ib.addEventListener('click',function(){junbi();
-  var g=all('img',main).filter(function(i){return !i.complete});if(!g.length){W.print();return}
-  Promise.all(g.map(function(i){i.loading='eager';return i.decode().catch(function(){})})).then(function(){W.print()})})}
+ var ib=D.querySelector('.rg-insatsu'),ip=D.getElementById('ln-insp'),ic=ip?all('input[data-ryoiki]',ip):[],iz=ip&&ip.querySelector('input[data-zenbu]'),ih=D.querySelector('.rg-hanni>span:last-child');
+ function ran(c){return D.getElementById(c.getAttribute('data-ryoiki'))}
+ function hajimeno(){return {r:ic.filter(function(c){var d=ran(c).firstElementChild;return c.defaultChecked||(d.tagName==='DETAILS'&&d.open)}),z:false}}
+ function junbi(o){if(insatsu)return;var i=insatsu={y:W.pageYOffset,d:[],k:[]};
+  function akeru(d){if(!d.open){i.d.push(d);d.open=true}}
+  function tsukeru(e,k){i.k.push([e,k]);e.classList.add(k)}
+  if(!ip){all('details').forEach(akeru);return}
+  var h=[];
+  ic.forEach(function(c){var s=ran(c),k=s.id==='s-keika'&&ih.dataset,n=0,t=c.nextElementSibling.textContent;if(o.r.indexOf(c)<0){tsukeru(s,'ln-pr-off');return}
+   if(k&&k.bubun){n=all('.rg-naka[open]:not(#n-hoka)',s).length;t=o.z?k.zenbu:k.bubun.replace('{n}',n)+(s.querySelector('#n-hoka[open]')?'、'+k.hoka:'')}
+   all('details',s).forEach(function(d){if(!d.open&&!o.z&&d.classList.contains('rg-naka'))tsukeru(d,'rg-pr-gyo');else akeru(d)});h.push(t)});
+  ih.textContent=h.join('、')}
+ function modosu_insatsu(){var i=insatsu;if(!i)return;i.d.forEach(function(d){d.open=false});i.k.forEach(function(x){x[0].classList.remove(x[1])});iku(0,i.y);insatsu=null}
+ W.addEventListener('beforeprint',function(){junbi(hajimeno())});W.addEventListener('afterprint',modosu_insatsu);
+ if(ib){var st=D.createElement('style');st.textContent='@page ln-rp{'+lnHako(ib.dataset,ib.dataset.shita)+'}';D.head.appendChild(st)}
+ function insatsu_suru(){var g=all('img',main).filter(function(i){return !i.complete});if(!g.length){W.print();return}
+  Promise.all(g.map(function(i){i.loading='eager';return i.decode().catch(function(){})})).then(function(){W.print()})}
+ if(ib&&typeof W.print==='function'&&(!ip||typeof ip.showModal==='function')){ib.hidden=false;
+  if(!ip)ib.addEventListener('click',function(){junbi();insatsu_suru()});
+  else{var is=ip.querySelector('[data-ins="suru"]');
+   var ichk=function(){is.disabled=!ic.some(function(c){return c.checked})};
+   ic.forEach(function(c){c.addEventListener('change',ichk)});
+   ib.addEventListener('click',function(){var o=hajimeno();ic.forEach(function(c){c.checked=o.r.indexOf(c)>=0});if(iz)iz.checked=o.z;ichk();if(!ip.open)ip.showModal();ic[0].focus()});
+   ip.addEventListener('close',function(){ib.focus()});
+   ip.querySelector('[data-ins="tojiru"]').addEventListener('click',function(){ip.close()});
+   is.addEventListener('click',function(){if(is.disabled)return;var o={r:ic.filter(function(c){return c.checked}),z:!!iz&&iz.checked};ip.close();junbi(o);insatsu_suru()})}}
  var s0=rireki(),t0=id(location.hash);
  function hajime(){if(s0){if(s0.n===ds.length)s0.o.forEach(function(i){ds[i].open=true});modosu(s0)}else if(t0&&t0!==D.body)ue_e(t0)}
  if(nav&&(s0||t0)){hajime();if(!s0)tsuku(t0);W.addEventListener('load',function(){if(!sawatta)hajime();upd()})}

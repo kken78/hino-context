@@ -226,7 +226,7 @@ class Tsukai(rg.Buhin):
             body += rg.sec(i, t, h)
             menu.append(rg.koumoku_menu(i, t))
         t = self.K.B("gamen-nav-tsukai")
-        return self.waku(t, self.crumb_html(self.crumb()) + self.dai(E(t), rg.TSUKAI), menu, body, tsukai=True)
+        return self.waku(t, self.crumb_html(self.crumb()) + self.dai(E(t), rg.TSUKAI, t), menu, body, tsukai=True)
 
 
 def tsukuru(D, out):

@@ -132,6 +132,7 @@ details.rg-naka{border:1px solid var(--ln-line);border-radius:6px;margin:0 0 4px
 .rg-dai{display:flex;align-items:flex-start;justify-content:space-between;gap:0 var(--ln-sp3)}
 .rg-dai .ln-title{flex:1 1 auto;min-width:0}
 .rg-dai .rg-insatsu{flex:none}
+.ln-rp .ln-insl label{flex-wrap:nowrap}.ln-insl label>span{min-width:0}.ln-insl label>.ln-hosoku{flex:none}
 details.rg-pcg{margin:0 0 var(--ln-sp1)}
 .ln-rp .rg-pcg>summary{box-sizing:border-box;min-height:40px;padding:8px 0}
 .rg-mado{display:block;border:1px solid var(--ln-line)}
@@ -139,16 +140,21 @@ details.rg-pcg{margin:0 0 var(--ln-sp1)}
  .rg-obi,.rg-ue,.rg-owari,.rg-hariw{display:none!important}
  /* 印刷の形（docs/design.md 4節の「印刷」）。用紙、余白、字の大きさは、旧版の論点のページの印刷（tools/gamen.css）と同じ値。旧版の印刷で
     出さないもののうち、数の枠、「このページについて」、質問の種類の印は、新しい版ではそこにしか無いので出す */
- .ln-rp #s-about{display:block!important}
+ .ln-rp #s-about:not(.ln-pr-off){display:block!important}
  .ln-rp .ln-qshu{display:inline-block!important;padding:0 4pt;border:1px solid var(--ln-ink);border-radius:2pt}
  .ln-rp .rg-insatsu-atama{display:flex;flex-wrap:wrap;gap:0 16pt;margin:0 0 4pt;font-size:var(--ln-pfs-sub);color:var(--ln-muted)}
+ .ln-rp .rg-hanni{margin:0 0 4pt;font-size:var(--ln-pfs-sub);color:var(--ln-muted)}
+ /* 選んだ欄のほかは、旧版の印刷と同じ ln-pr-off で出さない。経過の、画面で閉じている論点（rg-pr-gyo）は、名前と数と日の行だけを出す。行のあとで切ってよい */
+ .ln-rp .rg-pr-gyo{margin:0 0 2pt}.rg-pr-gyo>.rg-nakain{display:none!important}
+ /* ページの中を移るリンク（この論点の要因・数値・経過）は出さない */
+ .rg-iki,.rg-nh>a{display:none!important}
  .rg-mihon{border:0}.rg-mihon p{padding:0 0 4pt;max-width:none;font-size:var(--ln-pfs-sub)}
  .ln-rp .ln-kazu.ln-waku{display:flex!important;flex-wrap:wrap;gap:2pt 14pt;list-style:none;margin:4pt 0 0;padding:4pt 8pt;border:1px solid var(--ln-line);border-radius:3pt}
  .ln-rp .ln-waku a,.ln-rp .ln-waku a:visited{display:flex;align-items:baseline;gap:4pt;color:var(--ln-ink);text-decoration:none}
  .ln-rp .ln-waku .l{font-size:var(--ln-pfs-sub);color:var(--ln-muted)}.ln-rp .ln-waku .v{font-weight:700}
  .ln-rp .ln-waku-m{display:none}
- .rg-seireki,.rg-dl dt,.rg-moto,.rg-iki,.rg-nendo,.rg-shirushi,.rg-nakamei li,.ln-rp .rg-iki a,.ln-rp .rg-nh a,.ln-rp details.rg-midasu>summary{font-size:var(--ln-pfs-sub)}
- .rg-iki a,.rg-nh a,.rg-kihon .rg-list a,.rg-kihon .rg-list .ln-hosoku{padding:1pt 0}
+ .rg-seireki,.rg-dl dt,.rg-moto,.rg-nendo,.rg-shirushi,.rg-nakamei li,.ln-rp details.rg-midasu>summary{font-size:var(--ln-pfs-sub)}
+ .rg-kihon .rg-list a,.rg-kihon .rg-list .ln-hosoku{padding:1pt 0}
  /* 欄と論点の見出し、質問と答弁 */
  .rg-sen .ln-sech{border-bottom:2px solid var(--ln-ink)}
  .rg-toji>summary,.rg-naka>summary{list-style:none}
@@ -164,14 +170,15 @@ details.rg-pcg{margin:0 0 var(--ln-sp1)}
  /* たたんだ所の見出しは出さず、中身を出す。見出しが、中身の名前を兼ねる所（対象の議案）だけは、字だけを出す */
  .ln-rp details.ln-more.rg-midasu>summary{display:block!important;margin:0;padding:0;color:var(--ln-muted);text-decoration:none}
  /* ページの切れ目：1行の途中と、見出しのすぐあとで切らない */
- .ln-rp .ln-qa,.rg-gyo,.rg-items>li,.rg-setsumei>li,.rg-toriage>li,.rg-list>li,.ln-rp .rg-hyo tr,.rg-dai,.rg-insatsu-atama,
+ .ln-rp .ln-qa,.rg-gyo,.rg-items>li,.rg-setsumei>li,.rg-toriage>li,.rg-list>li,.ln-rp .rg-hyo tr,.rg-dai,.rg-insatsu-atama,.rg-hanni,
  .ln-sech,.rg-naka>summary,.rg-ko,.rg-nh,.ln-rp .rg-h3,.rg-h3n{break-inside:avoid}
- .ln-sech,.rg-naka>summary,.rg-ko,.rg-nendo,.rg-nh,.ln-rp .rg-h3,.rg-h3n,.ln-rp details.rg-midasu>summary,.rg-iki{break-after:avoid}
+ .ln-sech,.rg-naka>summary,.rg-ko,.rg-nendo,.rg-nh,.ln-rp .rg-h3,.rg-h3n,.ln-rp details.rg-midasu>summary{break-after:avoid}
+ .rg-pr-gyo>summary{break-after:auto}
  /* 表：紙の幅に入るように、余白を詰め、字を旧版の幅の広い表の字にする */
  .ln-rp .rg-hyo th,.ln-rp .rg-hyo td{min-width:0;padding:2pt 3pt;font-size:var(--ln-pfs-hyo-1);line-height:1.5}
  .ln-rp .rg-hyo td.rg-atai{font-size:var(--ln-pfs-sub)}
  .ln-rp .rg-hyo thead th{background:#E4ECF7}
- .ln-rp .rg-hyo thead{break-after:avoid}.ln-rp .rg-hyo tbody,.ln-rp .rg-hyo tbody tr:first-child{break-before:avoid}
+ .ln-rp .rg-hyo thead{break-inside:avoid;break-after:avoid}.ln-rp .rg-hyo tbody,.ln-rp .rg-hyo tbody tr:first-child{break-before:avoid}
  .ln-rp .rg-hyo .ln-hosoku,.ln-rp .rg-hyo blockquote{font-size:var(--ln-pfs-hyo-1)}
  /* 「使い方」の画像：両方を横に並べる */
  .rg-gz{display:flex;gap:10pt;align-items:flex-start;break-inside:avoid;break-after:avoid}
