@@ -122,6 +122,51 @@ class TestPage(unittest.TestCase):
         self.assertIn('<span aria-hidden="true">名前</span><span class="ln-sr">ながい名前</span><span class="ln-hosoku">3</span>', P.obi(menu))
         self.assertIn('ながい名前<span class="ln-hosoku">3</span></a>', P.menu(menu))
 
+    def test_toji(self):
+        # 初めに開いている欄は、説明と経過だけ。経過の行が無いページは、説明と次の1つ。閉じた欄の中身も、HTML の中にある
+        P, y = self.yomu("r00009")
+        self.assertEqual([i for i in y.ran if y.toji.get(i, True)], ["s-setsumei", "s-keika"])
+        self.assertEqual(rk.ran_mondai(y, True), [])
+        y.toji["s-suji"] = True
+        self.assertTrue(rk.ran_mondai(y, True))
+        i = next(i for i in self.D.page if not self.D.keika[i])
+        _, y = self.yomu(i)
+        self.assertEqual([k for k in y.ran if y.toji.get(k, True)], y.ran[:2])
+        self.assertEqual(rk.ran_mondai(y, False), [])
+        # 質問項目のページと分野の一覧は、欄を閉じない
+        k = next(iter(self.D.shitsumon))
+        self.assertEqual((rk.Yomu(rg.Shitsumon(self.D, k).tsukuru()).toji, rk.Yomu(rg.Ichiran(self.D).bunya("②")).toji), ({}, {}))
+
+    def test_owari(self):
+        # 開いた欄の終わりに、次の欄へのリンク。最後の欄には置かない。論点の終わりには、閉じるボタンだけ
+        P, y = self.yomu("r00009")
+        self.assertEqual(y.tsugi, {a: "#" + b for a, b in zip(y.ran, y.ran[1:]) if a in y.toji})
+        self.assertNotIn(y.ran[-1], y.tsugi)
+        self.assertIn(self.D.K.B("rg-tsugi", name="数値"), y.bun)
+        self.assertNotIn("<a", P.owari(ronten=True))
+        self.assertIn(self.D.K.B("rg-toji-ronten"), P.owari(ronten=True))
+
+    def test_miseru(self):
+        # 初めに見せる数：数値は論点ごとに3行、これからは区分ごとに2つ、指摘は資料ごとに1つ。残りの数を「残りを表示」に出す
+        P, _ = self.yomu("r00009")
+        nokori = '<details class="ln-keika-mae rg-mae">'
+        n = max(rg.group(self.D.suji["r00009"], "naka").values(), key=len)
+        mae, sep, ato = P.suji_hyo("", n).partition(nokori)
+        self.assertEqual((mae.count(" data-r="), ato.count(" data-r="), bool(sep)), (rg.MISERU_SUJI, len(n) - rg.MISERU_SUJI, True))
+        self.assertIn(self.D.K.B("rg-nokori", n=len(n) - rg.MISERU_SUJI), ato)
+        self.assertNotIn("rg-onaji", ato.partition("<tbody>")[2].partition("</th>")[0])      # たたむ表の初めの行に、項目の名前が見える
+        self.assertNotIn(nokori, P.suji_hyo("", n[:rg.MISERU_SUJI]))
+        for h, kazu in ((P.korekara_html(), rg.MISERU_KOREKARA), (P.shiteki_html(), rg.MISERU_SHITEKI)):
+            for x in h.split('<h3 class="rg-h3">')[1:]:
+                self.assertLessEqual(x.partition(nokori)[0].count('class="rg-gyo"'), kazu)
+
+    def test_ue(self):
+        # ページの上へ戻るボタンの言葉は、読み上げと title にだけ出す
+        t = self.D.K.B("gamen-totop")
+        h = rg.Buhin(self.D).ue()
+        self.assertIn(f'title="{t}"><span class="ln-sr">{t}</span><svg', h)
+        self.assertEqual(h.count(t), 2)
+
     def test_onaji(self):
         # 同じ質問項目で取り上げられた事業・制度は、日の新しい順。自分のページは出さない。無いページには欄を出さない
         hoshii = rk.onaji_hoshii(self.hyo, self.D)
@@ -140,6 +185,10 @@ class TestPage(unittest.TestCase):
         li = h.partition('<nav class="rg-kihon"')[2].partition("</nav>")[0]
         self.assertEqual(li.count("<li>"), 7)
         self.assertLessEqual(set(rk.Yomu(f"<nav{li}</nav>").href), {"#" + i for i in rk.Yomu(h).ids})
+        # 欄の帯では、基本施策を番号だけにし、読み上げに名前を出す
+        obi = h.partition('<nav class="rg-obi"')[2].partition("</nav>")[0]
+        for a, n in self.D.bunya["②"][1]:
+            self.assertIn(f'<span aria-hidden="true">{rg.M(a)}</span><span class="ln-sr">{rg.M(a + n)}</span>', obi)
 
     def test_buhin(self):
         # 部品の一覧の部品の名前は、docs/design.md 5節の表にある。引用は、中身に使った事業・制度の表の字と同じ
