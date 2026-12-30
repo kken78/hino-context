@@ -49,7 +49,7 @@ HEAD_RG = "| ID | 画面の文 | データの側 |"     # docs/design.md 3節の
 MISERU = 3             # 経過と、資料ごとの指摘で、初めから見せる数
 MISERU_HOKA = 5        # これからの区分ごとと、計画の記述で、初めから見せる数
 MISERU_YOIN = 3        # 要因と数値で、初めから見せる論点の数
-MISERU_GIAN = 3        # 議案への質疑の議案が、これより多いときは、初めの1つだけを見せて残りをたたむ
+MISERU_GIAN = 3        # 議案への質疑の議案が、これより多いときは、全部をたたんで、数だけを見せる
 MISERU_ICHIRAN = 20    # 分野の一覧で、基本施策ごとに、初めから見せる数
 MISERU_NAKA = 6        # 分野の一覧で、これより多い論点の名前はたたむ
 INYO_NAGASA = 160      # これより長い引用は、初めの部分を見せて残りをたたむ
@@ -778,10 +778,9 @@ class Page(Buhin):
         if len(g) < 2:
             return dl([(self.b("rg-gian"), "".join(map(M, g)))]) if g else ""
         li = [f"<li>{M(t)}</li>" for t in g]
-        n = len(g) if len(g) <= MISERU_GIAN else 1
-        h = f'<ul class="rg-gian">{"".join(li[:n])}</ul>'
-        if li[n:]:
-            h += f'<details class="ln-more"><summary>{self.nokori(len(li) - n)}</summary><ul class="rg-gian">{"".join(li[n:])}</ul></details>'
+        h = f'<ul class="rg-gian">{"".join(li)}</ul>'
+        if len(g) > MISERU_GIAN:        # 初めの1つだけを見せると、その質問の議案のように見えるため、どれも見せない
+            return f'<details class="ln-more"><summary>{self.b("rg-gian-taisho")}（{len(g)}）</summary>{h}</details>'
         return dl([(self.b("rg-gian-taisho"), h)])
 
     def youyaku(self, s):
@@ -1233,14 +1232,17 @@ class Ichiran(Buhin):
     # ---- 検索 ----
 
     def sagasu(self, js):
-        """検索のページ。結果は、スクリプト（js）が、言葉（js の K["…"] の行）と、別のファイルのデータから作る。"""
+        """検索のページ。結果は、スクリプト（js）が、言葉（js の K["…"] の行）と、異体字の表と同じ意味の言葉の表
+        （会議録の検索の辞書。旧版の検索と同じ）と、別のファイルのデータから作る。"""
         K = {k: self.K.ji(k) for k in dict.fromkeys(RE_JS_KEY.findall(js))}
         K["setsumei"] = self.K.T("項目の表 nani")
-        ji = json.dumps(dict(K=K, f=SAGASU_DATA), ensure_ascii=False).replace("<", "\\u003c")
+        J = dict(v=self.D.inp.read_json(HS, "dict/variants.json"), s=self.D.inp.read_json(HS, "dict/synonyms.json"))
+        ji = json.dumps(dict(K=K, f=SAGASU_DATA, J=J), ensure_ascii=False).replace("<", "\\u003c")
         crumb = self.crumb_html(self.crumb() + [f'<li><span id="k-crumb">{self.b("sagasu-title")}</span></li>'])
         atama = (f'{crumb}{gamen.kensaku_form(self.K, "q", form_id="f")}<h1 class="ln-title" id="k-dai" tabindex="-1">{self.b("sagasu-title")}</h1>'
                  f'<p class="ln-hosoku" id="k-narabi" hidden>{self.b("sagasu-kz-narabi")}</p>')
-        howto = dl([self.K.gyo("sagasu-howto-nyuryoku"), self.K.gyo("rg-sagasu-hani"), self.K.gyo("sagasu-howto-id")])
+        howto = dl([self.K.gyo("sagasu-howto-nyuryoku"), self.K.gyo("rg-sagasu-hani"), self.K.gyo("sagasu-howto-hyoki"),
+                    self.K.gyo("sagasu-howto-id")])
         body = (f'<div id="k-hajime" class="rg-kekka"><p>{self.b("sagasu-annai")}</p>{self.rei()}</div><div id="k-kekka" class="rg-kekka" aria-live="polite" hidden></div>'
                 f'<details class="ln-more rg-howto"><summary>{self.b("sagasu-q-setsumei-sum")}</summary>{howto}</details>')
         return self.waku(self.K.B("sagasu-title"), atama, [], body, kensaku=False,
