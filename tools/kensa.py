@@ -61,6 +61,8 @@
       （tools/build_tsukoku.py --rei。公開する画面とは別の build/tsukoku/）と、その全部のページの検査（tools/gamen_kensa.py。docs/design.md 4節の
       「論点ノートの画面」の「検査」）。ブラウザで開く確認は、ここに入れず、tools/gamen_browser.py で行う
   4.6 公開した論点の ID のページが、作った画面にあることの検査（tools/kokai_id.py。SCHEMA.md §2。2026-12-03）
+  4.7 新しい版の論点ノートの画面の作成（tools/ronten_gamen.py。build/gamen-ronten/。公開する画面とは別の場所）と、その検査
+      （tools/ronten_gamen.py --kensa。引用の照合と画面の文は全部のページ、ブラウザで開く確認は形の違うページ。docs/design.md 6節。2026-12-30）
   5. 数値のページの作成（tools/build_suji.py taiki）
   6. 資料の表のページの作成（tools/build_hyo.py pt:youho/honpen 4）
   7. 資料の表のページの作成（tools/build_hyo.py pt:kodomo/honpen 4）
@@ -128,6 +130,8 @@ STEPS = [
     ("論点ノートの画面の検査", PY + [os.path.join(TOOLS, "gamen_kensa.py"), "--tsukoku",
                                 os.path.join(REPO, "build", "tsukoku")]),
     ("公開した論点の ID のページがあること", PY + [os.path.join(TOOLS, "kokai_id.py")]),
+    ("新しい版の論点ノートの画面の作成", PY + [os.path.join(TOOLS, "ronten_gamen.py")]),
+    ("新しい版の論点ノートの画面の検査", PY + [os.path.join(TOOLS, "ronten_gamen.py"), "--kensa"]),
     ("数値のページの作成", PY + [os.path.join(TOOLS, "build_suji.py"), "taiki"]),
     ("資料の表のページの作成（再編整備計画の表4）", PY + [os.path.join(TOOLS, "build_hyo.py"), "pt:youho/honpen", "4"]),
     ("資料の表のページの作成（子ども・子育て支援事業計画の表4）",

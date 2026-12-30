@@ -2144,7 +2144,7 @@ ID：
 | 入力 | 版 | 読むファイル |
 | --- | --- | --- |
 | hino-council-search | e701914fa895e187c8fd6c96507b5c6cc23620c4 | public/data/index/*.json（会議録の索引）、public/data/proceedings.json（区切り）、public/data/gian.json（議案） |
-| hino-town-docs | 616a1050a1790515c86aee65e55d210f48991b5f | data/sources.tsv、data/struct/hosei-maru.tsv、data/struct/hosei-jiko.tsv |
+| hino-town-docs | 616a1050a1790515c86aee65e55d210f48991b5f | data/sources.tsv、data/struct/hosei-maru.tsv、data/struct/hosei-jiko.tsv。画面（docs/design.md 4節の「新しい版の論点ノートの画面」）で指摘の字と日付、補正予算の回を引くために、data/struct の hosei-kai.tsv、senryaku-sheet.tsv、senryaku-bun.tsv、kessan-iken.tsv と、data/text の施策検証結果報告書（hyoka-*-senryaku-kensho.txt）と決算審査意見書（kessan-*-ikensho.txt）を足した（2026-12-30） |
 | shiga-hino-plans | 12421c82ed89c5bcac5dd16de542bba19ebf4eb0 | data/plans/*.json、data/sources_index.tsv、data/fuhyo/fuhyo-*.json |
 
 - 入力の場所は、旧版と同じ環境変数（`HINO_CONTEXT_INPUTS`）で受ける。lock の SHA のファイルを `git show <SHA>:<path>` で読み、作業ツリーの HEAD は確認しない。旧版の lock の版を取り出した場所のままで、両方の処理が動く。
@@ -2155,7 +2155,7 @@ ID：
 
 ### 9.16 まだ決まっていないこと
 
-- 状態の、画面と MCP の応答での示し方。年度と日付の和暦と西暦。「もとの資料」と「原典」のどちらで書くか。どれも、画面を作るときまでに決める。
+- 状態の、MCP の応答での示し方の字。画面での示し方、年度と日付の書き方、「もとの資料」と書くことは、2026-12-30 に決まった（docs/design.md 4節の「新しい版の論点ノートの画面」）。
 - 一覧や MCP で、中の論点の名前にページの名前を添えるか。施策検証の「今後」の欄を「これから」に出すか。画面を作るときに依頼者に伺う。
 - 切り替えのあとに、旧版の論点の種類を新しい決まりでそろえるか。
 - 止めている2つの作業を再開するか。前の作業の記録を確認してから、依頼者に伺う。
