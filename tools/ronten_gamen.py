@@ -75,6 +75,7 @@ def tomeru(s):
 
 
 HIRAKU = ("s-setsumei", "s-keika")      # 事業・制度のページで、いつも開いている欄。ほかの欄は、初めは閉じておく
+NOKOSU_GYO, RAN_JI, INYO_JI = 3, 11, 31         # 印刷で、指摘の長い引用を紙の途中で切るときに、切れ目の前と後に残す行の数と、欄の名前と引用の1行の字の数
 KAMI_HAJIME = ("s-setsumei", "s-nendo", "s-keika")      # 印刷で、初めにチェックを入れておく欄（s-nendo は、紙だけにある、年度ごとの表）。1つめは外せない
 YAJIRUSHI = '<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M12 20V5M5 12l7-7 7 7"/></svg>'
 
@@ -1372,6 +1373,12 @@ class Page(Buhin):
         return self.waku_kami(midashi, f'<div class="rg-kb rg-k2"><div><h3>{E(self.K.T("項目の表 nani"))}</h3>{h}</div>'
                                        f'<div><h3>{self.b("rg-kami-ichiran")}</h3><ol>{li}</ol></div></div>')
 
+    def kwake(self, q, n, atama, naka):
+        """紙の途中で切ってよい行1つ（docs/design.md 4節の「印刷」のページの切れ目）。行の名前（atama）を、高さの無い見出しの行に置く。見出しの行は、続きの
+        紙にもくり返して出るので、切れたときも、何の行か分かる。n は、外の表の列の数、naka は、行の中身の欄。"""
+        return (f'<tr class="rg-kf"><td colspan="{n}"><table><thead><tr data-k="{q}">{atama}</tr></thead>'
+                f'<tbody><tr class="rg-kz">{naka}</tr></tbody></table></td></tr>')
+
     def kami_nendo(self, midashi):
         """年度ごとの表：一般質問（日、質問項目の名前、議員）、議案への質疑（議案の名前と、質問の数）、委員会での問いの数、ほかの種類と数。年度も、年度の中も、
         新しい順。委員会での問いの数は、議員の氏名のすぐあとの欄に数だけが並ばないように、ほかの種類の数と同じ列に、種類の名前を付けて出す。
@@ -1405,8 +1412,9 @@ class Page(Buhin):
         na = dict(ippan=self.b("mcp-issue-ippan"), shitsugi=self.b("mcp-issue-shitsugi"), hoka=self.b("sagasu-sonota"))
         ks = [k for k in ran if any(ran[k])]
         th = f'<th scope="col" class="rg-kn-n">{self.b("gamen-insatsu-nen")}</th>' + "".join(f'<th scope="col" class="rg-kn-{k}">{na[k]}</th>' for k in ks)
-        tr = "".join(f'<tr data-k="nendo:{n}"><th scope="row">{E(y) or self.b("gamen-insatsu-nashi")}</th>'
-                     + "".join(f'<td data-d class="rg-kn-{k}">{"".join(f"<p>{E(t)}</p>" for t in ran[k][n])}</td>' for k in ks) + "</tr>" for n, y in enumerate(g))
+        tr = "".join(self.kwake(f"nendo:{n}", len(ks) + 1, f'<th scope="row" class="rg-kn-n"><div>{E(y) or self.b("gamen-insatsu-nashi")}</div></th>'
+                                + "".join(f'<td class="rg-kk rg-kn-{k}"></td>' for k in ks),
+                                '<td class="rg-kk"></td>' + "".join(f'<td data-d>{"".join(f"<p>{E(t)}</p>" for t in ran[k][n])}</td>' for k in ks)) for n, y in enumerate(g))
         return self.waku_kami(midashi, f'<table class="rg-kt rg-kt-nendo"><thead><tr>{th}</tr></thead><tbody>{tr}</tbody></table>')
 
     def kami_gyo(self, x):
@@ -1500,10 +1508,26 @@ class Page(Buhin):
         return self.waku_kami(midashi, self.khyo("rg-kt-3", [E(self.K.T("資料の一覧の表 namae と、shiryo のページ")), self.b("rg-youyaku")], [("", rows)]))
 
     def kami_shiteki(self, midashi):
-        gun = [(f'{M(self.D.doc[doc]["title"])}<span class="rg-ks">　{E(hi(r[0][1]["hi"]))}</span>',
-                [(x["_q"], [(self.b("page", n=y["page"]), 1), (E("　".join(t for t in (y["ran"], y["tori"]) if t)), 1),
-                            (f'<blockquote>{E(y["ji"].replace(chr(10), ""))}</blockquote>{self.kchu(x["yomi"])}', 0)]) for x, y in r]) for doc, r in self.shiteki_jun()]
-        return self.waku_kami(midashi, self.khyo("rg-kt-shiteki", [E(self.K.T("資料の一覧の表 namae と、shiryo のページ")), self.b("rg-ran"), self.b("rg-inyo")], gun))
+        """長い引用は、紙の途中で切ってよい。続きの紙に、資料の名前と、ページと、欄の名前が、くり返して出る。欄の名前が次の行に重ならないように、切れ目の前と後に、
+        欄の名前の行の数（少なくとも NOKOSU_GYO）だけ、引用の行を残し、それだけの行の無い引用は、切らない。"""
+        h = ""
+        for doc, r in self.shiteki_jun():
+            tr = ""
+            for x, y in r:
+                na = "　".join(t for t in (y["ran"], y["tori"]) if t)
+                n, t = max(NOKOSU_GYO, -(-len(na) // RAN_JI)), y["ji"].replace(chr(10), "")
+                p, inyo = self.b("page", n=y["page"]), f'<blockquote>{E(t)}</blockquote>{self.kchu(x["yomi"])}'
+                if len(t) < 2 * n * INYO_JI:
+                    tr += (f'<tr class="rg-kf rg-kirazu"><td><table><tbody><tr data-k="{x["_q"]}"><td data-d class="rg-ks">{p}</td><td data-d class="rg-ks">{E(na)}</td>'
+                           f'<td data-d>{inyo}</td></tr></tbody></table></td></tr>')
+                    continue
+                tr += self.kwake(x["_q"], 1, f'<td data-d class="rg-ks"><div>{p}</div></td><td data-d class="rg-ks"><div>{E(na)}</div></td><td class="rg-kk"></td>',
+                                 f'<td class="rg-kk"></td><td class="rg-kk" data-ran="{E(na)}" style="--n:{n}"></td>'
+                                 f'<td data-d style="orphans:{n};widows:{n}">{inyo}</td>')
+            h += (f'<tr class="rg-kf"><td colspan="3"><table><thead><tr class="rg-kg"><th scope="rowgroup">{M(self.D.doc[doc]["title"])}<span class="rg-ks">　{E(hi(r[0][1]["hi"]))}</span></th></tr></thead>'
+                  f'<tbody>{tr}</tbody></table></td></tr>')
+        th = "".join(f'<th scope="col">{a}</th>' for a in (E(self.K.T("資料の一覧の表 namae と、shiryo のページ")), self.b("rg-ran"), self.b("rg-inyo")))
+        return self.waku_kami(midashi, f'<table class="rg-kt rg-kt-shiteki"><thead><tr>{th}</tr></thead><tbody>{h}</tbody></table>')
 
     def kami_onaji(self, midashi):
         rows = [(f"onaji:{i}", [(E(self.D.name(i)), 0), (E(hi(d)), 1)]) for i, d in self.onaji()]
@@ -1852,8 +1876,11 @@ class ShirushiIchiran(Buhin):
             owari = self.owari(tsugi=ran[n + 1][:2] if n + 1 < len(ran) else None)
             owari = owari if "<a " in owari else owari.replace("</div>", "<a hidden></a></div>")      # 新しい順にしたときの、次の欄へのリンクの場所
             h += sec(i, t, self.tsuki(rows) + owari, len(rows), sen=True, tojiru=i != hiraku)
+        # 印刷の範囲は、スクリプトが、開いている月の名前を入れる（空のままなら、行を出さない）
+        a, z = self.K.B("gamen-insatsu-hanni", bun="\0").split("｜")
+        rows = [(a, E(z).replace("\0", f'<span class="rg-hanni" data-nashi="{self.b("gamen-insatsu-nashi")}"></span>')), self.K.B("gamen-insatsu-kakunin-gyo").split("｜")]
         return self.waku(self.K.B(self.dai_id), self.atama(hiraku), [koumoku_menu(i, t, len(rows)) for i, t, rows in ran],
-                         f'<div class="rg-jun" data-jun data-tsugi="{E(self.K.ji("rg-tsugi"))}">{h}</div>')
+                         f'<div class="rg-jun" data-jun data-tsugi="{E(self.K.ji("rg-tsugi"))}">{h}</div>{gamen.insatsu_owari(self.K, rows, hi=False)}')
 
 
 # ---- 部品の一覧（公開しない。どのページからもリンクしない） ----
@@ -1978,15 +2005,16 @@ JS = gamen.HAKO_SCRIPT + """
  D.addEventListener('toggle',function(){owari();ugoita()},true);
  ['wheel','touchstart','keydown','mousedown'].forEach(function(k){W.addEventListener(k,function(){sawatta=true},{passive:true})});
  W.addEventListener('pagehide',function(){hozon()});
- var ib=D.querySelector('.rg-insatsu'),ip=D.getElementById('ln-insp'),ic=ip?all('input[data-ryoiki]',ip):[],iz=ip&&ip.querySelector('input[data-inyo]'),ih=D.querySelector('.rg-hanni'),kp=D.querySelector('.rg-kami');
+ var ib=D.querySelector('.rg-insatsu'),ip=D.getElementById('ln-insp'),ic=ip?all('input[data-ryoiki]',ip):[],iz=ip&&ip.querySelector('input[data-inyo]'),ih=D.querySelector('.rg-hanni'),ij=D.querySelector('.rg-jun'),kp=D.querySelector('.rg-kami');
  function hajimeno(){return {r:ic.filter(function(c){var s=D.getElementById(c.getAttribute('data-ryoiki')),d=s&&s.firstElementChild;return c.defaultChecked||(d&&d.tagName==='DETAILS'&&d.open)}),q:false}}
- function junbi(o){if(insatsu)return;var i=insatsu={y:W.pageYOffset,d:[],k:[],h:''},h=[];
+ function junbi(o){if(insatsu)return;var i=insatsu={y:W.pageYOffset,d:[],k:[],h:null},h=[];
+  if(ij){i.h=ih.textContent;ih.textContent=all('.rg-toji[open] .rg-naka[open]>summary h3',ij).map(function(x){return x.textContent}).join('、')||ih.dataset.nashi;return}
   if(!ip){all('details').forEach(function(d){if(!d.open){i.d.push(d);d.open=true}});return}
   function kaeru(e,k,a){if(e.classList.contains(k)!==a){i.k.push([e,k]);e.classList.toggle(k)}}
   ic.forEach(function(c){var r=c.getAttribute('data-ryoiki'),a=o.r.indexOf(c)>=0;kaeru(kp.querySelector('[data-kami="'+r+'"]'),'ln-pr-off',!a);
    if(a)h.push(r==='s-keika'?(o.q?ih.dataset.inyo:ih.dataset.nashi):c.nextElementSibling.textContent)});
   kaeru(kp,'rg-kq-deru',o.q);i.h=ih.textContent;ih.textContent=h.join('、')}
- function modosu_insatsu(){var i=insatsu;if(!i)return;i.d.forEach(function(d){d.open=false});i.k.forEach(function(x){x[0].classList.toggle(x[1])});if(i.h)ih.textContent=i.h;iku(0,i.y);insatsu=null}
+ function modosu_insatsu(){var i=insatsu;if(!i)return;i.d.forEach(function(d){d.open=false});i.k.forEach(function(x){x[0].classList.toggle(x[1])});if(i.h!==null)ih.textContent=i.h;iku(0,i.y);insatsu=null}
  W.addEventListener('beforeprint',function(){junbi(hajimeno())});W.addEventListener('afterprint',modosu_insatsu);
  if(ib){var st=D.createElement('style');st.textContent='@page ln-rp{'+lnHako(ib.dataset,ib.dataset.shita)+'}';D.head.appendChild(st)}
  function insatsu_suru(){var g=all('img',main).filter(function(i){return !i.complete});if(!g.length){W.print();return}
