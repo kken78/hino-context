@@ -44,12 +44,13 @@ gyo	5	08-suji	4				#s-suji tbody td.rg-c-dare .rg-src			並び	新しい順で�
 setsu	6									町の資料に書かれていることと、指摘を読む
 gazo	6	09-korekara-pc		1280	r00009.html	open:#s-korekara>details	#s-korekara .ln-sech；#s-korekara .rg-gyo:nth-of-type(1)；#s-korekara .rg-gyo:nth-of-type(2)				事業・制度「チョイソコひの」のページの、「これから」の欄を開いた画面（PC）
 gazo	6	09-korekara-sp		390	r00009.html	open:#s-korekara>details	#s-korekara .ln-sech；#s-korekara .rg-gyo:nth-of-type(1)；#s-korekara .rg-gyo:nth-of-type(2)				事業・制度「チョイソコひの」のページの、「これから」の欄を開いた画面（スマホ）
+gyo	6	09-korekara	1				#s-korekara-h			これから	議会の答弁と町の資料にある、これから行うことや検討することです。答弁の日と、その後が分かるものは、あわせて表示します。
 gazo	6	10-yosan-pc		1280	r00009.html	open:#s-yosan>details	#s-yosan				事業・制度「チョイソコひの」のページの、「予算」の欄を開いた画面（PC）
 gazo	6	10-yosan-sp		390	r00009.html	open:#s-yosan>details	#s-yosan				事業・制度「チョイソコひの」のページの、「予算」の欄を開いた画面（スマホ）
-gyo	6	10-yosan	1				#s-yosan-h			予算	当初予算の資料の、その事業の行です。
+gyo	6	10-yosan	2				#s-yosan-h			予算	当初予算の資料の、その事業の行です。補正予算と、実施計画の概算事業費も、資料にあるときは表示します。
 gazo	6	11-shiteki-pc		1280	r00009.html	open:#s-shiteki>details	#s-shiteki .ln-sech；#s-shiteki .rg-h3；#s-shiteki .rg-gyo				事業・制度「チョイソコひの」のページの、「監査や検証の指摘」の欄を開いた画面（PC）
 gazo	6	11-shiteki-sp		390	r00009.html	open:#s-shiteki>details	#s-shiteki .ln-sech；#s-shiteki .rg-h3；#s-shiteki .rg-gyo				事業・制度「チョイソコひの」のページの、「監査や検証の指摘」の欄を開いた画面（スマホ）
-gyo	6	11-shiteki	2				#s-shiteki-h			指摘	施策検証結果報告書と決算審査意見書の、その事業・制度についての部分です。資料の字のままです。
+gyo	6	11-shiteki	3				#s-shiteki-h			指摘	施策検証結果報告書と決算審査意見書の、その事業・制度についての部分です。資料の字のままです。
 gyo	6									計画の記述	計画や町の資料に、その事業・制度について書かれている部分です。
 setsu	7									もとの資料で確認する
 gazo	7	12-moto-pc		1280	r00009.html		#s-setsumei				事業・制度「チョイソコひの」のページの、説明の文と、もとの発言と資料へのリンクの画面（PC）
