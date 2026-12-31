@@ -68,7 +68,7 @@ class TestRepo(unittest.TestCase):
     def test_repo(self):
         out = io.StringIO()
         self.assertEqual(rh.kensa(self.moto, self.nyu, out), 0, out.getvalue())
-        self.assertIn("検査 44 は全部通った", out.getvalue())
+        self.assertIn("検査 45 は全部通った", out.getvalue())
 
     def test_tomaru(self):
         keika = self.aru["taio/ronten-keika.tsv"].split("\n")[1].split("\t")
@@ -83,6 +83,44 @@ class TestRepo(unittest.TestCase):
         kara = "\n" + self.aru[rh.ID_KEIKA].split("\n")[1]
         self.assertIn(40, self.tomaru(rh.ID_KEIKA, kara, kara * 2))
         self.assertEqual([32], [n for n in self.tomaru("taio/ronten-yosan.tsv", "\nfh:", "\nxx:") if n == 32])
+
+
+class TestMae(unittest.TestCase):
+    """前の ID と移った先の表は、同じ mae と saki の組を2行持たないこと（SCHEMA.md 9.5。2026-12-31）。"""
+
+    F = "teigi/ronten-mae.tsv"
+
+    @classmethod
+    def setUpClass(cls):
+        cls.moto, cls.nyu = rh.Moto(), rh.Nyuryoku()
+
+    def gyo(self, moto):
+        return inputs.read_tsv(rh.Tsukuru(moto, self.nyu).files()[self.F], self.F)
+
+    def test_kumi(self):
+        rows = self.gyo(self.moto)
+        self.assertEqual(len(rows), 1475)
+        self.assertEqual(len({(r["mae"], r["saki"]) for r in rows}), 1475)
+        self.assertEqual(len({r["mae"] for r in rows}), 1071)
+
+    def test_kikai(self):
+        # 案の表（mae-an.tsv）に無く、行き先の表だけにある組は、「機械」の行になる。ほかの行は変わらない
+        n = next(n for n, r in enumerate(self.moto.mae) if r["wake"] == "計画の記述")
+        m = copy.copy(self.moto)
+        m.mae = self.moto.mae[:n] + self.moto.mae[n + 1:]
+        mae, ato = self.gyo(self.moto), self.gyo(m)
+        kieta = [r for r in mae if r not in ato]
+        self.assertEqual([(r["mae"], r["yomi"]) for r in kieta], [(self.moto.mae[n]["mae"], "1人")])
+        self.assertEqual([r for r in ato if r not in mae], [dict(kieta[0], yomi="機械", chu="")])
+        self.assertEqual(len(ato), len(mae))
+
+    def test_tomaru(self):
+        # 読みの状態だけが違う行を足しても、同じ行を足しても、検査で止まる
+        aru = rh.yomu([*rh.COLUMNS, *rh.COLUMNS_MOTO])
+        gyo = next(g for g in aru[self.F].split("\n") if "\t計画の記述\t1人\t" in g)
+        for tasu in (gyo.replace("\t1人\t", "\t機械\t"), gyo):
+            files = dict(aru, **{self.F: aru[self.F] + tasu + "\n"})
+            self.assertEqual([45], [n for n, (_, bad) in enumerate(rh.kensa_zenbu(files, self.moto, self.nyu), 1) if bad])
 
 
 class TestDaicho(unittest.TestCase):

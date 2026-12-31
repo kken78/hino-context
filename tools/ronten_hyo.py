@@ -16,7 +16,7 @@ ID の台帳は、読んでから書く。台帳にある物は台帳の ID を�
   python3 -B tools/ronten_hyo.py
       12の表と、上の3つのファイルを作って書く。
   python3 -B tools/ronten_hyo.py --kensa
-      作り直し、コミット済みのファイルと1字も違わないことを確認し、44の検査を行う（tools/kensa.py に入っている）。違いか、止まった
+      作り直し、コミット済みのファイルと1字も違わないことを確認し、45の検査を行う（tools/kensa.py に入っている）。違いか、止まった
       検査があれば、件数と該当を示して終了コード 1 で終わる。ファイルは書かない。
 
 入力の場所は tools/inputs.py と同じ（環境変数 HINO_CONTEXT_INPUTS）。inputs-ronten.lock.json の SHA のファイルを
@@ -747,7 +747,7 @@ def komoku_kensa(moto, daicho, suji):
 
 
 def kensa_zenbu(files, moto, nyu):
-    """12の表と ID の台帳の字（files）の検査 → [(検査の名前, 合わない所の並び)]（44）。"""
+    """12の表と ID の台帳の字（files）の検査 → [(検査の名前, 合わない所の並び)]（45）。"""
     jiko = moto.jiko
     T = {f: inputs.read_tsv(files[f], f) for f in COLUMNS if f in files}
     ck = [("表が12ある", [f for f in COLUMNS if f not in files])]
@@ -884,6 +884,9 @@ def kensa_zenbu(files, moto, nyu):
     nai, chigau = komoku_kensa(moto, D[ID_RONTEN], SU)
     ck.append((f"数値の項目の名前の直しの表の、どの行（{len(moto.naoshi):,}）にも、当たる数値の行がある", nai))
     ck.append(("数値の項目の名前が、表のもとの名前に直しの表を当てたものと同じ", chigau))
+
+    # 前の ID と移った先の対は、1つが1行（読みの状態などが違っても、2行にしない）
+    ck.append(("前の ID と移った先の表に、同じ mae と saki の組が2行無い", kasanaru((r["mae"], r["saki"]) for r in MA)))
     return ck
 
 
