@@ -1736,7 +1736,7 @@ class ShirushiIchiran(Buhin):
 
     def __init__(self, D, shirushi):
         super().__init__(D)
-        self.f, self.dai = SHIRUSHI_PAGE[shirushi]
+        self.f, self.dai_id = SHIRUSHI_PAGE[shirushi]
         jun = {i: n for n, i in enumerate(D.page)}
         # 日付の古い順。同じ日の同じ事業・制度の行は、続けて並べる
         self.rows = sorted((x for v in D.keika.values() for x in v if shirushi in [self.K.data["経過の印"][s] for s in x["shirushi"].split(";") if s]),
@@ -1775,8 +1775,8 @@ class ShirushiIchiran(Buhin):
                f'<span class="rg-seireki">{s}</span></a></li>')
         # 並びの切り替えは、スクリプトが動くときだけ出す
         narabi = "".join(f'<button type="button" aria-pressed="{p}">{self.b(k)}</button>' for k, p in (("rg-furui", "true"), ("rg-atarashii", "false")))
-        return (self.crumb_html(self.crumb() + [f"<li><span>{self.b(self.dai)}</span></li>"]) + f'<h1 class="ln-title">{self.b(self.dai)}</h1>'
-                f'<p class="ln-ibun">{self.b("rg-ichi-narabi")}<br>{self.b("rg-ichi-ai")}</p>'
+        return (self.crumb_html(self.crumb() + [f"<li><span>{self.b(self.dai_id)}</span></li>"]) + self.dai(self.b(self.dai_id), self.f, self.K.B(self.dai_id))
+                + f'<p class="ln-ibun">{self.b("rg-ichi-narabi")}<br>{self.b("rg-ichi-ai")}</p>'
                 f'<ul class="ln-kazu ln-waku rg-waku rg-matome" style="--rg-n:2">{li}</ul><div class="rg-narabi" hidden>{narabi}</div>')
 
     def tsukuru(self):
@@ -1787,7 +1787,7 @@ class ShirushiIchiran(Buhin):
             owari = self.owari(tsugi=ran[n + 1][:2] if n + 1 < len(ran) else None)
             owari = owari if "<a " in owari else owari.replace("</div>", "<a hidden></a></div>")      # 新しい順にしたときの、次の欄へのリンクの場所
             h += sec(i, t, self.tsuki(rows) + owari, len(rows), sen=True, tojiru=i != hiraku)
-        return self.waku(self.K.B(self.dai), self.atama(hiraku), [koumoku_menu(i, t, len(rows)) for i, t, rows in ran],
+        return self.waku(self.K.B(self.dai_id), self.atama(hiraku), [koumoku_menu(i, t, len(rows)) for i, t, rows in ran],
                          f'<div class="rg-jun" data-jun data-tsugi="{E(self.K.ji("rg-tsugi"))}">{h}</div>')
 
 
