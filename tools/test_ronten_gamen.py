@@ -193,16 +193,23 @@ class TestPage(unittest.TestCase):
     def test_insatsu(self):
         # 印刷のボタンと、印刷だけに出す、作った日とファイルの名前。ボタンは、スクリプトが動くときだけ出す。トップページと検索のページと部品の一覧には置かない
         k, I = next(iter(self.D.shitsumon)), rg.Ichiran(self.D)
-        for h, f in ((rg.Page(self.D, "r00009").tsukuru(), "r00009.html"), (rg.Shitsumon(self.D, k).tsukuru(), rg.shitsumon_file(k)), (I.bunya("㉕"), "bunya-25.html"), (I.nashi(), rg.NASHI)):
+        for h, f in ((rg.Page(self.D, "r00009").tsukuru(), "r00009.html"), (rg.Shitsumon(self.D, k).tsukuru(), rg.shitsumon_file(k)), (I.bunya("㉕"), "bunya-25.html"), (I.nashi(), rg.NASHI),
+                     *((rg.ShirushiIchiran(self.D, s).tsukuru(), p) for s, (p, _) in rg.SHIRUSHI_PAGE.items())):
             y = rk.Yomu(h)
             self.assertEqual((y.insatsu, y.zenbu.split("\n").count(f)), (1, 1))
             jigyo = f == "r00009.html"          # 作った日とファイルの名前は、事業・制度のページでは、紙の領域の終わりに置く
             self.assertRegex(h, f'<button type="button" class="ln-plink rg-insatsu" hidden[^>]*>{self.D.K.B("gamen-insatsu-btn")}</button></div>'
                              + ("<dialog" if jigyo else '<p class="ln-pr rg-insatsu-atama">'))
             self.assertNotIn(f[:-5], y.hako["data-shita"])          # 各ページの下の左には、名前だけを出し、ID は出さない
-            self.assertEqual(rk.erabu_mondai(y, self.D.K, f == "r00009.html", self.D.name("r00009")), [])
+            self.assertEqual(rk.erabu_mondai(y, self.D.K, jigyo, self.D.name("r00009") if jigyo else ""), [])
             self.assertEqual(("ln-insp" in h, "rg-kami" in h, 'class="ln-rp rg-k"' in h), (jigyo,) * 3)          # 欄を選ぶ画面と、紙の領域は、事業・制度のページだけ
             self.assertRegex(h, self.D.K.B("gamen-insatsu-hi", hi="").partition("｜")[0] + ("</dt><dd>" if jigyo else "　") + r"令和\S+?年\d+月\d+日")
+        # 印の一覧の、下の左に出すページの名前は、一覧の題。わざと変えると、検査が止まる
+        for s, (p, d) in rg.SHIRUSHI_PAGE.items():
+            y = rk.Yomu(rg.ShirushiIchiran(self.D, s).tsukuru())
+            self.assertEqual(rk.erabu_mondai(y, self.D.K, False, self.D.K.B(d)), [])
+            y.hako["data-shita"] = "別の名前"
+            self.assertTrue(rk.erabu_mondai(y, self.D.K, False, self.D.K.B(d)))
         for h in (I.top(), rg.BuhinIchiran(self.D, rg.BUHIN_REI).tsukuru()):
             self.assertEqual(rk.Yomu(h).insatsu, 0)
 

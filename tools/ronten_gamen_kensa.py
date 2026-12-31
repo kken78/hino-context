@@ -228,7 +228,7 @@ def ran_mondai(y, keika):
 
 def erabu_mondai(y, K, jigyo, namae):
     """印刷する欄を選ぶ画面のチェックの行と、紙の領域の欄と、印刷の範囲の行と、各ページの上と下の欄の字。jigyo は、事業・制度のページか、namae は、
-    その名前。→ 問題の並び"""
+    下の左に出すはずの名前（事業・制度のページと、印の一覧。ほかのページは空で、字があることだけを見る）。→ 問題の並び"""
     hoshii, deru = [], []
     keika = [x for x in y.kami if x["ran"] == "s-keika"]
     if jigyo:
@@ -245,7 +245,7 @@ def erabu_mondai(y, K, jigyo, namae):
         out.append(f"印刷の範囲の行 {y.hanni}")
     h = [y.hako.get(f"data-{k}", "") for k in ("ue", "hi", "shita", "pb")]
     if h[0] != K.B("gamen-app") or not re.fullmatch(re.escape(K.B("gamen-insatsu-ue-hi", hi="\0")).replace("\0", r"令和\S+年\d+月\d+日"), h[1]) or not h[2] or not h[3] or (
-            jigyo and h[2] != namae):
+            (jigyo or namae) and h[2] != namae):
         out.append(f"各ページの上と下の欄の字 {h}")
     return out
 
@@ -798,13 +798,15 @@ def idou_page(b, path, w, h):
     pg.close()
     # 印刷：スクリプトが動かないときも全部の欄が出る。印刷の前の準備で開き、終わると、もとに戻る
     pg = b.hiraku(path, w, h)
-    mae = pg.evaluate(HIRAITA)
+    mae, ake = pg.evaluate(HIRAITA), pg.evaluate(AKE)
     pg.emulate_media(media="print")
-    m += [f"印刷の形：{x}" for x in kami_deru(pg, None)]
+    kami = pg.locator(".rg-kami").count()          # 紙の領域の無いページ（印の一覧）は、たたみの全部が開いて出る
+    m += [f"印刷の形：{x}" for x in (kami_deru(pg, None) if kami else hiraite_deru(pg))]
     pg.evaluate("window.dispatchEvent(new Event('beforeprint'))")
-    m += [f"印刷の前の準備のあと：{x}" for x in kami_deru(pg, set(rg.KAMI_HAJIME) | set(pg.evaluate("[...document.querySelectorAll('.rg-toji[open]')].map(d=>d.parentElement.id)")))]
+    m += [f"印刷の前の準備のあと：{x}" for x in (kami_deru(pg, set(rg.KAMI_HAJIME) | set(pg.evaluate("[...document.querySelectorAll('.rg-toji[open]')].map(d=>d.parentElement.id)")))
+                                         if kami else hiraite_deru(pg, True))]
     pg.evaluate("window.dispatchEvent(new Event('afterprint'))")
-    if pg.evaluate(HIRAITA) != mae:
+    if pg.evaluate(HIRAITA) != mae or pg.evaluate(AKE) != ake:
         m.append("印刷のあとに、開いた欄がもとに戻らない")
     pg.close()
     return m
@@ -915,12 +917,13 @@ def idou_kensa(out, pages):
 
 # ページの中を移るリンク（この論点の要因・数値・経過、次の欄）と、閉じるボタンと、たたみの見出し。印刷の形には出さない
 UTSURU = '.rg-iki,.rg-iki a,.rg-nh a,.rg-owari,.rg-owari *,.rg-mae>summary,.rg-submae>summary,.rg-pcg>summary,.rg-tsuzuki>summary'
+AKE = "[...document.querySelectorAll('details')].map(d=>d.open)"          # 全部のたたみの、開け閉め
 KAMI = 680          # 印刷の本文の幅（px。A4 の縦から、左右の余白 15mm ずつを除いた 180mm）
 # 印刷の形で、出ていない中身（欄、たたみの中身、引用、説明の行）、出ている画面だけの部品、紙の幅からはみ出したもの、幅に入らない表の数
 INSATSU = """w=>{const v=e=>e.checkVisibility()&&e.getBoundingClientRect().height>0,q=s=>[...document.querySelectorAll(s)],k=e=>e.tagName+'.'+e.className+'#'+e.id;
 const x=q('body *').filter(e=>{const r=e.getBoundingClientRect();return r.width&&r.right>w+1&&e.checkVisibility()&&!e.closest('.ln-sr')});
-return {nai:q('main section.ln-sec>.ln-secb,main .rg-toji>.ln-secb,main details>:not(summary),main .inyo,main dd,main img,.rg-insatsu-atama,.ln-crumb,h1').filter(e=>!v(e)&&(e.textContent.trim()||e.tagName==='IMG')&&!e.matches('.rg-owari,.rg-hariw')&&!e.closest('.ln-pr-off')).map(k),
-deru:q('.ln-bar,.ln-side,.rg-obi,.rg-ue,.rg-hariw,.rg-hari,.rg-insatsu,.ln-insp,.ln-pr-off,.ln-more:not(.rg-midasu)>summary,UTSURU').filter(v).map(k),
+return {nai:q('main section.ln-sec>.ln-secb,main .rg-toji>.ln-secb,main details>:not(summary),main .inyo,main .rg-ichigyo,main dd,main img,.rg-insatsu-atama,.ln-crumb,h1').filter(e=>!v(e)&&(e.textContent.trim()||e.tagName==='IMG')&&!e.matches('.rg-owari,.rg-hariw')&&!e.closest('.ln-pr-off')).map(k),
+deru:q('.ln-bar,.ln-side,.rg-obi,.rg-ue,.rg-hariw,.rg-hari,.rg-insatsu,.rg-narabi,.ln-insp,.ln-pr-off,.ln-more:not(.rg-midasu)>summary,UTSURU').filter(v).map(k),
 soto:x.map(k),hyo:q('main table').filter(t=>t.getBoundingClientRect().right>w+1||t.scrollWidth>t.clientWidth+1||[...t.querySelectorAll('th,td')].some(c=>c.scrollWidth>c.clientWidth+1)).length}}""".replace("UTSURU", UTSURU)
 # 欄を選ぶ画面の形：[開いているか, 中にキーボードの位置があるか, 画面の幅に収まるか, 押せる所のいちばん低い高さ, 「印刷する」を押せるか, チェックの行（欄の id → チェック。「引用も出す」は inyo）, 外せない行]
 MADO = """()=>{const p=document.getElementById('ln-insp'),r=p.getBoundingClientRect();return {aku:p.open,naka:p.contains(document.activeElement),haba:!p.open||(r.left>=0&&r.right<=innerWidth&&r.bottom<=innerHeight&&p.scrollWidth<=p.clientWidth),
@@ -937,6 +940,14 @@ ji:Math.min(...z.filter(e=>[...e.childNodes].some(n=>n.nodeType===3&&n.data.trim
 JI_MIN = 7          # 印刷のいちばん小さい字（pt。docs/design.md 5節の「印刷の文字の大きさ」）
 JOTAI = """[[...document.querySelectorAll('details')].map(d=>d.open),[...document.querySelectorAll('.rg-kami,[data-kami]')].map(e=>e.className),
 (document.querySelector('.rg-hanni')||{}).textContent,scrollY]"""
+
+
+def hiraite_deru(pg, junbi=False):
+    """紙の領域の無いページの印刷の形で、たたみの中身が全部出て、画面だけの部品が出ていないか。junbi は、印刷の前の準備をしたあとか（たたみが全部開いているか
+    も見る）。→ 問題の並び"""
+    x = pg.evaluate(INSATSU, KAMI)
+    return [f"{t} {sorted(set(x[k]))[:4]}" for k, t in (("nai", "出ていない中身"), ("deru", "出ている画面だけの部品")) if x[k]] + (
+        [f"閉じている所 {pg.evaluate(AKE).count(False)}"] if junbi and not all(pg.evaluate(AKE)) else [])
 
 
 def kami_deru(pg, ran, inyo=False, haba=0):
@@ -1413,7 +1424,7 @@ def kensa(out=rg.OUT):
             keika_id[x["ronten"]].append(x["id"])
     mihon = K.B("rg-mihon")
     ids, link = {}, {}
-    p_erabu, p_kami, n_kami = [], [], 0
+    p_erabu, p_kami, n_kami, ichi_dai = [], [], 0, {f: K.B(d) for f, d in rg.SHIRUSHI_PAGE.values()}
     p_insatsu, insatsu = [], hoshii - {rg.INDEX, rg.SAGASU, rg.BUHIN} | (files & {rg.NASHI})        # 印刷のボタンを置くページ
     for f in sorted(files):
         with open(os.path.join(out, f), encoding="utf-8") as fh:
@@ -1431,7 +1442,7 @@ def kensa(out=rg.OUT):
         if y.insatsu != (f in insatsu) or (f in y.zenbu.split("\n")) != (f in insatsu):
             p_insatsu.append(f"{f}：印刷のボタン {y.insatsu} か、ファイルの名前")
         if f in insatsu:
-            p_erabu += [f"{f}：{x}" for x in erabu_mondai(y, K, i in kiroku["page"], D.name(i) if i in kiroku["page"] else "")]
+            p_erabu += [f"{f}：{x}" for x in erabu_mondai(y, K, i in kiroku["page"], D.name(i) if i in kiroku["page"] else ichi_dai.get(f, ""))]
         p_giin += [f"{f}：{m.group(0)!r}" for m in RE_GIIN_KAZU.finditer(y.zenbu)]
         p_tatami += [f"{f}：論点1つの中の「残りを表示」 {n}" for n in y.mae if n > 1]
         if f == rg.TSUKAI:
