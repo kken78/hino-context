@@ -193,16 +193,23 @@ class TestPage(unittest.TestCase):
     def test_insatsu(self):
         # 印刷のボタンと、印刷だけに出す、作った日とファイルの名前。ボタンは、スクリプトが動くときだけ出す。トップページと検索のページと部品の一覧には置かない
         k, I = next(iter(self.D.shitsumon)), rg.Ichiran(self.D)
-        for h, f in ((rg.Page(self.D, "r00009").tsukuru(), "r00009.html"), (rg.Shitsumon(self.D, k).tsukuru(), rg.shitsumon_file(k)), (I.bunya("㉕"), "bunya-25.html"), (I.nashi(), rg.NASHI)):
+        for h, f in ((rg.Page(self.D, "r00009").tsukuru(), "r00009.html"), (rg.Shitsumon(self.D, k).tsukuru(), rg.shitsumon_file(k)), (I.bunya("㉕"), "bunya-25.html"), (I.nashi(), rg.NASHI),
+                     *((rg.ShirushiIchiran(self.D, s).tsukuru(), p) for s, (p, _) in rg.SHIRUSHI_PAGE.items())):
             y = rk.Yomu(h)
             self.assertEqual((y.insatsu, y.zenbu.split("\n").count(f)), (1, 1))
             jigyo = f == "r00009.html"          # 作った日とファイルの名前は、事業・制度のページでは、紙の領域の終わりに置く
             self.assertRegex(h, f'<button type="button" class="ln-plink rg-insatsu" hidden[^>]*>{self.D.K.B("gamen-insatsu-btn")}</button></div>'
                              + ("<dialog" if jigyo else '<p class="ln-pr rg-insatsu-atama">'))
             self.assertNotIn(f[:-5], y.hako["data-shita"])          # 各ページの下の左には、名前だけを出し、ID は出さない
-            self.assertEqual(rk.erabu_mondai(y, self.D.K, f == "r00009.html", self.D.name("r00009")), [])
+            self.assertEqual(rk.erabu_mondai(y, self.D.K, jigyo, self.D.name("r00009") if jigyo else ""), [])
             self.assertEqual(("ln-insp" in h, "rg-kami" in h, 'class="ln-rp rg-k"' in h), (jigyo,) * 3)          # 欄を選ぶ画面と、紙の領域は、事業・制度のページだけ
             self.assertRegex(h, self.D.K.B("gamen-insatsu-hi", hi="").partition("｜")[0] + ("</dt><dd>" if jigyo else "　") + r"令和\S+?年\d+月\d+日")
+        # 印の一覧の、下の左に出すページの名前は、一覧の題。わざと変えると、検査が止まる
+        for s, (p, d) in rg.SHIRUSHI_PAGE.items():
+            y = rk.Yomu(rg.ShirushiIchiran(self.D, s).tsukuru())
+            self.assertEqual(rk.erabu_mondai(y, self.D.K, False, self.D.K.B(d)), [])
+            y.hako["data-shita"] = "別の名前"
+            self.assertTrue(rk.erabu_mondai(y, self.D.K, False, self.D.K.B(d)))
         for h in (I.top(), rg.BuhinIchiran(self.D, rg.BUHIN_REI).tsukuru()):
             self.assertEqual(rk.Yomu(h).insatsu, 0)
 
@@ -386,6 +393,80 @@ class TestPage(unittest.TestCase):
         # 旧版の分野だけの位置づけ（事項の表の theme）も使い、同じ分野の基本施策があるときは、分野だけの行を除く
         self.assertEqual(self.D.oku("b02-78"), ["②"])
         self.assertEqual(self.D.oku("kaigo20"), ["⑱(1)"])
+
+
+class TestShirushi(unittest.TestCase):
+    """印の一覧（新型コロナと物価高騰）と、経過の行の印のリンク。"""
+
+    @classmethod
+    def setUpClass(cls):
+        cls.D = rg.Data()
+        cls.hyo = {"taio/ronten-keika": rg.rh.read_tsv("taio/ronten-keika.tsv")}
+        cls.S = {f: rg.ShirushiIchiran(cls.D, k) for k, (f, _) in rg.SHIRUSHI_PAGE.items()}
+        cls.h = {f: S.tsukuru() for f, S in cls.S.items()}
+        cls.ids = {f"{i}.html": {x["id"] for x in v} for i, v in cls.D.keika.items()}
+
+    def miru(self, f, h):
+        return rk.shirushi_kensa(self.D.K, self.hyo, self.D, f, h, self.ids)
+
+    def test_nendo(self):
+        self.assertEqual([rg.nendo_su(d) for d in ("2020-03-31", "2020-04-01", "2026-03", "2020-05")], [2019, 2020, 2025, 2020])
+        for d in ("2020", ""):
+            with self.assertRaises(SystemExit):
+                rg.nendo_su(d)
+
+    def test_gyo(self):
+        # 行の数と、2つの印が付いた行が両方に出ること。わざと変えると、検査が止まる
+        self.assertEqual({f: (len(S.rows), len({x["ronten"] for x in S.rows})) for f, S in self.S.items()}, {"corona.html": (1081, 173), "bukka.html": (295, 58)})
+        self.assertEqual(len({x["id"] for x in self.S["corona.html"].rows} & {x["id"] for x in self.S["bukka.html"].rows}), 17)
+        for f, h in self.h.items():
+            self.assertEqual(self.miru(f, h), [])
+            i, t = rg.nendo_id(list(self.S[f].nen)[0]), self.S[f].rows[0]
+            for a, z in ((rg.hi(t["hi"]), "令和1年1月1日"), (f'#{t["id"]}"', '#k0"'), (rg.E(rg.hi_bun(t["yoyaku"])), "別の文"), (f'id="{i}"', 'id="nd-1999"'),
+                         (f'<h1 class="ln-title">', '<h1 class="ln-title">池元法子'), (f'<h3>{rg.hi(t["hi"][:7])}</h3>', "<h3>池元法子</h3>"),
+                         ('<span class="ln-qshu">', '<span>池元法子</span><span class="ln-qshu">')):
+                self.assertIn(a, h)
+                self.assertTrue(self.miru(f, h.replace(a, z, 1)), a)
+
+    def test_tsuki(self):
+        # 月の行の数の合計が、年度の行の数と同じで、全部の行がどれかの月に入り、日の無い行が月の初めに来る。わざと変えると、検査が止まる
+        for f, S in self.S.items():
+            h = self.h[f]
+            self.assertEqual(sum(int(x[3]) for x in rk.RE_TSUKI.findall(h)), len(S.rows))
+            self.assertEqual(len(rk.RE_TSUKI.findall(h)), len({x["hi"][:7] for x in S.rows}))
+            for x in S.rows:
+                if len(x["hi"]) == 7:
+                    maru = h.partition(f'id="{rg.tsuki_id(x["hi"])}"')[2]
+                    self.assertTrue(all(len(y["hi"]) == 7 for y in S.rows if y["hi"].startswith(x["hi"]) and maru.index(y["id"]) < maru.index(x["id"])))
+            for a, z in (('</h3><span class="ln-hosoku"><span>', '</h3><span class="ln-hosoku"><span>9'), ('<details class="rg-naka" ', '<details class="rg-naka" open '),
+                         ('<details class="rg-naka" id="m-', '<div id="m-')):
+                self.assertIn(a, h)
+                self.assertTrue(self.miru(f, h.replace(a, z, 1)), a)
+
+    def test_shimei(self):
+        # 要約の字の中の議員の氏名は、表の字のまま出す。表の字と違えば、検査が止まる
+        h, y = self.h["corona.html"], next(x["yoyaku"] for x in self.S["corona.html"].rows if x["id"] == "k003014")
+        self.assertIn("池元法子", y)
+        self.assertEqual(h.count(rg.E(rg.hi_bun(y))), 1)
+        self.assertTrue(any("氏名" in x for x in self.miru("corona.html", h.replace(rg.E(rg.hi_bun(y)), rg.E(rg.hi_bun(y)) + "。", 1))))
+
+    def test_link(self):
+        # 事業・制度のページの印は、一覧のその月へのリンク。質問項目のページの印は、リンクにしない
+        i = next(x["ronten"] for x in self.S["corona.html"].rows if ";" in x["shirushi"])
+        ids = {f: set(rk.Yomu(h).ids) for f, h in self.h.items()}
+        h = rg.Page(self.D, i).tsukuru()
+        ng, n = rk.shirushi_link(self.D.K, self.D, i, h, ids)
+        self.assertEqual((ng, n > 0), ([], True))
+        self.assertTrue(rk.shirushi_link(self.D.K, self.D, i, h.replace("corona.html#m-", "corona.html#m-1"), ids)[0])
+        k = next(k for k, v in self.D.shitsumon.items() if any(x["shirushi"] == "新型コロナ" for x in v))
+        h = rg.Shitsumon(self.D, k).tsukuru()
+        self.assertIn('class="rg-shirushi"', h)
+        self.assertNotIn("rg-shirushi-e", h)
+
+    def test_iriguchi(self):
+        h = rg.Ichiran(self.D).top()
+        self.assertEqual([x for x in rk.Yomu(h).href if x in self.h], list(self.h))
+        self.assertGreater(h.index("corona.html"), h.index(rg.NASHI))
 
 
 class TestTsukai(unittest.TestCase):

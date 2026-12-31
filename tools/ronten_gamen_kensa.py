@@ -29,12 +29,16 @@
      表が、経過の表から数え直したものと同じで、日の順（全部のページ）。印刷の形で、紙の領域だけが出て、画面の領域が出ない。選んだ欄だけが出て、引用は、
      選んだときだけ出る。紙の幅からはみ出さず、いちばん小さい字の決まりより小さい字が無い。画面の形で、紙の領域が見えない。初めのチェック、フォーカス、
      Esc、印刷のあとにもとに戻ること。紙の領域の無いページは、全部のたたみが開いて出る（ブラウザ）
+  15. 印の一覧（新型コロナと物価高騰）：行が、表の印の付いた行と同じで、日、種類、名前、要約の字と、年度と月の分け方と、並びが表のとおり。質問した議員と
+     答弁した人の氏名の欄が無く、議員ごとの数や並びが無い（要約の字の中の氏名は、表の字と同じなら通す）。行のリンクの先の行と、事業・制度の
+     ページの印のリンクの先の月がある。月の行の開け閉め、並びの切り替え、行と印を押した先、「戻る」（ブラウザ）
 表と入力から出した字の中の「使わない」言葉は、数を出すだけで、止めない（画面の都合で、データの字を直さないため）。
 """
 import base64
 import collections
 import glob
 import gzip
+import html
 import json
 import os
 import re
@@ -224,7 +228,7 @@ def ran_mondai(y, keika):
 
 def erabu_mondai(y, K, jigyo, namae):
     """印刷する欄を選ぶ画面のチェックの行と、紙の領域の欄と、印刷の範囲の行と、各ページの上と下の欄の字。jigyo は、事業・制度のページか、namae は、
-    その名前。→ 問題の並び"""
+    下の左に出すはずの名前（事業・制度のページと、印の一覧。ほかのページは空で、字があることだけを見る）。→ 問題の並び"""
     hoshii, deru = [], []
     keika = [x for x in y.kami if x["ran"] == "s-keika"]
     if jigyo:
@@ -241,7 +245,7 @@ def erabu_mondai(y, K, jigyo, namae):
         out.append(f"印刷の範囲の行 {y.hanni}")
     h = [y.hako.get(f"data-{k}", "") for k in ("ue", "hi", "shita", "pb")]
     if h[0] != K.B("gamen-app") or not re.fullmatch(re.escape(K.B("gamen-insatsu-ue-hi", hi="\0")).replace("\0", r"令和\S+年\d+月\d+日"), h[1]) or not h[2] or not h[3] or (
-            jigyo and h[2] != namae):
+            (jigyo or namae) and h[2] != namae):
         out.append(f"各ページの上と下の欄の字 {h}")
     return out
 
@@ -528,7 +532,7 @@ def erabu(hyo, out):
          ("数値の多いページ", max(page, key=lambda i: n["suji"][i])), ("計画の記述の多いページ", max(page, key=lambda i: n["kisai"][i])),
          ("いちばん大きいページ", ookii)]
     shitsumon = max(glob.glob(os.path.join(out, "iq-*.html")), key=os.path.getsize)
-    return [(a, f"{i}.html") for a, i in e] + [("質問項目のページ", os.path.basename(shitsumon)), ("検索のページ", rg.SAGASU), ("分野の一覧", os.path.basename(bunya)), ("置く先の無いものの一覧", rg.NASHI), ("トップページ", rg.INDEX), ("使い方のページ", rg.TSUKAI),
+    return [(a, f"{i}.html") for a, i in e] + [("質問項目のページ", os.path.basename(shitsumon)), ("検索のページ", rg.SAGASU), ("分野の一覧", os.path.basename(bunya)), ("置く先の無いものの一覧", rg.NASHI), ("トップページ", rg.INDEX), *(("印の一覧", f) for f, _ in rg.SHIRUSHI_PAGE.values()), ("使い方のページ", rg.TSUKAI),
                                                            ("部品の一覧", rg.BUHIN)]
 
 
@@ -749,8 +753,8 @@ def idou_page(b, path, w, h):
         next(g)
         m += [] if "/iq-" in pg.url else ["質問項目のページへ移らない"]
         m += filter(None, g)
-    # 画面に残る論点の名前と、「この論点を閉じる」。中の「残りを表示」も開いた、いちばん長い論点で見る
-    n = pg.evaluate("(()=>{const d=[...document.querySelectorAll('.rg-naka')];d.forEach(x=>{x.open=true;x.querySelectorAll('.rg-mae').forEach(y=>y.open=true)});"
+    # 画面に残る論点の名前と、「この論点を閉じる」（印の一覧では、月の名前と「この欄を閉じる」）。中の「残りを表示」も開いた、いちばん長い論点で見る
+    n = pg.evaluate("(()=>{const d=[...document.querySelectorAll('.rg-naka')];d.forEach(x=>{x.open=true;const o=x.closest('.rg-toji');if(o)o.open=true;x.querySelectorAll('.rg-mae').forEach(y=>y.open=true)});"
                     "return (d.sort((a,b)=>b.offsetHeight-a.offsetHeight)[0]||{id:''}).id})()")
     if n and pg.evaluate("n=>document.querySelector('#'+n+'>.rg-nakain').offsetHeight>innerHeight*1.2", n):
         for k in (0.3, 0.6):
@@ -794,13 +798,15 @@ def idou_page(b, path, w, h):
     pg.close()
     # 印刷：スクリプトが動かないときも全部の欄が出る。印刷の前の準備で開き、終わると、もとに戻る
     pg = b.hiraku(path, w, h)
-    mae = pg.evaluate(HIRAITA)
+    mae, ake = pg.evaluate(HIRAITA), pg.evaluate(AKE)
     pg.emulate_media(media="print")
-    m += [f"印刷の形：{x}" for x in kami_deru(pg, None)]
+    kami = pg.locator(".rg-kami").count()          # 紙の領域の無いページ（印の一覧）は、たたみの全部が開いて出る
+    m += [f"印刷の形：{x}" for x in (kami_deru(pg, None) if kami else hiraite_deru(pg))]
     pg.evaluate("window.dispatchEvent(new Event('beforeprint'))")
-    m += [f"印刷の前の準備のあと：{x}" for x in kami_deru(pg, set(rg.KAMI_HAJIME) | set(pg.evaluate("[...document.querySelectorAll('.rg-toji[open]')].map(d=>d.parentElement.id)")))]
+    m += [f"印刷の前の準備のあと：{x}" for x in (kami_deru(pg, set(rg.KAMI_HAJIME) | set(pg.evaluate("[...document.querySelectorAll('.rg-toji[open]')].map(d=>d.parentElement.id)")))
+                                         if kami else hiraite_deru(pg, True))]
     pg.evaluate("window.dispatchEvent(new Event('afterprint'))")
-    if pg.evaluate(HIRAITA) != mae:
+    if pg.evaluate(HIRAITA) != mae or pg.evaluate(AKE) != ake:
         m.append("印刷のあとに、開いた欄がもとに戻らない")
     pg.close()
     return m
@@ -911,12 +917,13 @@ def idou_kensa(out, pages):
 
 # ページの中を移るリンク（この論点の要因・数値・経過、次の欄）と、閉じるボタンと、たたみの見出し。印刷の形には出さない
 UTSURU = '.rg-iki,.rg-iki a,.rg-nh a,.rg-owari,.rg-owari *,.rg-mae>summary,.rg-submae>summary,.rg-pcg>summary,.rg-tsuzuki>summary'
+AKE = "[...document.querySelectorAll('details')].map(d=>d.open)"          # 全部のたたみの、開け閉め
 KAMI = 680          # 印刷の本文の幅（px。A4 の縦から、左右の余白 15mm ずつを除いた 180mm）
 # 印刷の形で、出ていない中身（欄、たたみの中身、引用、説明の行）、出ている画面だけの部品、紙の幅からはみ出したもの、幅に入らない表の数
 INSATSU = """w=>{const v=e=>e.checkVisibility()&&e.getBoundingClientRect().height>0,q=s=>[...document.querySelectorAll(s)],k=e=>e.tagName+'.'+e.className+'#'+e.id;
 const x=q('body *').filter(e=>{const r=e.getBoundingClientRect();return r.width&&r.right>w+1&&e.checkVisibility()&&!e.closest('.ln-sr')});
-return {nai:q('main section.ln-sec>.ln-secb,main .rg-toji>.ln-secb,main details>:not(summary),main .inyo,main dd,main img,.rg-insatsu-atama,.ln-crumb,h1').filter(e=>!v(e)&&(e.textContent.trim()||e.tagName==='IMG')&&!e.matches('.rg-owari,.rg-hariw')&&!e.closest('.ln-pr-off')).map(k),
-deru:q('.ln-bar,.ln-side,.rg-obi,.rg-ue,.rg-hariw,.rg-hari,.rg-insatsu,.ln-insp,.ln-pr-off,.ln-more:not(.rg-midasu)>summary,UTSURU').filter(v).map(k),
+return {nai:q('main section.ln-sec>.ln-secb,main .rg-toji>.ln-secb,main details>:not(summary),main .inyo,main .rg-ichigyo,main dd,main img,.rg-insatsu-atama,.ln-crumb,h1').filter(e=>!v(e)&&(e.textContent.trim()||e.tagName==='IMG')&&!e.matches('.rg-owari,.rg-hariw')&&!e.closest('.ln-pr-off')).map(k),
+deru:q('.ln-bar,.ln-side,.rg-obi,.rg-ue,.rg-hariw,.rg-hari,.rg-insatsu,.rg-narabi,.ln-insp,.ln-pr-off,.ln-more:not(.rg-midasu)>summary,UTSURU').filter(v).map(k),
 soto:x.map(k),hyo:q('main table').filter(t=>t.getBoundingClientRect().right>w+1||t.scrollWidth>t.clientWidth+1||[...t.querySelectorAll('th,td')].some(c=>c.scrollWidth>c.clientWidth+1)).length}}""".replace("UTSURU", UTSURU)
 # 欄を選ぶ画面の形：[開いているか, 中にキーボードの位置があるか, 画面の幅に収まるか, 押せる所のいちばん低い高さ, 「印刷する」を押せるか, チェックの行（欄の id → チェック。「引用も出す」は inyo）, 外せない行]
 MADO = """()=>{const p=document.getElementById('ln-insp'),r=p.getBoundingClientRect();return {aku:p.open,naka:p.contains(document.activeElement),haba:!p.open||(r.left>=0&&r.right<=innerWidth&&r.bottom<=innerHeight&&p.scrollWidth<=p.clientWidth),
@@ -933,6 +940,14 @@ ji:Math.min(...z.filter(e=>[...e.childNodes].some(n=>n.nodeType===3&&n.data.trim
 JI_MIN = 7          # 印刷のいちばん小さい字（pt。docs/design.md 5節の「印刷の文字の大きさ」）
 JOTAI = """[[...document.querySelectorAll('details')].map(d=>d.open),[...document.querySelectorAll('.rg-kami,[data-kami]')].map(e=>e.className),
 (document.querySelector('.rg-hanni')||{}).textContent,scrollY]"""
+
+
+def hiraite_deru(pg, junbi=False):
+    """紙の領域の無いページの印刷の形で、たたみの中身が全部出て、画面だけの部品が出ていないか。junbi は、印刷の前の準備をしたあとか（たたみが全部開いているか
+    も見る）。→ 問題の並び"""
+    x = pg.evaluate(INSATSU, KAMI)
+    return [f"{t} {sorted(set(x[k]))[:4]}" for k, t in (("nai", "出ていない中身"), ("deru", "出ている画面だけの部品")) if x[k]] + (
+        [f"閉じている所 {pg.evaluate(AKE).count(False)}"] if junbi and not all(pg.evaluate(AKE)) else [])
 
 
 def kami_deru(pg, ran, inyo=False, haba=0):
@@ -1169,6 +1184,167 @@ def sagasu_browser(out, K, ids):
     return ng
 
 
+RE_ICHIGYO = re.compile(r'<li class="rg-ichigyo" data-k="([^"]+)"><p [^>]*><span [^>]*>([^<]*)</span><span [^>]*>([^<]*)</span><a href="([^"]*)">(.*?)</a></p><p>(.*?)</p></li>')
+RE_TSUKI = re.compile(r'<details class="rg-naka" id="([^"]+)"( open)?><summary><h3>([^<]*)</h3><span class="ln-hosoku"><span>(\d+)</span></span></summary>')
+
+
+def ji(h):
+    """HTML の中の字。"""
+    return html.unescape(re.sub(r"<[^>]*>", "", h))
+
+
+def shirushi_kensa(K, hyo, D, f, h, ids):
+    """印の一覧のページ1つ（ファイルの名前 f、HTML h）を、経過の表と比較する。ids は、ページ → id の集まり。→ 問題の並び"""
+    shirushi = next(v for v, k in K.data["経過の印"].items() if rg.SHIRUSHI_PAGE.get(k, ("",))[0] == f)
+    hoshii = {x["id"]: x for x in hyo["taio/ronten-keika"] if shirushi in x["shirushi"].split(";")}
+    ng, atta, nendo, kazu, tsuki, onaji = [], [], [], {}, [], set()
+    for s in re.split(r'(?=<section )', h)[1:]:
+        i, rows = re.search(r' id="([^"]+)"', s).group(1), RE_ICHIGYO.findall(s)
+        nendo.append(i)
+        kazu[i] = len(rows)
+        if s.count('class="rg-ichigyo"') != len(rows):
+            ng.append(f"{i}：行の形が違う")
+        if f'</h2><span class="ln-hosoku">{len(rows)}</span>' not in s:
+            ng.append(f"{i}：見出しの数が、行の数 {len(rows)} と違う")
+        # 月の行：全部の行がどれかの月に入り、名前と数が中の行と合い、初めは閉じている
+        g = re.split(r'(?=<details class="rg-naka")', s)
+        naka, n_tsuki = {}, 0
+        for t in g[1:]:
+            m, ks = RE_TSUKI.match(t), [r[0] for r in RE_ICHIGYO.findall(t)]
+            if not m or m.group(2) or m.group(3) != rg.hi(m.group(1)[2:]) or int(m.group(4)) != len(ks) or not ks:
+                ng.append(f"{i}：月の行の形か、名前か、数が違う（{t[:60]}）")
+                continue
+            tsuki.append(m.group(1))
+            n_tsuki += int(m.group(4))
+            naka.update((k, m.group(1)) for k in ks)
+        if n_tsuki != len(rows) or 'class="rg-ichigyo"' in g[0]:
+            ng.append(f"{i}：月の行の数の合計 {n_tsuki} が、年度の行の数 {len(rows)} と違うか、月に入っていない行がある")
+        for k, d, shu, a, na, y in rows:
+            atta.append(k)
+            x = hoshii.get(k)
+            if not x:
+                ng.append(f"{k}：表に、この印の付いた行が無い")
+                continue
+            if naka.get(k) != "m-" + x["hi"][:7]:
+                ng.append(f"{k}：月が違う（{x['hi']} が {naka.get(k)}）")
+            t, tk = (int(z) for z in x["hi"].split("-")[:2])
+            if i != f"nd-{t if tk >= 4 else t - 1}":          # 4月から翌年3月まで
+                ng.append(f"{k}：年度の欄が違う（{x['hi']} が {i}）")
+            shurui = K.D("経過の種類", x["shu"]) if x["shu"] not in rh.SHITSUMON else K.B(
+                "rg-iinkai" if x["toi"].startswith("sp:") else "mcp-issue-ippan" if x["toi"].startswith("iq:") else "mcp-issue-shitsugi")
+            if (d, shu, ji(na)) != (rg.hi(x["hi"]), shurui, D.name(x["ronten"])):
+                ng.append(f"{k}：日か種類か名前が、表と違う（{d} {shu} {ji(na)}）")
+            if ji(y) != rg.hi_bun(x["yoyaku"]):
+                ng.append(f"{k}：要約の字が、表と違う")
+            else:
+                onaji.add(k)
+            if a != f"{x['ronten']}.html#{k}" or k not in ids.get(f"{x['ronten']}.html", ()):
+                ng.append(f"{k}：リンクの先の行が無い（{a}）")
+    if sorted(atta) != sorted(hoshii):
+        ng.append(f"表の行 {len(hoshii)}、出した行 {len(atta)}")
+    jun = [(hoshii[k]["hi"], hoshii[k]["ronten"]) for k in atta if k in hoshii]
+    if [a for a, _ in jun] != sorted(a for a, _ in jun) or nendo != sorted(nendo) or tsuki != sorted(set(tsuki)):
+        ng.append("日付の古い順に並んでいない")
+    if sum(a != b for a, b in zip(jun, jun[1:])) != len(set(jun)) - 1:
+        ng.append("同じ日の同じ事業・制度の行が、続いていない")
+    hiraku = re.findall(r'<section [^>]*id="([^"]+)"[^>]*><details class="rg-toji" open>', h)
+    if hiraku != [max(kazu, key=kazu.get)]:
+        ng.append(f"初めに開いている欄 {hiraku}")
+    # 表の字と同じ要約だけを除いた残りに、氏名が無いか（氏名の欄も、議員ごとの見出し、数、並びも、残りに氏名が出るので、ここで止まる）
+    h = RE_ICHIGYO.sub(lambda m: m.group(0).replace(f"<p>{m.group(6)}</p></li>", "</li>") if m.group(1) in onaji else m.group(0), h)
+    t = re.sub(r"\s", "", ji(re.sub(r"<(script|style).*?</\1>", "", h, flags=re.S)))
+    return ng + [f"要約のほかの所に、発言者の氏名がある（{n}）" for n in sorted({re.sub(r"\s", "", x["name"]) for x in D.sid.values() if x["name"]}) if len(n) > 2 and n in t]
+
+
+def shirushi_link(K, D, i, h, ids):
+    """事業・制度のページ1つの、経過の行の印のリンクが、表の印と同じで、行き先の月があるか。→ (問題の並び, リンクのある行の数)"""
+    gyo = re.split(r'<(?:article|div) class="(?:ln-qa|rg-gyo)" id="(k\d+)"', h)
+    atta = {k: re.findall(r'<a class="rg-shirushi-e" href="([^"#]*)#([^"]*)"><span class="rg-shirushi">([^<]*)</span>', s) for k, s in zip(gyo[1::2], gyo[2::2])}
+    ng, n = [], 0
+    for x in D.keika[i]:
+        hoshii = [(rg.SHIRUSHI_PAGE[k][0], "m-" + x["hi"][:7], K.rg[k]) for s in x["shirushi"].split(";") if s
+                  for k in [K.data["経過の印"][s]] if k in rg.SHIRUSHI_PAGE]
+        n += bool(hoshii)
+        if atta.get(x["id"], []) != hoshii or any(z not in ids.get(a, ()) for a, z, _ in hoshii):
+            ng.append(f"{i} {x['id']}：印のリンク {atta.get(x['id'])}")
+    return ng, n
+
+
+NARABI = """()=>{const v=(s,f)=>[...document.querySelectorAll(s)].map(f);return {ran:v('main section.ln-sec',e=>e.id),tsuki:v('.rg-jun .rg-naka',e=>e.id),gyo:v('.rg-ichigyo',e=>e.dataset.k),obi:v('.rg-obi a',e=>e.hash.slice(1)),
+menu:v('.ln-side a[data-spy]',e=>e.hash.slice(1)),osu:v('.rg-narabi button',e=>e.getAttribute('aria-pressed')),tsugi:v('.rg-owari>a',e=>e.hidden?'':e.hash.slice(1)+e.textContent),na:v('main section.ln-sec h2',e=>e.textContent)}}"""
+OSERU_SHIRUSHI = """()=>[...document.querySelectorAll('.rg-narabi button,.rg-ichigyo a,.rg-ie a,.rg-shirushi-e')].map(e=>[e.className||e.textContent.slice(0,12),e.getBoundingClientRect().height]).filter(x=>x[1]&&x[1]<%d).slice(0,4)""" % OSERU
+
+
+def shirushi_browser(out, K):
+    """印の一覧を、ブラウザで動かす：月の行の開け閉め、並びの切り替え、行を押した先、「戻る」、印を押した先、スクリプトが動かないときの形。→ 問題の並び"""
+    ng = []
+    with Browser() as b:
+        for f, _ in rg.SHIRUSHI_PAGE.values():
+            for w, h in ((390, 844), (1280, 900)):
+                m = []
+                pg = b.hiraku(os.path.join(out, f), w, h, ugoki=False)
+                mae = pg.evaluate(NARABI)
+                m += [f"押せる所の高さ {x}" for x in pg.evaluate(OSERU_SHIRUSHI)]
+                # 初めは、行のいちばん多い年度だけが開き、月は全部閉じている。月の行を押すと開き、もう1度押すと閉じる
+                if [x[:3] for x in pg.evaluate(HIRAITA)] != ["nd-"] or pg.locator(".rg-ichigyo:visible").count():
+                    m.append(f"初めに開いているもの {pg.evaluate(HIRAITA)}")
+                t = pg.locator(".rg-toji[open] .rg-naka").first
+                for hiraku in (True, False):
+                    t.locator("summary").click()
+                    if pg.locator(".rg-ichigyo:visible").count() != (t.locator(".rg-ichigyo").count() if hiraku else 0):
+                        m.append("月の行を押しても、開かないか、閉じない")
+                pg.locator(".rg-narabi button").nth(1).click()
+                ato = pg.evaluate(NARABI)
+                if any(ato[k] != mae[k][::-1] for k in ("ran", "tsuki", "gyo", "obi", "menu", "osu", "na")) or len(set(mae["ran"])) < 2 or mae["osu"] != ["true", "false"]:
+                    m.append("並びの切り替えで、順が逆にならない")
+                for x in (mae, ato):
+                    if x["tsugi"] != [i + K.B("rg-tsugi", name=t) for i, t in zip(x["ran"][1:], x["na"][1:])] + [""]:
+                        m.append(f"次の欄へのリンクが、並びと違う {x['tsugi']}")
+                # 新しい順のまま、論点に付く行を押し、「戻る」で戻る。印を押すと、一覧の年度の欄と月が開く
+                k = pg.evaluate("""()=>{const a=[...document.querySelectorAll('.rg-toji[open] .rg-ichigyo a')];return a[a.length>>1].closest('li').dataset.k}""")
+                pg.locator(f'.rg-naka:has([data-k="{k}"])>summary').click()
+                g = modoru(pg, pg.locator(f'[data-k="{k}"] a'), f"行 {k}")
+                next(g)
+                x = pg.evaluate("""k=>{const e=document.getElementById(k),r=e&&e.getBoundingClientRect(),n=e&&e.closest('.rg-naka');return [location.hash.slice(1),!!r&&r.height>0&&r.top>=0&&r.top<innerHeight,!n||n.open]}""", k)
+                if x != [k, True, True]:
+                    m.append(f"行 {k} を押した先で、論点が開かないか、行が見えない {x}")
+                m += [f"押せる所の高さ {x}" for x in pg.evaluate(OSERU_SHIRUSHI)]
+                pg.wait_for_timeout(400)          # いまの位置を残す 250ms のタイマーが済んでから戻る（済む前だと、検査の側が、戻り終わる前に進む）
+                m += filter(None, g)
+                if pg.evaluate(NARABI) != ato:
+                    m.append("「戻る」で、並びがもとに戻らない")
+                pg.locator(f'[data-k="{k}"] a').click()
+                pg.wait_for_load_state()
+                pg.evaluate(TOMARU)
+                a = pg.locator(f'[id="{k}"] a.rg-shirushi-e[href^="{f}"]')
+                saki = a.get_attribute("href").partition("#")[2]
+                a.click()
+                pg.wait_for_load_state()
+                pg.evaluate(TOMARU)
+                y = pg.evaluate(MIDASHI, "#" + saki)
+                if f"/{f}#" not in pg.url or not y["mieru"] or pg.evaluate("k=>{const t=document.querySelector(`[data-k=${k}]`);return t.checkVisibility()&&t.closest('.rg-naka').id}", k) != saki:
+                    m.append(f"印を押した先の月 {saki} が開かないか、見えない {y}")
+                # 初めは閉じている年度へ移るとき
+                toji = mae["ran"][-1]
+                pg.goto("file://" + os.path.abspath(os.path.join(out, rg.INDEX)))
+                pg.goto("file://" + os.path.abspath(os.path.join(out, f)) + "#" + toji)
+                pg.evaluate(TOMARU)
+                if not pg.evaluate("i=>document.querySelector('#'+i+'>details').open", toji) or not pg.evaluate(MIDASHI, "#" + toji)["mieru"]:
+                    m.append(f"閉じた年度の欄 {toji} が開かない")
+                m += pg.mondai
+                pg.close()
+                pg = b.hiraku(os.path.join(out, f), w, h, js=False)
+                if pg.locator(".rg-narabi button:visible").count():
+                    m.append("スクリプトが動かないとき、並びの切り替えが見える")
+                pg.close()
+                ng += [f"{f} 幅{w}：{x}" for x in m]
+        for f in (rg.INDEX, rg.SAGASU):
+            pg = b.hiraku(os.path.join(out, f), 390)
+            ng += [f"{f}：押せる所の高さ {x}" for x in pg.evaluate(OSERU_SHIRUSHI)]
+            pg.close()
+    return ng
+
+
 def gazo(out, saki, pages):
     """PC（幅1280px）とスマホ（幅390px）で、ページ全体（zentai）と、開いた直後の画面（hajime）を撮る。長いページは、分けて撮ってつなぐ。"""
     from io import BytesIO
@@ -1223,9 +1399,9 @@ def kensa(out=rg.OUT):
     page = [x["id"] for x in hyo["teigi/ronten-page"]]
     files = {f for f in os.listdir(out) if f.endswith(".html")}
     bunya = [rg.bunya_file(chr(c)) for c in (*range(0x2460, 0x2474), *range(0x3251, 0x325f))]       # ①〜⑳、㉑〜㉞
-    hoshii = {f"{i}.html" for i in page} | set(bunya) | {rg.INDEX, rg.SAGASU, rg.BUHIN, rg.TSUKAI} | set(shitsumon)
+    hoshii = {f"{i}.html" for i in page} | set(bunya) | {rg.INDEX, rg.SAGASU, rg.BUHIN, rg.TSUKAI} | {f for f, _ in rg.SHIRUSHI_PAGE.values()} | set(shitsumon)
     miru("ページを持つ論点の全部と、質問項目の全部と、34の分野の一覧と、検索のページと、トップページと、使い方のページと、部品の一覧がある", [f"無い：{x}" for x in sorted(hoshii - files)]
-         + [f"余り：{x}" for x in sorted(files - hoshii - {rg.NASHI})], f"事業・制度のページ {len(page)}、質問項目のページ {len(shitsumon)}、一覧 {len(files) - len(page) - len(shitsumon) - 4}")
+         + [f"余り：{x}" for x in sorted(files - hoshii - {rg.NASHI})], f"事業・制度のページ {len(page)}、質問項目のページ {len(shitsumon)}、一覧 {len(files) - len(page) - len(shitsumon) - 4 - len(rg.SHIRUSHI_PAGE)}、印の一覧 {len(rg.SHIRUSHI_PAGE)}")
 
     want, kasanari = inyo_hoshii(hyo, nozoku)
     for k, v in D.shitsumon.items():           # 質問項目のページの引用は、事業・制度のページと同じ行の引用
@@ -1248,7 +1424,7 @@ def kensa(out=rg.OUT):
             keika_id[x["ronten"]].append(x["id"])
     mihon = K.B("rg-mihon")
     ids, link = {}, {}
-    p_erabu, p_kami, n_kami = [], [], 0
+    p_erabu, p_kami, n_kami, ichi_dai = [], [], 0, {f: K.B(d) for f, d in rg.SHIRUSHI_PAGE.values()}
     p_insatsu, insatsu = [], hoshii - {rg.INDEX, rg.SAGASU, rg.BUHIN} | (files & {rg.NASHI})        # 印刷のボタンを置くページ
     for f in sorted(files):
         with open(os.path.join(out, f), encoding="utf-8") as fh:
@@ -1266,7 +1442,7 @@ def kensa(out=rg.OUT):
         if y.insatsu != (f in insatsu) or (f in y.zenbu.split("\n")) != (f in insatsu):
             p_insatsu.append(f"{f}：印刷のボタン {y.insatsu} か、ファイルの名前")
         if f in insatsu:
-            p_erabu += [f"{f}：{x}" for x in erabu_mondai(y, K, i in kiroku["page"], D.name(i) if i in kiroku["page"] else "")]
+            p_erabu += [f"{f}：{x}" for x in erabu_mondai(y, K, i in kiroku["page"], D.name(i) if i in kiroku["page"] else ichi_dai.get(f, ""))]
         p_giin += [f"{f}：{m.group(0)!r}" for m in RE_GIIN_KAZU.finditer(y.zenbu)]
         p_tatami += [f"{f}：論点1つの中の「残りを表示」 {n}" for n in y.mae if n > 1]
         if f == rg.TSUKAI:
@@ -1333,6 +1509,18 @@ def kensa(out=rg.OUT):
           + "、".join(f"{a} {n}" for a, n in data_ng.most_common(8)))
     miru("ページの枠（検索エンジンの設定、上の帯の下の1行、読み込むもの、id）", p_waku)
     miru("リンクの先がある", p_link)
+    p_ichi, p_shirushi, n_shirushi = [], [], 0
+    for f, _ in rg.SHIRUSHI_PAGE.values():
+        with open(os.path.join(out, f), encoding="utf-8") as fh:
+            p_ichi += [f"{f}：{x}" for x in shirushi_kensa(K, hyo, D, f, fh.read(), ids)]
+        p_ichi += [f"{a}：{f} へのリンクが無い" for a in (rg.INDEX, rg.SAGASU) if f not in link.get(a, [])]
+    for i in page:
+        with open(os.path.join(out, f"{i}.html"), encoding="utf-8") as fh:
+            x, n = shirushi_link(K, D, i, fh.read(), ids)
+        p_shirushi, n_shirushi = p_shirushi + x, n_shirushi + n
+    miru("印の一覧の行が、表の印の付いた行と同じで、日、種類、名前、要約、年度、月、並びが表のとおり。月の行の数の合計が年度の行の数と同じ。要約のほかに発言者の氏名が無く、行のリンクの先がある", p_ichi,
+         "、".join(f"{f} {x['gyo']:,}" for f, x in kiroku["ichiran"].items()))
+    miru("事業・制度のページの経過の行の印が、表の印と同じで、印の一覧のその月へ移れる", p_shirushi, f"印のリンクのある行 {n_shirushi:,}")
     miru("部品の一覧へのリンクが、どのページにも無い", [f for f in link if any(h.partition("#")[0] == rg.BUHIN for h in link[f])])
     miru("論点1つの中の「残りを表示」が、1つまで", p_tatami)
     miru("経過と数値の「残りを表示」の、種類と数が、たたみの中の行と合う", p_nokori, f"見た所 {n_nokori:,}")
@@ -1362,6 +1550,7 @@ def kensa(out=rg.OUT):
         pages = erabu(hyo, out)
         miru("検索のページで、決まった言葉の結果が出て、結果から行くリンクの先がある", sagasu_browser(out, K, ids), "入れた言葉 " + "、".join(f"「{q}」" for q, _ in SAGASU_REI)
              + "、同じ結果になる組 " + "、".join(f"「{x}」と「{y}」" for x, y in SAGASU_ONAJI))
+        miru("印の一覧で、月の行の開け閉め、並びの切り替え、行と印を押した先、「戻る」が決まりのとおり", shirushi_browser(out, K), "幅 390・1280px")
         miru("ブラウザで開いて、横のはみ出し、小さい字、誤り、外への通信が無い", browser_kensa(out, pages),
              f"幅 {'・'.join(map(str, HABA))}px：" + "、".join(f"{a} {f}" for a, f in pages))
         miru("押せる所の高さ、欄の帯、ページの上へ、左のメニュー、印刷の形", utsuri_kensa(out, pages), "幅 390・1280px")
