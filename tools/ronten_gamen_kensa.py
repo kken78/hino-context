@@ -103,6 +103,7 @@ class Yomu(HTMLParser):
         self.erabu, self.midashi = [], {}   # 印刷する欄を選ぶ画面のチェックの行 [欄の id（「全部の論点」の行は空）, 初めのチェック, 字の並び]、欄の id → 見出しと数の字
         self.hanni = ""                     # 印刷の範囲の行
         self.kami, self.kami_ran, self.kami_ji = [], [], {}      # 紙の領域：表の行 dict(k=表の行の字, ran=欄, cells=欄の字, yo=要約, inyo=引用)、欄 (id, 初めに出すか)、欄 → 引用のほかの字
+        self.kami_h3 = []                   # 紙の領域の、枠の中の見出し
         self.krow = None                    # いま中にいる、紙の領域の表の行
         self.feed(h)
         self.close()
@@ -133,7 +134,8 @@ class Yomu(HTMLParser):
         if any("rg-kami" in x[3].split() for x in self.st):
             if t in ("h2", "tr"):          # 前の行の終わりの議員の氏名と、次の枠の見出しの論点の番号や、次の行の初めの字は、続けて読まない
                 self.zenbu += "\n"
-            if t == "tr" and "rg-kz" in a.get("class", "").split():          # 紙の途中で切ってよい行の中身。行の名前は、前の見出しの行にある
+            self.kami_h3 += [""] if t == "h3" else []
+            if t == "tr" and {"rg-kz", "rg-kq"} & set(a.get("class", "").split()):          # 紙の途中で切ってよい行の中身（行の名前は、前の見出しの行にある）と、前の行の引用
                 self.krow = self.kami[-1]
             elif t == "tr" and "rg-kf" not in a.get("class", "").split():
                 # kire は、紙の途中で切ってよい行か（行の名前が、続きの紙にくり返して出る見出しの行にある）
@@ -141,7 +143,7 @@ class Yomu(HTMLParser):
                 self.kami.append(self.krow)
             elif t in ("td", "th") and self.krow and "rg-kk" not in a.get("class", "").split():
                 self.krow["cells"].append("")
-            elif t in ("br", "p") and self.krow:
+            elif t in ("br", "p") and self.krow and not any(x[0] == "blockquote" for x in self.st):          # 引用の中の改行は、欄の字に数えない
                 self.krow["cells"][-1] += "\n"
         kado = next((x[4] for x in reversed(self.st) if x[0] == "article"), "")          # いま中にいる、質問と答弁の行の id
         if t == "li" and kado and any(x[3] == "rg-gian" for x in self.st):
@@ -210,6 +212,8 @@ class Yomu(HTMLParser):
                 self.krow["inyo"] += d if inyo else ""
             if inyo:
                 return
+            if self.st[-1][0] == "h3":
+                self.kami_h3[-1] += d
             if self.kami_ran:
                 self.kami_ji[self.kami_ran[-1][0]] += d
         q = next((x[1] for x in reversed(self.st) if x[1]), None)
@@ -240,7 +244,7 @@ def erabu_mondai(y, K, jigyo, namae):
     hoshii, deru = [], []
     keika = [x for x in y.kami if x["ran"] == "s-keika"]
     if jigyo:
-        hoshii.append(["s-setsumei", True, [K.B("rg-kami-setsumei")] if any(x[0] == "s-setsumei" for x in y.kami_ran) and K.B("rg-kami-ichiran") in y.kami_ji["s-setsumei"] else y.midashi["s-setsumei"]])
+        hoshii.append(["s-setsumei", True, [K.B("rg-kami-setsumei")] if K.B("rg-ronten") in y.kami_h3 else y.midashi["s-setsumei"]])
         if keika:
             hoshii += [["s-nendo", True, [K.B("rg-kami-nendo")]], ["s-keika", True, [K.B("rg-insatsu-keika").split("／")[0]]]]
             hoshii += [["", False, [K.B("rg-insatsu-inyo")]]] if any(x["inyo"] for x in keika) else []
@@ -291,13 +295,24 @@ def kami_mondai(y, D, i, w, nozoku, onaji):
             aru_hazu += [D.shitsumon_mei(D.shitsumon_no(x))] if x["toi"].startswith("iq:") else D.gian_narabi(x) if len(D.gian_narabi(x)) <= rg.MISERU_GIAN else [
                 f'{B("rg-gian-taisho")}（{len(D.gian_narabi(x))}）']
         out += [f"{q}：右の欄に「{t}」が無い" for t in aru_hazu if t not in migi]
+    def sue(t, x):          # 文の下に添える字：これからは、時期と、その後。計画の記述は、引用の見出しと、書き写しの字の注
+        if t == "korekara":
+            return (f'\n{B("hyo-jiki")}：{x["jiki"]}' if x["jiki"] else "") + (f'\n{B("rg-sonogo")}：{bun(x["sonogo"], x["sonogo_jotai"])}' if x["sonogo"] else "")
+        if t == "kisai" and x["inyo"]:
+            return "\n" + B("rg-inyo") + (f'\n{K.D("引用の字の種類", x["inyo_shu"])}' if x["inyo_shu"] in K.data["引用の字の種類"] else "")
+        return ""
     for t, c, j, n in (("yoin", "yoin", "yoin_jotai", 0), ("korekara", "nani", "nani_jotai", 0), ("kisai", "naiyo", "naiyo_jotai", 1)):
         for x in getattr(D, t)[i]:
             if x["_q"] in gyo:
-                onaji_ji(x["_q"], "文", gyo[x["_q"]]["cells"][n], bun(x[c], x[j]))
+                onaji_ji(x["_q"], "文", gyo[x["_q"]]["cells"][n], bun(x[c], x[j]) + sue(t, x))
+    # 数値と計画の記述の引用：画面の引用と同じに、表の字と、改行も含めて同じ
+    for x in D.suji[i] + D.kisai[i]:
+        if x["_q"] in gyo:
+            onaji_ji(x["_q"], "引用", gyo[x["_q"]]["inyo"], x["inyo"].replace("\\n", "\n"))
     for x in D.suji[i]:
         kj = "、".join(x[c] for c in ("kubun", "jiten") if x[c]) or nashi
         onaji_ji(x["_q"], "数値", gyo[x["_q"]]["cells"][:4], [[x["komoku"], kj, x["atai"], x["shurui"] or nashi]])
+        onaji_ji(x["_q"], "引用の行", gyo[x["_q"]]["cells"][5:], [["\n" + B("rg-inyo")] if x["inyo"] else []])
     for x in D.yosan[i]:
         v, c = D.jigyo(x["jigyo"]), gyo[x["_q"]]["cells"]
         onaji_ji(x["_q"], "予算", [c[0], c[1].split("\n")[0], c[2]], [[v["nendo"], v["name"], v["gaku"]]])
@@ -312,6 +327,7 @@ def kami_mondai(y, D, i, w, nozoku, onaji):
     out += [f"紙の途中で切ってよい行が、決まりと違う {chigau[:4]}"] if chigau or any(x["kire"] and not x["cells"][0] for x in y.kami) else []
     setsumei = y.kami_ji["s-setsumei"]
     out += [f"説明の文が無い（{t[:20]}）" for t in rg.bun_wakeru(D.page[i]["setsumei"]) if rg.hi_bun(t) not in setsumei]
+    out += [f"説明と、論点の一覧の見出し {y.kami_h3}"] if y.kami_h3 != ([K.T("項目の表 nani"), B("rg-ronten")] if D.naka.get(i) else []) else []
     out += [f"論点の一覧に {n} の名前が無い" for n in D.naka.get(i, []) if D.name(n) not in setsumei]
     return out + nendo_mondai(y, D, i)
 
@@ -941,11 +957,11 @@ soto:x.map(k),hyo:q('main table').filter(t=>t.getBoundingClientRect().right>w+1|
 MADO = """()=>{const p=document.getElementById('ln-insp'),r=p.getBoundingClientRect();return {aku:p.open,naka:p.contains(document.activeElement),haba:!p.open||(r.left>=0&&r.right<=innerWidth&&r.bottom<=innerHeight&&p.scrollWidth<=p.clientWidth),
 takasa:Math.min(...[...p.querySelectorAll('label,button')].map(e=>e.getBoundingClientRect().height)),oseru:!p.querySelector('[data-ins="suru"]').disabled,
 erabu:Object.fromEntries([...p.querySelectorAll('input')].map(c=>[c.dataset.ryoiki||'inyo',c.checked])),hazusenai:[...p.querySelectorAll('input:disabled')].map(c=>c.dataset.ryoiki)}}"""
-# 印刷の形の紙の領域：出ている欄、出ている画面の領域と画面だけの部品、経過の行の数と出ている数、引用の数と出ている数、頭と終わりが出ているか、紙の幅からはみ出したもの、
+# 印刷の形の紙の領域：出ている欄、出ている画面の領域と画面だけの部品、経過の行の数と出ている数、欄ごとの引用の数と出ている数、頭と終わりが出ているか、紙の幅からはみ出したもの、
 # 幅に入らない表、いちばん小さい字（pt）、印刷の範囲の行
 KAMI_JS = """w=>{const v=e=>e.checkVisibility()&&e.getBoundingClientRect().height>0,q=s=>[...document.querySelectorAll(s)],k=e=>e.tagName+'.'+e.className+'#'+e.id;
-const z=q('.rg-kami *').filter(v),g=q('[data-kami="s-keika"] tr[data-k]'),i=q('.rg-kq');
-return {ran:q('[data-kami]').filter(v).map(e=>e.dataset.kami),zen:q('[data-kami]').map(e=>e.dataset.kami),deru:q('.ln-shell,.ln-shell *,.ln-bar,.rg-mihon,.ln-foot,.ln-insp').filter(v).map(k).slice(0,4),gyo:[g.length,g.filter(v).length],inyo:[i.length,i.filter(v).length],
+const z=q('.rg-kami *').filter(v),g=q('[data-kami="s-keika"] tr[data-k]'),i=q('[data-kami]').map(e=>[e.dataset.kami,[...e.querySelectorAll('.rg-kq')]]).filter(x=>x[1].length);
+return {ran:q('[data-kami]').filter(v).map(e=>e.dataset.kami),zen:q('[data-kami]').map(e=>e.dataset.kami),deru:q('.ln-shell,.ln-shell *,.ln-bar,.rg-mihon,.ln-foot,.ln-insp').filter(v).map(k).slice(0,4),gyo:[g.length,g.filter(v).length],inyo:i.map(x=>[x[0],x[1].length,x[1].filter(v).length]),
 waku:q('.rg-kh,.rg-kh h1,.rg-kh .ln-crumb,.rg-hanni,.ln-prowari').filter(v).length,soto:z.filter(e=>e.getBoundingClientRect().right>w+1).map(k).slice(0,4),
 hyo:q('.rg-kami table').filter(v).filter(t=>t.scrollWidth>t.clientWidth+1||[...t.querySelectorAll('th,td')].some(c=>v(c)&&c.scrollWidth>c.clientWidth+1)).length,
 ji:Math.min(...z.filter(e=>[...e.childNodes].some(n=>n.nodeType===3&&n.data.trim())).map(e=>parseFloat(getComputedStyle(e).fontSize)))*.75,hanni:document.querySelector('.rg-hanni').textContent}}"""
@@ -970,7 +986,7 @@ def tsuki_deru(pg, K, junbi=False):
     x, y = pg.evaluate(INSATSU, KAMI), pg.evaluate(TSUKI_JS)
     out = [f"{t} {sorted(set(x[k]))[:4]}" for k, t in (("nai", "出ていない中身"), ("deru", "出ている画面だけの部品")) if x[k]]
     out += [f"画面の開け閉めと違う{t} {y[k]}" for k, t in (("gyo", "行"), ("tsuki", "月"), ("nendo", "年度")) if y[k]]
-    hanni = "、".join(y["aku"]) or K.B("gamen-insatsu-nashi")
+    hanni = "、".join(y["aku"]) or K.B("rg-ichi-hanni")
     if (y["hanni"], y["deru"], y["owari"]) != ((hanni, True, True) if junbi else ("", False, True)):
         out.append(f"印刷の範囲の行 {y['hanni']}（出ている {y['deru']}）、開いている月 {y['aku']}")
     return out
@@ -1010,7 +1026,8 @@ def kami_deru(pg, ran, inyo=False, haba=0):
     keika = "s-keika" in ran
     out = [f"出ている欄 {x['ran']}、選んだ欄 {sorted(ran)}"] if x["ran"] != [i for i in x["zen"] if i in ran] else []
     out += [f"画面の領域が出ている {x['deru']}"] if x["deru"] else []
-    out += [f"経過の行 {x['gyo']}、引用 {x['inyo']}"] if x["gyo"][1] != x["gyo"][0] * keika or x["inyo"][1] != x["inyo"][0] * (keika and inyo) else []
+    out += [f"経過の行 {x['gyo']}"] if x["gyo"][1] != x["gyo"][0] * keika else []
+    out += [f"引用 {t}" for t in x["inyo"] if t[2] != t[1] * (inyo and t[0] in ran)]          # 出している欄の引用だけが、全部出る
     out += [f"頭か終わりが出ていない（{x['waku']}）"] if x["waku"] != 5 else []
     out += [f"いちばん小さい字 {x['ji']}pt"] if x["ji"] < JI_MIN else []
     if haba:
@@ -1020,7 +1037,7 @@ def kami_deru(pg, ran, inyo=False, haba=0):
 
 def erabu_kensa(b, path, w, h, K):
     """印刷する欄を選ぶ画面を、ブラウザで動かす：何も開いていないとき、論点を1つと数値の欄（無ければ、ほかの閉じた欄）を開いたとき、全部を選んだ
-    とき、引用だけを足したとき、経過を外したとき、ボタンを使わないとき。→ 問題の並び"""
+    とき、引用だけを足したとき、引用を足して、経過のほかの全部を選んだとき（ほかの欄の引用は出る）、ボタンを使わないとき。→ 問題の並び"""
     m = []
     nashi, ari = K.B("rg-insatsu-keika").split("／")
     for na in ("何も開かない", "論点と欄を開く", "全部を選ぶ", "引用も出す", "経過を外す", "ボタンを使わない"):
@@ -1029,7 +1046,7 @@ def erabu_kensa(b, path, w, h, K):
         if pg.evaluate("[...document.querySelectorAll('.ln-pr,.ln-pr *')].some(e=>e.checkVisibility())"):
             m.append(f"{na}：画面の形に、紙の領域が見えている")
         zen = pg.evaluate("[...document.querySelectorAll('[data-kami]')].map(e=>e.dataset.kami)")
-        aru = pg.locator(".rg-kq").count() > 0
+        aru = pg.locator("#ln-insp input[data-inyo]").count() > 0          # 「引用も出す」の行があるか
         if na in ("論点と欄を開く", "ボタンを使わない"):
             pg.evaluate("()=>{const n=document.querySelector('.rg-naka');if(n)n.open=true;const d=document.querySelector('#s-suji>.rg-toji')||document.querySelector('.rg-toji:not([open])');if(d)d.open=true}")
         hiraita = set(pg.evaluate("[...document.querySelectorAll('.rg-toji[open]')].map(d=>d.parentElement.id)"))
@@ -1061,8 +1078,10 @@ def erabu_kensa(b, path, w, h, K):
                 pg.check("#ln-insp input[data-inyo]")
                 inyo = na == "引用も出す"
             if na == "経過を外す" and "s-keika" in zen:
+                for c in pg.locator("#ln-insp input[data-ryoiki]:not(:disabled)").all():
+                    c.check()
                 pg.uncheck('#ln-insp input[data-ryoiki="s-keika"]')
-                deru.discard("s-keika")
+                deru, inyo = set(zen) - {"s-keika"}, aru
             pg.click('[data-ins="suru"]')
             pg.wait_for_function("window.KAI===1", timeout=20000)
             pg.emulate_media(media="print")
@@ -1103,7 +1122,7 @@ def insatsu_kensa(out, pages, K):
                         m.append("各ページの上と下の欄の決まりが無い")
                 if kami:
                     ran = set(pg.evaluate("[...document.querySelectorAll('[data-kami]')].map(e=>e.dataset.kami)")) if js else None
-                    m += [f"紙の領域（スクリプト{'あり' if js else 'なし'}）：{x}" for x in kami_deru(pg, ran, js, KAMI)]
+                    m += [f"紙の領域（スクリプト{'あり' if js else 'なし'}）：{x}" for x in kami_deru(pg, ran, js and pg.locator("#ln-insp input[data-inyo]").count() > 0, KAMI)]
                     pg.close()
                     continue
                 x = pg.evaluate(INSATSU, KAMI)
@@ -1429,7 +1448,7 @@ def shirushi_kensa(K, hyo, D, f, h, ids):
         ng.append(f"初めに開いている欄 {hiraku}")
     # 印刷の終わりの範囲の行は、空で置き、スクリプトが、開いている月の名前か、開いた月が無いことを示す字を入れる
     a, z = K.B("gamen-insatsu-hanni", bun="").split("｜")
-    if h.count(f'<dt>{rg.E(a)}</dt><dd>{rg.E(z)}<span class="rg-hanni" data-nashi="{rg.E(K.B("gamen-insatsu-nashi"))}"></span></dd>') != 1 or h.count(f'>{rg.E(K.B("gamen-insatsu-owari"))}<') != 1:
+    if h.count(f'<dt>{rg.E(a)}</dt><dd>{rg.E(z)}<span class="rg-hanni" data-nashi="{rg.E(K.B("rg-ichi-hanni"))}"></span></dd>') != 1 or h.count(f'>{rg.E(K.B("gamen-insatsu-owari"))}<') != 1:
         ng.append("印刷の範囲の行が無いか、形が違う")
     # 表の字と同じ要約だけを除いた残りに、氏名が無いか（氏名の欄も、議員ごとの見出し、数、並びも、残りに氏名が出るので、ここで止まる）
     h = RE_ICHIGYO.sub(lambda m: m.group(0).replace(f"<p>{m.group(6)}</p></li>", "</li>") if m.group(1) in onaji else m.group(0), h)
