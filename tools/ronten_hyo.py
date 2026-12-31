@@ -16,7 +16,7 @@ ID の台帳は、読んでから書く。台帳にある物は台帳の ID を�
   python3 -B tools/ronten_hyo.py
       12の表と、上の3つのファイルを作って書く。
   python3 -B tools/ronten_hyo.py --kensa
-      作り直し、コミット済みのファイルと1字も違わないことを確認し、44の検査を行う（tools/kensa.py に入っている）。違いか、止まった
+      作り直し、コミット済みのファイルと1字も違わないことを確認し、45の検査を行う（tools/kensa.py に入っている）。違いか、止まった
       検査があれば、件数と該当を示して終了コード 1 で終わる。ファイルは書かない。
 
 入力の場所は tools/inputs.py と同じ（環境変数 HINO_CONTEXT_INPUTS）。inputs-ronten.lock.json の SHA のファイルを
@@ -644,12 +644,13 @@ class Tsukuru:
                 self.nuku("mae", r["saki"], r["mae"], f"移った先のページが、いまの一覧に無い（{r['wake']}）")
             else:
                 self.mae.append([r["mae"], saki(r["saki"]), r["wake"], "1人", r["chu"]])
+        aru = {(r[0], r[1]) for r in self.mae}          # 同じ組は「1人」の行を残し、「機械」の行を足さない（SCHEMA.md 9.5）
         for r in self.m.ikisaki:
             if r["ikisaki"] == "計画の記述":
                 for t in [t for t in r["saki"].split(",") if t] or [""]:
                     if saki(t) is None:
                         self.nuku("mae", t, r["id"], "計画の記述の移った先のページが、いまの一覧に無い")
-                    else:
+                    elif (r["id"], saki(t)) not in aru:
                         self.mae.append([r["id"], saki(t), "計画の記述", "機械", ""])
 
     def files(self):
@@ -746,7 +747,7 @@ def komoku_kensa(moto, daicho, suji):
 
 
 def kensa_zenbu(files, moto, nyu):
-    """12の表と ID の台帳の字（files）の検査 → [(検査の名前, 合わない所の並び)]（44）。"""
+    """12の表と ID の台帳の字（files）の検査 → [(検査の名前, 合わない所の並び)]（45）。"""
     jiko = moto.jiko
     T = {f: inputs.read_tsv(files[f], f) for f in COLUMNS if f in files}
     ck = [("表が12ある", [f for f in COLUMNS if f not in files])]
@@ -883,6 +884,9 @@ def kensa_zenbu(files, moto, nyu):
     nai, chigau = komoku_kensa(moto, D[ID_RONTEN], SU)
     ck.append((f"数値の項目の名前の直しの表の、どの行（{len(moto.naoshi):,}）にも、当たる数値の行がある", nai))
     ck.append(("数値の項目の名前が、表のもとの名前に直しの表を当てたものと同じ", chigau))
+
+    # 前の ID と移った先の対は、1つが1行（読みの状態などが違っても、2行にしない）
+    ck.append(("前の ID と移った先の表に、同じ mae と saki の組が2行無い", kasanaru((r["mae"], r["saki"]) for r in MA)))
     return ck
 
 
