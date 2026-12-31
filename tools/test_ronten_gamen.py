@@ -469,6 +469,45 @@ class TestShirushi(unittest.TestCase):
         self.assertGreater(h.index("corona.html"), h.index(rg.NASHI))
 
 
+class TestMae(unittest.TestCase):
+    """前の ID からの案内。"""
+
+    @classmethod
+    def setUpClass(cls):
+        cls.D = rg.Data()
+        cls.hyo = {t: rg.rh.read_tsv(f"{t}.tsv") for t in ("teigi/ronten", "teigi/ronten-page", "teigi/ronten-naka", "teigi/ronten-mae")}
+        cls.hoshii, cls.mei = rk.mae_hoshii(cls.D.K, cls.hyo)
+
+    def miru(self, i, h):
+        return rk.mae_mondai(self.D.K, h, i, self.mei[i], self.hoshii[i])
+
+    def test_kazu(self):
+        # 前の ID は1,071。新しい版の ID と重ならない（検索で、どちらを出すかを迷わない）
+        self.assertEqual((len(self.D.mae), len(self.hoshii)), (1071, 1071))
+        self.assertFalse(set(self.D.mae) & (set(self.D.page) | {n for v in self.D.naka.values() for n in v}))
+        self.assertEqual(sum(len(v) for v in self.D.mae.values()), 1475)      # 読みの状態だけが違う行は、1つにする
+        self.assertEqual([f for _, f in rk.mae_erabu(self.hyo)][-1], "mae-b17-k2.html")
+
+    def test_page(self):
+        # 文の形ごとに、わざと変えると、検査が止まる
+        for i, a, z in (("b09-96", 'href="r', 'href="x'), ("kaigo29", "#s-kisai", "#s-keika"), ("kaigo07", "結び付いた質問と資料が無い", "別の理由"),
+                        ("b17-k2", self.D.name("b17-k2"), "別の名前"), ("b17-k2", self.D.K.B("rg-mae-saki"), self.D.K.B("rg-mae-nashi")),
+                        ("kaigo29", "ID：kaigo29", "ID：kaigo2")):
+            h = rg.Mae(self.D, i).tsukuru()
+            self.assertEqual(self.miru(i, h), [])
+            a = a if a in h else f'#n-{self.D.mae[i][0]["saki"]}'          # b09-96 は、移った先が、ページの中の論点
+            self.assertIn(a, h)
+            self.assertTrue(self.miru(i, h.replace(a, z)), (i, a))
+
+    def test_tomaru(self):
+        # 理由の無い「使わない」と、計画の行の欄が無い移った先では、作るときに止まる
+        for i, x in (("kaigo07", dict(chu="")), ("kaigo29", dict(saki=next(j for j in self.D.page if not self.D.kisai.get(j))))):
+            P = rg.Mae(self.D, i)
+            P.rows = [{**P.rows[0], **x}]
+            with self.assertRaises(SystemExit):
+                P.tsukuru()
+
+
 class TestTsukai(unittest.TestCase):
     """「使い方」のページ。画像は撮らずに、作った値で確認する。"""
 

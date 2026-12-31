@@ -32,6 +32,9 @@
   15. 印の一覧（新型コロナと物価高騰）：行が、表の印の付いた行と同じで、日、種類、名前、要約の字と、年度と月の分け方と、並びが表のとおり。質問した議員と
      答弁した人の氏名の欄が無く、議員ごとの数や並びが無い（要約の字の中の氏名は、表の字と同じなら通す）。行のリンクの先の行と、事業・制度の
      ページの印のリンクの先の月がある。月の行の開け閉め、並びの切り替え、行と印を押した先、「戻る」（ブラウザ）
+  16. 前の ID からの案内：ページが、移った先の表の前の ID と1つずつ合い、名前、ID、文、移った先のリンクと名前の全部（表の順）、新しい版に無い理由の字が、
+     表のとおり。検索のページのほかに、案内のページへのリンクが無い（全部のページ）。検索の欄に前の ID を入力すると、案内の1件だけが出て、押すと案内の
+     ページが開く。前の ID でない字では出ない。計画の行の欄へのリンクを押すと、閉じた欄が開いて見える（ブラウザ）
 表と入力から出した字の中の「使わない」言葉は、数を出すだけで、止めない（画面の都合で、データの字を直さないため）。
 """
 import base64
@@ -75,6 +78,7 @@ DATA_RETSU = {
     "引用の字の種類": [("taio/ronten-keika", "inyo_shu"), ("taio/ronten-kisai", "inyo_shu")],
     "これからの区分": [("taio/ronten-korekara", "kubun")],
     "もとの資料との関係": [("taio/ronten-suji", "genten_kankei")],
+    "移った先の分け方": [("teigi/ronten-mae", "wake")],
 }
 
 
@@ -466,7 +470,7 @@ def data_kensa(K, hyo):
     for na, retsu in DATA_RETSU.items():
         aru = {y for t, c in retsu for x in hyo[t] for y in (x[c].split(";") if c == "shirushi" else [x[c]])}
         kaku = set(K.data[na])
-        nozoku = {"引用の字の種類": {"", "moji"}, "経過の種類": set(rh.SHITSUMON), "これからの区分": set()}.get(na, {""})
+        nozoku = {"引用の字の種類": {"", "moji"}, "経過の種類": set(rh.SHITSUMON), "これからの区分": set(), "移った先の分け方": {"まとめた", "分かれた"}}.get(na, {""})
         out += [f"データの側「{na}」：表にある値「{v}」の行が無い" for v in sorted(aru - kaku - nozoku)]
         out += [f"データの側「{na}」：行の値「{v}」が表に無い" for v in sorted(kaku - aru)]
     return out
@@ -532,7 +536,7 @@ def erabu(hyo, out):
          ("数値の多いページ", max(page, key=lambda i: n["suji"][i])), ("計画の記述の多いページ", max(page, key=lambda i: n["kisai"][i])),
          ("いちばん大きいページ", ookii)]
     shitsumon = max(glob.glob(os.path.join(out, "iq-*.html")), key=os.path.getsize)
-    return [(a, f"{i}.html") for a, i in e] + [("質問項目のページ", os.path.basename(shitsumon)), ("検索のページ", rg.SAGASU), ("分野の一覧", os.path.basename(bunya)), ("置く先の無いものの一覧", rg.NASHI), ("トップページ", rg.INDEX), *(("印の一覧", f) for f, _ in rg.SHIRUSHI_PAGE.values()), ("使い方のページ", rg.TSUKAI),
+    return [(a, f"{i}.html") for a, i in e] + [("質問項目のページ", os.path.basename(shitsumon)), ("検索のページ", rg.SAGASU), ("分野の一覧", os.path.basename(bunya)), *mae_erabu(hyo), ("置く先の無いものの一覧", rg.NASHI), ("トップページ", rg.INDEX), *(("印の一覧", f) for f, _ in rg.SHIRUSHI_PAGE.values()), ("使い方のページ", rg.TSUKAI),
                                                            ("部品の一覧", rg.BUHIN)]
 
 
@@ -1085,7 +1089,7 @@ def insatsu_kensa(out, pages, K):
 
 
 def sagasu_data(out):
-    """検索のデータのファイル → {P, N, R}（tools/ronten_gamen.py の sagasu_data）。"""
+    """検索のデータのファイル → {P, N, R, M}（tools/ronten_gamen.py の sagasu_data）。"""
     with open(os.path.join(out, rg.SAGASU_DATA), encoding="utf-8") as f:
         m = re.fullmatch(r'window\.RG_KENSAKU="([A-Za-z0-9+/=]+)";\n', f.read())
     return json.loads(gzip.decompress(base64.b64decode(m.group(1))))
@@ -1096,6 +1100,7 @@ def sagasu_kensa(out, D, ids):
     d = sagasu_data(out)
     ng = [f"事業・制度が違う（{len(d['P'])}）"] if [x[0] for x in d["P"]] != list(D.page) else []
     ng += ["論点が違う"] if [(d["P"][p][0], n) for p, n, _ in d["N"]] != [(i, n) for i in D.page for n in D.naka.get(i, [])] else []
+    ng += ["前の論点が違う"] if d["M"] != [[x, D.jiko[x]["name"]] for x in dict.fromkeys(y["mae"] for y in rh.read_tsv("teigi/ronten-mae.tsv"))] else []
     keika = {x["id"]: x for v in D.keika.values() for x in v}
     ng += ["経過の行が違う"] if collections.Counter(r[2] for r in d["R"]) != collections.Counter(keika.keys()) else []
     for p, n, i, _, y, q in d["R"]:
@@ -1181,6 +1186,124 @@ def sagasu_browser(out, K, ids):
         pg.wait_for_load_state()
         if not pg.evaluate("()=>{const x=document.getElementById(location.hash.slice(1));return !!x&&x.getBoundingClientRect().height>0}"):
             ng.append("結果の経過の行のリンクから、その行が開かない")
+    return ng
+
+
+# ---- 前の ID からの案内 ----
+
+MAE_BUN = {"計画の記述": "rg-mae-kisai", "使わない": "rg-mae-nashi", "まとめた": "rg-mae-saki", "分かれた": "rg-mae-saki"}      # 表の wake → 文の ID
+
+
+def mae_erabu(hyo):
+    """ブラウザで開く、案内のページ：文の形ごとに、移った先のいちばん多いもの → [(形, ファイル)]。"""
+    n = collections.defaultdict(set)
+    for x in hyo["teigi/ronten-mae"]:
+        n[x["wake"], x["mae"]].add(x["saki"])
+    return [(f"前の ID からの案内（{w}）", rg.mae_file(max((m for a, m in n if a == w), key=lambda m: len(n[w, m])))) for w in MAE_BUN]
+
+
+def mae_hoshii(K, hyo):
+    """移った先の表から作った、案内のページにあるはずのもの：前の ID → (文, [(リンクの先, 名前)], 理由)。並びは表の順。"""
+    mei = {x["id"]: x["name"] for x in hyo["teigi/ronten"]}
+    for x in rh.read_tsv("teigi/jiko.tsv"):
+        mei.setdefault(x["id"], x["name"])
+    page, ue = {x["id"] for x in hyo["teigi/ronten-page"]}, group_ue(hyo)
+    out = {}
+    for x in hyo["teigi/ronten-mae"]:
+        bun, saki, riyu = out.setdefault(x["mae"], (K.B(MAE_BUN[x["wake"]]), {}, []))
+        s = x["saki"]
+        if not s:
+            riyu.append(x["chu"])
+        for u in [s] if s in page else ue.get(s, []):
+            v = saki.setdefault(u, [])
+            a = [(f"{u}.html#s-kisai", K.B("rg-kisai"))] if x["wake"] == "計画の記述" else [] if s in page else [(f"{u}.html#n-{s}", mei[s])]
+            v += [y for y in a if y not in v]
+    return {m: (b, [z for u, v in s.items() for z in [(f"{u}.html", mei[u]), *v]], r) for m, (b, s, r) in out.items()}, mei
+
+
+def group_ue(hyo):
+    """論点 → それが入っている事業・制度（ページの表の順）。"""
+    out = collections.defaultdict(set)
+    for x in hyo["teigi/ronten-naka"]:
+        out[x["naka"]].add(x["ue"])
+    return {k: [x["id"] for x in hyo["teigi/ronten-page"] if x["id"] in v] for k, v in out.items()}
+
+
+def mae_mondai(K, h, i, mei, hoshii):
+    """案内のページ1つの HTML が、表のとおりか。→ 問題の並び"""
+    bun, saki, riyu = hoshii
+    m = re.search(r'<section [^>]*id="s-saki"[^>]*><div class="ln-sech"><h2 [^>]*>(.*?)</h2></div><div class="ln-secb">(.*?)</div></section>', h, re.S)
+    if not m:
+        return ["移った先の欄が無い"]
+    ng = [] if [ji(x) for x in re.findall(r"<h1 [^>]*>(.*?)</h1>", h)] == [mei] else ["前の論点の名前が違う"]
+    ng += [f"「{x}」が1つでない" for x in (K.B("rg-mae-dai"), K.B("gamen-id-gyo", id=i)) if [ji(y) for y in re.findall(r'<p class="ln-hosoku">(.*?)</p>', h)].count(x) != 1]
+    ng += [] if ji(m.group(1)) == bun else [f"文が違う（{ji(m.group(1))}）"]
+    atta = [(a, ji(t)) for a, t in re.findall(r'<a href="([^"]*)">(.*?)</a>', m.group(2))]
+    ng += [] if atta == saki else [f"移った先が違う（表 {len(saki)}、出したもの {len(atta)}）"]
+    ng += [] if (saki and not any(riyu)) or (not saki and len(riyu) == 1 and riyu[0] and ji(m.group(2)) == riyu[0]) else ["新しい版に無い理由が、表の注と違う"]
+    return ng
+
+
+def mae_kensa(K, hyo, out, link):
+    """→ (問題の並び, 移った先のリンクの数)"""
+    hoshii, mei = mae_hoshii(K, hyo)
+    atta = {f for f in link if f.startswith("mae-")}
+    ng = [f"{f}：表の前の ID と合わない" for f in sorted(atta ^ {rg.mae_file(i) for i in hoshii})]
+    for i, x in hoshii.items():
+        if rg.mae_file(i) in atta:
+            with open(os.path.join(out, rg.mae_file(i)), encoding="utf-8") as f:
+                ng += [f"{rg.mae_file(i)}：{y}" for y in mae_mondai(K, f.read(), i, mei[i], x)]
+    ng += [f"{f}：案内のページへのリンクがある" for f, hs in link.items() if any(h.startswith("mae-") for h in hs)]
+    return ng, sum(len(x[1]) for x in hoshii.values())
+
+
+def mae_browser(out, K, hyo):
+    """検索の欄に前の ID を入力して、案内のページを開く。前の ID でない字では、案内が出ない。→ 問題の並び"""
+    ng, pages = [], [f for _, f in mae_erabu(hyo)]
+    ID = [f[4:-5] for f in pages]
+    mae = {x["mae"] for x in hyo["teigi/ronten-mae"]}
+    nai = [ID[0][:-1] + "x", ID[0] + " " + ID[1], next(x["name"] for x in rh.read_tsv("teigi/jiko.tsv") if x["id"] == ID[0])] + [q for q, _ in SAGASU_REI]
+    if set(nai) & mae:
+        return [f"前の ID でない字の例が、前の ID になっている（{sorted(set(nai) & mae)}）"]
+    with Browser() as b:
+        for w, h in ((390, 844), (1280, 900)):
+            for q in [*ID, f" {ID[0].upper()} ", *nai]:
+                pg = b.hiraku(os.path.join(out, "r00009.html"), w, h)
+                pg.click(".ln-bbtn")
+                pg.fill("form input[name=q]", q)
+                pg.press("form input[name=q]", "Enter")
+                try:
+                    pg.wait_for_function("t=>document.getElementById('k-dai')&&document.getElementById('k-dai').textContent.startsWith(t)",
+                                         arg=K.ji("sagasu-res-q").partition("{n}")[0].format(q=q.strip()), timeout=20000)
+                except Exception as e:
+                    ng.append(f"幅{w}「{q}」：結果が出ない（{type(e).__name__}）")
+                    pg.close()
+                    continue
+                r, t = pg.evaluate(KEKKA), pg.inner_text("#k-kekka")
+                if q in nai:
+                    ng += [f"幅{w}「{q}」：案内が出る"] if any(x.startswith("mae-") for x in r) or K.B("rg-mae-id") in t else []
+                    pg.close()
+                    continue
+                f = rg.mae_file(q.strip().lower())
+                x = pg.evaluate(SHIRABE)
+                ng += [f"幅{w}「{q}」：形 {x}"] if x["haba"] > 0 or x["o"] or x["s"] else []
+                if r != [f[:-5]] or t.count(K.B("rg-mae-id")) != 1:
+                    ng.append(f"幅{w}「{q}」：結果 {r[:3]}")
+                else:
+                    pg.click(".rg-klist h2 a")
+                    pg.wait_for_load_state()
+                    if not pg.url.endswith("/" + f) or K.B("gamen-id-gyo", id=f[4:-5]) not in pg.inner_text(".ln-page"):
+                        ng.append(f"幅{w}「{q}」：押しても、案内のページが開かない（{pg.url}）")
+                ng += pg.mondai
+                pg.close()
+            pg = b.hiraku(os.path.join(out, pages[0]), w, h, ugoki=False)          # 計画の行の欄へのリンク
+            pg.click("#s-saki a[href$='#s-kisai']")
+            pg.wait_for_load_state()
+            pg.wait_for_timeout(300)
+            if not pg.evaluate("()=>{const s=document.getElementById('s-kisai'),r=s.getBoundingClientRect();return s.firstElementChild.open&&r.top>=0&&r.top<innerHeight/2&&s.querySelector('.rg-gyo').getBoundingClientRect().height>0}"):
+                ng.append(f"幅{w}：リンクを押しても、行き先の欄が開いて見えない")
+            ng += pg.mondai
+            pg.close()
     return ng
 
 
@@ -1399,9 +1522,9 @@ def kensa(out=rg.OUT):
     page = [x["id"] for x in hyo["teigi/ronten-page"]]
     files = {f for f in os.listdir(out) if f.endswith(".html")}
     bunya = [rg.bunya_file(chr(c)) for c in (*range(0x2460, 0x2474), *range(0x3251, 0x325f))]       # ①〜⑳、㉑〜㉞
-    hoshii = {f"{i}.html" for i in page} | set(bunya) | {rg.INDEX, rg.SAGASU, rg.BUHIN, rg.TSUKAI} | {f for f, _ in rg.SHIRUSHI_PAGE.values()} | set(shitsumon)
-    miru("ページを持つ論点の全部と、質問項目の全部と、34の分野の一覧と、検索のページと、トップページと、使い方のページと、部品の一覧がある", [f"無い：{x}" for x in sorted(hoshii - files)]
-         + [f"余り：{x}" for x in sorted(files - hoshii - {rg.NASHI})], f"事業・制度のページ {len(page)}、質問項目のページ {len(shitsumon)}、一覧 {len(files) - len(page) - len(shitsumon) - 4 - len(rg.SHIRUSHI_PAGE)}、印の一覧 {len(rg.SHIRUSHI_PAGE)}")
+    hoshii = {f"{i}.html" for i in page} | set(bunya) | {rg.INDEX, rg.SAGASU, rg.BUHIN, rg.TSUKAI} | {f for f, _ in rg.SHIRUSHI_PAGE.values()} | set(shitsumon) | {rg.mae_file(x["mae"]) for x in hyo["teigi/ronten-mae"]}
+    miru("ページを持つ論点の全部と、質問項目の全部と、34の分野の一覧と、前の ID からの案内の全部と、検索のページと、トップページと、使い方のページと、部品の一覧がある", [f"無い：{x}" for x in sorted(hoshii - files)]
+         + [f"余り：{x}" for x in sorted(files - hoshii - {rg.NASHI})], f"事業・制度のページ {len(page)}、質問項目のページ {len(shitsumon)}、一覧 {len(files) - len(page) - len(shitsumon) - len(D.mae) - 4 - len(rg.SHIRUSHI_PAGE)}、前の ID からの案内 {len(D.mae):,}、印の一覧 {len(rg.SHIRUSHI_PAGE)}")
 
     want, kasanari = inyo_hoshii(hyo, nozoku)
     for k, v in D.shitsumon.items():           # 質問項目のページの引用は、事業・制度のページと同じ行の引用
@@ -1424,7 +1547,7 @@ def kensa(out=rg.OUT):
             keika_id[x["ronten"]].append(x["id"])
     mihon = K.B("rg-mihon")
     ids, link = {}, {}
-    p_erabu, p_kami, n_kami, ichi_dai = [], [], 0, {f: K.B(d) for f, d in rg.SHIRUSHI_PAGE.values()}
+    p_erabu, p_kami, n_kami, ichi_dai = [], [], 0, {f: K.B(d) for f, d in rg.SHIRUSHI_PAGE.values()} | {rg.mae_file(i): D.name(i) for i in D.mae}
     p_insatsu, insatsu = [], hoshii - {rg.INDEX, rg.SAGASU, rg.BUHIN} | (files & {rg.NASHI})        # 印刷のボタンを置くページ
     for f in sorted(files):
         with open(os.path.join(out, f), encoding="utf-8") as fh:
@@ -1521,6 +1644,9 @@ def kensa(out=rg.OUT):
     miru("印の一覧の行が、表の印の付いた行と同じで、日、種類、名前、要約、年度、月、並びが表のとおり。月の行の数の合計が年度の行の数と同じ。要約のほかに発言者の氏名が無く、行のリンクの先がある", p_ichi,
          "、".join(f"{f} {x['gyo']:,}" for f, x in kiroku["ichiran"].items()))
     miru("事業・制度のページの経過の行の印が、表の印と同じで、印の一覧のその月へ移れる", p_shirushi, f"印のリンクのある行 {n_shirushi:,}")
+    x, n = mae_kensa(K, hyo, out, link)
+    miru("前の ID からの案内のページが、表の前の ID と1つずつ合い、名前、文、移った先の全部、新しい版に無い理由が、表のとおりで、ほかのページからのリンクが無い", x,
+         f"ページ {len(D.mae):,}、移った先のリンク {n:,}")
     miru("部品の一覧へのリンクが、どのページにも無い", [f for f in link if any(h.partition("#")[0] == rg.BUHIN for h in link[f])])
     miru("論点1つの中の「残りを表示」が、1つまで", p_tatami)
     miru("経過と数値の「残りを表示」の、種類と数が、たたみの中の行と合う", p_nokori, f"見た所 {n_nokori:,}")
@@ -1550,6 +1676,8 @@ def kensa(out=rg.OUT):
         pages = erabu(hyo, out)
         miru("検索のページで、決まった言葉の結果が出て、結果から行くリンクの先がある", sagasu_browser(out, K, ids), "入れた言葉 " + "、".join(f"「{q}」" for q, _ in SAGASU_REI)
              + "、同じ結果になる組 " + "、".join(f"「{x}」と「{y}」" for x, y in SAGASU_ONAJI))
+        miru("検索の欄に前の ID を入力すると、案内の1件だけが出て、押すと案内のページが開き、前の ID でない字では出ない。計画の行の欄へのリンクで、その欄が開く",
+             mae_browser(out, K, hyo), "幅 390・1280px")
         miru("印の一覧で、月の行の開け閉め、並びの切り替え、行と印を押した先、「戻る」が決まりのとおり", shirushi_browser(out, K), "幅 390・1280px")
         miru("ブラウザで開いて、横のはみ出し、小さい字、誤り、外への通信が無い", browser_kensa(out, pages),
              f"幅 {'・'.join(map(str, HABA))}px：" + "、".join(f"{a} {f}" for a, f in pages))
