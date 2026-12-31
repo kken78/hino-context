@@ -19,7 +19,7 @@ const flat=s=>nz(s.split(SEP).join(""));
 /* the words of the same meaning (CONF.J.s, the dictionary of the council search): a word -> the words of its group */
 const SYN=new Map();for(const g of CONF.J.s){const f=g.map(flat);for(const k of f)SYN.set(k,f);}
 /* ---- the data ---- */
-let P,N,R,FP,FN,FS,BODY,ST,NAMES,PNAMES,DW,NW,YET=null;
+let P,N,R,M,FP,FN,FS,BODY,ST,NAMES,PNAMES,DW,NW,YET=null;
 function load(){
   if(YET)return YET;
   YET=new Promise((ok,ng)=>{const s=document.createElement("script");s.src=CONF.f;
@@ -28,7 +28,7 @@ function load(){
 async function open(z){
   const b=atob(z),u=new Uint8Array(b.length);for(let i=0;i<b.length;i++)u[i]=b.charCodeAt(i);
   const o=JSON.parse(await new Response(new Blob([u]).stream().pipeThrough(new DecompressionStream("gzip"))).text());
-  P=o.P;N=o.N;R=o.R;
+  P=o.P;N=o.N;R=o.R;M=o.M;
   FP=P.map(x=>nz(x[1]));FS=P.map(x=>nz(x[2]));FN=N.map(x=>nz(x[2]));
   const t=R.map(x=>x[4]+MID+x[5]).join(CUT);
   const ks=[...new Set(t)].filter(c=>c!==CUT&&c!==MID&&nzc(c)!==c);
@@ -98,6 +98,9 @@ function find(q){
   if(ip>=0)return {ts:[],res:[{i:ip,ns:[],rs:[]}],full:true,id:true};
   const inn=N.map((x,k)=>k).filter(k=>N[k][1]===id);
   if(inn.length)return {ts:[],res:inn.map(k=>({i:N[k][0],ns:[k],rs:[]})),full:true,id:true};
+  /* the whole input is an ID of the old version: only the page that shows where the issue went */
+  const m=M.findIndex(x=>x[0]===id);
+  if(m>=0)return {ts:[],res:[{m}],full:true,id:true};
   let ws=terms(q);
   if(!ws.length)return {ts:[],res:[],one:true};
   let ts=[];const mi=new Set();
@@ -153,6 +156,7 @@ function rowHtml(r,ts){
   if(wq.length)h+=`<p class="rg-kbun"><span class="ln-hosoku">${esc(K["rg-inyo"])}</span>${SP}${mae_ato(q,ts,wq)}</p>`;
   return h+"</li>";}
 function kekkaHtml(x,ts){
+  if(x.m>=0)return `<li class="rg-gyo"><p class="ln-hosoku">${esc(K["rg-mae-id"])}</p><h2 class="rg-h3n"><a href="mae-${M[x.m][0]}.html">${ji(esc(M[x.m][1]))}</a></h2></li>`;
   const p=P[x.i],pg=p[0]+".html";
   let h=`<li class="rg-gyo"><h2 class="rg-h3n"><a href="${pg}">${ji(mark(p[1],ts))}</a></h2>`;
   if(x.ns.length)h+=`<p class="ln-hosoku">${esc(K["rg-ronten"])}${SP}${x.ns.slice(0,MAXN).map(k=>`<a href="${pg}#n-${N[k][1]}">${ji(mark(N[k][2],ts))}</a>`).join(JN)}</p>`;
