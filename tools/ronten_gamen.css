@@ -248,12 +248,15 @@ details.rg-pcg{margin:0 0 var(--ln-sp1)}
  .rg-kt thead th{background:#E4ECF7;font-size:var(--ln-pfs-sub);border-top:0}
  .rg-kt thead,.rg-kt .rg-kg{break-inside:avoid;break-after:avoid}
  /* 小見出しと1行だけのまとまりは、小見出しのあとで切れることがあるので、まとまりごと切らない */
- .rg-kt tbody:has(>.rg-kg):not(:has(>tr:nth-child(3))){break-inside:avoid}
+ .rg-kt tbody:has(>.rg-kg):not(:has(>tr[data-k]~tr[data-k])){break-inside:avoid}
  .rg-kt .rg-kg th{background:#F6F8FB;font-size:var(--ln-pfs-ko);line-height:1.45}
  .rg-kami .rg-kt td.rg-ks,.rg-kt .rg-km{font-size:var(--ln-pfs-sub);line-height:1.45}
  .rg-kt-keika th{width:7.3em}.rg-kt-keika .rg-km{width:18em}
  .rg-kt-keika tr:first-child>*{border-top:0}
  .rg-kami blockquote{padding:0 0 0 6pt;border-left:2pt solid var(--ln-ink);font-size:var(--ln-pfs-sub);line-height:1.5;white-space:break-spaces}
+ /* 数値の引用は、数値の行のすぐ下の、全部の欄にわたる行。数値の行と、紙を分けない */
+ .rg-kt tr.rg-kq{break-before:avoid}.rg-kt tr.rg-kq>td{border-top:0;padding-top:0}
+ .rg-kt tr.rg-kq p{float:left}.rg-kt tr.rg-kq blockquote{margin-left:2.6em}
  .rg-kq{margin:2pt 0 0}.rg-kami:not(.rg-kq-deru) .rg-kq{display:none}
  .rg-kt-nendo .rg-kn-n{width:7.7em}.rg-kt-nendo .rg-kf th{white-space:nowrap}.rg-kt-nendo .rg-kn-hoka{width:10.8em}.rg-kt-nendo .rg-kn-shitsugi{width:24%}
  .rg-kt-nendo td{font-size:var(--ln-pfs-sub);line-height:1.45}.rg-kt-nendo td p{padding-left:1em;text-indent:-1em;break-inside:avoid}
