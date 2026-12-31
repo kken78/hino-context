@@ -250,6 +250,9 @@ class TestPage(unittest.TestCase):
             mae, x[k] = x[k], x[k] + "。"
             self.assertEqual(len(mondai()), 1)
             x[k] = mae
+        y.kami_h3[1] += "あ"
+        self.assertEqual(len(mondai()), 1)
+        y.kami_h3[1] = self.D.K.B("rg-ronten")
         for t, n in (("keika", 0), ("keika", 2), ("suji", 2), ("yoin", 0), ("korekara", 0), ("yosan", 2), ("onaji", 0)):
             mae, gyo[t]["cells"][n] = gyo[t]["cells"][n], "違う字"
             self.assertGreaterEqual(len(mondai()), 1)
@@ -276,6 +279,34 @@ class TestPage(unittest.TestCase):
             x = next(x for v in self.D.keika.values() for x in v if x["toi"].startswith("sq:") and len(self.D.gian_narabi(x)) == n)
             h = P.kami_gyo(x)
             self.assertEqual((all(rg.E(t) in h for t in self.D.gian_narabi(x)), self.D.K.B("rg-gian-taisho") in h), (n <= rg.MISERU_GIAN, n > rg.MISERU_GIAN))
+
+    def test_kami_inyo(self):
+        # 数値と計画の記述の引用は、改行のある字も、画面の引用と同じ形で出す。時期とその後は、あるときだけ出し、変えると検査が止まる
+        onaji, kasanari = rk.onaji_hoshii(self.hyo, self.D), rk.inyo_hoshii(self.hyo, set())[1]
+        B = self.D.K.B
+        i, x = next((i, x) for i, v in self.D.kisai.items() for x in v if "\\n" in x["inyo"] and x["_q"] not in kasanari and any(z["inyo"] for z in self.D.suji[i]))
+        h = rg.Page(self.D, i).kami_kisai("あ")
+        self.assertIn(f'<blockquote>{rg.ji_html(rg.modosu(x["inyo"]))}</blockquote>', h)
+        # 引用の字を1字減らすか、引用を無くすと、検査が止まる
+        y = self.yomu(i)[1]
+        rows = [next(r for r in y.kami if r["k"] == x["_q"]), next(r for r in y.kami if r["ran"] == "s-suji" and r["inyo"])]
+        self.assertEqual((rows[0]["cells"][1].split("\n")[1], rows[1]["cells"][5:]), (B("rg-inyo"), ["\n" + B("rg-inyo")]))
+        for r in rows:
+            for a in (r["inyo"], r["inyo"][:-1], ""):
+                mae, r["inyo"] = r["inyo"], a
+                self.assertEqual(len(rk.kami_mondai(y, self.D, i, self.want[i], kasanari, onaji.get(i, []))), int(a != mae))
+                r["inyo"] = mae
+        i = next(i for i in self.D.page if any(x["jiki"] and x["sonogo"] for x in self.D.korekara[i]) and any(not x["jiki"] and not x["sonogo"] for x in self.D.korekara[i]))
+        y = self.yomu(i)[1]
+        for x in self.D.korekara[i]:
+            r = next(r for r in y.kami if r["k"] == x["_q"])
+            self.assertEqual((B("hyo-jiki") + "：" + x["jiki"] in r["cells"][0], B("rg-sonogo") + "：" in r["cells"][0]), (bool(x["jiki"]), bool(x["sonogo"])))
+            if x["jiki"] and x["sonogo"]:
+                for t in (x["jiki"], rg.hi_bun(x["sonogo"])):
+                    mae, r["cells"][0] = r["cells"][0], r["cells"][0].replace(t, "違う字")
+                    self.assertGreaterEqual(len(rk.kami_mondai(y, self.D, i, self.want[i], kasanari, onaji.get(i, []))), 1)
+                    r["cells"][0] = mae
+        self.assertEqual(rk.kami_mondai(y, self.D, i, self.want[i], kasanari, onaji.get(i, [])), [])
 
     def test_insatsu_css(self):
         # 用紙と余白は、旧版の論点のページの印刷と同じ（名前付きのページ ln-rp）。新しい版の側で、用紙の決まりを足さない
