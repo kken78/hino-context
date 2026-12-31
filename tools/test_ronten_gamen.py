@@ -190,6 +190,94 @@ class TestPage(unittest.TestCase):
         self.assertIn(f'title="{t}"><span class="ln-sr">{t}</span><svg', h)
         self.assertEqual(h.count(t), 2)
 
+    def test_insatsu(self):
+        # 印刷のボタンと、印刷だけに出す、作った日とファイルの名前。ボタンは、スクリプトが動くときだけ出す。トップページと検索のページと部品の一覧には置かない
+        k, I = next(iter(self.D.shitsumon)), rg.Ichiran(self.D)
+        for h, f in ((rg.Page(self.D, "r00009").tsukuru(), "r00009.html"), (rg.Shitsumon(self.D, k).tsukuru(), rg.shitsumon_file(k)), (I.bunya("㉕"), "bunya-25.html"), (I.nashi(), rg.NASHI)):
+            y = rk.Yomu(h)
+            self.assertEqual((y.insatsu, y.zenbu.split("\n").count(f)), (1, 1))
+            jigyo = f == "r00009.html"          # 作った日とファイルの名前は、事業・制度のページでは、紙の領域の終わりに置く
+            self.assertRegex(h, f'<button type="button" class="ln-plink rg-insatsu" hidden[^>]*>{self.D.K.B("gamen-insatsu-btn")}</button></div>'
+                             + ("<dialog" if jigyo else '<p class="ln-pr rg-insatsu-atama">'))
+            self.assertNotIn(f[:-5], y.hako["data-shita"])          # 各ページの下の左には、名前だけを出し、ID は出さない
+            self.assertEqual(rk.erabu_mondai(y, self.D.K, f == "r00009.html", self.D.name("r00009")), [])
+            self.assertEqual(("ln-insp" in h, "rg-kami" in h, 'class="ln-rp rg-k"' in h), (jigyo,) * 3)          # 欄を選ぶ画面と、紙の領域は、事業・制度のページだけ
+            self.assertRegex(h, self.D.K.B("gamen-insatsu-hi", hi="").partition("｜")[0] + ("</dt><dd>" if jigyo else "　") + r"令和\S+?年\d+月\d+日")
+        for h in (I.top(), rg.BuhinIchiran(self.D, rg.BUHIN_REI).tsukuru()):
+            self.assertEqual(rk.Yomu(h).insatsu, 0)
+
+    def test_erabu(self):
+        # 印刷する欄を選ぶ画面：チェックの行は、紙の領域の欄の並びのまま。「引用も出す」は、経過に引用があるページだけ。説明は外せない。違うときは止まる
+        K = self.D.K
+        nashi = next(i for i in self.D.page if not self.D.naka.get(i) and self.D.keika[i])
+        kara = next(i for i in self.D.page if not self.D.keika[i])
+        for i, setsumei, hajime in (("r00009", K.B("rg-kami-setsumei"), list(rg.KAMI_HAJIME)), (nashi, K.T("項目の表 nani"), list(rg.KAMI_HAJIME)), (kara, K.T("項目の表 nani"), ["s-setsumei"])):
+            h = rg.Page(self.D, i).tsukuru()
+            y = rk.Yomu(h)
+            self.assertEqual(rk.erabu_mondai(y, K, True, self.D.name(i)), [])
+            self.assertEqual([x[0] for x in y.erabu if x[1]], hajime)
+            self.assertEqual(y.erabu[0], ["s-setsumei", True, [setsumei]])
+            self.assertEqual([x[2] for x in y.erabu if not x[0]], [[K.B("rg-insatsu-inyo")]] * any(x["inyo"] for x in self.D.keika[i]))
+            self.assertEqual((h.count(" disabled "), ' disabled data-ryoiki="s-setsumei"' in h), (1, True))
+            self.assertNotIn("s-about", dict(y.kami_ran))
+        y.erabu.pop()
+        y.hanni += "あ"
+        y.hako["data-shita"] = ""
+        y.kami_ran.pop()
+        self.assertEqual(len(rk.erabu_mondai(y, K, True, self.D.name(i))), 4)
+
+    def test_kami(self):
+        # 紙の領域：表の行が全部あり、字が表と同じ。字を変えるか、行を減らすか、並びを変えると、検査が止まる
+        onaji = rk.onaji_hoshii(self.hyo, self.D)
+        kasanari = rk.inyo_hoshii(self.hyo, set())[1]
+        yosan = next(i for i in self.D.page if self.D.yosan[i] and self.D.kisai[i])
+        for i in ("r00009", "r00272", "b33-01", "r01767", yosan):
+            _, y = self.yomu(i)
+            self.assertEqual(rk.kami_mondai(y, self.D, i, self.want[i], kasanari, onaji.get(i, [])), [])
+        _, y = self.yomu("r00009")
+
+        def mondai():
+            return rk.kami_mondai(y, self.D, "r00009", self.want["r00009"], kasanari, onaji["r00009"])
+        gyo = {t: next(x for x in y.kami if x["k"].startswith(t + ":")) for t in ("keika", "suji", "yoin", "korekara", "yosan", "shiteki", "onaji")}
+        for x, k in ((gyo["keika"], "yo"), (gyo["keika"], "inyo"), (gyo["shiteki"], "inyo")):
+            mae, x[k] = x[k], x[k] + "。"
+            self.assertEqual(len(mondai()), 1)
+            x[k] = mae
+        for t, n in (("keika", 0), ("keika", 2), ("suji", 2), ("yoin", 0), ("korekara", 0), ("yosan", 2), ("onaji", 0)):
+            mae, gyo[t]["cells"][n] = gyo[t]["cells"][n], "違う字"
+            self.assertGreaterEqual(len(mondai()), 1)
+            gyo[t]["cells"][n] = mae
+        self.assertEqual(mondai(), [])
+        nendo = next(x for x in y.kami if x["ran"] == "s-nendo" and x["cells"][1].count("議員") > 2)
+        mae, li = nendo["cells"][1], [t for t in nendo["cells"][1].split("\n") if t]
+        nendo["cells"][1] = "\n".join(sorted(li, key=lambda t: t.split("　")[-1]))          # 議員の氏名でまとめた並び
+        self.assertEqual(len(mondai()), 1)
+        nendo["cells"][1] = mae
+        y.kami.remove(gyo["keika"])
+        self.assertIn("表の行", mondai()[0])
+
+    def test_kami_yoyaku(self):
+        # 質問と答弁を分けて書いている要約は、紙でも分ける。字は変えない。引用は、いつも HTML の中に持ち、初めは出さない（rg-kq-deru が無い）
+        P = rg.Page(self.D, "r00009")
+        x = next(x for x in P.k if x["yoyaku"].startswith("質問：") and "。答弁：" in x["yoyaku"])
+        h = P.kami_gyo(x)
+        self.assertEqual((h.count("<b>"), "<br><b>答弁</b>：" in h), (2, True))
+        self.assertIn('class="rg-kq"', h)
+        self.assertIn('<div class="ln-pr rg-kami">', P.tsukuru())
+        # 議案が MISERU_GIAN より多い質疑は、画面の、たたんだ形と同じに、議案の数だけを書く
+        for n in (1, 3, 4):
+            x = next(x for v in self.D.keika.values() for x in v if x["toi"].startswith("sq:") and len(self.D.gian_narabi(x)) == n)
+            h = P.kami_gyo(x)
+            self.assertEqual((all(rg.E(t) in h for t in self.D.gian_narabi(x)), self.D.K.B("rg-gian-taisho") in h), (n <= rg.MISERU_GIAN, n > rg.MISERU_GIAN))
+
+    def test_insatsu_css(self):
+        # 用紙と余白は、旧版の論点のページの印刷と同じ（名前付きのページ ln-rp）。新しい版の側で、用紙の決まりを足さない
+        P = rg.gamen.PAPER
+        self.assertIn(f"@page ln-rp{{size:A4 portrait;margin:{P['ue']}mm {P['hidari']}mm}}", rg.css())
+        self.assertEqual(rk.KAMI, round((P["tate"] - 2 * P["hidari"]) / 25.4 * 96))
+        with open(rg.CSS_PATH, encoding="utf-8") as f:
+            self.assertNotIn("@page", f.read())
+
     def test_onaji(self):
         # 同じ質問項目で取り上げられた事業・制度は、日の新しい順。自分のページは出さない。無いページには欄を出さない
         hoshii = rk.onaji_hoshii(self.hyo, self.D)
@@ -225,6 +313,10 @@ class TestPage(unittest.TestCase):
     def test_giin_kazu(self):
         self.assertTrue(rk.RE_GIIN_KAZU.search("山田 議員\n12\n"))
         self.assertFalse(rk.RE_GIIN_KAZU.search("山田 議員\n令和8年6月11日\n"))
+        # 紙の領域では、前の枠の終わりの氏名と、次の枠の番号は続けて読まない。同じ行の中の数は止める
+        kami = '<div class="rg-kami"><div data-kami="s-keika"><h2>あ</h2><table><tr data-k="a:1"><td>山田 議員</td>{}</tr></table><h2>(2)　い</h2></div></div>'
+        for td, aru in (("", False), ("<td>12</td>", True)):
+            self.assertEqual(bool(rk.RE_GIIN_KAZU.search(rk.Yomu(kami.format(td)).zenbu)), aru)
 
     def test_kazoe(self):
         # 一般質問は、区切りごとではなく質問項目ごとに数える
@@ -329,6 +421,12 @@ class TestTsukai(unittest.TestCase):
         self.assertEqual([i for i in y.ran], [f"t-{n}" for n in range(1, 10)] + ["s-note"])
         self.assertEqual([g["alt"] for g in y.gazo], [r["naiyo"] for r in self.H.gazo.values()])
         self.assertEqual(h.count('class="ln-tm"'), 2 * sum(bool(r["n"]) for r in self.H.gyo))
+        # PC の画像は、どれも、たたむ形の中に入れ、スマホの画像は、外に置く。初めは閉じておく
+        self.assertEqual(h.count(f'<details class="ln-more rg-pcg"><summary>{self.D.K.B("rg-pc-gazo")}</summary><figure class="ln-tg">'), len(self.H.gazo) // 2)
+        for x in h.split('<details class="ln-more rg-pcg">')[1:]:
+            pc, _, sp = x.partition("</details>")
+            self.assertEqual((pc.count("-pc.png\" width"), pc.count("-sp.png"), sp.partition("</div></figure></div>")[0].count("-sp.png\" width")), (1, 0, 1))
+        self.assertEqual(y.insatsu, 1)
         self.assertNotIn(f'href="{rg.TSUKAI}"', h)          # 自分のページでは、上の帯の字をリンクにしない
         self.assertIn(f'class="ln-babout" href="{rg.TSUKAI}"', rg.Ichiran(self.D).top())
         for x in ("{hani}", "{sakusei}", "{han}"):
