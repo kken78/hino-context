@@ -1,6 +1,6 @@
 """新しい版の論点ノートの画面（docs/design.md 4節の「新しい版の論点ノートの画面」。2026-12-30）を作る：事業・制度のページ
 （ページを持つ論点1つに1ページ）、質問項目のページ（一般質問の質問項目1つに1ページ）、分野の一覧（総合計画の分野1つに1ページと、
-置く先の無いものの一覧）、印の一覧（新型コロナと物価高騰の、経過の行の一覧。2ページ）、検索のページ、トップページ、部品の一覧（buhin.html。どのページからもリンクしない）、「使い方」のページ（tools/ronten_gamen_tsukai.py）。
+置く先の無いものの一覧）、印の一覧（新型コロナと物価高騰の、経過の行の一覧。2ページ）、前の ID からの案内のページ（旧版の論点の ID 1つに1ページ）、検索のページ、トップページ、部品の一覧（buhin.html。どのページからもリンクしない）、「使い方」のページ（tools/ronten_gamen_tsukai.py）。
 生成物は build/gamen-ronten/ に作り、コミットしない。公開する画面（build/gamen/）には何も置かない。
 
   python3 -B tools/ronten_gamen.py              全部を作る
@@ -169,6 +169,8 @@ class Data:
         self.ronten = {x["id"]: x for x in r("teigi/ronten")}
         self.page = {x["id"]: x for x in r("teigi/ronten-page")}
         self.naka = {k: [x["naka"] for x in v] for k, v in group(r("teigi/ronten-naka"), "ue").items()}
+        # 前の論点の ID → 移った先の行。同じ対で、読みの状態（yomi）だけが違う行は、1つにする
+        self.mae = {k: list({x["saki"]: x for x in reversed(v)}.values())[::-1] for k, v in group(r("teigi/ronten-mae"), "mae").items()}
         self.ichi = group(r("taio/ronten-ichi"), "jiko")
         self.ichi_mae = group(r("taio/ichi"), "jiko")
         self.bunsho = {x["bunsho"]: x for x in r("teigi/bunsho")}
@@ -555,6 +557,11 @@ def shi_id(m):
 
 def bunya_file(no):
     return f"bunya-{int(unicodedata.numeric(no)):02d}.html"
+
+
+def mae_file(i):
+    """前の論点の ID → 案内のページのファイルの名前。"""
+    return f"mae-{i}.html"
 
 
 def shitsumon_file(k):
@@ -1285,7 +1292,11 @@ class Page(Buhin):
     def about(self):
         for n in dict.fromkeys([self.i, *self.naka]):
             self.jotai["namae"][self.D.name_jotai(n)] += 1
-        h = dl([self.K.gyo("rg-ab-ai"), self.K.gyo("rg-ab-inyo"), self.K.gyo("rg-ab-narabi"), (self.b("rg-kazu"), self.b("rg-kazu-chui"))])
+        return dl([self.K.gyo("rg-ab-ai"), self.K.gyo("rg-ab-inyo"), self.K.gyo("rg-ab-narabi"), (self.b("rg-kazu"), self.b("rg-kazu-chui"))]) + self.yomikata()
+
+    def yomikata(self):
+        """読み方ごとの数。"""
+        h = ""
         for s, midashi in (("bun", self.b("rg-yomi-bun")), ("suji", self.b("rg-yomi-suji")), ("shiteki", self.b("rg-yomi-shiteki")),
                            ("namae", self.b("rg-yomi-namae"))):
             c = self.jotai[s]
@@ -1614,6 +1625,60 @@ class Shitsumon(Page):
         return self.waku(dai, atama, menu, "".join(sec(a, b, c) for a, b, c in s))
 
 
+class Mae(Page):
+    """前の ID からの案内のページ1つ：前の論点の名前と ID、移った先（事業・制度のページと、その中の論点か、計画の行の欄）へのリンク。"""
+
+    def __init__(self, D, i):
+        Buhin.__init__(self, D)
+        self.i, self.rows = i, D.mae[i]
+        self.jotai = collections.defaultdict(collections.Counter)
+        self.bun = {self.K.data["移った先の分け方"].get(x["wake"], "rg-mae-saki") for x in self.rows}
+        if len(self.bun) != 1:
+            tomeru(f"前の ID の移った先の分け方が、2つ以上ある（{i}）")
+        self.bun = self.bun.pop()
+
+    def saki(self, x):
+        """移った先の行 → [(事業・制度の ID, その中の行き先の id, 行き先の名前の HTML)]。行き先がページの全体のときは、id は空。"""
+        s = x["saki"]
+        if self.bun == "rg-mae-kisai":
+            if not self.D.kisai.get(s):
+                tomeru(f"移った先のページに、計画の行の欄が無い（{self.i} {s}）")
+            return [(s, "s-kisai", self.b("rg-kisai"))]
+        out = [(s, "", "")] if s in self.D.page else [(u, f"n-{s}", self.namae(s)) for u in self.D.page if s in self.D.naka.get(u, [])]
+        if not out:
+            tomeru(f"移った先のページが無い（{self.i} {s}）")
+        return out
+
+    def ichiran(self):
+        g = collections.OrderedDict()        # 事業・制度 → 中の行き先。並びは、表の順
+        for x in self.rows:
+            for u, a, na in self.saki(x):
+                g.setdefault(u, []).extend([(a, na)] if a else [])
+        self.namae_id = [self.i, *g, *(x["saki"] for x in self.rows)]
+        h = ""
+        for u, v in g.items():
+            li = "".join(f'<li><a href="{u}.html#{a}">{na}</a></li>' for a, na in v)
+            h += f'<li><a href="{u}.html">{self.namae(u)}</a>{f"<ul>{li}</ul>" if li else ""}</li>'
+        return f'<ul class="rg-toriage">{h}</ul>'
+
+    def riyu(self):
+        """新しい版に無い論点の、理由（表の注の字のまま）。"""
+        self.namae_id = [self.i]
+        if len(self.rows) != 1 or self.rows[0]["saki"] or not self.rows[0]["chu"]:
+            tomeru(f"新しい版に無い論点の理由が、表に無い（{self.i}）")
+        return f'<p>{M(self.rows[0]["chu"])}</p>'
+
+    def tsukuru(self):
+        na, nashi = self.D.name(self.i), self.bun == "rg-mae-nashi"
+        atama = (self.crumb_html(self.crumb()) + f'<p class="ln-hosoku">{self.b("rg-mae-dai")}</p>' + self.dai(M(na), mae_file(self.i), na)
+                 + f'<p class="ln-hosoku">{self.b("gamen-id-gyo", id=self.i)}</p>')
+        naka = self.riyu() if nashi else self.ichiran()
+        for n in dict.fromkeys(self.namae_id):
+            self.jotai["namae"][self.D.name_jotai(n)] += 1
+        about = dl([self.K.gyo("gamen-ab-ch-3" if nashi else "gamen-ab-ch-1")]) + self.yomikata()
+        return self.waku(na, atama, [], sec("s-saki", self.b(self.bun), naka) + sec("s-about", self.b("gamen-about"), about))
+
+
 # ---- 分野の一覧とトップページ ----
 
 class Ichiran(Buhin):
@@ -1711,7 +1776,7 @@ class Ichiran(Buhin):
 
     def sagasu_data(self):
         """検索するデータ：P=事業・制度 [ID, 名前, 説明]、N=論点 [P の番号, ID, 名前]、R=経過の行 [P の番号, N の番号（論点に付かない行は -1）,
-        ID, 日, 要約, 引用]。R は新しい順。gzip で縮めて base64 にし、スクリプトの形にする（file:// で開いても読めるようにするため）。"""
+        ID, 日, 要約, 引用]、M=前の論点 [ID, 名前]。R は新しい順。gzip で縮めて base64 にし、スクリプトの形にする（file:// で開いても読めるようにするため）。"""
         D = self.D
         P = [[i, D.name(i), hi_bun(D.page[i]["setsumei"])] for i in D.page]
         pn = {x[0]: n for n, x in enumerate(P)}
@@ -1720,7 +1785,7 @@ class Ichiran(Buhin):
         rows = sorted(sorted((x for v in D.keika.values() for x in v), key=lambda x: x["id"]), key=lambda x: x["hi"], reverse=True)
         R = [[pn[x["ronten"]], nn[x["ronten"], x["naka"]] if x["naka"] else -1, x["id"], hi(x["hi"]) if x["hi"] else "", hi_bun(x["yoyaku"]),
               modosu(x["inyo"]).replace("\n", "")] for x in rows]
-        b = json.dumps(dict(P=P, N=N, R=R), ensure_ascii=False, separators=(",", ":")).encode("utf-8")
+        b = json.dumps(dict(P=P, N=N, R=R, M=[[i, D.name(i)] for i in D.mae]), ensure_ascii=False, separators=(",", ":")).encode("utf-8")
         return f'window.RG_KENSAKU="{base64.b64encode(gzip.compress(b, compresslevel=9, mtime=0)).decode("ascii")}";\n'
 
 
@@ -1987,6 +2052,8 @@ def tsukuru(out=OUT):
     for k, rows in D.shitsumon.items():
         kaku(out, shitsumon_file(k), Shitsumon(D, k).tsukuru())
         kiroku["shitsumon"][shitsumon_file(k)] = len(rows)
+    for i in D.mae:
+        kaku(out, mae_file(i), Mae(D, i).tsukuru())
     kiroku["ichiran"] = {}
     for k, (f, _) in SHIRUSHI_PAGE.items():
         S = ShirushiIchiran(D, k)
@@ -2019,7 +2086,7 @@ def tsukuru(out=OUT):
           f"入力に議案が無いので出さなかった行 {g[0]}")
     for f, x in kiroku["ichiran"].items():
         print(f"{f}：経過の行 {x['gyo']:,}、年ごと {x['nendo']}")
-    print(f"事業・制度のページ {len(D.page)}、iq のページ {len(D.shitsumon)}、分野の一覧 {len(D.bunya)}、置く先の無いものの一覧 {int(bool(I.nashi_ids()))}（{len(I.nashi_ids())}）、"
+    print(f"事業・制度のページ {len(D.page)}、iq のページ {len(D.shitsumon)}、前の ID からの案内 {len(D.mae)}、分野の一覧 {len(D.bunya)}、置く先の無いものの一覧 {int(bool(I.nashi_ids()))}（{len(I.nashi_ids())}）、"
           f"検索 1（ファイル {n_sagasu:,} バイト）、入口 1、部品の一覧 1、使い方 1（画像 {n_gazo}、{n_byte:,} バイト）、大きさ {size:,} バイト、{time.time() - t0:.0f}秒")
     return 0
 
