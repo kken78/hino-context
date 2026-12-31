@@ -28,7 +28,8 @@
      選ぶ画面があり、チェックの行が、紙の領域の欄と同じ。紙の領域に、表の行が1つずつ全部あり、要約、引用、名前、数値の字が、表の字と同じ。年度ごとの
      表が、経過の表から数え直したものと同じで、日の順（全部のページ）。印刷の形で、紙の領域だけが出て、画面の領域が出ない。選んだ欄だけが出て、引用は、
      選んだときだけ出る。紙の幅からはみ出さず、いちばん小さい字の決まりより小さい字が無い。画面の形で、紙の領域が見えない。初めのチェック、フォーカス、
-     Esc、印刷のあとにもとに戻ること。紙の領域の無いページは、全部のたたみが開いて出る（ブラウザ）
+     Esc、印刷のあとにもとに戻ること。紙の途中で切ってよい行が、年度ごとの表の1年度と、指摘の長い引用だけ（全部のページ）。紙の領域の無いページは、全部の
+     たたみが開いて出る。印の一覧だけは、画面で開いている月の行が全部出て、閉じている月と年度は、名前と数だけが出る（ブラウザ）
   15. 印の一覧（新型コロナと物価高騰）：行が、表の印の付いた行と同じで、日、種類、名前、要約の字と、年度と月の分け方と、並びが表のとおり。質問した議員と
      答弁した人の氏名の欄が無く、議員ごとの数や並びが無い（要約の字の中の氏名は、表の字と同じなら通す）。行のリンクの先の行と、事業・制度の
      ページの印のリンクの先の月がある。月の行の開け閉め、並びの切り替え、行と印を押した先、「戻る」（ブラウザ）
@@ -132,10 +133,13 @@ class Yomu(HTMLParser):
         if any("rg-kami" in x[3].split() for x in self.st):
             if t in ("h2", "tr"):          # 前の行の終わりの議員の氏名と、次の枠の見出しの論点の番号や、次の行の初めの字は、続けて読まない
                 self.zenbu += "\n"
-            if t == "tr":
-                self.krow = dict(k=a.get("data-k", ""), ran=self.kami_ran[-1][0], cells=[], yo="", inyo="")
+            if t == "tr" and "rg-kz" in a.get("class", "").split():          # 紙の途中で切ってよい行の中身。行の名前は、前の見出しの行にある
+                self.krow = self.kami[-1]
+            elif t == "tr" and "rg-kf" not in a.get("class", "").split():
+                # kire は、紙の途中で切ってよい行か（行の名前が、続きの紙にくり返して出る見出しの行にある）
+                self.krow = dict(k=a.get("data-k", ""), ran=self.kami_ran[-1][0], cells=[], yo="", inyo="", kire=any("rg-kf" in x[3].split() for x in self.st) and self.st[-1][0] == "thead")
                 self.kami.append(self.krow)
-            elif t in ("td", "th") and self.krow:
+            elif t in ("td", "th") and self.krow and "rg-kk" not in a.get("class", "").split():
                 self.krow["cells"].append("")
             elif t in ("br", "p") and self.krow:
                 self.krow["cells"][-1] += "\n"
@@ -302,6 +306,10 @@ def kami_mondai(y, D, i, w, nozoku, onaji):
         onaji_ji(x["_q"], "指摘", gyo[x["_q"]]["inyo"], {t.replace("\n", "") for t in w[x["_q"]]})
     for j, d in onaji:
         onaji_ji(j, "名前と日", gyo[f"onaji:{j}"]["cells"], [[D.name(j), rg.hi(d)]])
+    # 紙の途中で切ってよい行は、年度ごとの表の1年度の全部と、指摘の長い引用だけ。どちらも、行の名前が見出しの行にある
+    nagai = {x["_q"] for x in D.shiteki[i] if len(gyo[x["_q"]]["inyo"]) >= 2 * rg.INYO_JI * max(rg.NOKOSU_GYO, -(-len(gyo[x["_q"]]["cells"][1]) // rg.RAN_JI))}
+    chigau = [x["k"] for x in y.kami if x["kire"] != (x["k"].startswith("nendo:") or x["k"] in nagai) and x["k"]]
+    out += [f"紙の途中で切ってよい行が、決まりと違う {chigau[:4]}"] if chigau or any(x["kire"] and not x["cells"][0] for x in y.kami) else []
     setsumei = y.kami_ji["s-setsumei"]
     out += [f"説明の文が無い（{t[:20]}）" for t in rg.bun_wakeru(D.page[i]["setsumei"]) if rg.hi_bun(t) not in setsumei]
     out += [f"論点の一覧に {n} の名前が無い" for n in D.naka.get(i, []) if D.name(n) not in setsumei]
@@ -704,7 +712,7 @@ def modoru(pg, osu, na):
         yield ""
 
 
-def idou_page(b, path, w, h):
+def idou_page(b, path, w, h, K):
     """事業・制度のページ1つの、閉じた欄と移動。→ 問題の並び"""
     m = []
     pg = b.hiraku(path, w, h, ugoki=False)
@@ -804,11 +812,11 @@ def idou_page(b, path, w, h):
     pg = b.hiraku(path, w, h)
     mae, ake = pg.evaluate(HIRAITA), pg.evaluate(AKE)
     pg.emulate_media(media="print")
-    kami = pg.locator(".rg-kami").count()          # 紙の領域の無いページ（印の一覧）は、たたみの全部が開いて出る
-    m += [f"印刷の形：{x}" for x in (kami_deru(pg, None) if kami else hiraite_deru(pg))]
+    kami = pg.locator(".rg-kami").count()          # 紙の領域の無いページ（印の一覧）は、画面で開いている月だけが出る
+    m += [f"印刷の形：{x}" for x in (kami_deru(pg, None) if kami else tsuki_deru(pg, K))]
     pg.evaluate("window.dispatchEvent(new Event('beforeprint'))")
     m += [f"印刷の前の準備のあと：{x}" for x in (kami_deru(pg, set(rg.KAMI_HAJIME) | set(pg.evaluate("[...document.querySelectorAll('.rg-toji[open]')].map(d=>d.parentElement.id)")))
-                                         if kami else hiraite_deru(pg, True))]
+                                         if kami else tsuki_deru(pg, K, True))]
     pg.evaluate("window.dispatchEvent(new Event('afterprint'))")
     if pg.evaluate(HIRAITA) != mae or pg.evaluate(AKE) != ake:
         m.append("印刷のあとに、開いた欄がもとに戻らない")
@@ -902,7 +910,7 @@ def ugoki_kensa(b, path):
     return m
 
 
-def idou_kensa(out, pages):
+def idou_kensa(out, pages, K):
     """閉じた欄と、要素から要素への移動。→ 問題の並び"""
     ng = []
     with Browser() as b:
@@ -911,7 +919,7 @@ def idou_kensa(out, pages):
             with open(path, encoding="utf-8") as fh:
                 jigyo = 'class="rg-toji"' in fh.read() and f != rg.BUHIN
             for w, h in ((390, 844), (1280, 900)) if jigyo else ():
-                ng += [f"{na} {f} 幅{w}：{x}" for x in idou_page(b, path, w, h)]
+                ng += [f"{na} {f} 幅{w}：{x}" for x in idou_page(b, path, w, h, K)]
             ng += [f"{na} {f} {x}" for x in ue_kensa(b, path)]
         ng += ugoki_kensa(b, os.path.join(out, f"{rg.BUHIN_REI}.html"))
         ng += sugu_modoru(b, os.path.join(out, f"{rg.BUHIN_REI}.html"))
@@ -926,7 +934,7 @@ KAMI = 680          # 印刷の本文の幅（px。A4 の縦から、左右の�
 # 印刷の形で、出ていない中身（欄、たたみの中身、引用、説明の行）、出ている画面だけの部品、紙の幅からはみ出したもの、幅に入らない表の数
 INSATSU = """w=>{const v=e=>e.checkVisibility()&&e.getBoundingClientRect().height>0,q=s=>[...document.querySelectorAll(s)],k=e=>e.tagName+'.'+e.className+'#'+e.id;
 const x=q('body *').filter(e=>{const r=e.getBoundingClientRect();return r.width&&r.right>w+1&&e.checkVisibility()&&!e.closest('.ln-sr')});
-return {nai:q('main section.ln-sec>.ln-secb,main .rg-toji>.ln-secb,main details>:not(summary),main .inyo,main .rg-ichigyo,main dd,main img,.rg-insatsu-atama,.ln-crumb,h1').filter(e=>!v(e)&&(e.textContent.trim()||e.tagName==='IMG')&&!e.matches('.rg-owari,.rg-hariw')&&!e.closest('.ln-pr-off')).map(k),
+return {nai:q('main section.ln-sec>.ln-secb,main .rg-toji>.ln-secb,main details>:not(summary),main .inyo,main .rg-ichigyo,main dd,main img,.rg-insatsu-atama,.ln-crumb,h1').filter(e=>!v(e)&&(e.textContent.trim()||e.tagName==='IMG')&&!e.matches('.rg-owari,.rg-hariw')&&!e.closest('.ln-pr-off,.rg-jun details:not([open])')).map(k),
 deru:q('.ln-bar,.ln-side,.rg-obi,.rg-ue,.rg-hariw,.rg-hari,.rg-insatsu,.rg-narabi,.ln-insp,.ln-pr-off,.ln-more:not(.rg-midasu)>summary,UTSURU').filter(v).map(k),
 soto:x.map(k),hyo:q('main table').filter(t=>t.getBoundingClientRect().right>w+1||t.scrollWidth>t.clientWidth+1||[...t.querySelectorAll('th,td')].some(c=>c.scrollWidth>c.clientWidth+1)).length}}""".replace("UTSURU", UTSURU)
 # 欄を選ぶ画面の形：[開いているか, 中にキーボードの位置があるか, 画面の幅に収まるか, 押せる所のいちばん低い高さ, 「印刷する」を押せるか, チェックの行（欄の id → チェック。「引用も出す」は inyo）, 外せない行]
@@ -941,17 +949,56 @@ return {ran:q('[data-kami]').filter(v).map(e=>e.dataset.kami),zen:q('[data-kami]
 waku:q('.rg-kh,.rg-kh h1,.rg-kh .ln-crumb,.rg-hanni,.ln-prowari').filter(v).length,soto:z.filter(e=>e.getBoundingClientRect().right>w+1).map(k).slice(0,4),
 hyo:q('.rg-kami table').filter(v).filter(t=>t.scrollWidth>t.clientWidth+1||[...t.querySelectorAll('th,td')].some(c=>v(c)&&c.scrollWidth>c.clientWidth+1)).length,
 ji:Math.min(...z.filter(e=>[...e.childNodes].some(n=>n.nodeType===3&&n.data.trim())).map(e=>parseFloat(getComputedStyle(e).fontSize)))*.75,hanni:document.querySelector('.rg-hanni').textContent}}"""
+# 印の一覧の印刷の形：出方が画面の開け閉めと違う行、月、年度（開いている年度の、開いている月の行だけが出て、開いている年度の月と、年度は、名前と数が出る）、開いている月の
+# 名前、印刷の範囲の行の字と、出ているか、「この印刷について」が出ているか
+TSUKI_JS = """()=>{const v=e=>e.checkVisibility({contentVisibilityAuto:true})&&e.getBoundingClientRect().height>0,q=s=>[...document.querySelectorAll('.rg-jun '+s)],n=e=>e.closest('.rg-toji').open,h=document.querySelector('.rg-hanni');
+return {gyo:q('.rg-ichigyo').filter(e=>v(e)!==(n(e)&&e.closest('.rg-naka').open)).map(e=>e.dataset.k).slice(0,4),
+tsuki:q('.rg-naka').filter(e=>[...e.querySelectorAll('summary h3,summary .ln-hosoku>span')].some(x=>v(x)!==n(e))).map(e=>e.id).slice(0,4),
+nendo:q('.rg-toji').filter(e=>[...e.querySelectorAll('.ln-sech h2,.ln-sech .ln-hosoku')].filter(v).length!==2).map(e=>e.parentElement.id),
+aku:q('.rg-toji[open] .rg-naka[open]>summary h3').map(e=>e.textContent),hanni:h.textContent,deru:v(h.parentElement),owari:v(document.querySelector('.ln-prowari'))}}"""
+# 印の一覧の開け閉め：初めの形、開いている年度の、行のいちばん多い月を開いた形、もう1つ、閉じた年度の中の月を開いた形、年度を全部閉じた形
+AKERU_TSUKI = """k=>{const d=[...document.querySelectorAll('.rg-toji')],m=e=>[...e.querySelectorAll('.rg-naka')].sort((a,b)=>b.querySelectorAll('.rg-ichigyo').length-a.querySelectorAll('.rg-ichigyo').length)[0];
+if(k>0)m(d.find(e=>e.open)).open=true;if(k>1){m(d.find(e=>!e.open)).open=true;const z=d.filter(e=>!e.open).pop();z.open=true;m(z).open=true}if(k>2)d.forEach(e=>{e.open=false})}"""
 JI_MIN = 7          # 印刷のいちばん小さい字（pt。docs/design.md 5節の「印刷の文字の大きさ」）
 JOTAI = """[[...document.querySelectorAll('details')].map(d=>d.open),[...document.querySelectorAll('.rg-kami,[data-kami]')].map(e=>e.className),
 (document.querySelector('.rg-hanni')||{}).textContent,scrollY]"""
 
 
-def hiraite_deru(pg, junbi=False):
-    """紙の領域の無いページの印刷の形で、たたみの中身が全部出て、画面だけの部品が出ていないか。junbi は、印刷の前の準備をしたあとか（たたみが全部開いているか
-    も見る）。→ 問題の並び"""
-    x = pg.evaluate(INSATSU, KAMI)
-    return [f"{t} {sorted(set(x[k]))[:4]}" for k, t in (("nai", "出ていない中身"), ("deru", "出ている画面だけの部品")) if x[k]] + (
-        [f"閉じている所 {pg.evaluate(AKE).count(False)}"] if junbi and not all(pg.evaluate(AKE)) else [])
+def tsuki_deru(pg, K, junbi=False):
+    """印の一覧の印刷の形で、画面で開いている月の行の全部が出て、閉じている月の行が1つも出ず、閉じている月と年度は、名前と数だけが出ているか。印刷の範囲の行は、
+    スクリプトが、開いている月の名前を入れたとき（junbi。印刷の前の準備をしたあと）だけ出る。→ 問題の並び"""
+    x, y = pg.evaluate(INSATSU, KAMI), pg.evaluate(TSUKI_JS)
+    out = [f"{t} {sorted(set(x[k]))[:4]}" for k, t in (("nai", "出ていない中身"), ("deru", "出ている画面だけの部品")) if x[k]]
+    out += [f"画面の開け閉めと違う{t} {y[k]}" for k, t in (("gyo", "行"), ("tsuki", "月"), ("nendo", "年度")) if y[k]]
+    hanni = "、".join(y["aku"]) or K.B("gamen-insatsu-nashi")
+    if (y["hanni"], y["deru"], y["owari"]) != ((hanni, True, True) if junbi else ("", False, True)):
+        out.append(f"印刷の範囲の行 {y['hanni']}（出ている {y['deru']}）、開いている月 {y['aku']}")
+    return out
+
+
+def tsuki_kensa(b, path, K):
+    """印の一覧の、開け閉めの形ごとの印刷：スクリプトが動かないとき、ボタンを押したとき、ブラウザの印刷のとき。印刷の画面をすぐ1回呼び、開け閉めは変わらない。→ 問題の並び"""
+    m = []
+    for k in range(4):
+        for js in (False, True):
+            pg = b.hiraku(path, KAMI, js=js)
+            pg.evaluate(AKERU_TSUKI, k)
+            mae = pg.evaluate(AKE)
+            if js:
+                pg.evaluate("()=>{window.print=()=>{window.KAI=(window.KAI||0)+1;dispatchEvent(new Event('beforeprint'))}}")
+                pg.evaluate("k=>k%2?document.querySelector('.rg-insatsu').click():window.print()", k)
+            pg.emulate_media(media="print")
+            x, na = tsuki_deru(pg, K, js), f"開け方{k}（スクリプト{'あり' if js else 'なし'}）"
+            y = pg.evaluate(INSATSU, KAMI)
+            x += [f"紙の幅からのはみ出し {y['soto'][:4]}"] if y["soto"] else []
+            if js:
+                x += ["印刷の画面を、1回だけ呼ばない"] if pg.evaluate("window.KAI") != 1 else []
+                x += ["印刷のときに、開け閉めが変わる"] if pg.evaluate(AKE) != mae else []
+                pg.evaluate("window.dispatchEvent(new Event('afterprint'))")
+                x += ["印刷のあとに、もとの形に戻らない"] if pg.evaluate(AKE) != mae or pg.evaluate("document.querySelector('.rg-hanni').textContent") else []
+            m += [f"{na}：{t}" for t in x + pg.mondai]
+            pg.close()
+    return m
 
 
 def kami_deru(pg, ran, inyo=False, haba=0):
@@ -1038,7 +1085,9 @@ def insatsu_kensa(out, pages, K):
     with Browser() as b:
         for na, f in pages:
             path, m = os.path.join(out, f), []
-            for js in (False, True):          # スクリプトが動かないとき（CSS だけ）と、印刷の前の準備をしたとき
+            ichi = f in {x for x, _ in rg.SHIRUSHI_PAGE.values()}          # 印の一覧は、画面で開いている月だけを出す
+            m += tsuki_kensa(b, path, K) if ichi else []
+            for js in () if ichi else (False, True):          # スクリプトが動かないとき（CSS だけ）と、印刷の前の準備をしたとき
                 pg = b.hiraku(path, KAMI, js=js)
                 pg.emulate_media(media="print")
                 kami = pg.locator("#ln-insp").count()          # 事業・制度のページは、紙の領域。全部の欄と引用を選んだ形
@@ -1064,6 +1113,9 @@ def insatsu_kensa(out, pages, K):
             for w, h in ((390, 844), (1280, 900)):
                 pg = b.hiraku(path, w, h, ugoki=False)
                 mae = pg.evaluate("[...document.querySelectorAll('details')].map(d=>d.open)")
+                if ichi:
+                    pg.evaluate(AKERU_TSUKI, 1)
+                    mae = pg.evaluate("[...document.querySelectorAll('details')].map(d=>d.open)")
                 pg.evaluate("()=>{window.print=()=>{window.KAI=(window.KAI||0)+1;window.TOJI=document.querySelectorAll('details:not([open])').length+[...document.images].filter(i=>!i.complete).length}}")
                 r = pg.evaluate("[...document.querySelectorAll('h1,.rg-insatsu,.rg-dai')].map(e=>e.getBoundingClientRect()).map(r=>[r.left,r.top,r.right,r.bottom])")      # 囲み、題、ボタン
                 if (r[2][1] < r[1][3] - 1) if w < 768 else (abs(r[2][2] - r[0][2]) > 1 or r[2][0] < r[1][2] or r[2][1] >= r[1][3]):
@@ -1077,7 +1129,9 @@ def insatsu_kensa(out, pages, K):
                     pg.wait_for_function("window.KAI===1", timeout=20000)
                 except Exception as e:
                     m.append(f"幅{w}：ボタンを押しても、印刷の画面を呼ばない（{type(e).__name__}）")
-                if pg.evaluate("window.TOJI"):
+                if ichi and pg.evaluate("[...document.querySelectorAll('details')].map(d=>d.open)") != mae:
+                    m.append(f"幅{w}：印刷の画面を呼ぶときに、開け閉めが変わる")
+                if not ichi and pg.evaluate("window.TOJI"):
                     m.append(f"幅{w}：印刷の画面を呼ぶときに、閉じている所か、読めていない画像がある")
                 pg.evaluate("window.dispatchEvent(new Event('afterprint'))")
                 if pg.evaluate("[...document.querySelectorAll('details')].map(d=>d.open)") != mae:
@@ -1373,6 +1427,10 @@ def shirushi_kensa(K, hyo, D, f, h, ids):
     hiraku = re.findall(r'<section [^>]*id="([^"]+)"[^>]*><details class="rg-toji" open>', h)
     if hiraku != [max(kazu, key=kazu.get)]:
         ng.append(f"初めに開いている欄 {hiraku}")
+    # 印刷の終わりの範囲の行は、空で置き、スクリプトが、開いている月の名前か、開いた月が無いことを示す字を入れる
+    a, z = K.B("gamen-insatsu-hanni", bun="").split("｜")
+    if h.count(f'<dt>{rg.E(a)}</dt><dd>{rg.E(z)}<span class="rg-hanni" data-nashi="{rg.E(K.B("gamen-insatsu-nashi"))}"></span></dd>') != 1 or h.count(f'>{rg.E(K.B("gamen-insatsu-owari"))}<') != 1:
+        ng.append("印刷の範囲の行が無いか、形が違う")
     # 表の字と同じ要約だけを除いた残りに、氏名が無いか（氏名の欄も、議員ごとの見出し、数、並びも、残りに氏名が出るので、ここで止まる）
     h = RE_ICHIGYO.sub(lambda m: m.group(0).replace(f"<p>{m.group(6)}</p></li>", "</li>") if m.group(1) in onaji else m.group(0), h)
     t = re.sub(r"\s", "", ji(re.sub(r"<(script|style).*?</\1>", "", h, flags=re.S)))
@@ -1684,10 +1742,10 @@ def kensa(out=rg.OUT):
         miru("押せる所の高さ、欄の帯、ページの上へ、左のメニュー、印刷の形", utsuri_kensa(out, pages), "幅 390・1280px")
         miru("「使い方」のページの番号の印が、画像の中にあり、重ならない。画像が全部読め、PC とスマホの画像の並びと、たたみが決まりのとおり", tsukai_browser(out))
         nashi = next(i for i in page if not D.keika[i])
-        miru("印刷の形に、事業・制度のページでは紙の領域の選んだ欄だけが出て、ほかのページではたたみの全部が開いて出て、画面だけの部品が出ず、紙の幅に入り、印刷のボタンと、欄を選ぶ画面が決まりのとおりに動く",
+        miru("印刷の形に、事業・制度のページでは紙の領域の選んだ欄だけが出て、印の一覧では画面で開いている月の行だけが出て、ほかのページではたたみの全部が開いて出て、画面だけの部品が出ず、紙の幅に入り、印刷のボタンと、欄を選ぶ画面が決まりのとおりに動く",
              insatsu_kensa(out, [x for x in pages if x[1] in insatsu] + [("経過の行が無いページ", f"{nashi}.html")], K))
         miru("リンクで移ると閉じた欄が開いて見出しが見え、「戻る」でもとの位置へ戻り、閉じるボタン、画面に残る論点の名前、丸いボタン、動きを減らす設定、印刷の形が決まりのとおり",
-             idou_kensa(out, [*pages, ("経過の行が無いページ", f"{nashi}.html"), ("部品の一覧の材料のページ", f"{rg.BUHIN_REI}.html")]),
+             idou_kensa(out, [*pages, ("経過の行が無いページ", f"{nashi}.html"), ("部品の一覧の材料のページ", f"{rg.BUHIN_REI}.html")], K),
              f"幅 390・1280px。丸いボタンは幅 {'・'.join(map(str, UE_HABA))}px")
     bad = [k for k, v in ng.items() if v]
     print(f"新しい版の論点ノートの画面の検査 {len(ng)} のうち、止まったもの {len(bad)}" if bad

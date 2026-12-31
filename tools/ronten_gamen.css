@@ -185,6 +185,12 @@ details.rg-pcg{margin:0 0 var(--ln-sp1)}
  .rg-maein{padding:0}.rg-mae{margin:0}
  .rg-list li{padding:3pt 0}.rg-gyo,.rg-suji,.rg-items li,.rg-toriage>li{padding:5pt 0}
  .rg-setsumei>li{margin:0 0 5pt}
+ /* 印の一覧：画面で開いている月の行だけを出す。閉じている月と年度は、名前と数の1行だけ。印刷の範囲は、スクリプトが入れたときだけ出す */
+ .ln-rp .rg-jun details:is(.rg-toji,.rg-naka):not([open])::details-content{content-visibility:hidden}
+ .rg-jun details.rg-naka:not([open]){margin:0}
+ .rg-jun details:not([open])>summary{break-after:auto}
+ .rg-jun .rg-toji:not([open])>.ln-sech{border-bottom-width:1px}
+ .ln-prowari dt:has(+dd>.rg-hanni:empty),.ln-prowari dd:has(>.rg-hanni:empty){display:none}
  /* 印の一覧の行：押すための高さは要らないので外し、字は印刷の本文の大きさ */
  .rg-ichigyo{padding:5pt 0}.rg-ichigyo .rg-hi a{min-height:0;font-size:var(--ln-pfs)}
  .rg-ko,.ln-rp .rg-h3,.rg-nh{margin-top:8pt}
@@ -232,21 +238,31 @@ details.rg-pcg{margin:0 0 var(--ln-sp1)}
  .rg-kt th,.rg-kt td{border-top:.5pt solid var(--ln-muted);padding:2pt 6pt;vertical-align:top;text-align:left;font-size:var(--ln-pfs);overflow-wrap:anywhere}
  .rg-kt th{font-weight:700;word-break:auto-phrase}
  .rg-kt tr{break-inside:avoid}
+ /* 紙の途中で切ってよい行（年度ごとの表の1年度、指摘の1行）。行の名前は、高さの無い見出しの行に置き、続きの紙にもくり返して出す */
+ .rg-kt .rg-kf,.rg-kt .rg-kz{break-inside:auto}.rg-kt .rg-kf>td{padding:0}.rg-kt .rg-kirazu{break-inside:avoid}.rg-kt .rg-kirazu tr>td{border:0}
+ .rg-kf table{width:100%;border-collapse:collapse;table-layout:fixed}
+ .rg-kt .rg-kf thead tr[data-k]>*{padding-top:0;padding-bottom:0;border:0;background:none;line-height:0;font-size:var(--ln-pfs-sub)}
+ .rg-kf thead tr[data-k] div{height:0;line-height:1.45;position:relative;top:2pt}.rg-kf thead th div{font-size:var(--ln-pfs)}
+ .rg-kt .rg-kz>td{border:0}
+ .rg-kz [data-ran]::before{content:attr(data-ran);visibility:hidden;display:block;min-height:calc(var(--n)*1.5em);break-inside:avoid}
  .rg-kt thead th{background:#E4ECF7;font-size:var(--ln-pfs-sub);border-top:0}
  .rg-kt thead,.rg-kt .rg-kg{break-inside:avoid;break-after:avoid}
+ /* 小見出しと1行だけのまとまりは、小見出しのあとで切れることがあるので、まとまりごと切らない */
+ .rg-kt tbody:has(>.rg-kg):not(:has(>tr:nth-child(3))){break-inside:avoid}
  .rg-kt .rg-kg th{background:#F6F8FB;font-size:var(--ln-pfs-ko);line-height:1.45}
  .rg-kami .rg-kt td.rg-ks,.rg-kt .rg-km{font-size:var(--ln-pfs-sub);line-height:1.45}
  .rg-kt-keika th{width:7.3em}.rg-kt-keika .rg-km{width:18em}
  .rg-kt-keika tr:first-child>*{border-top:0}
  .rg-kami blockquote{padding:0 0 0 6pt;border-left:2pt solid var(--ln-ink);font-size:var(--ln-pfs-sub);line-height:1.5;white-space:break-spaces}
  .rg-kq{margin:2pt 0 0}.rg-kami:not(.rg-kq-deru) .rg-kq{display:none}
- .rg-kt-nendo .rg-kn-n{width:7.7em}.rg-kt-nendo tbody th{white-space:nowrap}.rg-kt-nendo .rg-kn-hoka{width:10.8em}.rg-kt-nendo .rg-kn-shitsugi{width:24%}
- .rg-kt-nendo td{font-size:var(--ln-pfs-sub);line-height:1.45}.rg-kt-nendo td p{padding-left:1em;text-indent:-1em}
+ .rg-kt-nendo .rg-kn-n{width:7.7em}.rg-kt-nendo .rg-kf th{white-space:nowrap}.rg-kt-nendo .rg-kn-hoka{width:10.8em}.rg-kt-nendo .rg-kn-shitsugi{width:24%}
+ .rg-kt-nendo td{font-size:var(--ln-pfs-sub);line-height:1.45}.rg-kt-nendo td p{padding-left:1em;text-indent:-1em;break-inside:avoid}
  .rg-kt-2 th:last-child{width:34%}.rg-kt-2 .rg-kg th{width:auto}
  .rg-kt-3 th:first-child{width:32%}
  .rg-kt-suji thead th:nth-child(1){width:33%}.rg-kt-suji thead th:nth-child(2){width:16%}.rg-kt-suji thead th:nth-child(3){width:16%}.rg-kt-suji thead th:nth-child(4){width:9%}
  .rg-kt-yosan thead th:nth-child(1){width:15%}.rg-kt-yosan thead th:nth-child(3){width:19%}.rg-kt-yosan thead th:nth-child(4){width:34%}
- .rg-kt-shiteki thead th:nth-child(1){width:14%}.rg-kt-shiteki thead th:nth-child(2){width:26%}
+ .rg-kt-shiteki>thead th:nth-child(1),.rg-kt-shiteki tr[data-k]>td:nth-child(1){width:14%}.rg-kt-shiteki>thead th:nth-child(2),.rg-kt-shiteki tr[data-k]>td:nth-child(2){width:26%}
+ .rg-kt-shiteki .rg-kz>.rg-kk{font-size:var(--ln-pfs-sub);line-height:1.45}
 }
 /* 「使い方」の PC の画像は、幅の広い画面では、見出しを出さずに見せる。details の中身を CSS で出せないブラウザでは、見出しを残す */
 @supports selector(::details-content){

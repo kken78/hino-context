@@ -283,7 +283,26 @@ class TestPage(unittest.TestCase):
         self.assertIn(f"@page ln-rp{{size:A4 portrait;margin:{P['ue']}mm {P['hidari']}mm}}", rg.css())
         self.assertEqual(rk.KAMI, round((P["tate"] - 2 * P["hidari"]) / 25.4 * 96))
         with open(rg.CSS_PATH, encoding="utf-8") as f:
-            self.assertNotIn("@page", f.read())
+            css = f.read()
+        self.assertNotIn("@page", css)
+        # 印の一覧では、閉じている月と年度の中身を出さない。紙の途中で切ってよいのは、行の名前がくり返して出る形の行（rg-kf と rg-kz）だけで、短い引用（rg-kirazu）は切らない
+        for t in (".ln-rp .rg-jun details:is(.rg-toji,.rg-naka):not([open])::details-content{content-visibility:hidden}", ".rg-kt tr{break-inside:avoid}",
+                  ".rg-kt .rg-kf,.rg-kt .rg-kz{break-inside:auto}", ".rg-kt .rg-kirazu{break-inside:avoid}"):
+            self.assertIn(t, css)
+        self.assertEqual(css.count("break-inside:auto"), 1)
+
+    def test_kireme(self):
+        # 紙の途中で切ってよい行：年度ごとの表の1年度の全部と、指摘の長い引用だけ。資料の名前と行の名前が、見出しの行にある。わざと変えると、検査が止まる
+        onaji, kasanari = rk.onaji_hoshii(self.hyo, self.D), rk.inyo_hoshii(self.hyo, set())[1]
+        _, y = self.yomu("r00295")
+        kire = [x for x in y.kami if x["kire"] and x["k"]]
+        self.assertEqual({x["ran"] for x in kire}, {"s-nendo", "s-shiteki"})
+        self.assertTrue(all(x["cells"][0] for x in kire))
+        self.assertTrue([x for x in self.yomu("r00272")[1].kami if x["ran"] == "s-shiteki" and x["k"] and not x["kire"]])          # 短い引用
+        for x in (kire[0], kire[-1], next(x for x in y.kami if x["ran"] == "s-keika")):
+            x["kire"] = not x["kire"]
+            self.assertEqual(len(rk.kami_mondai(y, self.D, "r00295", self.want["r00295"], kasanari, onaji["r00295"])), 1)
+            x["kire"] = not x["kire"]
 
     def test_onaji(self):
         # 同じ質問項目で取り上げられた事業・制度は、日の新しい順。自分のページは出さない。無いページには欄を出さない
@@ -423,7 +442,7 @@ class TestShirushi(unittest.TestCase):
             self.assertEqual(self.miru(f, h), [])
             i, t = rg.nendo_id(list(self.S[f].nen)[0]), self.S[f].rows[0]
             for a, z in ((rg.hi(t["hi"]), "令和1年1月1日"), (f'#{t["id"]}"', '#k0"'), (rg.E(rg.hi_bun(t["yoyaku"])), "別の文"), (f'id="{i}"', 'id="nd-1999"'),
-                         (f'<h1 class="ln-title">', '<h1 class="ln-title">池元法子'), (f'<h3>{rg.hi(t["hi"][:7])}</h3>', "<h3>池元法子</h3>"),
+                         ('<span class="rg-hanni" ', '<span class="rg-hanni" hidden '), (f'<h1 class="ln-title">', '<h1 class="ln-title">池元法子'), (f'<h3>{rg.hi(t["hi"][:7])}</h3>', "<h3>池元法子</h3>"),
                          ('<span class="ln-qshu">', '<span>池元法子</span><span class="ln-qshu">')):
                 self.assertIn(a, h)
                 self.assertTrue(self.miru(f, h.replace(a, z, 1)), a)
