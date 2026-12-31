@@ -644,12 +644,13 @@ class Tsukuru:
                 self.nuku("mae", r["saki"], r["mae"], f"移った先のページが、いまの一覧に無い（{r['wake']}）")
             else:
                 self.mae.append([r["mae"], saki(r["saki"]), r["wake"], "1人", r["chu"]])
+        aru = {(r[0], r[1]) for r in self.mae}          # 同じ組は「1人」の行を残し、「機械」の行を足さない（SCHEMA.md 9.5）
         for r in self.m.ikisaki:
             if r["ikisaki"] == "計画の記述":
                 for t in [t for t in r["saki"].split(",") if t] or [""]:
                     if saki(t) is None:
                         self.nuku("mae", t, r["id"], "計画の記述の移った先のページが、いまの一覧に無い")
-                    else:
+                    elif (r["id"], saki(t)) not in aru:
                         self.mae.append([r["id"], saki(t), "計画の記述", "機械", ""])
 
     def files(self):
