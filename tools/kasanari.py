@@ -5,6 +5,8 @@
 集める ID：事項（teigi/jiko.tsv の id）、テーマ（同じ表の theme の字）、項目（teigi/suji.tsv の id）、資料（teigi/bunsho.tsv の
 bunsho と、teigi/konkyo-namae.tsv の shu が「資料」の行の id）、出来事（teigi/konkyo-namae.tsv の shu が「出来事」の行の id）、
 分野に無い話題（teigi/bunya-wadai.tsv の id）、施設（teigi/bubun.tsv の shisetsu）。
+新しい版の論点ノートの、テーマのまとめの表（SCHEMA.md 9.17。2027-01-01）からは、見出し、項目の文、論旨と答弁の対、特別職の答弁、
+出来事の台帳の行を集める（THEMA_HYO の表の id）。
 2つ以上の種類にある字があれば、字と種類を示して止まる（終了コード 1）。
 まとまりの ID（見出しの ID のあとに「:」と名前）は、形で検査する：まとまりの表のテーマが資料・施設の ID の頭の字でないこと、
 「:」を含まない種類の ID に「:」が無いこと。
@@ -17,7 +19,11 @@ import sys
 REPO = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 TEIGI = os.path.join(REPO, "teigi")
 ATAMA = ("doc", "pt", "plan", "fa")          # 資料・施設の ID の頭の字（SCHEMA.md §2）
-KORON_NASHI = ("事項", "テーマ", "項目", "出来事", "分野に無い話題")   # 「:」を含まない種類
+# 新しい版の論点ノートの、テーマのまとめの表 → 種類の名前
+THEMA_HYO = {"テーマの見出し": "taio/ronten-thema-midashi.tsv", "テーマの項目の文": "taio/ronten-thema-komoku.tsv",
+             "テーマの論旨と答弁の対": "taio/ronten-thema-tsui.tsv", "テーマの特別職の答弁": "taio/ronten-thema-tokubetsu.tsv",
+             "出来事の台帳の行": "teigi/dekigoto.tsv"}
+KORON_NASHI = ("事項", "テーマ", "項目", "出来事", "分野に無い話題", *THEMA_HYO)   # 「:」を含まない種類
 
 
 def _rows(name):
@@ -45,6 +51,9 @@ def atsumeru():
     for r in _rows("bubun.tsv"):
         if r.get("shisetsu"):
             sp["施設"].add(r["shisetsu"])
+    for shu, path in THEMA_HYO.items():
+        for r in _rows(os.path.join("..", path)):
+            sp[shu].add(r["id"])
     return sp
 
 
