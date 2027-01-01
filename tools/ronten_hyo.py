@@ -10,6 +10,9 @@ ID の台帳は、読んでから書く。台帳にある物は台帳の ID を�
 台帳に在って、表のもとに無くなった物は、列 hazushita を 1 にして残し、番号を使い回さない（SCHEMA.md 9.2）。台帳のファイルが無いときだけ、
 初めから番号を付ける。
 
+論点の表には、テーマのまとめ（SCHEMA.md 9.17）のテーマの論点と、テーマのために足した論点の行も作る。もとは、taio/yomi-thema/<テーマ>/ronten.tsv。
+番号は、同じ台帳（id-ronten.tsv）で、ページの論点のあとに付ける。台帳の page は「thema/<テーマ>」、kotogara は ronten.tsv の bango（2027-01-01）。
+
 数値の表の komoku（数値の項目の名前）には、直しの表（taio/yomi-ronten/komoku-naoshi.tsv）を当てる（SCHEMA.md 9.10。2026-12-30）。
 
 使い方：
@@ -39,6 +42,9 @@ import inputs  # noqa: E402
 REPO = os.path.dirname(HERE)
 LOCK_PATH = os.path.join(REPO, "inputs-ronten.lock.json")
 YOMI = "taio/yomi-ronten"
+THEMA = "taio/yomi-thema"                      # テーマのまとめの表のもと。フォルダ1つがテーマ1つ（tools/ronten_thema.py）
+THEMA_PAGE, TEMA = "thema/", "テーマ"           # 論点の台帳の page の頭の字と、テーマの論点の行の番号
+COLUMNS_THEMA = ["bango", "name", "name_jotai", "shurui", "shurui_jotai", "chu"]
 HS, SP, TD = inputs.HS, inputs.SP, inputs.TD
 REPOS = (HS, TD, SP)
 
@@ -178,6 +184,8 @@ class Moto:
         self.toi = {r["gyo"]: r for r in yomi("id-taio.tsv")}
         self.mae, self.ikisaki = yomi("mae-an.tsv"), yomi("ikisaki-saigo.tsv")
         self.shiteki_nashi, self.iken_nashi = yomi("shiteki-nashi.tsv"), yomi("iken-nashi.tsv")
+        self.thema = {t: inputs.read_tsv(s, f, COLUMNS_THEMA) for t in sorted(os.listdir(os.path.join(root, THEMA)))
+                      for f, s in yomu((f"{THEMA}/{t}/ronten.tsv",), root).items()} if os.path.isdir(os.path.join(root, THEMA)) else {}
         self.daicho = {f: inputs.read_tsv(s, f, COLUMNS_MOTO[f]) for f, s in yomu((ID_RONTEN, ID_KEIKA), root).items()}
         if len(self.daicho) == 1:
             raise RontenError(f"ID の台帳の片方が無い（あるのは {list(self.daicho)[0]}）。番号を付け直さずに、無いほうを戻す")
@@ -355,6 +363,12 @@ class Tsukuru:
                         raise RontenError(f"中の論点の種類が無い（{p} {k['id']}）")
                     self.ronten.append([i, k["namae"], "1人", k["shurui"], k.get("shurui_jotai") or "", ""])
                 self.naka_hyo.append([self.rid[p, None], i, "1人", ""])
+        for t, rows in self.m.thema.items():
+            if [r["bango"] for r in rows if r["bango"] == TEMA] != [TEMA]:
+                raise RontenError(f"{THEMA}/{t}/ronten.tsv：テーマの論点の行が1つでない")
+            for r in rows:
+                i = self.id_ronten.hiku((THEMA_PAGE + t, r["bango"]), page=THEMA_PAGE + t, kotogara=r["bango"], name=r["name"])
+                self.ronten.append([i, *(r[c] for c in COLUMNS_THEMA[1:])])
 
     def naka(self, p, k):
         if k and (p, k) not in self.rid:
