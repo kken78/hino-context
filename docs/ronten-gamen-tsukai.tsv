@@ -23,9 +23,9 @@ gazo	3	05-ran-pc		1280	r00009.html	susumu:.rg-naka:nth-of-type(10)	main				事�
 gazo	3	05-ran-sp		390	r00009.html	susumu:.rg-naka:nth-of-type(10)	main				事業・制度「チョイソコひの」のページの、論点の並びの終わりと、閉じている欄の画面（スマホ）
 gyo	3	05-ran	3				.rg-naka:nth-of-type(12)>summary h3			論点	その事業・制度について、議会で取り上げられた話題です。押すと、質問と答弁が新しい順に開きます。
 gyo	3	05-ran	4				#s-yoin-h			閉じている欄	「要因」「数値」「これから」などの欄は、初めは閉じています。見出しを押すと開きます。見出しの横の数は、その欄にある数です。
-gazo	3	06-menu-pc		1280	r00009.html	susumu:#s-keika	.ln-side, .rg-obi				事業・制度「チョイソコひの」のページの、左のメニューの画面（PC）
-gazo	3	06-menu-sp		390	r00009.html	susumu:#s-keika	.ln-side, .rg-obi				事業・制度「チョイソコひの」のページの、上に残る欄の帯の画面（スマホ）
-gyo	3	06-menu	5				.ln-side a[href="#s-suji"], .rg-obi a[href="#s-keika"]			ページの中を移る	スマホでは画面の上の帯、PC では左のメニューから、欄と論点へ移れます。「戻る」で、もとの場所に戻れます。
+gazo	3	06-menu-pc		1280	r00009.html	open:.rg-naka:nth-of-type(7)；susumu:.rg-naka:nth-of-type(7)	.rg-obi；.rg-hidari li:nth-child(3)				事業・制度「チョイソコひの」のページの、論点を1つ選んだときの、上に残る欄の帯と、左の論点の一覧の画面（PC）
+gazo	3	06-menu-sp		390	r00009.html	susumu:#s-keika	.rg-obi				事業・制度「チョイソコひの」のページの、上に残る欄の帯の画面（スマホ）
+gyo	3	06-menu	5				.rg-obi a[href="#s-keika"]			ページの中を移る	画面の上の帯から、欄へ移れます。PC では、論点を1つ選ぶと、左に論点の一覧が出ます。「戻る」で、もとの場所に戻れます。
 setsu	4									質問と答弁を読む
 gazo	4	07-toi-pc		1280	r00009.html	open:.rg-naka:nth-of-type(7)	.rg-naka[open]>summary；.rg-naka[open] .rg-ko；.rg-naka[open] .ln-qa:has(a[href^="iq-"])				事業・制度「チョイソコひの」のページの、論点を1つ開いて、質問と答弁を表示した画面（PC）
 gazo	4	07-toi-sp		390	r00009.html	open:.rg-naka:nth-of-type(7)	.rg-naka[open]>summary；.rg-naka[open] .rg-ko；.rg-naka[open] .ln-qa:has(a[href^="iq-"])				事業・制度「チョイソコひの」のページの、論点を1つ開いて、質問と答弁を表示した画面（スマホ）
