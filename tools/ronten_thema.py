@@ -56,7 +56,7 @@ COLUMNS = {f: c.split() for f, c in {
     ZE: "ronten ki shu bun bun_jotai komoku shirushi chu"}.items()}
 # 表のもとのファイルと列（taio/yomi-thema/hitozukuri/README.md）
 COLUMNS_MOTO = {f: c.split() for f, c in {
-    "thema": "bango kugiri kugiri_mae kugiri_nendo chu",
+    "thema": " ".join(rh.COLUMNS_THEMA_TSV),
     "ronten": " ".join(rh.COLUMNS_THEMA),
     "bunya-taio": "bunya_mei bunya",
     "midashi": "bango name name_jotai oki bunya_mei yoyaku yoyaku_jotai yoyaku_mae yoyaku_mae_jotai",

@@ -1,0 +1,5 @@
+{
+  "extends": "./tsconfig.json",
+  "compilerOptions": { "lib": ["es2022", "esnext"], "allowImportingTsExtensions": true },
+  "include": ["src-ronten"]
+}

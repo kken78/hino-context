@@ -139,6 +139,23 @@ details[open]>summary .rg-shime{display:inline}
 .rg-shirushi-e{display:inline-flex;align-items:center;min-height:40px;margin:0 var(--ln-sp1) 0 0}
 .rg-shirushi-e .rg-shirushi{color:inherit;border-color:currentColor}
 .rg-owari>a[hidden]{display:none}
+/* テーマのページ（docs/design.md 4節の「テーマのページ」）：名前の太字、2列の並び、質問と答弁の組、時期の表 */
+.rg-na{font-weight:700}
+.ln-qa>header>.rg-na,.rg-kumi p{margin:0}
+.rg-hokalink>span:not(.ln-sr){margin-right:var(--ln-sp2)}
+.rg-items .rg-hokalink a{display:inline-block}
+.rg-kumi{padding:12px 0;border-bottom:1px solid var(--ln-line)}.rg-kumi:last-child{border-bottom:0}
+.ln-qa>.body:has(>.rg-kumi){padding-top:0;padding-bottom:0}
+.ln-secb>.rg-ie{margin:0}
+.ln-qa .rg-kumi .ln-turn{min-width:0;margin:0}.ln-qa .rg-kumi>.ln-turn+*{margin-top:12px}
+.rg-jikihyo{width:100%;border-collapse:collapse;line-height:1.6}
+.rg-jikihyo th,.rg-jikihyo td{border:1px solid var(--ln-line);vertical-align:middle;text-align:center;padding:0}
+.rg-jikihyo th{padding:6px 4px;background:#F6F8FB;color:var(--ln-ink);font-size:var(--ln-fs-sub);font-weight:400}
+.rg-jikihyo thead th{white-space:nowrap}
+.rg-jikihyo th:first-child{min-width:11em;padding:0 var(--ln-sp1);text-align:left}
+.rg-jikihyo a{display:flex;align-items:center;justify-content:center;box-sizing:border-box;min-height:40px}
+.rg-jikihyo th a{justify-content:flex-start}
+.rg-jikihyo .rg-deki a{display:inline-flex;min-width:24px;font-size:var(--ln-fs-sub)}
 @media screen{
  .rg-narabi:not([hidden]){display:flex;margin:var(--ln-sp1) 0 0}
  .rg-narabi button{min-height:40px;padding:0 var(--ln-sp2);background:var(--ln-card);border:1px solid var(--ln-ai);color:var(--ln-ai);font-family:inherit;font-size:var(--ln-fs-sub);cursor:pointer}
@@ -293,7 +310,8 @@ details.rg-pcg{margin:0 0 var(--ln-sp1)}
  /* 文章の折り返し：説明、要約、要因などの文、注、引用、論点の名前だけを、文節の切れ目で折り返す。数の枠、欄の帯、表の欄、ボタンと、印刷には当てない */
  .rg-setsumei>li>p,.rg-setsumei+p,.ln-ibun,.rg-yo,.rg-items p:not(.ln-hosoku),.rg-gyo>p:not(.ln-hosoku),.rg-ichigyo>p:not(.ln-hosoku),.rg-ato p,.rg-chu,
  #s-about .rg-dl:not(.rg-jotai) dd,.rg-hiroi .rg-dl dd,.ln-q blockquote,.ln-turn blockquote,.ln-q>p,
- .rg-naka>summary h3,.rg-nh .rg-h3,.rg-ko,.rg-hari>span,.rg-ichiran a,.rg-hn,.rg-toriage ul a{word-break:auto-phrase;line-break:strict}
+ .rg-naka>summary h3,.rg-nh .rg-h3,.rg-ko,.rg-hari>span,.rg-ichiran a,.rg-hn,.rg-toriage ul a,
+ .ln-secb>p.ln-hosoku,.rg-tatami>p.ln-hosoku,.ln-turn>p.ln-hosoku,p.rg-na{word-break:auto-phrase;line-break:strict}
  .ln-has-side :is(.ln-page,.ln-secb) :is(p,blockquote,dd:has(>.rg-yo)):not(.rg-hyo *){text-wrap:pretty}
 }
 @media screen and (min-width:768px){
@@ -336,6 +354,11 @@ details.rg-pcg{margin:0 0 var(--ln-sp1)}
  .rg-hidari a[aria-current],.rg-hidari a[aria-current]:visited{background:#E4ECF7;border-left-color:var(--ln-ai);color:var(--ln-ink);font-weight:700}
  .rg-hidari a:focus-visible{outline:2px solid #000;outline-offset:-2px;box-shadow:inset 0 0 0 4px #FFD43D}
  .rg-obi>.rg-ichiran-btn.rg-nashi:not([hidden]){display:none}
+}
+@media screen and (min-width:1024px){
+ /* テーマのページ：質問（の要旨）を左、答弁（の要旨）を右に並べる */
+ .rg-2retsu,.rg-kumi{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 var(--ln-sp3);align-items:start}
+ .ln-qa .rg-kumi>.ln-turn+*{margin-top:0}
 }
 @media screen and (min-width:1600px){
  .rg-erabu{grid-template-columns:320px minmax(0,1fr)}
@@ -408,9 +431,12 @@ details.rg-pcg{margin:0 0 var(--ln-sp1)}
  .ln-qa>.body:has(>.ln-turn)>.rg-hokalink{grid-column:2;grid-row:2}
  .ln-shell.ln-has-side{padding-right:76px}
  .ln-has-side .rg-ue{margin-right:-60px}
+ /* テーマのページの全体の要約：時期の名前を左、文を右に置く */
+ .rg-jiki{display:grid;grid-template-columns:9em minmax(0,1fr);gap:0 var(--ln-sp2)}
+ .rg-jiki>*{grid-column:2}.rg-jiki>.rg-h3n{grid-column:1}.rg-jiki>details[open]{grid-column:1/-1}
  /* ページの頭の、説明の文と、数の枠を、横に並べる */
  .rg-atama{display:grid;grid-template-columns:minmax(0,46em) minmax(0,1fr);gap:0 var(--ln-sp4);align-items:start}
- .rg-atama>.ln-ibun,.ln-page .rg-atama>.ln-kazu{margin-top:0}
+ .rg-atama>.ln-ibun,.rg-atama>div>.ln-ibun,.ln-page .rg-atama>.ln-kazu{margin-top:0}
  .rg-atama>.rg-waku{grid-template-columns:repeat(2,minmax(0,1fr))!important}
  .rg-atama>.rg-waku .rg-kikan{grid-column:1/-1}
  .rg-hiroi .rg-dl{grid-template-columns:10em minmax(0,1fr)}
@@ -448,4 +474,8 @@ details.rg-pcg{margin:0 0 var(--ln-sp1)}
  .rg-hyo-suji td:has(>div:empty){display:none}
  .rg-hyo td::before,.rg-hyo tbody th::before{content:attr(data-l);font-weight:400;color:var(--ln-muted);font-size:var(--ln-fs-sub)}
  .ln-qa .spk a{margin-left:0}
+ /* テーマのページの時期の表：論点のグループの列を残して、枠の中で横に動かす */
+ .rg-jikihyo{width:max-content}
+ .rg-jikihyo th:first-child{position:sticky;left:-1px;z-index:2;min-width:0;width:9em;max-width:9em}
+ .rg-jikihyo .rg-deki td{max-width:5.5em}
 }

@@ -10,6 +10,7 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import build_note as bn  # noqa: E402
 import ronten_gamen as rg  # noqa: E402
 import ronten_gamen_kensa as rk  # noqa: E402
+import ronten_gamen_thema as rgt  # noqa: E402
 import ronten_gamen_tsukai as rt  # noqa: E402
 
 
@@ -41,13 +42,12 @@ class TestKensa(unittest.TestCase):
     def test_tool(self):
         # いまのツールと docs/design.md 3節の表は合っている。ツールの中に言葉を書いたとき、行をツールが引かないときは止まる
         K = rg.Kotoba()
-        with open(rk.TOOL, encoding="utf-8") as f:
-            src = f.read()
+        src = rk.tool_src()
         with open(rg.SAGASU_PATH, encoding="utf-8") as f:
             js = f.read()
         self.assertEqual(rk.kotoba_kensa(K, src, js), [])
         t = K.rg["rg-kazu-chui"]
-        self.assertIn(f"ツールの中に、表の字「{t}」が書かれている", rk.kotoba_kensa(K, src + f'\nX = "{t}"\n', js))
+        self.assertIn(f"ツールの中に、表の字「{t}」が書かれている", rk.kotoba_kensa(K, [*src, f'X = "{t}"'], js))
         self.assertEqual(len(rk.kotoba_kensa(K, src, js + f'"{t}";K["rg-nai"]')), 2)      # スクリプトの中の画面の字と、表に無い ID
         K.rg["rg-amari"] = "あまりの行"
         self.assertEqual(rk.kotoba_kensa(K, src, js), ["新しい版の画面の言葉の行「rg-amari」を、ツールが引いていない"])
@@ -701,6 +701,66 @@ class TestTsukai(unittest.TestCase):
         self.assertLess(min(hi), a)
         self.assertLessEqual(a, z)
         self.assertRegex(a, r"^20\d\d-\d\d-\d\d$")
+
+
+class TestThema(unittest.TestCase):
+    """テーマのページ（docs/design.md 4節の「テーマのページ」。2027-01-02）。"""
+
+    @classmethod
+    def setUpClass(cls):
+        cls.D = rg.Data()
+        cls.i, = cls.D.thema
+        cls.T = rgt.Thema(cls.D, cls.i)
+        cls.h = cls.T.tsukuru()
+
+    def miru(self, h):
+        return rk.thema_mondai(self.D.K, self.D, self.i, h, rk.Yomu(h), {})
+
+    def test_page(self):
+        # 表のとおりのページは通る。事業・制度のページには入れない
+        self.assertEqual(self.miru(self.h), [])
+        self.assertNotIn(self.i, self.D.page)
+        self.assertNotIn(self.i, rg.Ichiran(self.D).nashi_ids())
+
+    def test_tomaru(self):
+        # 文を1字変える、項目を入れ替える、時期の表の数を変える、議員の見出しを足す、欄を開いておく、組を1つ減らす、注を出す、ID を出す、どれでも検査が止まる
+        h, T = self.h, self.T.T
+        bun = next(x["bun"] for x in T.komoku)
+        li = [x + "</li>" for x in h.partition('<ul class="rg-items">')[2].partition("</ul>")[0].split("</li>")][:2]
+        g = h.partition(' id="n-m00001"')[2].partition('<ul class="rg-items">')[2].partition("</ul>")[0].split("</li>")
+        chu = next(x["chu"] for x in T.deki.values() if x["chu"])
+        kara = next(m.group(0) for m in rk.re.finditer(r"<td><a href=#n-m00001-k1>\d+</a></td>", h))
+        self.assertEqual(len(li), 2)
+        for a, z in ((f"<p>{rg.M(bun)}</p>", f"<p>{rg.M(bun + '。')}</p>"), (g[0] + "</li>" + g[1], g[1] + "</li>" + g[0]), (kara, kara.replace("</a>", "0</a>")),
+                     ('<h3 class="rg-h3n">', '<h3 class="rg-h3n">ある 議員</h3><h3 class="rg-h3n">'), ('<details class="rg-toji">', '<details class="rg-toji" open>'),
+                     ('<div class="rg-kumi">', "<div>"), ('<section class="ln-sec', f"<p>{rg.M(chu)}</p><section class=\"ln-sec"), ('<section class="ln-sec', "<p>m00001</p><section class=\"ln-sec")):
+            self.assertIn(a, h)
+            self.assertTrue(self.miru(h.replace(a, z, 1)), a[:40])
+
+    def test_nengetsu(self):
+        # 年月の入った言葉は、文に年月を書かず、表の区切りの日から入れる
+        K = self.D.K
+        for k, t in K.rg.items():
+            self.assertFalse(k.startswith("rg-th-") and rk.re.search(r"(?:令和|平成)", t), k)
+        self.assertEqual((rgt.mae_tsuki("2020-07-11"), rgt.mae_tsuki("2021-01-05")), ("2020-06", "2020-12"))
+        self.assertIn(K.B("rg-th-mae", a="令和2年6月"), self.h)
+
+    def test_jiki(self):
+        # 年度の中を分ける日の、前の日とその日。時期は、全体の要約の表の字と同じ
+        self.assertEqual([self.T.jiki(d) for d in ("2024-07-01", "2024-07-02", "2025-03-31")], ["令和6年度（6月まで）", "令和6年度（7月から）", "令和6年度（7月から）"])
+
+    def test_sosa(self):
+        # 「すべて開く」は、名前のあるたたみが2つ以上の論点のグループだけ。要約と残りは「すべて開く」で開かない部品（rg-mae）
+        for m in self.T.T.midashi:
+            h = self.h.partition(f'<details class="rg-naka" id="n-{m["id"]}">')[2].partition('<div class="rg-owari rg-owari-ronten">')[0]
+            self.assertEqual(h.count('class="rg-zen" hidden'), 2 * (h.count("rg-tatami") > 1), m["id"])
+            self.assertEqual(h.count("rg-maru"), h.count('class="ln-keika-mae rg-mae"'))
+
+    def test_iriguchi(self):
+        # 入口は、トップページの欄。検索のデータには、終わりに入れる。事業・制度のページからのリンクは置かない
+        I = rg.Ichiran(self.D)
+        self.assertIn(f'<a href="{self.i}.html">', I.top().partition('id="s-thema"')[2].partition("</section>")[0])
+        self.assertNotIn(self.i, rg.Page(self.D, "r00218").tsukuru())
 
 
 if __name__ == "__main__":
