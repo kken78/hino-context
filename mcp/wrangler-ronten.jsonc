@@ -1,0 +1,13 @@
+// 新しい版の論点ノートの MCP サーバー（docs/mcp.md 7節）。公開していない。手元での確認に使う：npx wrangler dev -c wrangler-ronten.jsonc
+// Cloudflare の Workers Builds が読むのは wrangler.jsonc だけで、この設定は読まない。この設定での deploy は、依頼者の了承を得るまで行わない。
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "hino-context-ronten",
+  "main": "src-ronten/index.ts",
+  "compatibility_date": "2026-11-25",
+  "compatibility_flags": ["nodejs_compat"],
+  "workers_dev": false,
+  "build": { "command": "node scripts/bunkatsu-ronten.mjs" },
+  "assets": { "directory": "../build/mcp-ronten/public", "binding": "ASSETS", "run_worker_first": true },
+  "preview_urls": false
+}

@@ -8,10 +8,11 @@
     "sha": "616a1050a1790515c86aee65e55d210f48991b5f",
     "files": ["data/sources.tsv", "data/struct/hosei-maru.tsv", "data/struct/hosei-jiko.tsv", "data/struct/hosei-kai.tsv",
               "data/struct/senryaku-sheet.tsv", "data/struct/senryaku-bun.tsv", "data/struct/kessan-iken.tsv",
-              "data/text/hyoka-*-senryaku-kensho.txt", "data/text/kessan-*-ikensho.txt"]
+              "data/text/*.txt", "data/text_raw/*.txt"]
   },
   "shiga-hino-plans": {
     "sha": "12421c82ed89c5bcac5dd16de542bba19ebf4eb0",
-    "files": ["data/plans/*.json", "data/sources_index.tsv", "data/fuhyo/fuhyo-*.json"]
+    "files": ["data/plans/*.json", "data/sources_index.tsv", "data/fuhyo/fuhyo-*.json", "data/text/*/*.txt",
+              "data/text_raw/*/*.txt"]
   }
 }

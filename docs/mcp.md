@@ -174,3 +174,58 @@ hino-context のデータを、使う人の生成AIから呼べる、読み取�
 | 引数に説明が無い | 引数ごとに、説明、必須かどうか、型、選べる値を JSON に持ち、ツールの一覧で返す。選べる ID は、説明の文にも並べる |
 | 接続ごとにやりとりを持つ作り | 要求ごとに完結する作り（createMcpHandler）。セッションを持たない |
 | 読むだけの印が無い | どのツールにも readOnlyHint を付けた |
+
+## 7. 新しい版の論点ノートの MCP（2027-01-02。公開していない）
+
+新しい版の論点ノートの表（SCHEMA.md §9）から作る応答。公開している MCP（1節から5節）とは別に作り、切り替えまで公開しない。1節から5節のファイルと応答は変えない。
+
+### 7.1 ツール（10）
+
+旧版の8つのツールと引数を、名前も型も変えずに残し、question と search を足す。
+
+| 名前 | 引数（必須は *） | 返すもの |
+| --- | --- | --- |
+| issue | issue*、page | 事業・制度1つ、論点1つ、論点のグループ1つ、前の論点の ID のどれか。事業・制度は、全部が1回の上限に収まるときは、1回めに全部を返す（目次と続きは無い）。収まらないときは、1回めに説明、論点の一覧、目次を返し、続きで、論点ごとの行を全部返す |
+| question | question*、page | 一般質問の質問項目1つ。ID は `iq:<区切りの ID>/<番号>` |
+| field | field、page | 分野の一覧。分野1つ（①〜㉞）、分野に分類していないもの（nashi）、分野に無い話題（wadai- で始まる ID） |
+| theme | theme、page | 一覧。テーマのまとめ（テーマの論点の ID）、印の一覧（corona、bukka）、前の4つのテーマの案内 |
+| event | event*、page | テーマのまとめの出来事1つ |
+| document | document*、table、page | 資料1つと、掲載している事業・制度。table は旧版の応答を写したもの |
+| item、facility、review | 旧版と同じ | 旧版の応答を、字を変えずに写したもの |
+| search | search*、page | 言葉から、事業・制度、論点、前の論点の名前と ID |
+
+- 応答の型は docs/design.md 4節の「新しい版の MCP の応答」。使う生成AIが守ることは SKILL.md §1 と §5。
+- 前の ID：旧版の論点の ID は、どれも issue で引ける。前のグループと出来事の ID は、新しい版に同じ物が無いことの文を返す。出来事（446）と、4つのテーマの町の説明とこれまでの経過は引き継いでいない。切り替えの前に、引き継ぐかを依頼者が決める。引き継ぐときは、tools/ronten_mcp.py の THEMA_SETSU に節の見出しを足すか、MAE_TOOL に event を足して、前の出来事の ID の文を外す。
+- ツールの一覧が変わるので、切り替えのあと、コネクタの登録し直しが1回要る。
+
+### 7.2 作り方と置く場所
+
+| 物 | 場所 | コミット |
+| --- | --- | --- |
+| 応答を作るツール | tools/ronten_mcp.py | する |
+| 応答のデータ | build/mcp-ronten/outou.json.gz | しない |
+| 分けるスクリプト | mcp/scripts/bunkatsu-ronten.mjs（出力は build/mcp-ronten/ の dist と public） | する |
+| プログラム | mcp/src-ronten/index.ts、mcp/src-ronten/sagasu.ts | する |
+| 設定 | mcp/wrangler-ronten.jsonc、mcp/tsconfig-ronten.json | する |
+
+- `python3 -B tools/ronten_mcp.py` で作り、`--kensa` で、作り直して検査する（tools/kensa.py に入っている）。
+- JSON の形は3節と同じで、search の索引（sagasu）を足す。引数の組の字、続き、1回の上限（6,000字）も同じ。
+- Workers Builds が読むのは mcp/wrangler.jsonc だけなので、main に入れても、新しい版は公開されない。`-c wrangler-ronten.jsonc` を付けた deploy は、依頼者の了承を得るまで行わない。
+- 切り替えのときは、データを mcp/data/ に入れてコミットし、mcp/wrangler.jsonc の入口と、分けるスクリプトを替える。URL は変えない。
+
+### 7.3 検索
+
+プログラムが行うことは、旧版の3つに、search を足した4つである。
+
+1. 対象は、事業・制度とテーマのまとめの名前と説明の文、論点の名前、前の論点の名前。質問と答弁、引用、議員と答弁した人の氏名は対象にしない。
+2. 字は、会議録の検索と同じ異体字の表、NFKC、小文字でそろえ、空白を除く。名前と説明の文は tools/ronten_mcp.py が先にそろえ、プログラムは、入力した言葉だけをそろえる。
+3. 入力は、空白と記号で分ける。1字の言葉は使わない。どこにも無い言葉は、ひらがなの所でさらに分ける。会議録の検索と同じ、同じ意味の言葉の表を使う。
+4. 並びは、名前が入力と同じもの、全部の言葉があるもの、名前にある言葉の数、見つかった言葉の数、名前に入力がそのままあるもの、表の順。議員や件数は使わない。
+5. 入力が、1の対象の ID（事業・制度、テーマのまとめ、論点、前の論点）のときは、その ID のものだけを返す。論点のグループ、質問項目、出来事、資料の ID は、検索の対象にしていない。
+6. 1回に20件。続きは page。結果の1件の文は、tools/ronten_mcp.py が先に作る。
+7. 同じ決まりを tools/ronten_mcp.py の Sagasu にも持ち、試験（tools/test_ronten_mcp.py）で、2つの答えが同じになることを確認する。
+
+### 7.4 手元での確認
+
+- `python3 -B tools/hiku.py --json build/mcp-ronten/outou.json.gz issue r00009`。search は `python3 -B tools/ronten_mcp.py --search 公民館`。
+- mcp/ で `npm ci` のあと、`npx wrangler dev -c wrangler-ronten.jsonc` と `npx tsc --noEmit -p tsconfig-ronten.json`。

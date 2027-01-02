@@ -23,7 +23,7 @@
 
 | ファイル | 中身 | 行 |
 | --- | --- | --- |
-| `thema.tsv` | テーマ1つと、期間の区切りに使う出来事の番号 | 1 |
+| `thema.tsv` | テーマ1つと、期間の区切りに使う出来事の番号と、ページの説明の文（setsumei。依頼者の決定 2027-01-02）。説明の文は、tools/ronten_hyo.py が読み、ページの表（`teigi/ronten-page.tsv`）に入れる | 1 |
 | `ronten.tsv` | 論点の表（`teigi/ronten.tsv`）に足す論点。テーマの論点1と、テーマのために足した論点4。tools/ronten_hyo.py が読む | 5 |
 | `midashi.tsv` | 見出しの名前、置き場所（oki）、分野の名前（bunya_mei）、要約 | 43 |
 | `bunya-taio.tsv` | 見出しの分野の名前のうち、総合計画の34の分野の名前と違うものの対応。当たる分野が無いものは、bunya が空 | 3 |

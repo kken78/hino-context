@@ -68,7 +68,7 @@ class TestRepo(unittest.TestCase):
     def test_repo(self):
         out = io.StringIO()
         self.assertEqual(rh.kensa(self.moto, self.nyu, out), 0, out.getvalue())
-        self.assertIn("検査 45 は全部通った", out.getvalue())
+        self.assertIn("検査 52 は全部通った", out.getvalue())
 
     def test_tomaru(self):
         keika = self.aru["taio/ronten-keika.tsv"].split("\n")[1].split("\t")
@@ -83,6 +83,20 @@ class TestRepo(unittest.TestCase):
         kara = "\n" + self.aru[rh.ID_KEIKA].split("\n")[1]
         self.assertIn(40, self.tomaru(rh.ID_KEIKA, kara, kara * 2))
         self.assertEqual([32], [n for n in self.tomaru("taio/ronten-yosan.tsv", "\nfh:", "\nxx:") if n == 32])
+
+    def test_tomaru_thema(self):
+        # テーマの論点の行だけは、説明の文のもとが空で、位置づけが無い。ほかのページの行のもとを空にするか、テーマの行にもとか位置づけを書くと止まる
+        PG, NK = "teigi/ronten-page.tsv", "teigi/ronten-naka.tsv"
+        gyo = self.aru[PG].rstrip("\n").split("\n")
+        c = rh.COLUMNS[PG].index("setsumei_moto")
+        tema = gyo[-1].split("\t")
+        self.assertEqual((tema[0], tema[1], tema[c]), ("r03027", "kadai-hoshin", ""))
+        mae = gyo[1].split("\t")
+        self.assertIn(18, self.tomaru(PG, gyo[1], "\t".join(mae[:c] + [""] + mae[c + 1:])))
+        self.assertEqual([16], self.tomaru(PG, gyo[-1], "\t".join(tema[:c] + [mae[c].split(";")[0]] + tema[c + 1:])))
+        self.assertEqual([46], self.tomaru(PG, gyo[-1], gyo[-1].replace("\tkadai-hoshin\t", "\tjigyo\t")))
+        self.assertIn(19, self.tomaru("taio/ronten-ichi.tsv", "\nr", "\nr03027\t①\t1人\t\t\nr"))
+        self.assertEqual([46], self.tomaru(NK, "\nr03027\tr03031\t1人\t", ""))
 
 
 class TestMae(unittest.TestCase):
@@ -249,7 +263,7 @@ class TestNaoshi(unittest.TestCase):
             self.assertEqual(b["komoku"], jisho[key] if key else a["komoku"])
             if key:
                 kazu[bool(key[2])] += 1
-        self.assertEqual(kazu, {True: 8, False: 3416})
+        self.assertEqual(kazu, {True: 8, False: 3413})          # 中身が同じになって、1つにまとめた行を除いた数
 
     def test_tomaru(self):
         # 当たる数値の行が無い直しがあれば、作るときも、検査でも止まる
@@ -271,6 +285,78 @@ class TestNaoshi(unittest.TestCase):
             r[2] += "ほげ"
             files = dict(aru, **{f: "\n".join(gyo[:n] + ["\t".join(r)] + gyo[n + 1:])})
             self.assertEqual([44], [n for n, (_, bad) in enumerate(rh.kensa_zenbu(files, self.moto, self.nyu), 1) if bad])
+
+
+class TestShogo(unittest.TestCase):
+    """数値と引用の、もとの資料との照合と、読み直して照合した直しの表（SCHEMA.md 9.10。2027-01-02）。"""
+
+    @classmethod
+    def setUpClass(cls):
+        cls.moto, cls.nyu = rh.Moto(), rh.Nyuryoku()
+        cls.hon = rh.Honbun(cls.nyu)
+        cls.aru = rh.yomu([*rh.COLUMNS, *rh.COLUMNS_MOTO])
+        cls.suji = inputs.read_tsv(cls.aru["taio/ronten-suji.tsv"], "suji")
+
+    def tomaru(self, f, a, b):
+        self.assertIn(a, self.aru[f])
+        files = dict(self.aru, **{f: self.aru[f].replace(a, b, 1)})
+        return [n for n, (_, bad) in enumerate(rh.kensa_zenbu(files, self.moto, self.nyu), 1) if bad]
+
+    def test_suji_ji(self):
+        # 続いた数字を1つの数とする。3 は 307 に当たらない。本文では、空白で区切った表の欄の数も引く
+        self.assertEqual(rh.suji_ji("２，１９４人分"), {"2194"})
+        self.assertEqual(rh.suji_ji("307号沿いに開店"), {"307"})
+        self.assertEqual(rh.suji_ji("6,863万9,000円"), {"6863", "9000"})
+        self.assertEqual(rh.suji_ji("か所 0 1", True), {"01", "0", "1"})
+
+    def test_aru(self):
+        m, t = "sp:0000005598_20201214_0077/2", "地方自治法第163条の規定により４年となっております。"
+        self.assertTrue(self.hon.aru(t, m))
+        self.assertTrue(self.hon.aru("地方自治法第163条の規定により…令和６年９月30日までの４年が任期となっております。", m))
+        self.assertFalse(self.hon.aru("令和６年９月30日までの４年が任期となっております。…地方自治法第163条の規定により", m))      # 並びの順が違う
+        self.assertFalse(self.hon.aru("地方自治法第163条の規定により\\n令和６年９月30日までの４年が任期となっております。", m))      # 省略の印が無い
+        self.assertIsNone(self.hon.aru("字", "fh:nai/e001"))
+
+    def test_naoshi(self):
+        # 扱いと直す欄が合わない直し、行を決める字が重なる直し、当たる行が無い直しは止まる
+        a = self.moto.suji_naoshi[0]
+        for bad in ([a, a], [dict(a, atsukai="ほか")], [dict(a, atsukai="出さない")], [dict(a, moto="")]):
+            with self.assertRaises(rh.RontenError):
+                rh.suji_naoshi_jisho(bad)
+        b = self.moto.inyo_naoshi[0]
+        for bad in ([b, b], [dict(b, hyo="yoin")], [dict(b, inyo="")]):
+            with self.assertRaises(rh.RontenError):
+                rh.inyo_naoshi_jisho(bad)
+        for na, rows in (("suji_naoshi", [dict(a, atai_mae="無い値")]), ("inyo_naoshi", [dict(b, inyo_mae="違う字")])):
+            m = copy.copy(self.moto)
+            setattr(m, na, getattr(m, na)[1:] + rows)
+            with self.assertRaises(rh.RontenError):
+                rh.Tsukuru(m, self.nyu)
+
+    def test_kazu(self):
+        r = [x for x in self.suji if x["dasanai"]]
+        self.assertEqual((len(self.suji), len(r)), (8357, 21))
+        self.assertEqual({x["dasanai"] for x in r}, set(rh.DASANAI))
+        # 資料のページをもとの場所に直した行は、もとの資料との関係の列も、資料の行の形になる
+        n = {x["moto"] for x in self.moto.suji_naoshi if x["atsukai"] == "資料"}
+        self.assertEqual({(x["genten_kankei"], x["genten"] == x["moto"], x["ato"]) for x in self.suji if x["moto"] in n and x["inyo"]}, {(rh.KONO_SHIRYO, True, "")})
+
+    def test_tomaru(self):
+        f = "taio/ronten-suji.tsv"
+        gyo = self.aru[f].split("\n")
+        x = next(g for g in gyo[1:] if "\t約2,260万円\t" in g)
+        self.assertIn(47, self.tomaru(f, x, x.replace("\t約2,260万円\t", "\t約260万円\t")))
+        self.assertIn(50, self.tomaru(f, x, x + "\n" + x))
+        y = next(g for g in gyo[1:] if f"\t{rh.ONAJI_ATAI}\t" in g)
+        self.assertEqual([51], self.tomaru(f, y, y.replace(f"\t{rh.ONAJI_ATAI}\t", "\tほか\t")))
+        k = "taio/ronten-kisai.tsv"
+        z = next(i for i in self.moto.inyo_naoshi if i["hyo"] == "kisai" and "…" in i["inyo"])
+        self.assertEqual([48], self.tomaru(k, z["inyo"], z["inyo"].replace("…", "", 1)))
+        self.assertIn(49, self.tomaru(k, z["inyo"], "〔表。この記述の下に表で示します〕" + z["inyo"]))
+        # まだ直していない行の一覧に、いまは合う行があると止まる
+        m = copy.copy(self.moto)
+        m.nokori = m.nokori + [dict(hyo="kisai", ronten="r00001", moto="pt:a/b/1", ji="字", riyu="")]
+        self.assertEqual([48], [n for n, (_, bad) in enumerate(rh.kensa_zenbu(self.aru, m, self.nyu), 1) if bad])
 
 
 if __name__ == "__main__":

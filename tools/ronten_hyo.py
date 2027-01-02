@@ -12,14 +12,18 @@ ID の台帳は、読んでから書く。台帳にある物は台帳の ID を�
 
 論点の表には、テーマのまとめ（SCHEMA.md 9.17）のテーマの論点と、テーマのために足した論点の行も作る。もとは、taio/yomi-thema/<テーマ>/ronten.tsv。
 番号は、同じ台帳（id-ronten.tsv）で、ページの論点のあとに付ける。台帳の page は「thema/<テーマ>」、kotogara は ronten.tsv の bango（2027-01-01）。
+テーマの論点は、ページの表に行を持ち（種類は kadai-hoshin、説明の文は thema.tsv の setsumei、説明の文のもとは空）、テーマのために足した論点は、
+論点の中に論点が入る関係の表で、テーマの論点に入る（2027-01-02）。
 
 数値の表の komoku（数値の項目の名前）には、直しの表（taio/yomi-ronten/komoku-naoshi.tsv）を当てる（SCHEMA.md 9.10。2026-12-30）。
+数値の表のもとの場所、値、引用と、出さない行の理由には suji-naoshi.tsv を、経過の表と計画の記述の表の引用などには inyo-naoshi.tsv を当てる。
+全部の列が同じになった数値の行は、1つにまとめる（SCHEMA.md 9.10 の「読み直して照合した直し」。2027-01-02）。
 
 使い方：
   python3 -B tools/ronten_hyo.py
       12の表と、上の3つのファイルを作って書く。
   python3 -B tools/ronten_hyo.py --kensa
-      作り直し、コミット済みのファイルと1字も違わないことを確認し、45の検査を行う（tools/kensa.py に入っている）。違いか、止まった
+      作り直し、コミット済みのファイルと1字も違わないことを確認し、52の検査を行う（tools/kensa.py に入っている）。違いか、止まった
       検査があれば、件数と該当を示して終了コード 1 で終わる。ファイルは書かない。
 
 入力の場所は tools/inputs.py と同じ（環境変数 HINO_CONTEXT_INPUTS）。inputs-ronten.lock.json の SHA のファイルを
@@ -27,6 +31,7 @@ ID の台帳は、読んでから書く。台帳にある物は台帳の ID を�
 """
 import collections
 import csv
+import functools
 import hashlib
 import io
 import json
@@ -38,6 +43,7 @@ import unicodedata
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 import inputs  # noqa: E402
+import kakiutsushi  # noqa: E402
 
 REPO = os.path.dirname(HERE)
 LOCK_PATH = os.path.join(REPO, "inputs-ronten.lock.json")
@@ -45,6 +51,8 @@ YOMI = "taio/yomi-ronten"
 THEMA = "taio/yomi-thema"                      # テーマのまとめの表のもと。フォルダ1つがテーマ1つ（tools/ronten_thema.py）
 THEMA_PAGE, TEMA = "thema/", "テーマ"           # 論点の台帳の page の頭の字と、テーマの論点の行の番号
 COLUMNS_THEMA = ["bango", "name", "name_jotai", "shurui", "shurui_jotai", "chu"]
+# thema.tsv の列。chu までは tools/ronten_thema.py が使い、ここでは、ページの説明の文（setsumei からの3つ）を使う
+COLUMNS_THEMA_TSV = ["bango", "kugiri", "kugiri_mae", "kugiri_nendo", "chu", "setsumei", "setsumei_jotai", "setsumei_chu"]
 HS, SP, TD = inputs.HS, inputs.SP, inputs.TD
 REPOS = (HS, TD, SP)
 
@@ -62,12 +70,25 @@ COLUMNS = {
     "taio/ronten-yosan.tsv": ["jigyo", "ronten", "naka", "yomi", "chu"],
     "taio/ronten-kisai.tsv": ["moto", "ronten", "naka", "naiyo", "naiyo_jotai", "inyo", "inyo_shu", "yomi", "chu"],
     "taio/ronten-suji.tsv": ["ronten", "naka", "komoku", "kubun", "jiten", "atai", "shurui", "moto", "inyo", "genten_kankei",
-                             "genten", "genten_shogo", "ato", "yomi", "chu"],
+                             "genten", "genten_shogo", "ato", "dasanai", "yomi", "chu"],
     "taio/ronten-shiteki.tsv": ["moto", "ronten", "yomi", "riyu", "chu"],
 }
 ID_RONTEN, ID_KEIKA, IRENAI = f"{YOMI}/id-ronten.tsv", f"{YOMI}/id-keika.tsv", f"{YOMI}/irenai.tsv"
 NAOSHI = f"{YOMI}/komoku-naoshi.tsv"   # 数値の項目の名前の直しの表
 COLUMNS_NAOSHI = ["ronten", "komoku_mae", "atai", "komoku"]
+# 数値の行の直しの表。初めの6つの列で行を決める（komoku_mae は、表のもとの名前）。moto、atai、inyo、dasanai が空の欄は、直さない
+SUJI_NAOSHI = f"{YOMI}/suji-naoshi.tsv"
+COLUMNS_SUJI_NAOSHI = ["ronten", "komoku_mae", "kubun", "jiten", "atai_mae", "moto_mae", "atsukai", "moto", "atai", "inyo", "dasanai", "chu"]
+SUJI_ATSUKAI = ("場所", "引用", "資料", "出さない")
+ONAJI_ATAI = "同じ値の計画の行が表にある"
+DASANAI = (ONAJI_ATAI, "発言に値の字が無い")          # 数値の表の列 dasanai の字
+# 経過と計画の記述の、引用などの直しの表。経過は id、計画の記述は ronten、moto_mae、inyo_mae で行を決める
+INYO_NAOSHI = f"{YOMI}/inyo-naoshi.tsv"
+COLUMNS_INYO_NAOSHI = ["hyo", "id", "ronten", "moto_mae", "inyo_mae", "atsukai", "moto", "yoyaku", "inyo"]
+INYO_ATSUKAI = ("引用", "引用なし", "場所")
+# 照合で合わないことが分かっていて、まだ直していない行の一覧。ji は、引用か、数値の値
+NOKORI = f"{YOMI}/shogo-nokori.tsv"
+COLUMNS_NOKORI = ["hyo", "ronten", "moto", "ji", "riyu"]
 HAZUSHITA = "1"        # ID の台帳の列 hazushita。表のもとに無くなった物の行
 COLUMNS_MOTO = {
     ID_RONTEN: ["page", "kotogara", "id", "name", "hazushita"],
@@ -85,6 +106,8 @@ SHITEKI_MOTO = ("施策検証の指摘", "決算審査意見書の意見")
 KONO_SHIRYO, *_ = GENTEN_KANKEI = re.findall("「(.+?)」", """
     「この資料の記載が原典」「原典につながり、値を確かめた」「原典は分かるが、値を確かめられていない」
     「発言が出どころを述べているが、資料を特定できていない」「出どころを述べていない」「その場の計算、発言者が自分で調べたもの」""")
+
+KONO_SUCHI, = re.findall("「(.+?)」", "「この数値が原典」")          # 資料に書かれた値の行の、列 genten_shogo の字。表のもとの字のまま
 
 SID = r"\d{10}_[^/、, :]+_\d{4}"
 RX_BASHO = re.compile(rf"^({SID})(?:/(\d+)(?:-(\d+))?)?$")
@@ -179,6 +202,9 @@ class Moto:
         with open(os.path.join(root, YOMI, "suji.json"), encoding="utf-8") as f:
             self.suji = json.load(f)
         self.naoshi = inputs.read_tsv(yomu((NAOSHI,), root).get(NAOSHI, ""), NAOSHI, COLUMNS_NAOSHI)
+        self.suji_naoshi, self.inyo_naoshi, self.nokori = (
+            inputs.read_tsv(yomu((f,), root).get(f) or "\t".join(c) + "\n", f, c)
+            for f, c in ((SUJI_NAOSHI, COLUMNS_SUJI_NAOSHI), (INYO_NAOSHI, COLUMNS_INYO_NAOSHI), (NOKORI, COLUMNS_NOKORI)))
         self.jiko = {r["id"]: r for r in read_tsv("teigi/jiko.tsv", root)}
         self.page_ronten = {r["page"]: r["ronten"] for r in yomi("page-ronten.tsv")}
         self.toi = {r["gyo"]: r for r in yomi("id-taio.tsv")}
@@ -186,6 +212,7 @@ class Moto:
         self.shiteki_nashi, self.iken_nashi = yomi("shiteki-nashi.tsv"), yomi("iken-nashi.tsv")
         self.thema = {t: inputs.read_tsv(s, f, COLUMNS_THEMA) for t in sorted(os.listdir(os.path.join(root, THEMA)))
                       for f, s in yomu((f"{THEMA}/{t}/ronten.tsv",), root).items()} if os.path.isdir(os.path.join(root, THEMA)) else {}
+        self.thema_tsv = {t: read_tsv(f"{THEMA}/{t}/thema.tsv", root) for t in self.thema}
         self.daicho = {f: inputs.read_tsv(s, f, COLUMNS_MOTO[f]) for f, s in yomu((ID_RONTEN, ID_KEIKA), root).items()}
         if len(self.daicho) == 1:
             raise RontenError(f"ID の台帳の片方が無い（あるのは {list(self.daicho)[0]}）。番号を付け直さずに、無いほうを戻す")
@@ -311,6 +338,42 @@ def naoshi_key(jisho, ronten, komoku, atai):
     return next((k for k in ((ronten, cell(komoku), cell(atai)), (ronten, cell(komoku), "")) if k in jisho), None)
 
 
+def suji_naoshi_jisho(rows):
+    """数値の行の直しの表 → {行を決める6つの字: 直しの行}。表の形が合わなければ止める。"""
+    key = [tuple(r[c] for c in COLUMNS_SUJI_NAOSHI[:6]) for r in rows]
+    for wake, bad in (("行を決める字の組が重なっている", kasanaru(key)),
+                      ("扱いの字が決まりに無い", [k for k, r in zip(key, rows) if r["atsukai"] not in SUJI_ATSUKAI]),
+                      ("扱いと、直す欄が合わない", [k for k, r in zip(key, rows) if (r["atsukai"] == "出さない") != (r["dasanai"] in DASANAI)
+                                         or (r["atsukai"] in ("場所", "資料")) != bool(r["moto"]) or (r["atsukai"] == "出さない") == bool(r["inyo"])])):
+        if bad:
+            raise RontenError(f"{SUJI_NAOSHI}：{wake}行が {len(bad)}（{bad[:5]}）")
+    return dict(zip(key, rows))
+
+
+def suji_naosu(d, n):
+    """数値の行 d（列の名前 → 値）に、直しの行 n を当てる。資料のページをもとの場所にした行は、もとの資料との関係の列も、資料の行の形にそろえる。"""
+    d.update({c: n[c] for c in ("moto", "atai", "inyo", "dasanai") if n[c]}, chu=n["chu"])
+    if n["atsukai"] == "資料":
+        d.update(genten_kankei=KONO_SHIRYO, genten=n["moto"], genten_shogo=KONO_SUCHI, ato="")
+    return d
+
+
+def inyo_naoshi_jisho(rows):
+    """経過と計画の記述の直しの表 → {行を決める字: 直しの行}。表の形が合わなければ止める。"""
+    key = [inyo_naoshi_key(r["hyo"], r["id"], r["ronten"], r["moto_mae"], r["inyo_mae"]) for r in rows]
+    for wake, bad in (("行を決める字の組が重なっている", kasanaru(key)),
+                      ("表か扱いの字が決まりに無い", [k for k, r in zip(key, rows) if r["hyo"] not in ("keika", "kisai") or r["atsukai"] not in INYO_ATSUKAI
+                                            or (r["hyo"] == "keika") != bool(r["id"])]),
+                      ("扱いと、直す欄が合わない", [k for k, r in zip(key, rows) if (r["atsukai"] == "引用") != bool(r["inyo"]) or (r["atsukai"] == "場所") != bool(r["moto"])])):
+        if bad:
+            raise RontenError(f"{INYO_NAOSHI}：{wake}行が {len(bad)}（{bad[:5]}）")
+    return dict(zip(key, rows))
+
+
+def inyo_naoshi_key(hyo, i, ronten, moto, inyo):
+    return (hyo, i) if hyo == "keika" else (hyo, ronten, moto, cell(inyo))
+
+
 def kasanari_nashi(rows):
     return [list(t) for t in dict.fromkeys(tuple(r) for r in rows)]
 
@@ -326,6 +389,7 @@ class Tsukuru:
         self.irenai = []
         self.rid, self.ronten, self.naka_hyo = {}, [], []
         self.keika, self.shiteki, self.kid = [], [], {}
+        self.inyo_naoshi, self.ateta = inyo_naoshi_jisho(moto.inyo_naoshi), set()
         self.id_ronten, self.id_keika = (Daicho(f, moto.daicho.get(f, [])) for f in (ID_RONTEN, ID_KEIKA))
         self.ronten_no_id()
         self.toi_junbi()
@@ -336,6 +400,30 @@ class Tsukuru:
         self.suji_no_gyo()
         self.shiteki_nashi()
         self.mae_no_id()
+        nai = [k for k in self.inyo_naoshi if k not in self.ateta]
+        if nai:
+            raise RontenError(f"{INYO_NAOSHI}：当たる行が無い直しが {len(nai)}（{str(nai[:3])[:300]}）")
+
+    def inyo_naosu(self, hyo, r, i=""):
+        """経過か計画の記述の行（列の値の並び）に、引用などの直しの表を当てる。"""
+        c = COLUMNS[f"taio/ronten-{hyo}.tsv"]
+        d = dict(zip(c, r))
+        k = inyo_naoshi_key(hyo, i, d["ronten"], d["moto"], d["inyo"])
+        n = self.inyo_naoshi.get(k)
+        if not n:
+            return r
+        if (n["ronten"], n["moto_mae"], n["inyo_mae"]) != (d["ronten"], d["moto"], cell(d["inyo"])):
+            raise RontenError(f"{INYO_NAOSHI}：直す前の字が、表のもとの字と違う（{k}）")
+        self.ateta.add(k)
+        self.kazu[f"引用などの直しを当てた行：{hyo}：{n['atsukai']}"] += 1
+        if n["atsukai"] == "場所":
+            d["moto"] = n["moto"]
+            d["chu"] = " ".join(t for t in (d["chu"], f"もとの場所を、{n['moto_mae']} から直した（2027-01-02）") if t)
+        else:
+            d["inyo"], d["inyo_shu"] = n["inyo"], d["inyo_shu"] if n["inyo"] else ""
+        if n["yoyaku"]:
+            d["yoyaku"], d["yoyaku_jotai"] = n["yoyaku"], "1人"
+        return [d[x] for x in c]
 
     def nuku(self, hyo, p, nani, riyu):
         """表に入れない行を、理由を付けて一覧に出す。"""
@@ -369,6 +457,9 @@ class Tsukuru:
             for r in rows:
                 i = self.id_ronten.hiku((THEMA_PAGE + t, r["bango"]), page=THEMA_PAGE + t, kotogara=r["bango"], name=r["name"])
                 self.ronten.append([i, *(r[c] for c in COLUMNS_THEMA[1:])])
+                self.rid[THEMA_PAGE + t, r["bango"]] = i
+            tema = self.rid[THEMA_PAGE + t, TEMA]
+            self.naka_hyo += [[tema, self.rid[THEMA_PAGE + t, r["bango"]], "1人", ""] for r in rows if r["bango"] != TEMA]
 
     def naka(self, p, k):
         if k and (p, k) not in self.rid:
@@ -467,7 +558,7 @@ class Tsukuru:
                     continue
                 key = keika_key(p, x, kazu)
                 self.kid[p, i] = k = self.id_keika.hiku(key, key=key, page=p, gyo=x.get("gyo") or "")
-                self.keika.append([k, *r])
+                self.keika.append(self.inyo_naosu("keika", [k, *r], k))
 
     def keika_1gyo(self, p, x):
         """→ (ID を除いた行, "")。表に入れない行は (None, 理由)。"""
@@ -550,6 +641,11 @@ class Tsukuru:
                 self.ichi += [[i, o, yomi, (d.get("ichi_riyu") or {}).get(o, ""), ""] for o in d["ichi"]]
             else:
                 raise RontenError(f"位置づけが無い（{p}）")
+        for t, rows in self.m.thema_tsv.items():          # テーマの論点。説明の文は、経過の行をもとにした文ではないので、もとは空。位置づけも持たない
+            if len(rows) != 1 or list(rows[0]) != COLUMNS_THEMA_TSV:
+                raise RontenError(f"{THEMA}/{t}/thema.tsv：行が1つでないか、列が決まりと違う")
+            r = rows[0]
+            self.page_hyo.append([self.rid[THEMA_PAGE + t, TEMA], "kadai-hoshin", r["setsumei"], r["setsumei_jotai"], "", r["setsumei_chu"]])
 
     # 要因、これから、予算、計画の記述、数値
 
@@ -595,13 +691,14 @@ class Tsukuru:
                     self.nuku("kisai", p, (naiyo or inyo)[:40], riyu)
                     continue
                 naka = self.rid.get((p, old), "") if old else ""
-                self.kisai.append([",".join(ids), i, naka, naiyo, x.get("naiyo_jotai") or ("1人" if naiyo else ""), inyo,
-                                   inyo_shu(ids) if inyo else "", yomi_futari(x), f"旧版の論点 {old}" if old and not naka else ""])
+                self.kisai.append(self.inyo_naosu("kisai", [",".join(ids), i, naka, naiyo, x.get("naiyo_jotai") or ("1人" if naiyo else ""), inyo,
+                                   inyo_shu(ids) if inyo else "", yomi_futari(x), f"旧版の論点 {old}" if old and not naka else ""]))
 
     def suji_no_gyo(self):
         self.suji = []
         jisho = naoshi_jisho(self.m.naoshi)
         ateta, irenai = set(), set()        # 当てた直しのキー。表に入れた行と、入れなかった行
+        gyo_naoshi, gyo_ateta, c = suji_naoshi_jisho(self.m.suji_naoshi), set(), COLUMNS["taio/ronten-suji.tsv"]
         for q in self.m.suji:
             p, g, b, chu = q["_pid"], q.get("genten") or {}, str(q.get("basho") or ""), ""
             key = g.get("shiryo_key") or []
@@ -626,10 +723,22 @@ class Tsukuru:
                 ateta.add(naoshi)
                 komoku = jisho[naoshi]
                 self.kazu[f"数値：項目の名前の直しを当てた行（{'その値の行だけの直し' if naoshi[2] else '名前ごとの直し'}）"] += 1
-            self.suji.append([ronten, self.naka(p, q.get("kotogara")), komoku, q.get("kubun") or "", q.get("jiten") or "", atai,
-                              q.get("shurui") or "", ",".join(ids), q.get("inyo") or "",
-                              g.get("kankei") or "", ",".join(genten), g.get("shogo") or "", "1" if g.get("ato_no_shiryo") else "",
-                              "1人", " ".join(t for t in (q.get("chu") or "", chu) if t)])
+            d = dict(zip(c, [ronten, self.naka(p, q.get("kotogara")), komoku, q.get("kubun") or "", q.get("jiten") or "", atai,
+                             q.get("shurui") or "", ",".join(ids), q.get("inyo") or "",
+                             g.get("kankei") or "", ",".join(genten), g.get("shogo") or "", "1" if g.get("ato_no_shiryo") else "", "",
+                             "1人", " ".join(t for t in (q.get("chu") or "", chu) if t)]))
+            k = tuple(map(cell, (ronten, q.get("suji") or "", d["kubun"], d["jiten"], atai, d["moto"])))
+            if k in gyo_naoshi:
+                gyo_ateta.add(k)
+                suji_naosu(d, gyo_naoshi[k])
+                self.kazu[f"数値：行の直しを当てた行：{gyo_naoshi[k]['atsukai']}"] += 1
+            self.suji.append([d[x] for x in c])
+        nai = [k for k in gyo_naoshi if k not in gyo_ateta]
+        if nai:
+            raise RontenError(f"{SUJI_NAOSHI}：当たる数値の行が無い直しが {len(nai)}（{nai[:5]}）")
+        mae = len(self.suji)
+        self.suji = kasanari_nashi([[cell(v) for v in r] for r in self.suji])
+        self.kazu["数値：全部の列が同じなので、1つにまとめて減った行"] = mae - len(self.suji)
         nai = [k for k in jisho if k not in ateta | irenai]
         if nai:
             raise RontenError(f"{NAOSHI}：当たる数値の行が無い直しが {len(nai)}（{nai[:5]}）")
@@ -717,6 +826,111 @@ class IdKensa:
         return len(x) == 2 and tuple(x) in self.jigyo.get(shu, ())
 
 
+RX_INYO = re.compile(r"・・・+|…+")          # 引用の中の、省略の印。改行では分けない（SCHEMA.md 9.2 の「引用の照合」）
+RX_CHUKI = re.compile(r"〔表[「。の]|〔このページに表またはグラフがあります|https?://|生成AIの判断")          # 引用に入ってはいけない、ツールの注の字
+
+
+def inyo_norm(s):
+    """引用の照合の正規化：norm に、表の欄の区切りの「|」を除くことを足したもの。"""
+    return norm(s).replace("|", "")
+
+
+RX_SUJI = re.compile(r"\d+(?:,\d{3})*(?:\.\d+)?")
+
+
+def suji_ji(s, hon=False):
+    """字の中の数の集まり。続いた数字を1つの数とし、桁の区切りの「,」は除く。hon は本文か引用の字で、空白（表の欄の間）で区切った数も入れる。"""
+    return {t.replace(",", "") for x in ([norm(s)] + ([unicodedata.normalize("NFKC", s)] if hon else [])) for t in RX_SUJI.findall(x)}
+
+
+class Honbun:
+    """もとの場所の本文。会議録の発言、資料のページ（取り出した文字の2つの層、書き写しの一致した行、計画の JSON）。"""
+
+    def __init__(self, nyu):
+        self.n, self._page, self._hon = nyu, {}, {}
+
+    def page(self, m):
+        """もとの場所1つ → 本文の字の並び（層ごと。正規化しない）。計画の ID だけの場所は、計画の JSON の字。本文を引けない場所（予算の ID など）は空。"""
+        kind, _, r = m.partition(":")
+        p = r.split("/")
+        if kind == "plan":
+            return [self.json_ji(r)] if r in self.n.plans else []
+        if kind == "sp":
+            return [self.n.idx[p[0]]["text"]] if p[0] in self.n.idx else []
+        if kind == "doc" and len(p) == 2:
+            fs = [(TD, f"data/{s}/*.txt", f"data/{s}/{p[0]}.txt") for s in ("text", "text_raw")]
+        elif kind == "pt" and len(p) == 3:
+            fs = [(SP, f"data/{s}/*/*.txt", f"data/{s}/{p[0]}/{p[1]}.txt") for s in ("text", "text_raw")]
+        else:
+            return []
+        n, out = int(p[-1]), []
+        for repo, pattern, path in fs:
+            if path in self.n.inp.files(repo, pattern):
+                t = self.n.inp.read_text(repo, path).split("\f")
+                out += t[n - 1:n]
+        if kind == "pt" and p[0] in kakiutsushi.KEIKAKU:
+            out.append("\n".join(kakiutsushi.danraku(p[0], p[1], n) or []))
+            if p[0] in self.n.plans:
+                out.append(self.json_ji(p[0]))
+        return [t for t in out if t.strip()]
+
+    @functools.lru_cache(maxsize=None)
+    def json_ji(self, i):
+        """計画の JSON の字を、並びのままつないだもの（書き写しの計画の、表の欄の字の引用の照合に使う）。"""
+        out = []
+
+        def aruku(o):
+            if isinstance(o, dict):
+                o = list(o.values())
+            if isinstance(o, list):
+                for v in o:
+                    aruku(v)
+            elif o is not None:
+                out.append(str(o))
+        aruku(self.n.inp.read_json(SP, self.n.plans[i]))
+        return "\n".join(out)
+
+    def hon(self, moto):
+        """もとの場所の並びの字 → (引けなかった場所の並び, 正規化した本文の並び)。"""
+        if moto not in self._hon:
+            nai, out = [], []
+            for m in filter(None, re.split("[,;]", moto)):
+                if m not in self._page:
+                    self._page[m] = [inyo_norm(t) for t in self.page(m)]
+                out += self._page[m]
+                nai += [] if self._page[m] else [m]
+            self._hon[moto] = (nai, out)
+        return self._hon[moto]
+
+    def aru(self, inyo, moto):
+        """引用が、もとの場所の本文にあるか。省略の印で分けたそれぞれが、1つの発言かページの中に続いてあり、同じ本文の中では、その順に並ぶこと。
+        本文を引けない場所があって見つからないときは None。"""
+        bu = [t for t in map(inyo_norm, RX_INYO.split(inyo.replace("\\n", "\n"))) if t]
+        nai, hon = self.hon(moto)
+
+        def jun(t):
+            i = 0
+            for b in bu:
+                i = t.find(b, i) + len(b) if t.find(b, i) >= 0 else -1
+                if i < 0:
+                    return False
+            return True
+        if any(map(jun, hon)) or ("," in moto and all(any(b in t for t in hon) for b in bu)):
+            return True
+        return None if nai else False
+
+    def suji_aru(self, x):
+        """数値の行の値の数字が、引用か、もとの場所の本文に、続いた数としてあるか。
+        本文を引けないときと、計画の ID だけでページが無いときは None。"""
+        a = suji_ji(x["atai"])
+        if a <= suji_ji(x["inyo"].replace("\\n", "\n"), True):
+            return True
+        ms = [m for m in re.split("[,;]", x["moto"]) if m]
+        if any(m.startswith("plan:") or not self.page(m) for m in ms):
+            return None
+        return not a - {n for m in ms for t in self.page(m) for n in suji_ji(t, True)}
+
+
 def bun(s):
     """説明の文を、「。」で文に分ける。"""
     return [t for t in re.split(r"(?<=。)", s) if t.strip()]
@@ -744,16 +958,24 @@ def modoru(ue):
 
 def komoku_kensa(moto, daicho, suji):
     """数値の表の komoku を、表のもと（suji.json）と直しの表から、別に確認する。→ (当たる行が無い直し, 名前が合わない行)
-    表に入れなかった行があるので、表の行を、表のもとの並びの順に、論点、区分、時点、値、引用の字で対応させる。"""
+    表に入れなかった行と、1つにまとめた行があるので、表の行を、表のもとの並びの順に、論点、区分、時点、値、引用の字（数値の行の直しの表を当てたあとの字）
+    で対応させる。"""
     page = {r["page"]: r["id"] for r in daicho if not r["kotogara"] and r["hazushita"] != HAZUSHITA}
     jisho = {(r["ronten"], r["komoku_mae"], r["atai"]): r["komoku"] for r in moto.naoshi}
+    gyo = collections.defaultdict(list)
+    for r in moto.suji_naoshi:
+        gyo[tuple(r[c] for c in COLUMNS_SUJI_NAOSHI[:5])].append(r)
     atatta, chigau, n = set(), [], 0
     for q in moto.suji:
-        i, mae, *hoka = (cell(x or "") for x in (page.get(q["_pid"]), *(q.get(c) for c in ("suji", "atai", "kubun", "jiten", "inyo"))))
-        key = (i, mae, hoka[0]) if (i, mae, hoka[0]) in jisho else (i, mae, "")
+        i, mae, atai, kubun, jiten, inyo = (cell(x or "") for x in (page.get(q["_pid"]), *(q.get(c) for c in ("suji", "atai", "kubun", "jiten", "inyo"))))
+        key = (i, mae, atai) if (i, mae, atai) in jisho else (i, mae, "")
         atatta.add(key)
         r = suji[n] if n < len(suji) else None
-        if r and [i, *hoka] == [r[c] for c in ("ronten", "atai", "kubun", "jiten", "inyo")]:
+        if r and any([i, x["atai"] or atai, kubun, jiten, x["inyo"] or inyo] == [r[c] for c in ("ronten", "atai", "kubun", "jiten", "inyo")]
+                     for x in [*gyo[i, mae, kubun, jiten, atai], dict(atai="", inyo="")]):
+            if r["komoku"] != jisho.get(key, mae) and n and [r[c] for c in ("ronten", "atai", "kubun", "jiten", "inyo")] == [
+                    suji[n - 1][c] for c in ("ronten", "atai", "kubun", "jiten", "inyo")] and suji[n - 1]["komoku"] == jisho.get(key, mae):
+                continue          # 前の行にまとめた行
             n += 1
             if r["komoku"] != jisho.get(key, mae):
                 chigau.append((i, r["komoku"], "作るはずの名前", jisho.get(key, mae)))
@@ -761,7 +983,7 @@ def komoku_kensa(moto, daicho, suji):
 
 
 def kensa_zenbu(files, moto, nyu):
-    """12の表と ID の台帳の字（files）の検査 → [(検査の名前, 合わない所の並び)]（45）。"""
+    """12の表と ID の台帳の字（files）の検査 → [(検査の名前, 合わない所の並び)]（52）。"""
     jiko = moto.jiko
     T = {f: inputs.read_tsv(files[f], f) for f in COLUMNS if f in files}
     ck = [("表が12ある", [f for f in COLUMNS if f not in files])]
@@ -773,6 +995,8 @@ def kensa_zenbu(files, moto, nyu):
     name = {i: r["name"] for i, r in jiko.items()} | {r["id"]: r["name"] for r in R}
     atarashii = {r["id"] for r in R}
     page = [r["id"] for r in PG]
+    daicho = [r for r in inputs.read_tsv(files[ID_RONTEN], ID_RONTEN) if r["page"].startswith(THEMA_PAGE) and r["hazushita"] != HAZUSHITA]
+    tema = {r["id"] for r in daicho if r["kotogara"] == TEMA}          # テーマの論点
     pset, naka, kumi = set(page), {r["naka"] for r in NK}, {(r["ue"], r["naka"]) for r in NK}
 
     # 論点と、論点の中に論点が入る関係
@@ -815,14 +1039,14 @@ def kensa_zenbu(files, moto, nyu):
                                    or r["setsumei_jotai"] not in JOTAI]))
     ck.append(("説明の文は4文まで、250字まで",
                [r["id"] for r in PG if len(bun(r["setsumei"])) > 4 or len(r["setsumei"]) > 250]))
-    ck.append(("説明の文のもとの並びの数が、文の数と同じ",
-               [r["id"] for r in PG if len(r["setsumei_moto"].split(";")) != len(bun(r["setsumei"]))]))
+    ck.append(("説明の文のもとの並びの数が、文の数と同じ（テーマの論点は、もとが空）",
+               [r["id"] for r in PG if (bool(r["setsumei_moto"]) if r["id"] in tema else len(r["setsumei_moto"].split(";")) != len(bun(r["setsumei"])))]))
     ck.append(("説明の文のもとが、経過の行、指摘、計画の記述のどれかにある",
                [(r["id"], t) for r in PG for b in r["setsumei_moto"].split(";") if b not in kisai_moto
                 for t in b.split(",") if t and t not in moto_ari]))
-    ck.append(("説明の文のどの文にも、もとがある", [r["id"] for r in PG if not all(r["setsumei_moto"].split(";"))]))
+    ck.append(("説明の文のどの文にも、もとがある（テーマの論点を除く）", [r["id"] for r in PG if r["id"] not in tema and not all(r["setsumei_moto"].split(";"))]))
     ichi = {r["jiko"] for r in IC}
-    ck.append(("位置づけは、新しい ID のページの論点の全部にあり、旧版の ID には無い", sorted((pset & atarashii) ^ ichi)))
+    ck.append(("位置づけは、新しい ID のページの論点の全部にあり、旧版の ID とテーマの論点には無い", sorted((pset & atarashii) - tema ^ ichi)))
     ck.append(("位置づけの置く先の形（丸数字と基本施策、または「置かない」）",
                [(r["jiko"], r["oku"]) for r in IC if r["yomi"] not in JOTAI or not
                 (re.match(r"^[①-㉞](\(\d+\))?$", r["oku"]) or (not r["oku"] and r["chu"] == "置かない" and r["riyu"]))]))
@@ -901,6 +1125,32 @@ def kensa_zenbu(files, moto, nyu):
 
     # 前の ID と移った先の対は、1つが1行（読みの状態などが違っても、2行にしない）
     ck.append(("前の ID と移った先の表に、同じ mae と saki の組が2行無い", kasanaru((r["mae"], r["saki"]) for r in MA)))
+
+    # テーマの論点と、テーマのために足した論点
+    tasu = {(t, r["id"]) for t in tema for r in daicho if r["kotogara"] != TEMA and r["page"] == next(x["page"] for x in daicho if x["id"] == t)}
+    ck.append(("テーマの論点に、ページの種類が kadai-hoshin の行があり、中に、テーマのために足した論点の全部が入り、ほかの論点が入らず、経過などの行が付かない",
+               sorted(tema - {r["id"] for r in PG if r["shu"] == "kadai-hoshin"}) + sorted(tasu ^ {k for k in kumi if k[0] in tema})
+               + [(f, r["ronten"]) for f, rows in T.items() for r in rows if r.get("ronten") in tema]))
+
+    # 数値と引用の、もとの資料との照合（2027-01-02）。まだ直していない行の一覧（shogo-nokori.tsv）にある行だけが、合わないままでよい
+    hon, nokori = Honbun(nyu), {tuple(r[c] for c in COLUMNS_NOKORI[:4]) for r in moto.nokori}
+    dasu = [r for r in SU if not r["dasanai"]]
+    awanai = {("suji-atai", r["ronten"], r["moto"], r["atai"]) for r in dasu if hon.suji_aru(r) is False}
+    ck.append(("数値の値の数字が、引用か、もとの場所の発言か資料のページに、続いた数としてある",
+               sorted(awanai ^ {k for k in nokori if k[0] == "suji-atai"})))
+    awanai = {(h, r["ronten"], r["moto"], r["inyo"]) for h, rows in (("keika", KE), ("kisai", KI), ("suji", dasu)) for r in rows
+              if r["inyo"] and hon.aru(r["inyo"], r["moto"]) is not True}
+    ck.append(("引用が、もとの場所の発言か資料のページに、続いた並びである（省略の印の所だけで分ける）",
+               sorted(awanai ^ {k for k in nokori if k[0] != "suji-atai"})))
+    ck.append(("引用に、ツールの注の字が無い",
+               [(h, r["ronten"], r["inyo"][:40]) for h, rows in (("keika", KE), ("kisai", KI), ("suji", SU)) for r in rows if RX_CHUKI.search(r["inyo"])]))
+    ck.append(("数値の表に、全部の列が同じ行が無い", kasanaru(tuple(r.values()) for r in SU)))
+    keikaku = {tuple(r[c] for c in ("ronten", "naka", "komoku", "jiten", "atai")) for r in dasu if r["moto"].startswith(("pt:", "plan:"))}
+    ck.append(("出さない数値の行に、決まりの理由があり、「同じ値の計画の行」が、出す行にある",
+               [(r["komoku"], r["dasanai"]) for r in SU if r["dasanai"] and (r["dasanai"] not in DASANAI or r["dasanai"] == ONAJI_ATAI and
+                tuple(r[c] for c in ("ronten", "naka", "komoku", "jiten", "atai")) not in keikaku)]))
+    ck.append(("資料のページをもとの場所とする数値の行は、発言よりあとの資料につないだ印を持たず、計画の行には引用がある",
+               [(r["komoku"], r["moto"]) for r in SU if r["moto"].startswith(("pt:", "doc:")) and (r["ato"] or (r["moto"].startswith("pt:") and not r["inyo"]))]))
     return ck
 
 
