@@ -17,7 +17,7 @@
   9. ブラウザ（形の違うページ）：横のはみ出し、14px より小さい字、スクリプトの誤り、外への通信が無い。検索のページで、決まった言葉の結果が出る。異体字の組と、
      同じ意味の言葉の組は、どちらの字で探しても、同じ事業・制度が出る
   10. 移りやすさ：論点1つの中の「残りを表示」が1つまで。同じ質問項目で取り上げられた事業・制度が、経過の表から数え直したものと同じ（全部のページ）。
-     押せる所の高さ、欄の帯、左のメニュー、印刷の形（ブラウザ）。部品の一覧へのリンクが、どのページにも無い
+     押せる所の高さ、欄の帯、論点の一覧、スクリプトが動かないときの形、文章の折り返しと1行の長さ、印刷の形（ブラウザ）。部品の一覧へのリンクが、どのページにも無い
   11. 閉じた欄と、要素から要素への移動：初めに開いている欄が、説明と経過だけ（経過の行が無いページは、説明と次の1つ）。欄の終わりに、次の欄への
      リンクがある（全部のページ）。リンクで移ると閉じた欄が開き、見出しが画面に残る部品に隠れず、「戻る」でもとの位置へ戻る。閉じるボタン、
      画面に残る論点の名前、丸いボタンの場所と出し入れ、動きを減らす設定、印刷の形（ブラウザ）
@@ -36,6 +36,8 @@
   16. 前の ID からの案内：ページが、移った先の表の前の ID と1つずつ合い、名前、ID、文、移った先のリンクと名前の全部（表の順）、新しい版に無い理由の字が、
      表のとおり。検索のページのほかに、案内のページへのリンクが無い（全部のページ）。検索の欄に前の ID を入力すると、案内の1件だけが出て、押すと案内の
      ページが開く。前の ID でない字では出ない。計画の行の欄へのリンクを押すと、閉じた欄が開いて見える（ブラウザ）
+  17. 論点の一覧と中身、操作の形：左の一覧が論点の行と同じ、「次の論点」の行き先、「…を表示」と「…を閉じる」の字の組（全部のページ）。論点を選ぶ、切り替える、閉じる、
+     すべて開く、すべて閉じる、読み直し、画面の幅を変えたときの形、右下の「戻る」の名前と戻る位置、「この中の並び」、キーボードだけの操作、要約と引用の並び（ブラウザ）
 表と入力から出した字の中の「使わない」言葉は、数を出すだけで、止めない（画面の都合で、データの字を直さないため）。
 """
 import base64
@@ -60,12 +62,12 @@ import ronten_hyo as rh  # noqa: E402
 
 TOOL = os.path.join(HERE, "ronten_gamen.py")
 TOOL_TSUKAI = os.path.join(HERE, "ronten_gamen_tsukai.py")
-BROWSER_JI = {"戻る"}        # 「使い方」のページの「」の字のうち、画面ではなく、ブラウザのボタンの名前
 HIKENAI_MAX = 50
-HABA = (320, 360, 390, 768, 1280)
+HABA = (320, 360, 390, 768, 1024, 1280, 1600, 1920)
+KIRIKAE = {767, 768, 1024, 1247, 1248, 1600}      # スタイルの、幅の切り替えの値の全部（docs/design.md 5節）
 CHIISAI = 14
 OSERU = 40                  # 押せる所の高さの下限（px）
-OBI_MAX, NOKORU_MAX = 48, 100       # 欄の帯の高さと、画面の上に残るものの高さの合計の上限（px）
+OBI, OBI_MAX, NOKORU_MAX = 45, 48, 100       # 欄の帯の高さ、その上限と、画面の上に残るものの高さの合計の上限（px）
 UE_HABA = (320, 390, 768, 1280)     # 丸いボタンの場所を見る幅
 KARA = {"br", "meta", "link", "img", "input", "path", "circle"}      # 終わりのタグの無い要素
 # データの側の名前 → その値がある、表の列（docs/design.md 3節の新しい版の画面の言葉の表）
@@ -196,8 +198,8 @@ class Yomu(HTMLParser):
             return
         if any(x[4] == "s-onaji" for x in self.st):
             self.onaji_ji += d + "\n"
-        if len(self.st) > 1 and self.st[-1][0] == "summary" and self.st[-2][5] is not None:
-            self.st[-2][5]["ji"] += d
+        if len(self.st) > 2 and self.st[-1][3] == "rg-ake" and self.st[-2][0] == "summary" and self.st[-3][5] is not None:          # 閉じているときの字だけを読む
+            self.st[-3][5]["ji"] += d
         if self.erabu and any(x[0] == "dialog" for x in self.st) and any(x[0] == "label" for x in self.st):
             self.erabu[-1][2].append(d)
         if any("ln-sech" in x[3].split() for x in self.st):
@@ -407,7 +409,7 @@ def tsukai_kensa(out, y, D, hyo):
     for r in H.rows:
         for w in RE_KAGI.findall(r["koumoku"] + r["naiyo"]):
             data = r["shu"] == "gazo" and (w in {D.name(i) for i in D.page} or w in r["page"])        # 代わりの文の、事業・制度の名前と、入力した言葉
-            ng += [f"「{w}」が、画面の言葉の表に無い"] if w not in kotoba | BROWSER_JI and not data else []
+            ng += [f"「{w}」が、画面の言葉の表に無い"] if w not in kotoba and not data else []
     return ng
 
 
@@ -637,17 +639,17 @@ def onaji_hoshii(hyo, D):
     return out
 
 
-# 見えている、押せる所の高さ：欄の帯のリンク、閉じた欄の見出し、論点の行、画面に残る論点の名前、「残りを表示」（本文と左のメニュー）、欄と論点の終わり、
-# ページの上へ
-TAKASA = """()=>[...document.querySelectorAll('.rg-obi a,.rg-toji>summary,.rg-hari,.rg-owari>*,.rg-naka>summary,.rg-mae>summary,.rg-submae>summary,.rg-ue a,.rg-insatsu,.rg-pcg>summary')].map(e=>[e.className||e.parentElement.className||
+# 見えている、押せる所の高さ：欄の帯のリンク、「論点の一覧」のボタンと並び、閉じた欄の見出し、論点の行、論点の名前の操作と画面に残る帯、「…を表示」、名前のあるたたみ、
+# 左の一覧、この中の並び、論点の要因・数値・経過へのリンク、欄と論点の終わり、戻る、ページの上へ
+TAKASA = """()=>[...document.querySelectorAll('.rg-obi a,.rg-ichiran-btn,.rg-toji>summary,.rg-hari,.rg-sb,.rg-owari>*,.rg-naka>summary,.rg-maru,.rg-tatami>summary,.rg-hidari a,.rg-naka-narabi a,.rg-iki a,.rg-nh a,.rg-modoru,.rg-ue a,.rg-insatsu')].map(e=>[e.className||e.parentElement.className||
 e.parentElement.parentElement.parentElement.className,e.getBoundingClientRect()]).filter(x=>x[1].width&&x[1].height).map(x=>[x[0],x[1].height,x[1].width])"""
-IMA = """()=>{const v=s=>[...document.querySelectorAll(s+' a[aria-current]')].map(a=>a.getAttribute('href')),n=document.querySelector('.rg-obi'),r=n&&n.getBoundingClientRect(),
+IMA = """()=>{const n=document.querySelector('.rg-obi'),r=n&&n.getBoundingClientRect(),
 u=document.querySelector('.rg-ue a').getBoundingClientRect(),i=n&&n.querySelector('a[aria-current]'),q=i&&i.getBoundingClientRect(),f=document.querySelector('.ln-foot').getBoundingClientRect();
-return {obi:v('.rg-obi'),menu:v('.ln-side'),top:r&&r.top,h:r&&r.height,ue:[u.top,u.bottom,u.left,u.right,u.height,u.width],mieru:!!q&&q.left>=0&&q.right<=innerWidth,foot:f.top,W:innerWidth,H:innerHeight}}"""
+return {obi:n?[...n.querySelectorAll('a[aria-current]')].map(a=>a.getAttribute('href')):[],top:r&&r.top,h:r&&r.height,ue:[u.top,u.bottom,u.left,u.right,u.height,u.width],mieru:!!q&&q.left>=0&&q.right<=innerWidth,foot:f.top,W:innerWidth,H:innerHeight}}"""
 
 
 def utsuri_kensa(out, pages):
-    """欄の帯、ページの上へ、左のメニュー、押せる所の高さ、印刷の形。→ 問題の並び"""
+    """欄の帯、ページの上へ、論点の一覧、押せる所の高さ、印刷の形。→ 問題の並び"""
     ng = []
     with Browser() as b:
         for na, f in pages:
@@ -658,16 +660,20 @@ def utsuri_kensa(out, pages):
                 if hajime["ue"][0] < h and hajime["foot"] > 2 * h:
                     m.append("ページの頭で、ページの上へが残っている")
                 pg.evaluate("document.querySelectorAll('details').forEach(d=>d.open=true)")
+                pg.evaluate("document.querySelectorAll('.rg-naka-narabi').forEach(e=>e.hidden=false)")          # 「この中の並び」も開いて、高さを見る
                 t = pg.evaluate(TAKASA)
+                pg.evaluate("document.querySelectorAll('.rg-naka-narabi').forEach(e=>e.hidden=true)")
                 m += [f"押せる所の高さ {x}" for x in t if x[1] < OSERU][:5]
-                aru = pg.locator(".rg-obi a").count()
-                if w < 768 and aru:
-                    saki = pg.evaluate("[...document.querySelectorAll('.rg-obi a')].map(a=>a.getAttribute('href'))")
+                aru = pg.locator(".rg-obi").count()
+                if pg.evaluate("getComputedStyle(document.querySelector('.ln-bar')).position") != "static" or pg.evaluate(UE) != (OBI if aru else 0):
+                    m.append(f"上に残る高さ {pg.evaluate(UE)}（上の帯は残さず、欄の帯だけが残るはず）")
+                if aru:
+                    saki = pg.evaluate("[...document.querySelectorAll('.rg-obi>ul a')].map(a=>a.getAttribute('href'))")
                     m += [f"欄の帯のリンクの先が無い {x}" for x in saki if not pg.locator(f'[id="{x[1:]}"]').count()]
-                    if saki != pg.evaluate("[...document.querySelectorAll('.ln-side a[data-spy]')].map(a=>a.getAttribute('href'))"):
-                        m.append("欄の帯と左のメニューの欄が違う")
+                    if saki != pg.evaluate("[...document.querySelectorAll('main section.ln-sec')].filter(e=>!e.parentElement.closest('section')).map(e=>'#'+e.id)"):
+                        m.append("欄の帯と、ページの欄が違う")
                     for x in saki:
-                        pg.evaluate("x=>document.querySelector(`.rg-obi a[href=\"${x}\"]`).click()", x)
+                        pg.evaluate("x=>document.querySelector(`.rg-obi>ul a[href=\"${x}\"]`).click()", x)
                         pg.wait_for_timeout(60)
                         y = pg.evaluate(IMA)
                         if y["obi"] != [x] or not y["mieru"]:
@@ -678,19 +684,163 @@ def utsuri_kensa(out, pages):
                             m.append(f"欄の帯の高さ {y['h']}")
                         if pg.evaluate("scrollY>innerHeight") and (y["ue"][1] > h or y["ue"][3] > w or min(y["ue"][4:]) < 44 or y["ue"][1] > y["foot"] or y["ue"][0] < y["h"]):
                             m.append(f"ページの上への場所 {y['ue']}")
-                if w > 767 and aru:
-                    if pg.locator(".rg-obi").is_visible():
-                        m.append("幅の広い画面に、欄の帯が出ている")
-                    pg.evaluate("document.querySelectorAll('.rg-naka').forEach(d=>d.open=false)")
-                    ng_n = pg.evaluate("""()=>[...document.querySelectorAll('.rg-sub a')].filter(a=>{const t=document.getElementById(a.getAttribute('href').slice(1));if(!t)return true;
-a.click();return t.tagName==='DETAILS'?!t.open:!t.getBoundingClientRect().height}).map(a=>a.getAttribute('href'))""")
-                    m += [f"左のメニューの論点が開かない {x}" for x in ng_n[:5]]
                 pg.emulate_media(media="print")
-                if pg.locator(".rg-obi:visible,.rg-ue:visible,.rg-hari:visible,.rg-owari:visible").count():
+                if pg.locator(".rg-obi:visible,.rg-ichiran-btn:visible,.rg-ichiran:visible,.rg-ue:visible,.rg-hari:visible,.rg-owari:visible,.rg-hidari:visible,.rg-sosa:visible,.rg-zen:visible,.rg-sb:visible,.rg-modoru:visible,.rg-hk:visible").count():
                     m.append("印刷の形に、画面に残る部品か、欄と論点の終わりが出ている")
                 ng += [f"{na} {f} 幅{w}：{x}" for x in m]
                 pg.close()
+            path = os.path.join(out, f)
+            ng += [f"{na} {f} {x}" for x in js_nashi(b, path) + orikaeshi_kensa(b, path) + (ichiran_kensa(b, path) if f != rg.BUHIN else [])]
     return ng
+
+
+def toji_ji(t):
+    """「…を表示」の字 → 開いたあとの「…を閉じる」の字。"""
+    return t.replace("を表示", "を閉じる")
+
+
+def js_nashi(b, path):
+    """スクリプトが動かないとき：欄の帯が見え、リンクで欄へ移り、見出しが見え、押しても動かないボタンと並びが見えない。論点は、details のまま開く。→ 問題の並び"""
+    m = []
+    for w, h in ((390, 844), (1280, 900)):
+        pg = b.hiraku(path, w, h, ugoki=False, js=False)
+        if pg.locator(".rg-obi").count():
+            if not pg.locator(".rg-obi").is_visible() or pg.locator(".rg-ichiran-btn:visible,.rg-ichiran:visible,.rg-tojiru:visible,.rg-hari:visible,.rg-hna:visible,.rg-hidari:visible,.rg-sb:visible,.rg-modoru:visible").count():
+                m.append("欄の帯が見えないか、動かないボタンが見える")
+            a = pg.locator(".rg-obi>ul a").last
+            saki = a.get_attribute("href")
+            a.click()
+            pg.wait_for_timeout(100)
+            r = pg.locator(f'[id="{saki[1:]}"]').bounding_box()
+            if not r or not OBI <= r["y"] < h:
+                m.append(f"欄の帯のリンクで、{saki} へ移らない（{r}）")
+        for n in range(min(2, pg.locator(".rg-toji[open] .rg-naka,.ln-secb>.rg-naka").count())):
+            d = pg.locator(".rg-toji[open] .rg-naka,.ln-secb>.rg-naka").nth(n)
+            if d.get_attribute("open") is None:          # 部品の一覧には、初めから開いているものがある
+                d.locator(":scope>summary").click()
+            if not d.locator(":scope>.rg-nakain").is_visible():
+                m.append("論点を押しても、中身が出ない")
+        if pg.locator(".rg-ron").count() and pg.locator(".rg-ronm>.rg-naka>summary:visible").count() != pg.locator(".rg-ronm>.rg-naka").count():
+            m.append("論点を開くと、ほかの論点の行が消える")
+        if pg.locator(".rg-maru:visible").count():
+            a = pg.locator(".rg-maru:visible").first
+            mae = a.inner_text()
+            a.click()
+            if a.inner_text() != toji_ji(mae) or not a.locator("xpath=../*[last()]").is_visible():
+                m.append(f"「{mae}」を押しても開かないか、字が変わらない（{a.inner_text()}）")
+        m = [x if x.startswith("幅") else f"幅{w}、スクリプトなし：{x}" for x in m]
+        pg.close()
+    return m
+
+
+# 「論点の一覧」の、ボタンと並びの見え方：[ボタン, 並び, 開いているという印]
+ICHIRAN = """()=>{const b=document.querySelector('.rg-ichiran-btn'),l=document.querySelector('.rg-ichiran');return [b.checkVisibility(),l.checkVisibility(),b.getAttribute('aria-expanded')]}"""
+
+
+def ichiran_kensa(b, path):
+    """欄の帯の「論点の一覧」：幅 768px 以上でボタンが見え、押すと並びが開く。Esc、外、並びの中の論点を押すと閉じる。論点を押すと、その論点が開いて見出しが
+    見える。幅 767px 以下では出ない。→ 問題の並び"""
+    m = []
+    for w, h in ((767, 900), (768, 900), (1023, 768), (1280, 900), (1920, 1080)):
+        pg = b.hiraku(path, w, h, ugoki=False)
+        if not pg.locator(".rg-ichiran-btn").count():
+            pg.close()
+            return []
+        x = pg.evaluate(ICHIRAN)
+        if x != [w > 767, False, "false"]:
+            m.append(f"幅{w}：論点の一覧の、初めの見え方 {x}")
+        wakeru = w > 1023 and pg.locator(".rg-hidari").count() > 0          # 論点を選ぶと、左の一覧が出て、ボタンが消える形か
+        if w > 767:
+            btn = pg.locator(".rg-ichiran-btn")
+            for na, tojiru in (("Esc", lambda: pg.keyboard.press("Escape")), ("外", lambda: pg.locator(".ln-page h1").click(position=dict(x=4, y=4))), ("もう1度ボタン", btn.click)):
+                btn.click()
+                r = pg.locator(".rg-ichiran").bounding_box()
+                if pg.evaluate(ICHIRAN) != [True, True, "true"] or not r or r["x"] < 0 or r["x"] + r["width"] > w or r["y"] + r["height"] > h:
+                    m.append(f"幅{w}：論点の一覧が開かないか、画面に入らない {r}")
+                tojiru()
+                if pg.evaluate(ICHIRAN) != [True, False, "false"]:
+                    m.append(f"幅{w}：論点の一覧が、{na}で閉じない")
+                if na == "Esc" and not pg.evaluate("document.activeElement.matches('.rg-ichiran-btn')"):
+                    m.append(f"幅{w}：Esc で閉じたあと、ボタンに戻らない")
+            saki = pg.evaluate("[...document.querySelectorAll('.rg-ichiran a')].map(a=>a.getAttribute('href'))")
+            for s in dict.fromkeys((saki[0], saki[len(saki) // 2], saki[-1])):
+                if not btn.is_visible():
+                    pg.locator(".rg-ronm>.rg-naka[open]>.rg-sosa>.rg-shimeru").click()
+                    pg.evaluate(TOMARU)
+                btn.click()
+                a = pg.locator(f'.rg-ichiran a[href="{s}"]')
+                if min(a.bounding_box()["height"], btn.bounding_box()["height"]) < OSERU:
+                    m.append(f"幅{w}：論点の一覧の、押せる所の高さ")
+                a.click()
+                pg.evaluate(TOMARU)
+                y = pg.evaluate("s=>{const t=document.querySelector(s),r=t.getBoundingClientRect();return [t.tagName!=='DETAILS'||t.open,r.top,r.height]}", s)
+                if not y[0] or not OBI <= y[1] < h or not y[2] or pg.evaluate(ICHIRAN)[1]:
+                    m.append(f"幅{w}：論点の一覧の {s} を押した先 {y}")
+                if btn.is_visible() == (wakeru and pg.evaluate("s=>document.querySelector(s).tagName==='DETAILS'", s)):
+                    m.append(f"幅{w}：{s} を選んだあとの、論点の一覧のボタンの出し方")
+        m += pg.mondai
+        pg.close()
+    return m
+
+
+# 文節で折り返す所（BUN）と、折り返さない所（SEMAI）。画面では BUN だけに、印刷では、どちらにも当たらない（紙の表の見出し rg-kt th は、前からの指定）
+BUN = ".rg-setsumei>li>p,.rg-yo,.rg-items p:not(.ln-hosoku),.ln-ibun,.ln-q blockquote,.ln-turn blockquote,.rg-naka>summary h3,.rg-hari>span,.rg-hn"
+SEMAI = ".ln-kazu *,.rg-obi>ul *,.rg-hyo *,.ln-crumb *,button:not(.rg-hari),summary:not(.rg-naka>summary),.rg-naka>summary .ln-hosoku,.rg-hidari .ln-hosoku,.ln-bar *"
+ORIKAESHI = """([b,s])=>{const q=s=>[...document.querySelectorAll(s)].filter(e=>!e.closest('.rg-kami')),f=e=>{const c=getComputedStyle(e);return c.wordBreak==='auto-phrase'||c.textWrapStyle==='pretty'},
+g=q('.ln-has-side :is(p,dd,blockquote)').filter(e=>e.textContent.trim()&&e.checkVisibility()).map(e=>[e.className||e.tagName,e.getBoundingClientRect().width/parseFloat(getComputedStyle(e).fontSize),e.matches('.ln-hosoku,.spk')?52:46,e.matches('.rg-iki,.rg-ko,.rg-nendo')]).filter(x=>!x[3]);
+return {bun:q(b).filter(e=>getComputedStyle(e).wordBreak!=='auto-phrase').map(e=>e.className||e.tagName),semai:q(s).filter(f).map(e=>e.className||e.tagName),zen:q('body *').filter(f).length,nagai:g.filter(x=>x[1]>x[2]+.05).map(x=>x.slice(0,2))}}"""
+
+
+def orikaeshi_kensa(b, path):
+    """文章の折り返しと、1行の長さ（46em。補足の字は 52em）。→ 問題の並び"""
+    pg, m = b.hiraku(path, 1920, 1080), []
+    pg.evaluate("document.querySelectorAll('details').forEach(d=>d.open=true)")
+    x = pg.evaluate(ORIKAESHI, [BUN, SEMAI])
+    for k, na in (("bun", "文節で折り返していない文章"), ("semai", "文節で折り返している、幅の狭い所"), ("nagai", "1行が長すぎる文章")):
+        m += [f"{na} {x[k][:4]}（{len(x[k])}）"] if x[k] else []
+    pg.emulate_media(media="print")
+    n = pg.evaluate(ORIKAESHI, [BUN, SEMAI])["zen"]
+    m += [f"印刷の形に、文節の折り返しが当たっている（{n}）"] if n else []
+    pg.close()
+    return m
+
+
+def kirikae_mondai(c):
+    """スタイルの、幅の切り替えの値が、決めたものだけか。c は、作ったスタイルの字。→ 問題の並び"""
+    aru = {int(x) for x in re.findall(r"@media[^{]*?-width:\s*(\d+)px", c)}
+    return [f"幅の切り替え {sorted(aru)}"] if aru != KIRIKAE else []
+
+
+def ichiran_mondai(h, y, naka):
+    """事業・制度のページの「論点の一覧」が、経過の欄の論点と、並びも同じか。h はページの HTML、naka は、ページの論点。→ 問題の並び"""
+    a = re.findall(r'<li><a href="#n-([^"]+)">', h.partition('class="rg-ichiran"')[2].partition("</nav>")[0])
+    hoshii = [i[2:] for i in y.ids if i.startswith("n-") and i != "n-hoka"]
+    return [] if a == hoshii and sorted(a) == sorted(naka) else [f"論点の一覧 {len(a)}、経過の欄の論点 {len(hoshii)}"]
+
+
+RE_GYO = re.compile(r'<details class="rg-naka" id="(n-[^"]+)"(?: open)?><summary><h3>(.*?)</h3><span class="ln-hosoku">(.*?)</span></summary>')
+RE_HIDARI = re.compile(r'<li><a href="#(n-[^"]+)"><span class="rg-hn">(.*?)</span><span class="ln-hosoku">(.*?)</span></a></li>')
+RE_TSUGI_RONTEN = re.compile(r'<div class="rg-owari rg-owari-ronten"><button [^>]*>.*?</button>(?:<a href="#([^"]+)">(.*?)</a>)?</div>')
+RE_MARU = re.compile(r'<summary class="rg-maru"><span class="rg-ake">(.*?)</span><span class="rg-shime">(.*?)</span></summary>')
+
+
+def hidari_mondai(K, h):
+    """事業・制度のページの左の一覧が、論点の行と、名前、数、日、並びも同じで、論点の行が2つ以上のページだけにあり、論点の終わりの「次の論点」が、次の論点の行を指すか
+    （最後の論点と「そのほかの経過」には無い）。h はページの HTML。→ 問題の並び"""
+    gyo, ichi = RE_GYO.findall(h), RE_HIDARI.findall(h.partition('<nav class="rg-hidari"')[2].partition("</nav>")[0])
+    out = [] if ichi == (gyo if len(gyo) > 1 else []) else [f"左の一覧 {len(ichi)}、論点の行 {len(gyo)}"]
+    hoshii = [(b[0], K.B("rg-tsugi-ronten", name="\0").replace("\0", b[1])) if b[0] != "n-hoka" else ("", "") for b in gyo[1:]] + [("", "")] * bool(gyo)
+    tsugi = RE_TSUGI_RONTEN.findall(h)
+    out += [f"次の論点へのリンク {[a for a, _ in tsugi][:4]}"] if tsugi != hoshii else []
+    zen = h.count('class="rg-zen" hidden') - 2 * sum(x.partition('<div class="rg-owari ')[0].count('<details class="ln-more') > 1 for x in h.split('<details class="rg-naka" id="n-')[1:])
+    return out + ([f"「すべて開く」の数が、決まりと違う（{zen}）"] if zen != (len(gyo) > 1) else [])
+
+
+def maru_mondai(h):
+    """「…を表示」のたたみの、開いたあとの字が「…を閉じる」で、ほかの形の「…を表示」が無いか。→ 問題の並び"""
+    x = RE_MARU.findall(h)
+    return [f"「{a}」と「{z}」" for a, z in x if "を表示" not in a or z != toji_ji(a)] + (
+        ["丸い操作でない「…を表示」がある"] if re.search(r"<summary[^>]*>(?!<span class=\"rg-ake\">)[^<]*を表示", h) or h.count('<summary class="rg-maru">') != len(x) else [])
 
 
 # 移った先の見出し（id か、画面の部品の選び方）の、画面での場所と、画面に残る部品に隠れていないか
@@ -698,7 +848,7 @@ MIDASHI = """s=>{const t=document.querySelector(s),e=t.tagName==='SECTION'?t.que
 p=document.elementFromPoint(r.left+8,r.top+Math.min(r.height,28)/2);return {top:r.top,mieru:e.checkVisibility()&&!!p&&(e.contains(p)||p.contains(e))}}"""
 TOMARU = """()=>new Promise(f=>{let y=-1,n=0;(function k(){n=scrollY===y?n+1:0;y=scrollY;n>14?f():requestAnimationFrame(k)})()})"""
 HIRAITA = "[...document.querySelectorAll('.rg-toji[open],.rg-naka[open]')].map(d=>d.id||d.parentElement.id)"
-HARI = "[...document.querySelectorAll('.rg-hari')].filter(e=>e.checkVisibility({visibilityProperty:true})).map(e=>{const r=e.getBoundingClientRect();return [r.top,r.height,e.closest('.rg-naka').id,r.bottom]})"
+HARI = "[...document.querySelectorAll('.rg-hb')].filter(e=>e.checkVisibility({visibilityProperty:true})).map(e=>{const r=e.getBoundingClientRect();return [r.top,r.height,e.closest('.rg-naka').id,r.bottom]})"
 UE = """()=>[document.querySelector('.ln-bar'),document.querySelector('.rg-obi')].filter(e=>e&&['sticky','fixed'].includes(getComputedStyle(e).position)&&e.offsetHeight).reduce((a,e)=>a+e.offsetHeight,0)"""
 # 丸いボタンに重なる、本文の字とリンク
 KASANARI = """()=>{const u=document.querySelector('.rg-ue a').getBoundingClientRect(),o=[],w=document.createTreeWalker(document.querySelector('.ln-shell'),4);
@@ -740,8 +890,8 @@ def idou_page(b, path, w, h, K):
         soko = pg.evaluate("scrollY+innerHeight>=document.documentElement.scrollHeight-2")
         if not x["mieru"] or x["top"] < ue + naka or (x["top"] > ue + naka + 60 and not soko):
             m.append(f"{na}：移った先 {s} の見出しが見えない（{x}）")
-    # 欄の帯と左のメニュー
-    menu = ".rg-obi" if w < 768 else ".ln-side"
+    # 欄の帯
+    menu = ".rg-obi"
     for x in pg.evaluate("s=>[...document.querySelectorAll(s+' a[data-spy]')].map(a=>a.getAttribute('href'))", menu):
         pg.locator(f'{menu} a[data-spy][href="{x}"]').click()
         pg.evaluate(TOMARU)
@@ -791,7 +941,7 @@ def idou_page(b, path, w, h, K):
             x = [y for y in pg.evaluate(HARI) if y[3] > ue]
             if len(x) != 1 or x[0][2] != n or abs(x[0][0] - ue) > 1 or not OSERU <= x[0][1] <= 44 or x[0][3] > NOKORU_MAX:
                 m.append(f"画面に残る論点の名前 {x}（{n}）")
-        for s in (".rg-hariw .rg-hari", ".rg-owari .rg-tojiru"):
+        for s in (*((".rg-hariw .rg-hari",) if w < 768 else (".rg-hariw .rg-shimeru", ">.rg-sosa .rg-shimeru")), ".rg-owari .rg-tojiru"):
             pg.evaluate("n=>{document.getElementById(n).open=true}", n)
             pg.evaluate(TOMARU)
             pg.locator(f"#{n} {s}").click()
@@ -881,7 +1031,7 @@ def maru_kensa(b, path):
                     m.append(f"幅{w}：丸いボタン（{na}）が、{'見えない' if hoshii else '見える'}")
                 if pg.evaluate("()=>{const a=document.querySelector('.rg-ue a');a.focus({preventScroll:true});const r=document.activeElement===a;a.blur();return r}") != hoshii:
                     m.append(f"幅{w}：丸いボタン（{na}）へ、キーボードで移れるかが、見えるかと違う")
-            if (pg.evaluate("getComputedStyle(document.querySelector('.rg-ue')).transitionDuration") != "0s") != ugoki:
+            if (pg.evaluate("getComputedStyle(document.querySelector('.rg-ue a')).transitionDuration") != "0s") != ugoki:
                 m.append(f"幅{w}：丸いボタンの出し入れの動きが、設定と違う")
             pg.close()
         pg = b.hiraku(path, w, h, js=False)
@@ -943,15 +1093,380 @@ def idou_kensa(out, pages, K):
     return ng
 
 
+# 論点が並ぶ欄の形：開いている論点、左の一覧が画面に出ているか、選んでいる印、「論点の一覧」のボタン、「戻る」の名前（出ていて、画面の中にあるとき。無ければ空）、見えている論点の行の数、
+# 画面に残る部品の数（欄の帯、論点の名前の帯、右下の操作、左の一覧）、上に残る高さ、横のはみ出し
+ERABI = """()=>{const v=e=>!!e&&e.checkVisibility({visibilityProperty:true})&&e.getBoundingClientRect().height>0,q=s=>document.querySelector(s),g=e=>{const r=e.getBoundingClientRect();return r.bottom>46&&r.top<innerHeight},
+h=q('.rg-hidari'),m=q('.rg-modoru'),b=[...document.querySelectorAll('.rg-hb')].filter(v),l=v(h)&&g(h),u=[m,q('.rg-ue a')].filter(v),r=m&&m.getBoundingClientRect();
+return {aku:[...document.querySelectorAll('.rg-ronm>.rg-naka[open]')].map(d=>d.id),hidari:l,ima:[...document.querySelectorAll('.rg-hidari a[aria-current]')].map(a=>a.hash.slice(1)),btn:v(q('.rg-ichiran-btn')),
+modoru:v(m)?(r.top>=0&&r.bottom<=innerHeight&&r.left>=0&&r.right<=innerWidth?m.lastElementChild.textContent:'画面の外'):'',gyo:[...document.querySelectorAll('.rg-ronm>.rg-naka>summary')].filter(v).length,
+nokoru:1+b.length+!!u.length+l,ue:Math.max(q('.rg-obi').offsetHeight,...b.map(e=>e.getBoundingClientRect().bottom)),hami:document.documentElement.scrollWidth-document.documentElement.clientWidth}}"""
+# 論点の中の、「残り」のほかのたたみの、開け閉めの並びと、「残り」の開け閉め
+NAKA = """n=>{const d=[...document.querySelectorAll('#'+n+' .rg-nakain details')];return [d.filter(e=>!e.matches('.rg-mae')&&!e.closest('.rg-mae:not([open])')).map(e=>e.open),d.filter(e=>e.matches('.rg-mae')).map(e=>e.open)]}"""
+SOSA_JI = "s=>[...document.querySelectorAll(s+' .rg-sb')].filter(e=>e.checkVisibility()).map(e=>e.innerText.trim())"
+
+
+def erabi_kensa(b, path, w, h):
+    """幅 1024px 以上の、論点の一覧と中身：論点の行、左の一覧、「次の論点」、URL の # で選ぶ。閉じる、すべて開く、すべて閉じる、読み直し。→ 問題の並び"""
+    m, pg = [], b.hiraku(path, w, h, ugoki=False)
+    ns = pg.evaluate("[...document.querySelectorAll('.rg-ronm>.rg-naka')].map(d=>d.id)")
+
+    def eranda(n, na, modoru=""):
+        pg.evaluate(TOMARU)
+        x, y = pg.evaluate(ERABI), pg.evaluate(MIDASHI, "#" + n)
+        if (x["aku"], x["ima"], x["hidari"], x["btn"], x["gyo"]) != ([n], [n], True, False, 1) or x["modoru"] != modoru:
+            m.append(f"{na}：{n} を選んだ形 {x}")
+        if not y["mieru"] or not OBI <= y["top"] <= OBI + 60:
+            m.append(f"{na}：{n} の見出しが見えない {y}")
+        if x["nokoru"] > 4 or x["ue"] > NOKORU_MAX or x["hami"] > 0:
+            m.append(f"{na}：画面に残る部品 {x['nokoru']}、上に残る高さ {x['ue']}、はみ出し {x['hami']}")
+
+    def narabi(na, n=""):
+        pg.evaluate(TOMARU)
+        x = pg.evaluate(ERABI)
+        if (x["aku"], x["hidari"], x["gyo"]) != ([], False, len(ns)) or n and not pg.evaluate(MIDASHI, "#" + n)["mieru"]:
+            m.append(f"{na}：行の並びに戻らない {x}")
+    narabi("初め")
+    naka = ns[len(ns) // 2]
+    pg.click(f"#{naka}>summary")
+    eranda(naka, "論点の行")
+    pg.evaluate("scrollBy(0,400)")
+    pg.evaluate(TOMARU)
+    for n in dict.fromkeys((ns[-1], ns[0])):
+        pg.click(f'.rg-hidari a[href="#{n}"]')
+        eranda(n, "左の一覧")
+    pg.reload()
+    eranda(ns[0], "読み直し")
+    if pg.locator(f"#{ns[0]} .rg-owari-ronten>a").count():
+        namae = pg.locator(f"#{ns[0]}>summary h3").inner_text()
+        pg.click(f"#{ns[0]} .rg-owari-ronten>a")
+        eranda(ns[1], "次の論点", namae)
+        pg.click(".rg-modoru")
+        pg.evaluate(TOMARU)
+        x = pg.evaluate(ERABI)
+        m += [f"次の論点から戻った形 {x}"] if (x["aku"], x["modoru"]) != ([ns[0]], "") else []
+    pg.click(f"#{ns[0]}>.rg-sosa>.rg-shimeru")
+    narabi("閉じる", ns[0])
+    pg.click(f"#{naka}>summary")
+    pg.click(f"#{naka}>summary", position=dict(x=20, y=20))
+    narabi("もう1度、論点の行", naka)
+    pg.click(f"#{naka}>summary")
+    atama = "#s-keika>.ln-sech .rg-zen-"
+    pg.click(atama + "ake")
+    pg.wait_for_timeout(100)
+    x = pg.evaluate(ERABI)
+    m += [f"欄のすべて開く {x}"] if (x["aku"], x["hidari"], x["gyo"], x["btn"]) != (ns, False, len(ns), True) else []
+    pg.evaluate("n=>{document.getElementById(n).open=false}", ns[0])
+    pg.wait_for_timeout(100)
+    m += ["全部を開いた形で、1つ閉じると、ほかも変わる"] if pg.evaluate(ERABI)["aku"] != ns[1:] else []
+    pg.click(atama + "toji")
+    narabi("欄のすべて閉じる")
+    # ブラウザのページの中の検索などで、スクリプトの外から1つ開いたとき
+    for n in (ns[0], ns[1]):
+        pg.evaluate("n=>{document.getElementById(n).open=true}", n)
+        pg.wait_for_timeout(100)
+        m += [f"外から {n} を開いた形 {pg.evaluate(ERABI)['aku']}"] if pg.evaluate(ERABI)["aku"] != [n] else []
+    m += pg.mondai
+    pg.close()
+    pg = b.hiraku(None, w, h, ugoki=False)
+    pg.goto("file://" + os.path.abspath(path) + "#" + naka)
+    eranda(naka, "URL の #")
+    # 画面の幅を狭めると左右に分けず、広げると戻る。狭い幅で2つ開いたあとは、縦に開いた形のまま
+    pg.set_viewport_size({"width": 1023, "height": h})
+    pg.wait_for_timeout(100)
+    x = pg.evaluate(ERABI)
+    m += [f"幅1023に狭めた形 {x}"] if (x["hidari"], x["gyo"]) != (False, len(ns)) else []
+    pg.click(f"#{ns[0] if naka != ns[0] else ns[1]}>summary")
+    pg.wait_for_timeout(100)
+    pg.set_viewport_size({"width": w, "height": h})
+    pg.wait_for_timeout(100)
+    x = pg.evaluate(ERABI)
+    m += [f"2つ開いて広げた形 {x}"] if (len(x["aku"]), x["hidari"], x["gyo"]) != (2, False, len(ns)) else []
+    pg.close()
+    return m
+
+
+def wakenai_kensa(b, path, w, h):
+    """幅 1023px 以下では、左右に分けず、2つの論点を同時に開ける。→ 問題の並び"""
+    pg = b.hiraku(path, w, h, ugoki=False)
+    for n in (0, 1):
+        pg.locator(".rg-ronm>.rg-naka").nth(n).locator(":scope>summary").click()
+    x = pg.evaluate(ERABI)
+    m = [f"2つ開いた形 {x}"] if (len(x["aku"]), x["hidari"], x["btn"]) != (2, False, w > 767) or x["nokoru"] > 3 or x["ue"] > NOKORU_MAX or x["hami"] > 0 else []
+    pg.close()
+    return m
+
+
+def modoru_kensa(b, path, w, h):
+    """右下の「戻る」：名前、画面の中に出ること、もとの位置と開け閉めに戻ること、2回続けて移ったとき、読み直し、左の一覧での切り替え。→ 問題の並び"""
+    m, pg = [], b.hiraku(path, w, h, ugoki=False)
+    hiroi = w > 1023
+    ns = pg.evaluate("[...document.querySelectorAll('.rg-ronm>.rg-naka')].map(d=>[d.id,d.querySelector('h3').textContent])")
+    n, na = ns[0]
+    dai = pg.locator(".ln-page h1").inner_text()
+
+    def osu(s):
+        pg.locator(s).first.evaluate("e=>e.click()")
+        pg.evaluate(TOMARU)
+        pg.wait_for_timeout(50)
+
+    def ima():
+        return pg.evaluate(ERABI)["modoru"]
+    if ima():
+        m.append("初めから「戻る」が出ている")
+    # 移った先が、ページの頭の1画面の中
+    osu('.rg-obi a[href="#s-setsumei"]')
+    m += [f"ページの頭の近くへ移ったあとの「戻る」 {ima()!r}"] if ima() != dai else []
+    osu(".rg-modoru")
+    m += ["「戻る」を押しても消えない"] if ima() else []
+    # 論点を開いて途中まで進め、2回続けて移り、1つずつ戻る
+    pg.click(f"#{n}>summary")
+    pg.evaluate("n=>{const r=document.getElementById(n).querySelector('.rg-nakain').getBoundingClientRect();scrollBy(0,r.top+Math.min(r.height-100,500)-60)}", n)
+    pg.evaluate(TOMARU)
+    pg.wait_for_timeout(300)
+    mae = pg.evaluate("[scrollY,[...document.querySelectorAll('.rg-naka[open]')].map(d=>d.id)]")
+    ran = pg.evaluate("[...document.querySelectorAll('.rg-obi>ul a')].slice(2,4).map(a=>[a.hash,document.querySelector(a.hash+'-h').textContent])")
+    osu(f'.rg-obi a[href="{ran[0][0]}"]')
+    m += [f"論点の途中から移ったあとの「戻る」 {ima()!r}"] if ima() != na else []
+    osu('.rg-ue a')
+    m += [f"ページの上へ戻ったあとの「戻る」 {ima()!r}"] if ima() != ran[0][1] else []
+    pg.reload()
+    pg.evaluate(TOMARU)
+    m += [f"読み直したあとの「戻る」 {ima()!r}"] if ima() != ran[0][1] else []
+    osu(".rg-modoru")
+    m += [f"1つ戻ったあとの「戻る」 {ima()!r}"] if ima() != na else []
+    osu(".rg-modoru")
+    ato = pg.evaluate("[scrollY,[...document.querySelectorAll('.rg-naka[open]')].map(d=>d.id)]")
+    m += [f"2つ戻っても、もとの位置と形に戻らない {mae} → {ato}、{ima()!r}"] if abs(ato[0] - mae[0]) > 3 or ato[1] != mae[1] or ima() else []
+    if hiroi:
+        # 論点を選んだ形から、ほかの欄へ移って、別の論点の経過へ移り、左の一覧で2回切り替えてから戻る
+        osu(f'.rg-hidari a[href="#{ns[1][0]}"]')
+        m += [f"左の一覧で切り替えただけで、「戻る」が出る {ima()!r}"] if ima() else []
+        osu(f'.rg-obi a[href="{ran[0][0]}"]')
+        y = pg.evaluate("scrollY")
+        osu(f'.rg-ichiran a[href="#{n}"]')
+        for x, _ in (ns[1], ns[-1]):
+            osu(f'.rg-hidari a[href="#{x}"]')
+        m += [f"ほかの欄から移り、左の一覧で切り替えたあとの「戻る」 {ima()!r}"] if ima() != ran[0][1] else []
+        osu(".rg-modoru")
+        m += ["左の一覧で切り替えたあとの「戻る」で、もとの欄へ戻らない"] if abs(pg.evaluate("scrollY") - y) > 3 or ima() != ns[1][1] else []
+        m += ["「戻る」で、選んでいた論点に戻らない"] if pg.evaluate(ERABI)["aku"] != [ns[1][0]] else []
+    # ページの終わりで、本文の字に重ならない
+    osu('.rg-obi a[href="#s-about"]')
+    pg.evaluate("scrollTo(0,document.documentElement.scrollHeight)")
+    pg.wait_for_timeout(100)
+    x = pg.evaluate(KASANARI.replace(".rg-ue a", ".rg-modoru"))
+    m += [f"ページの終わりで、「戻る」が字に重なる {x[:2]}"] if x or not ima() else []
+    m += pg.mondai
+    pg.close()
+    return m
+
+
+def sosa_kensa(b, path, w, h, K):
+    """論点の中の「すべて開く」「すべて閉じる」と、「この中の並び」。論点の名前の行と、画面に残る帯で、同じ並び。→ 問題の並び"""
+    m, pg = [], b.hiraku(path, w, h, ugoki=False)
+    zen = [K.B("gamen-akeru"), K.B("gamen-tojiru")]
+    # 「残り」を開かなくても、開く物が2つ以上ある論点と、1つも無い論点
+    x = pg.evaluate("[...document.querySelectorAll('.rg-ronm>.rg-naka')].map(d=>[d.id,[...d.querySelectorAll('.rg-nakain details:not(.rg-mae)')].filter(e=>!e.closest('.rg-mae')).length,!!d.querySelector('.rg-konaka')])")
+    aru, nai = next((a for a, n, k in x if n > 1), ""), next((a for a, n, k in x if n < 2), "")
+    for n, hoshii in ((aru, zen), (nai, [])):
+        if not n:
+            continue
+        pg.click(f"#{n}>summary")
+        pg.wait_for_timeout(50)
+        atama = pg.evaluate(SOSA_JI, f"#{n}>.rg-sosa")
+        pg.evaluate("n=>{const r=document.querySelector('#'+n+'>.rg-nakain').getBoundingClientRect();scrollBy(0,r.top+20)}", n)
+        pg.evaluate(TOMARU)
+        obi, na = pg.evaluate(SOSA_JI, f"#{n} .rg-hb"), pg.locator(f"#{n} .rg-konaka").count()
+        if w > 767 and (atama != [*hoshii, K.B("gamen-insatsu-tojiru")] or obi != [K.B("rg-konaka")] * na + atama) or w < 768 and (atama or obi != [K.B("gamen-ab-h-narabi")] * na):
+            m.append(f"{n} の操作の字 {atama}、帯 {obi}")
+        if n == aru and w > 767:
+            for basho in (f"#{n}>.rg-sosa", f"#{n} .rg-hb"):
+                hajime = pg.evaluate(NAKA, n)
+                pg.click(f"{basho} .rg-zen-ake")
+                x = pg.evaluate(NAKA, n)
+                m += [f"{basho} のすべて開く {x}"] if not all(x[0]) or any(x[1]) else []
+                pg.click(f"#{n}>.rg-sosa .rg-zen-toji" if basho.endswith("sosa") else f"{basho} .rg-zen-toji")
+                x = pg.evaluate(NAKA, n)
+                m += [f"{basho} のすべて閉じる {x}"] if x != hajime or any(x[0]) or not pg.evaluate("n=>document.getElementById(n).open", n) else []
+                pg.evaluate("n=>{const r=document.querySelector('#'+n+'>.rg-nakain').getBoundingClientRect();scrollBy(0,r.top+20)}", n)
+                pg.evaluate(TOMARU)
+        if w > 1023:
+            pg.evaluate("n=>document.querySelector('#'+n+'>.rg-sosa .rg-shimeru').click()", n)
+    # この中の並び
+    n = pg.evaluate("(()=>{const d=[...document.querySelectorAll('.rg-ronm>.rg-naka')].find(d=>d.querySelector('.rg-konaka')&&d.querySelector('.rg-mae'));return d?d.id:''})()")
+    if n:
+        if not pg.evaluate("n=>document.getElementById(n).open", n):
+            pg.click(f"#{n}>summary")
+        btn, nb = pg.locator(f"#{n} .rg-konaka"), pg.locator(f"#{n} .rg-naka-narabi")
+
+        def susumu():
+            pg.evaluate("n=>{const r=document.querySelector('#'+n+'>.rg-nakain').getBoundingClientRect();scrollBy(0,r.top+20)}", n)
+            pg.evaluate(TOMARU)
+        susumu()
+        for na, f in (("Esc", lambda: pg.keyboard.press("Escape")), ("もう1度ボタン", btn.click), ("外", lambda: pg.mouse.click(5, h // 2))):
+            btn.click()
+            r = nb.bounding_box()
+            m += [f"この中の並びが開かないか、画面に入らない {r}"] if not r or r["x"] < 0 or r["x"] + r["width"] > w or r["y"] + r["height"] > h or btn.get_attribute("aria-expanded") != "true" else []
+            f()
+            m += [f"この中の並びが、{na}で閉じない"] if nb.is_visible() or btn.get_attribute("aria-expanded") != "false" else []
+            m += ["Esc で閉じたあと、ボタンに戻らない"] if na == "Esc" and not pg.evaluate("document.activeElement.matches('.rg-konaka')") else []
+        li = pg.evaluate("n=>[...document.querySelectorAll('#'+n+' .rg-naka-narabi a')].map(a=>[a.getAttribute('href'),a.textContent,document.querySelector(a.getAttribute('href')).firstChild.textContent])", n)
+        m += [f"この中の並びの名前 {x}" for x in li if x[1] != x[2]]
+        for a, *_ in (li[1], li[-1]):
+            susumu()
+            btn.click()
+            pg.locator(f'#{n} .rg-naka-narabi a[href="{a}"]').click()
+            pg.evaluate(TOMARU)
+            y = pg.evaluate(MIDASHI, a)
+            soko = pg.evaluate("scrollY+innerHeight>=document.documentElement.scrollHeight-2")
+            m += [f"この中の並びの {a} を押した先 {y}"] if not y["mieru"] or y["top"] < OBI + 44 or y["top"] > OBI + 44 + 60 and not soko or nb.is_visible() else []
+    m += pg.mondai
+    pg.close()
+    return m
+
+
+def kagi_kensa(b, path, w, h):
+    """キーボードだけで、操作の全部を使う：Tab（と Shift+Tab）で移り、Enter で動かし、Esc で閉じる。→ 問題の並び"""
+    m, pg = [], b.hiraku(path, w, h, ugoki=False)
+    hiroi = w > 1023
+
+    def iku(s, mae=False):
+        """Tab で、s に当たる所まで進む。"""
+        for _ in range(400):
+            pg.keyboard.press("Shift+Tab" if mae else "Tab")
+            if pg.evaluate("s=>document.activeElement.matches(s)", s):
+                x = pg.evaluate("()=>{const e=document.activeElement,r=e.getBoundingClientRect();return e.checkVisibility({visibilityProperty:true})&&r.height>0&&r.bottom>0&&r.top<innerHeight}")
+                m.extend([] if x else [f"{s} に移っても、見えない"])
+                return
+        m.append(f"{s} へ、Tab で移れない")
+
+    def enter():
+        pg.keyboard.press("Enter")
+        pg.evaluate(TOMARU)
+        pg.wait_for_timeout(50)
+
+    def ng(a, na):
+        m.extend([] if a else [na])
+    n, tsugi = pg.evaluate("""()=>{const d=[...document.querySelectorAll('.rg-ronm>.rg-naka')],k=d.findIndex((x,i)=>x.querySelector('.rg-owari-ronten>a')&&x.querySelector('.rg-konaka')&&x.querySelector('.rg-mae')&&
+[...x.querySelectorAll('.rg-nakain details:not(.rg-mae)')].filter(e=>!e.closest('.rg-mae')).length>1),j=k<0?d.findIndex(x=>x.querySelector('.rg-owari-ronten>a')&&x.querySelector('.rg-konaka')&&x.querySelector('.rg-mae')):k;return j<0?['','']:[d[j].id,d[j+1].id]}""")
+    if not n:
+        pg.close()
+        return ["キーボードで見る論点が無い"]
+    aku = lambda i: pg.evaluate("i=>document.getElementById(i).open", i)  # noqa: E731
+    iku(".rg-obi a")
+    if w > 767:
+        iku(".rg-ichiran-btn")
+        enter()
+        ng(pg.locator(".rg-ichiran").is_visible(), "論点の一覧が、Enter で開かない")
+        pg.keyboard.press("Escape")
+        ng(not pg.locator(".rg-ichiran").is_visible(), "論点の一覧が、Esc で閉じない")
+    iku("#s-keika .rg-zen-ake")
+    enter()
+    ng(len(pg.evaluate(ERABI)["aku"]) > 1, "欄のすべて開くが、Enter で動かない")
+    iku("#s-keika .rg-zen-toji")
+    enter()
+    ng(not pg.evaluate(ERABI)["aku"], "欄のすべて閉じるが、Enter で動かない")
+    iku(f"#{n}>summary")
+    enter()
+    ng(aku(n), "論点の行が、Enter で開かない")
+    if pg.locator(f"#{n}>.rg-sosa .rg-zen").is_visible():
+        iku(f"#{n}>.rg-sosa .rg-zen-ake")
+        enter()
+        ng(all(pg.evaluate(NAKA, n)[0]), "すべて開くが、Enter で動かない")
+        iku(f"#{n}>.rg-sosa .rg-zen-toji")
+        enter()
+        ng(not any(pg.evaluate(NAKA, n)[0]), "すべて閉じるが、Enter で動かない")
+    iku(f"#{n} .rg-maru")
+    for hoshii in (True, False):
+        enter()
+        ng(pg.evaluate("document.activeElement.parentElement.open") == hoshii, "「…を表示」が、Enter で開け閉めできない")
+    pg.evaluate("n=>{document.querySelector('#'+n+' .rg-mae').open=true}", n)          # 論点の名前の行が隠れるように、「残り」を開いて長くしておく
+    pg.wait_for_timeout(50)
+    iku(f"#{n} .rg-owari-ronten>a")
+    enter()
+    ng(aku(tsugi) and aku(n) != hiroi, "次の論点が、Enter で開かない")
+    iku(".rg-modoru")
+    enter()
+    ng(aku(n) and pg.evaluate("s=>document.activeElement.matches(s)", f"#{n} .rg-owari-ronten>a"), "「戻る」で、もとのリンクに戻らない")
+    iku(f"#{n} .rg-konaka", True)
+    enter()
+    ng(pg.locator(f"#{n} .rg-naka-narabi").is_visible(), "この中の並びが、Enter で開かない")
+    pg.keyboard.press("Escape")
+    ng(not pg.locator(f"#{n} .rg-naka-narabi").is_visible(), "この中の並びが、Esc で閉じない")
+    enter()
+    iku(f"#{n} .rg-naka-narabi a")
+    enter()
+    ng(pg.evaluate("s=>document.activeElement.matches(s)", f"#{n} .rg-ko"), "この中の並びのリンクで、見出しに移らない")
+    if hiroi:
+        iku(f'.rg-hidari a[href="#{tsugi}"]', True)
+        enter()
+        ng(pg.evaluate(ERABI)["aku"] == [tsugi], "左の一覧が、Enter で動かない")
+        iku(f"#{tsugi}>.rg-sosa .rg-shimeru")
+        enter()
+        ng(not aku(tsugi) and pg.evaluate("s=>document.activeElement.matches(s)", f"#{tsugi}>summary"), "閉じるが、Enter で動かないか、論点の行に戻らない")
+    else:
+        iku(f"#{n} .rg-owari-ronten>a")
+        iku(f"#{n} .rg-hb " + (".rg-hari" if w < 768 else ".rg-shimeru"), True)
+        enter()
+        ng(not aku(n), "閉じる操作が、Enter で動かない")
+    # 見えている操作のどれも、キーボードで移れる要素か
+    pg.evaluate("document.querySelectorAll('details').forEach(d=>d.open=true)")
+    x = pg.evaluate("[...document.querySelectorAll('main summary,main button,main a')].filter(e=>e.checkVisibility()&&!(e.matches('summary,button:not(:disabled),a[href]')&&e.tabIndex>=0)).map(e=>e.className||e.textContent.slice(0,12))")
+    m += [f"キーボードで移れない所 {x[:4]}"] if x else []
+    m += pg.mondai
+    pg.close()
+    return m
+
+
+def narabe_kensa(b, path):
+    """質問と答弁：幅 1248px 以上では、引用が要約の右に、それより狭い幅では、下に出る。→ 問題の並び"""
+    m = []
+    for w in (1247, 1248, 1920):
+        pg = b.hiraku(path, w, 900, ugoki=False)
+        pg.evaluate("document.querySelectorAll('details').forEach(d=>d.open=true)")
+        x = pg.evaluate("[...document.querySelectorAll('.ln-qa>.body')].filter(e=>e.querySelector(':scope>.ln-turn')&&e.querySelector(':scope>.rg-dl')&&e.checkVisibility()).map(e=>{const a=e.querySelector(':scope>.rg-dl').getBoundingClientRect(),"
+                        "z=e.querySelector(':scope>.ln-turn').getBoundingClientRect();return z.left>=a.right&&Math.abs(z.top-a.top)<8?'右':z.top>=a.bottom?'下':'?'})")
+        m += [f"幅{w}：要約と引用の並び {collections.Counter(x)}"] if set(x) - {"右" if w > 1247 else "下"} else []
+        pg.close()
+    return m
+
+
+def katachi_kensa(out, pages, K):
+    """論点の一覧と中身、戻る、操作の形、キーボード、質問と答弁の並び。→ 問題の並び"""
+    def aru(f):          # 「残り」の外に、開く物が2つ以上ある論点と、次の論点と、この中の並びのあるページか
+        with open(os.path.join(out, f), encoding="utf-8") as fh:
+            return any(x.partition('<details class="ln-keika-mae')[0].count('<details class="ln-more') > 1 and all(t in x for t in ('class="ln-keika-mae', 'rg-konaka"', '<a href="#n-'))
+                       for x in fh.read().partition('class="rg-ronm"')[2].split('<details class="rg-naka" id="n-')[1:-1])
+    zen = next((f for f in sorted(os.listdir(out)) if re.fullmatch(r"r\d+\.html", f) and aru(f)), "")
+    ng = [] if zen else ["「すべて開く」を見るページが無い"]
+    fs = list(dict.fromkeys([f"{rg.BUHIN_REI}.html", pages[0][1], *([zen] if zen else [])]))
+    with Browser() as b:
+        for f in fs:
+            path = os.path.join(out, f)
+            for w, h in ((1024, 768), (1280, 900), (1600, 900)):
+                ng += [f"{f} 幅{w}：{x}" for x in erabi_kensa(b, path, w, h)]
+            for w, h in ((390, 844), (1023, 768)):
+                ng += [f"{f} 幅{w}：{x}" for x in wakenai_kensa(b, path, w, h)]
+            for w, h in ((390, 844), (1024, 768), (1280, 900)):
+                ng += [f"{f} 幅{w}：{x}" for x in modoru_kensa(b, path, w, h)]
+            for w, h in ((390, 844), (800, 1000), (1280, 900)):
+                ng += [f"{f} 幅{w}：{x}" for x in sosa_kensa(b, path, w, h, K)]
+        for w, h in ((390, 844), (1280, 900)):
+            ng += [f"{f} 幅{w}（キーボード）：{x}" for f in fs[:1] + fs[2:] for x in kagi_kensa(b, os.path.join(out, f), w, h)]
+        for f in (*fs, next(f for a, f in pages if a == "質問項目のページ")):
+            ng += [f"{f} {x}" for x in narabe_kensa(b, os.path.join(out, f))]
+    return ng
+
+
 # ページの中を移るリンク（この論点の要因・数値・経過、次の欄）と、閉じるボタンと、たたみの見出し。印刷の形には出さない
-UTSURU = '.rg-iki,.rg-iki a,.rg-nh a,.rg-owari,.rg-owari *,.rg-mae>summary,.rg-submae>summary,.rg-pcg>summary,.rg-tsuzuki>summary'
+UTSURU = '.rg-iki,.rg-iki a,.rg-nh a,.rg-owari,.rg-owari *,.rg-maru,.rg-hk,.rg-hidari,.rg-sosa,.rg-zen,.rg-sb,.rg-naka-narabi,.rg-modoru'
 AKE = "[...document.querySelectorAll('details')].map(d=>d.open)"          # 全部のたたみの、開け閉め
 KAMI = 680          # 印刷の本文の幅（px。A4 の縦から、左右の余白 15mm ずつを除いた 180mm）
 # 印刷の形で、出ていない中身（欄、たたみの中身、引用、説明の行）、出ている画面だけの部品、紙の幅からはみ出したもの、幅に入らない表の数
 INSATSU = """w=>{const v=e=>e.checkVisibility()&&e.getBoundingClientRect().height>0,q=s=>[...document.querySelectorAll(s)],k=e=>e.tagName+'.'+e.className+'#'+e.id;
 const x=q('body *').filter(e=>{const r=e.getBoundingClientRect();return r.width&&r.right>w+1&&e.checkVisibility()&&!e.closest('.ln-sr')});
-return {nai:q('main section.ln-sec>.ln-secb,main .rg-toji>.ln-secb,main details>:not(summary),main .inyo,main .rg-ichigyo,main dd,main img,.rg-insatsu-atama,.ln-crumb,h1').filter(e=>!v(e)&&(e.textContent.trim()||e.tagName==='IMG')&&!e.matches('.rg-owari,.rg-hariw')&&!e.closest('.ln-pr-off,.rg-jun details:not([open])')).map(k),
-deru:q('.ln-bar,.ln-side,.rg-obi,.rg-ue,.rg-hariw,.rg-hari,.rg-insatsu,.rg-narabi,.ln-insp,.ln-pr-off,.ln-more:not(.rg-midasu)>summary,UTSURU').filter(v).map(k),
+return {nai:q('main section.ln-sec>.ln-secb,main .rg-toji>.ln-secb,main details>:not(summary),main .inyo,main .rg-ichigyo,main dd,main img,.rg-insatsu-atama,.ln-crumb,h1').filter(e=>!v(e)&&(e.textContent.trim()||e.tagName==='IMG')&&!e.matches('.rg-owari,.rg-hariw,.rg-sosa')&&!e.closest('.ln-pr-off,.rg-jun details:not([open])')).map(k),
+deru:q('.ln-bar,.rg-obi,.rg-ichiran-btn,.rg-ichiran,.rg-ue,.rg-hariw,.rg-hari,.rg-insatsu,.rg-narabi,.ln-insp,.ln-pr-off,.ln-more:not(.rg-midasu)>summary,UTSURU').filter(v).map(k),
 soto:x.map(k),hyo:q('main table').filter(t=>t.getBoundingClientRect().right>w+1||t.scrollWidth>t.clientWidth+1||[...t.querySelectorAll('th,td')].some(c=>c.scrollWidth>c.clientWidth+1)).length}}""".replace("UTSURU", UTSURU)
 # 欄を選ぶ画面の形：[開いているか, 中にキーボードの位置があるか, 画面の幅に収まるか, 押せる所のいちばん低い高さ, 「印刷する」を押せるか, チェックの行（欄の id → チェック。「引用も出す」は inyo）, 外せない行]
 MADO = """()=>{const p=document.getElementById('ln-insp'),r=p.getBoundingClientRect();return {aku:p.open,naka:p.contains(document.activeElement),haba:!p.open||(r.left>=0&&r.right<=innerWidth&&r.bottom<=innerHeight&&p.scrollWidth<=p.clientWidth),
@@ -1471,7 +1986,7 @@ def shirushi_link(K, D, i, h, ids):
 
 
 NARABI = """()=>{const v=(s,f)=>[...document.querySelectorAll(s)].map(f);return {ran:v('main section.ln-sec',e=>e.id),tsuki:v('.rg-jun .rg-naka',e=>e.id),gyo:v('.rg-ichigyo',e=>e.dataset.k),obi:v('.rg-obi a',e=>e.hash.slice(1)),
-menu:v('.ln-side a[data-spy]',e=>e.hash.slice(1)),osu:v('.rg-narabi button',e=>e.getAttribute('aria-pressed')),tsugi:v('.rg-owari>a',e=>e.hidden?'':e.hash.slice(1)+e.textContent),na:v('main section.ln-sec h2',e=>e.textContent)}}"""
+osu:v('.rg-narabi button',e=>e.getAttribute('aria-pressed')),tsugi:v('.rg-owari>a',e=>e.hidden?'':e.hash.slice(1)+e.textContent),na:v('main section.ln-sec h2',e=>e.textContent)}}"""
 OSERU_SHIRUSHI = """()=>[...document.querySelectorAll('.rg-narabi button,.rg-ichigyo a,.rg-ie a,.rg-shirushi-e')].map(e=>[e.className||e.textContent.slice(0,12),e.getBoundingClientRect().height]).filter(x=>x[1]&&x[1]<%d).slice(0,4)""" % OSERU
 
 
@@ -1495,7 +2010,7 @@ def shirushi_browser(out, K):
                         m.append("月の行を押しても、開かないか、閉じない")
                 pg.locator(".rg-narabi button").nth(1).click()
                 ato = pg.evaluate(NARABI)
-                if any(ato[k] != mae[k][::-1] for k in ("ran", "tsuki", "gyo", "obi", "menu", "osu", "na")) or len(set(mae["ran"])) < 2 or mae["osu"] != ["true", "false"]:
+                if any(ato[k] != mae[k][::-1] for k in ("ran", "tsuki", "gyo", "obi", "osu", "na")) or len(set(mae["ran"])) < 2 or mae["osu"] != ["true", "false"]:
                     m.append("並びの切り替えで、順が逆にならない")
                 for x in (mae, ato):
                     if x["tsugi"] != [i + K.B("rg-tsugi", name=t) for i, t in zip(x["ran"][1:], x["na"][1:])] + [""]:
@@ -1613,6 +2128,8 @@ def kensa(out=rg.OUT):
     p_inyo, p_gyo, p_bun, p_naka, p_waku, p_link, p_suji, p_gian, p_toi = [], [], [], [], [], [], [], [], []
     n_suji, n_gian = 0, collections.Counter()
     p_nokori, n_nokori, p_tsukai = [], 0, ["ページを読めない"]
+    p_ronten, n_ronten = [], 0
+    p_hidari, n_hidari, p_maru, n_maru = [], 0, [], 0
     shu = {x["id"]: x["shu"] for x in hyo["taio/ronten-keika"]}
     suji_naka = {f"suji:{n}": x["naka"] for n, x in enumerate(hyo["taio/ronten-suji"], 1)}
     n_inyo, data_ng, data_page = 0, collections.Counter(), set()
@@ -1628,8 +2145,9 @@ def kensa(out=rg.OUT):
     p_insatsu, insatsu = [], hoshii - {rg.INDEX, rg.SAGASU, rg.BUHIN} | (files & {rg.NASHI})        # 印刷のボタンを置くページ
     for f in sorted(files):
         with open(os.path.join(out, f), encoding="utf-8") as fh:
+            h = fh.read()
             try:
-                y = Yomu(fh.read())
+                y = Yomu(h)
             except ValueError as e:
                 p_waku.append(f"{f}：{e}")
                 continue
@@ -1643,6 +2161,8 @@ def kensa(out=rg.OUT):
             p_insatsu.append(f"{f}：印刷のボタン {y.insatsu} か、ファイルの名前")
         if f in insatsu:
             p_erabu += [f"{f}：{x}" for x in erabu_mondai(y, K, i in kiroku["page"], D.name(i) if i in kiroku["page"] else ichi_dai.get(f, ""))]
+        p_maru += [f"{f}：{x}" for x in maru_mondai(h)]
+        n_maru += h.count('<summary class="rg-maru">')
         p_giin += [f"{f}：{m.group(0)!r}" for m in RE_GIIN_KAZU.finditer(y.zenbu)]
         p_tatami += [f"{f}：論点1つの中の「残りを表示」 {n}" for n in y.mae if n > 1]
         if f == rg.TSUKAI:
@@ -1651,6 +2171,10 @@ def kensa(out=rg.OUT):
             p_nokori += [f"{f}：{x}" for x in nokori_mondai(y, K, shu, suji_naka)]
             n_nokori += sum(x["ran"] in ("s-keika", "s-suji") for x in y.nokori)
             p_ran += [f"{f}：{x}" for x in ran_mondai(y, bool(D.keika[i]))]
+            p_ronten += [f"{f}：{x}" for x in ichiran_mondai(h, y, D.naka.get(i, []))]
+            n_ronten += bool(D.naka.get(i))
+            p_hidari += [f"{f}：{x}" for x in hidari_mondai(K, h)]
+            n_hidari += 'class="rg-hidari"' in h
             p_kami += [f"{f}：{x}" for x in kami_mondai(y, D, i, w, kasanari, onaji.get(i, []))]
             n_kami += sum(bool(x["k"]) for x in y.kami)
             o, atta = onaji.get(i, []), [x for x in y.onaji_ji.split("\n") if re.fullmatch(r"(?:令和|平成)\S+日", x)]
@@ -1680,6 +2204,7 @@ def kensa(out=rg.OUT):
         d = tsukawanai("\n".join(y.data), kotoba_ng, kotoba_ok)
         data_ng.update(a for a, _ in d)
         data_page |= {f} if d else set()
+        p_waku += [f"{f}：左のメニューがある"] if 'class="ln-side' in h else []
         if y.robots != 1:
             p_waku.append(f"{f}：検索エンジンの設定が1つでない")
         if y.mihon != mihon:
@@ -1735,6 +2260,9 @@ def kensa(out=rg.OUT):
     miru("使い方へのリンクが、上の帯にある（使い方のページを除く）", [f for f in link if f != rg.TSUKAI and rg.TSUKAI not in link[f]])
     miru("初めに開いている欄が、説明と経過だけで、開いた欄の終わりに次の欄へのリンクがあり、欄の中のたたみの重なりが2つまで", p_ran,
          f"経過の行が無いページ {sum(not D.keika[i] for i in page)}")
+    miru("欄の帯の「論点の一覧」が、論点のあるページの全部にあり、経過の欄の論点と、並びも同じ", p_ronten, f"論点のあるページ {n_ronten}")
+    miru("左の一覧が、論点の行が2つ以上のページの全部にあり、名前、数、日、並びが論点の行と同じで、論点の終わりの「次の論点」と、「すべて開く」の場所が決まりのとおり", p_hidari, f"左の一覧のあるページ {n_hidari}")
+    miru("「…を表示」のたたみが、どれも丸い操作の形で、開いたあとの字が「…を閉じる」", p_maru, f"たたみ {n_maru:,}")
     miru("同じ質問項目で取り上げられた事業・制度が、経過の表から数え直したものと、並びも日も同じ", p_onaji, f"欄のあるページ {n_onaji}")
     top = {h.partition("#")[0] for h in link.get(rg.INDEX, [])}
     itaru = {h.partition("#")[0] for f in top if f.startswith("bunya-") for h in link.get(f, [])}
@@ -1747,6 +2275,7 @@ def kensa(out=rg.OUT):
     with open(os.path.join(out, rg.CSS_NAME), encoding="utf-8") as f:
         c = f.read()
     miru("スタイルに、外から読み込むものが無い", re.findall(r"@import[^;]*|url\((?!['\"]?data:)[^)]*\)|https?://[^\s\"')]+", c))
+    miru("スタイルの、幅の切り替えの値が、決めたものだけ", kirikae_mondai(c), "・".join(map(str, sorted(KIRIKAE))) + "px")
     if any(ng.values()):
         print("ブラウザの検査は、上の検査が通ってから行う")
     else:
@@ -1758,8 +2287,10 @@ def kensa(out=rg.OUT):
         miru("印の一覧で、月の行の開け閉め、並びの切り替え、行と印を押した先、「戻る」が決まりのとおり", shirushi_browser(out, K), "幅 390・1280px")
         miru("ブラウザで開いて、横のはみ出し、小さい字、誤り、外への通信が無い", browser_kensa(out, pages),
              f"幅 {'・'.join(map(str, HABA))}px：" + "、".join(f"{a} {f}" for a, f in pages))
-        miru("押せる所の高さ、欄の帯、ページの上へ、左のメニュー、印刷の形", utsuri_kensa(out, pages), "幅 390・1280px")
+        miru("押せる所の高さ、欄の帯、論点の一覧、ページの上へ、スクリプトが動かないときの形、文章の折り返しと1行の長さ、印刷の形", utsuri_kensa(out, pages), "幅 390・1280px。論点の一覧は幅 767・768・1023・1280・1920px、1行の長さは幅 1920px")
         miru("「使い方」のページの番号の印が、画像の中にあり、重ならない。画像が全部読め、PC とスマホの画像の並びと、たたみが決まりのとおり", tsukai_browser(out))
+        miru("論点を選ぶと左に一覧、右に中身が出て、ほかが閉じ、「戻る」「すべて開く」「すべて閉じる」「この中の並び」が決まりのとおりに動き、全部の操作がキーボードで使え、要約と引用の並びが幅のとおり",
+             katachi_kensa(out, pages, K), "幅 390・800・1023・1024・1247・1248・1280・1600・1920px")
         nashi = next(i for i in page if not D.keika[i])
         miru("印刷の形に、事業・制度のページでは紙の領域の選んだ欄だけが出て、印の一覧では画面で開いている月の行だけが出て、ほかのページではたたみの全部が開いて出て、画面だけの部品が出ず、紙の幅に入り、印刷のボタンと、欄を選ぶ画面が決まりのとおりに動く",
              insatsu_kensa(out, [x for x in pages if x[1] in insatsu] + [("経過の行が無いページ", f"{nashi}.html")], K))

@@ -20,7 +20,7 @@ a>[data-d],.inyo{white-space:break-spaces}
 .rg-setsumei details.ln-more{margin:0}
 .rg-list li{display:flex;flex-wrap:wrap;justify-content:space-between;gap:0 var(--ln-sp2);padding:8px 0;border-bottom:1px solid var(--ln-line)}
 .rg-list li:last-child{border-bottom:0}
-details.rg-naka{border:1px solid var(--ln-line);border-radius:6px;margin:0 0 4px;background:var(--ln-card)}
+details.rg-naka{position:relative;border:1px solid var(--ln-line);border-radius:6px;margin:0 0 4px;background:var(--ln-card)}
 .rg-naka>summary{cursor:pointer;display:flex;flex-wrap:wrap;align-items:baseline;gap:0 var(--ln-sp2);box-sizing:border-box;min-height:40px;padding:6px 36px 6px 12px;border-radius:6px;list-style:none;position:relative}
 .rg-naka[open]>summary{border-bottom:1px solid var(--ln-line);border-radius:6px 6px 0 0}
 .rg-naka>summary:hover{background:#F6F8FB}
@@ -32,26 +32,33 @@ details.rg-naka{border:1px solid var(--ln-line);border-radius:6px;margin:0 0 4px
 .rg-naka>summary .ln-hosoku{display:flex;flex-wrap:wrap;gap:0 12px;position:relative}
 .rg-naka>summary .ln-hosoku>span{white-space:nowrap}
 .rg-iki{display:flex;flex-wrap:wrap;gap:0 var(--ln-sp3);margin:0;font-size:var(--ln-fs-sub)}
-.rg-iki a,.rg-nh a{display:inline-block;padding:6px 0;font-size:var(--ln-fs-sub)}
+.rg-iki a,.rg-nh a{display:inline-flex;align-items:center;min-height:40px;font-size:var(--ln-fs-sub)}
 .rg-nh{display:flex;flex-wrap:wrap;align-items:baseline;justify-content:space-between;gap:0 var(--ln-sp2);margin:var(--ln-sp3) 0 var(--ln-sp1)}
 .rg-nh .rg-h3{margin:0;min-width:0}
 .ln-secb>.rg-nh:first-child,.rg-suji .rg-nh,.rg-maein>.rg-nh:first-child{margin-top:0}
 .rg-nakain{padding:4px 12px 12px;position:relative}
-/* --rg-te は、画面の上に残る帯の高さ（幅の広い画面は上の帯、狭い画面は欄の帯）、--rg-hari は、画面に残る論点の名前の高さ。移った先は、この下に出す */
-.ln-rp{--rg-te:47px;--rg-hari:44px}
+/* --rg-te は、画面の上に残る欄の帯の高さ（帯の無いページは 0。上の帯は、どの幅でも残さない）、--rg-hari は、画面に残る論点の名前の高さ。移った先は、
+   この下に出す。--rg-zentai は、欄の帯のあるページの枠の、最大の幅（左右の余白を含む） */
+.ln-rp{--rg-te:0px;--rg-hari:44px;--rg-zentai:1560px}
+.ln-rp:has(.rg-obi){--rg-te:45px}
 .ln-rp main [id],.ln-rp #s-about{scroll-margin-top:calc(var(--rg-te) + 8px)}
 .ln-rp main .rg-nakain [id],.ln-rp .rg-nakain a,.ln-rp .rg-nakain summary{scroll-margin-top:calc(var(--rg-te) + var(--rg-hari) + 8px)}
 .rg-hariw{position:absolute;inset:0;z-index:12;visibility:hidden;pointer-events:none}
 .rg-hariw.rg-deru{visibility:visible}
-.rg-hari{position:sticky;top:var(--rg-te);display:block;box-sizing:border-box;width:100%;height:var(--rg-hari);padding:0 36px 0 12px;border:0;border-bottom:1px solid var(--ln-ai);
- background:var(--ln-card);color:var(--ln-ink);font-family:inherit;font-size:var(--ln-fs);font-weight:700;text-align:left;cursor:pointer;pointer-events:auto}
+.rg-hb{position:sticky;top:var(--rg-te);display:flex;align-items:center;gap:4px;box-sizing:border-box;width:100%;height:var(--rg-hari);padding:0 6px 0 0;border-bottom:1px solid var(--ln-ai);
+ background:var(--ln-card);pointer-events:auto}
+.rg-hari{position:relative;display:block;flex:1 1 auto;min-width:0;box-sizing:border-box;height:100%;padding:0 36px 0 12px;border:0;
+ background:none;color:var(--ln-ink);font-family:inherit;font-size:var(--ln-fs);font-weight:700;text-align:left;cursor:pointer}
 .rg-hari>span{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:1;overflow:hidden;overflow-wrap:anywhere}
-.rg-hari::after{content:"";position:absolute;right:15px;top:19px;width:9px;height:9px;border-right:2px solid var(--ln-ai);border-bottom:2px solid var(--ln-ai);transform:rotate(-135deg)}
+.rg-hari::after{content:"";position:absolute;right:9px;top:19px;width:9px;height:9px;border-right:2px solid var(--ln-ai);border-bottom:2px solid var(--ln-ai);transform:rotate(-135deg)}
 .rg-hari:hover{background:#F6F8FB}
-.rg-owari{display:flex;flex-wrap:wrap;justify-content:space-between;gap:0 var(--ln-sp3)}
+.rg-hna,.rg-hidari,.rg-hk,.rg-sosa,.rg-zen,.rg-sb,.rg-naka-narabi,.rg-modoru,.rg-shime,details[open]>summary .rg-ake{display:none}
+details[open]>summary .rg-shime{display:inline}
+.rg-owari{display:flex;flex-wrap:wrap;gap:0 var(--ln-sp3)}
 .rg-owari>*{display:flex;align-items:center;box-sizing:border-box;min-height:44px;margin:var(--ln-sp1) 0 0;font-size:var(--ln-fs-sub)}
-.rg-owari>a{margin-left:auto}
-.rg-tojiru{padding:0 12px;background:var(--ln-card);border:1px solid var(--ln-ai);border-radius:4px;color:var(--ln-ai);font-family:inherit;cursor:pointer}
+.rg-owari-ronten>a::after{content:"→";flex:none;margin-left:6px}
+.rg-tojiru{gap:6px;padding:0 12px 0 8px;background:var(--ln-card);border:1px solid var(--ln-line);border-radius:18px;color:var(--ln-ai);font-family:inherit;cursor:pointer}
+.rg-tojiru:hover{background:#E4ECF7}
 .rg-tojiru[hidden]{display:none}
 .rg-hari:focus-visible,.rg-tojiru:focus-visible,.rg-toji>summary:focus-visible{outline:2px solid #000;box-shadow:0 0 0 4px #FFD43D;outline-offset:1px}
 .ln-rp [tabindex="-1"]:focus{outline:0}
@@ -68,7 +75,6 @@ details.rg-naka{border:1px solid var(--ln-line);border-radius:6px;margin:0 0 4px
 .ln-qa .spk{flex-wrap:wrap}.ln-qa .spk a{margin-left:auto}
 .rg-hokalink a{margin-right:var(--ln-sp2)}
 .ln-turn .rg-tsuzuki,.ln-q .rg-tsuzuki{margin:0}
-.ln-turn.kotae .rg-tsuzuki>summary{padding-left:12px}
 .rg-gyo{padding:12px 0;border-bottom:1px solid var(--ln-line)}
 .rg-gyo:last-child{border-bottom:0}
 .rg-gyo>p{margin:0}
@@ -87,7 +93,7 @@ details.rg-naka{border:1px solid var(--ln-line);border-radius:6px;margin:0 0 4px
 .rg-hyo th{font-size:var(--ln-fs-sub);font-weight:400;background:#F6F8FB}
 .rg-hyo td{font-size:var(--ln-fs-sub)}
 .rg-hyo td.rg-atai{font-size:var(--ln-fs)}.rg-orazu{white-space:nowrap}
-.rg-hyo details.ln-more{margin:0}.rg-hyo details.ln-more>summary{padding:0}
+.rg-hyo details.ln-more{margin:0}
 .rg-hyo blockquote,.rg-gyo blockquote{margin:0;padding:2px 0 2px 12px;border-left:3px solid var(--ln-ink);line-height:1.75}
 .rg-hyo-suji{table-layout:fixed}
 .rg-hyo tbody th{color:var(--ln-ink);overflow-wrap:anywhere}
@@ -108,19 +114,16 @@ details.rg-naka{border:1px solid var(--ln-line);border-radius:6px;margin:0 0 4px
 .rg-chu{display:block}
 .rg-maein{padding:var(--ln-sp1) 0 0}
 .rg-mae{margin:var(--ln-sp1) 0 0}
-.rg-mae>summary{font-weight:700;border-color:var(--ln-ai)!important}
 .rg-nakamei{display:flex;flex-wrap:wrap;gap:4px var(--ln-sp1)}
 .rg-nakamei li{font-size:var(--ln-fs-sub);border:1px solid var(--ln-line);border-radius:3px;padding:0 8px;background:#F6F8FB}
-.ln-side .rg-sub a{padding-left:20px}
-.ln-side .rg-submae>summary{display:flex;align-items:center;box-sizing:border-box;min-height:40px;padding-left:23px}
 .rg-kihon{margin:var(--ln-sp1) 0 0}
 .rg-kihon .rg-list li{justify-content:flex-start;padding:0}
 .rg-kihon .rg-list a{display:inline-block;padding:7px 0}
 .rg-kihon .rg-list .ln-hosoku{padding:9px 0}
-.rg-obi{display:none}
+.rg-obi,.rg-ichiran-btn,.rg-ichiran{display:none}
 .rg-ue{width:fit-content;margin:var(--ln-sp3) 0 0 auto}
 .rg-ue a,.rg-ue a:visited{display:flex;align-items:center;justify-content:center;box-sizing:border-box;width:44px;height:44px;background:var(--ln-card);border:1px solid var(--ln-ai);border-radius:50%;color:var(--ln-ai)}
-.rg-ue.rg-kakusu{visibility:hidden;opacity:0}
+.rg-ue.rg-kakusu>a{visibility:hidden;opacity:0}
 /* 印の一覧（新型コロナと物価高騰）と、そこへのリンク */
 .rg-narabi{display:none}
 .rg-ichi,.rg-ie{list-style:none;margin:0;padding:0}
@@ -157,10 +160,9 @@ details.rg-naka{border:1px solid var(--ln-line);border-radius:6px;margin:0 0 4px
 .rg-dai .rg-insatsu{flex:none}
 .ln-rp .ln-insl label{flex-wrap:nowrap}.ln-insl label>span{min-width:0}.ln-insl label>.ln-hosoku{flex:none}
 details.rg-pcg{margin:0 0 var(--ln-sp1)}
-.ln-rp .rg-pcg>summary{box-sizing:border-box;min-height:40px;padding:8px 0}
 .rg-mado{display:block;border:1px solid var(--ln-line)}
 @media print{
- .rg-obi,.rg-ue,.rg-owari,.rg-hariw{display:none!important}
+ .rg-obi,.rg-ue,.rg-owari,.rg-hariw,.rg-hidari,.rg-sosa,.rg-zen{display:none!important}
  /* 印刷の形（docs/design.md 4節の「印刷」）。用紙、余白、字の大きさは、旧版の論点のページの印刷（tools/gamen.css）と同じ値。旧版の印刷で
     出さないもののうち、数の枠、「このページについて」、質問の種類の印は、新しい版ではそこにしか無いので出す */
  .ln-rp #s-about:not(.ln-pr-off){display:block!important}
@@ -270,13 +272,77 @@ details.rg-pcg{margin:0 0 var(--ln-sp1)}
 /* 「使い方」の PC の画像は、幅の広い画面では、見出しを出さずに見せる。details の中身を CSS で出せないブラウザでは、見出しを残す */
 @supports selector(::details-content){
  @media screen and (min-width:768px){
-  .ln-rp .rg-pcg>summary{display:none}
+  .ln-rp .rg-pcg>summary.rg-maru{display:none}
   .rg-pcg::details-content{content-visibility:visible}
  }
 }
+@media screen{
+ /* 上の帯は、画面に残さない。画面の上に残すのは、欄の帯だけ（どの幅でも） */
+ .ln-rp .ln-bar{position:static}
+ .rg-obi{display:flex;align-items:center;gap:var(--ln-sp1);position:sticky;top:0;z-index:15;background:var(--ln-card);border-bottom:1px solid var(--ln-line);font-family:var(--ln-font);line-height:1.5}
+ .rg-obi>ul{display:flex;flex:1 1 auto;min-width:0;list-style:none;margin:0;padding:0 var(--ln-sp1);overflow-x:auto;white-space:nowrap;scrollbar-width:none;position:relative}
+ .rg-obi>ul::-webkit-scrollbar{display:none}
+ .rg-obi>ul>li{flex:none;position:relative}
+ .rg-obi>ul a,.rg-obi>ul a:visited{display:flex;align-items:center;gap:4px;box-sizing:border-box;height:44px;padding:3px 10px 0;border-bottom:3px solid transparent;font-size:var(--ln-fs-sub);color:var(--ln-ink);text-decoration:none}
+ .rg-obi>ul a:hover{text-decoration:underline}
+ .rg-obi>ul a[aria-current]{border-bottom-color:var(--ln-ai);font-weight:700}
+ .rg-obi a:focus-visible{outline:2px solid #000;outline-offset:-2px;box-shadow:inset 0 0 0 4px #FFD43D}
+ /* 文章の1行の長さ：本文の字は 46em、補足の字は 52em まで */
+ .ln-has-side :is(.ln-page,.ln-secb) :is(p:not(.ln-hosoku,.spk,.rg-iki,.rg-ko,.rg-nendo),dd,blockquote),.ln-has-side .ln-ibun,.rg-jotai{max-width:46em}
+ .ln-has-side :is(.ln-page,.ln-secb) :is(p.ln-hosoku,p.spk){max-width:52em}
+ /* 文章の折り返し：説明、要約、要因などの文、注、引用、論点の名前だけを、文節の切れ目で折り返す。数の枠、欄の帯、表の欄、ボタンと、印刷には当てない */
+ .rg-setsumei>li>p,.rg-setsumei+p,.ln-ibun,.rg-yo,.rg-items p:not(.ln-hosoku),.rg-gyo>p:not(.ln-hosoku),.rg-ichigyo>p:not(.ln-hosoku),.rg-ato p,.rg-chu,
+ #s-about .rg-dl:not(.rg-jotai) dd,.rg-hiroi .rg-dl dd,.ln-q blockquote,.ln-turn blockquote,.ln-q>p,
+ .rg-naka>summary h3,.rg-nh .rg-h3,.rg-ko,.rg-hari>span,.rg-ichiran a,.rg-hn,.rg-toriage ul a{word-break:auto-phrase;line-break:strict}
+ .ln-has-side :is(.ln-page,.ln-secb) :is(p,blockquote,dd:has(>.rg-yo)):not(.rg-hyo *){text-wrap:pretty}
+}
+@media screen and (min-width:768px){
+ /* 欄の帯のあるページの枠。欄の帯は、ページの頭の前に出す（幅の狭い画面では、頭のあと） */
+ .ln-rp:has(.ln-has-side) :is(.ln-shell,.ln-barin,.ln-bpanelin,.ln-wrap,.rg-mihon p){max-width:var(--rg-zentai);box-sizing:border-box}
+ .ln-shell.ln-has-side{display:flex;flex-direction:column;align-items:stretch}
+ .ln-has-side>.rg-obi{order:-1}
+ /* 論点の名前の行：初めの行も、画面に残る帯も、右の端に同じ操作を並べる。初めの行は、操作の幅だけ、名前の右を空ける */
+ .rg-naka[open]>.rg-sosa:not([hidden]){display:flex;align-items:center;gap:4px;position:absolute;top:2px;right:6px}
+ .rg-naka[open]:has(>.rg-sosa:not([hidden]))>summary{min-height:44px;padding-right:100px}
+ .rg-naka[open]:has(>.rg-sosa>.rg-zen:not([hidden]))>summary{padding-right:360px}
+ .rg-naka[open]:has(>.rg-sosa:not([hidden]))>summary::after{content:none}
+ .rg-hb .rg-sosa:not([hidden]){display:flex;align-items:center;gap:4px;flex:none}
+ .rg-sosa>.rg-zen:not([hidden]){margin-right:4px;padding-right:8px;border-right:1px solid var(--ln-line)}
+ .rg-hb>.rg-hari,.rg-semai-ji{display:none}
+ .rg-hna{display:block;flex:1 1 auto;min-width:0;padding-left:12px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:700}
+ .rg-konaka{flex:none}
+ /* 論点の一覧：欄の帯の右の端のボタンと、その下に開く並び */
+ .rg-ichiran-btn:not([hidden]){display:block;flex:none;box-sizing:border-box;height:40px;margin:0 var(--ln-sp1) 0 0;padding:0 12px;background:var(--ln-card);border:1px solid var(--ln-ai);border-radius:4px;
+  color:var(--ln-ai);font-family:inherit;font-size:var(--ln-fs-sub);line-height:1.5;white-space:nowrap;cursor:pointer}
+ .rg-ichiran-btn:hover{background:#F6F8FB}
+ .rg-ichiran-btn:focus-visible{outline:2px solid #000;box-shadow:0 0 0 4px #FFD43D;outline-offset:1px}
+ .rg-ichiran:not([hidden]){display:block;position:absolute;right:0;top:100%;box-sizing:border-box;width:min(32em,100%);max-height:min(75vh,640px);overflow:auto;padding:var(--ln-sp1) 12px;background:var(--ln-card);border:1px solid var(--ln-ai);border-radius:0 0 6px 6px}
+ .rg-ichiran ul{list-style:none;margin:0;padding:0}
+ .rg-ichiran a{display:flex;align-items:center;box-sizing:border-box;min-height:40px;padding:4px 8px;font-size:var(--ln-fs-sub)}
+}
+/* 論点の一覧と中身：スクリプトが、論点を1つ選んでいる印（rg-erabu）を付けている間だけ、左に一覧、右に中身。選んでいない論点の行は出さず、中身は閉じたたたみのまま残す */
+@media screen and (min-width:1024px){
+ .rg-erabu{display:grid;grid-template-columns:280px minmax(0,1fr);gap:0 var(--ln-sp3);align-items:start}
+ .rg-erabu>.rg-ronm{grid-column:2;min-width:0}
+ .rg-erabu>.rg-ronm>.rg-naka:not([open]){border:0;margin:0}
+ .rg-erabu>.rg-ronm>.rg-naka:not([open])>summary{display:none}
+ .rg-erabu>.rg-hidari{display:block;position:sticky;top:calc(var(--rg-te) + 8px);max-height:calc(100vh - var(--rg-te) - 24px);overflow:auto}
+ .rg-hidari ul{list-style:none;margin:0;padding:0}
+ .rg-hidari li{border-bottom:1px solid var(--ln-line)}
+ .rg-hidari a,.rg-hidari a:visited{display:block;padding:8px;border-left:3px solid transparent;line-height:1.5;text-decoration:none}
+ .rg-hn{text-decoration:underline}
+ .rg-hidari .ln-hosoku{display:flex;flex-wrap:wrap;gap:0 12px;position:relative;font-weight:400}
+ .rg-hidari a:hover{background:#F6F8FB}
+ .rg-hidari a[aria-current],.rg-hidari a[aria-current]:visited{background:#E4ECF7;border-left-color:var(--ln-ai);color:var(--ln-ink);font-weight:700}
+ .rg-hidari a:focus-visible{outline:2px solid #000;outline-offset:-2px;box-shadow:inset 0 0 0 4px #FFD43D}
+ .rg-obi>.rg-ichiran-btn.rg-nashi:not([hidden]){display:none}
+}
+@media screen and (min-width:1600px){
+ .rg-erabu{grid-template-columns:320px minmax(0,1fr)}
+}
 @media (prefers-reduced-motion:no-preference){
  html:has(.ln-rp){scroll-behavior:smooth}
- .rg-ue{transition:opacity .2s,visibility .2s}
+ .rg-ue>a{transition:opacity .2s,visibility .2s}
 }
 @media screen{
  .rg-toji>summary{cursor:pointer;list-style:none;position:relative;padding-right:40px}
@@ -285,7 +351,46 @@ details.rg-pcg{margin:0 0 var(--ln-sp1)}
  .rg-toji:not([open])>summary{border-radius:6px}
  .rg-toji>summary::after{content:"";position:absolute;right:19px;top:18px;width:9px;height:9px;border-right:2px solid var(--ln-ai);border-bottom:2px solid var(--ln-ai);transform:rotate(45deg)}
  .rg-toji[open]>summary::after{transform:rotate(-135deg);top:22px}
+ .rg-ue{display:flex;align-items:center;gap:8px;pointer-events:none}.rg-ue>*{pointer-events:auto}
  .rg-ue.rg-ukabu{position:sticky;bottom:var(--ln-sp1);z-index:10}
+ /* 本文の初めが、まだ画面の下にあるとき（ページの頭へ戻った直後など）も、「戻る」を画面の中に出す */
+ .rg-ue.rg-kotei{position:fixed;right:var(--ln-sp2);bottom:var(--ln-sp1);margin:0}
+ /* 操作の形（docs/design.md 4節の「操作の形」）。場所を動かす：右下の「戻る」。押せる所の高さは、どれも 40px 以上 */
+ .rg-modoru:not([hidden]){display:inline-flex;align-items:center;gap:8px;box-sizing:border-box;height:44px;max-width:min(22em,calc(100vw - 92px));padding:0 16px 0 12px;background:var(--ln-ai);border:1px solid var(--ln-ai);border-radius:22px;
+  color:#fff;font-family:inherit;font-size:var(--ln-fs-sub);line-height:1.5;cursor:pointer}
+ .rg-modoru>svg,.rg-modoru>b{flex:none}
+ .rg-modoru>span{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+ .rg-modoru:hover{background:var(--ln-ai-ink)}
+ /* 開く・閉じる：名前の行の右の端の、枠の無い字と印 */
+ .rg-sb{display:inline-flex;align-items:center;gap:6px;box-sizing:border-box;min-height:40px;padding:0 10px;background:none;border:0;border-radius:4px;color:var(--ln-ai);font-family:inherit;font-size:var(--ln-fs-sub);font-weight:400;line-height:1.5;
+  white-space:nowrap;cursor:pointer}
+ .rg-sb:hover{background:#E4ECF7}
+ .rg-sb>svg{flex:none}
+ .rg-zen:not([hidden]){display:inline-flex;align-items:center}
+ .rg-konaka::after{content:"";flex:none;width:7px;height:7px;margin:-4px 2px 0 0;border-right:2px solid var(--ln-ai);border-bottom:2px solid var(--ln-ai);transform:rotate(45deg)}
+ .rg-naka-narabi:not([hidden]){display:block;position:absolute;right:6px;top:100%;box-sizing:border-box;width:min(28em,calc(100% - 12px));max-height:min(60vh,480px);overflow:auto;padding:var(--ln-sp1) 12px;background:var(--ln-card);border:1px solid var(--ln-ai);border-radius:0 0 6px 6px}
+ .rg-naka-narabi ul{list-style:none;margin:0;padding:0}
+ .rg-naka-narabi .rg-fukai{padding-left:var(--ln-sp2)}
+ .rg-naka-narabi a{display:flex;align-items:center;box-sizing:border-box;min-height:40px;padding:4px 8px;font-size:var(--ln-fs-sub)}
+ /* 論点が並ぶ欄の見出しの操作は、濃い帯の上に置くので、白い字にする */
+ .ln-sech>.rg-zen{align-self:center;margin:-8px 0 -8px auto}
+ .ln-sech>.rg-zen>.rg-sb{color:#fff}
+ .ln-sech>.rg-zen>.rg-sb:hover{background:none;text-decoration:underline}
+ /* たたみのうち「…を表示」：＋と−の印の、小さな丸い操作 */
+ .ln-rp summary.rg-maru{display:flex;align-items:center;gap:6px;box-sizing:border-box;width:fit-content;max-width:100%;min-height:40px;padding:4px 12px 4px 8px;background:var(--ln-card);border:1px solid var(--ln-line);border-radius:18px;
+  color:var(--ln-ai);font-size:var(--ln-fs-sub);font-weight:400;line-height:1.5;text-decoration:none;list-style:none;cursor:pointer}
+ .ln-rp details[open]>summary.rg-maru{margin-bottom:var(--ln-sp1)}
+ .rg-maru::-webkit-details-marker,.rg-tatami>summary::-webkit-details-marker{display:none}
+ .ln-rp summary.rg-maru:hover{background:#E4ECF7}
+ .rg-maru::before{content:"";flex:none;width:16px;height:16px;background:linear-gradient(var(--ln-ai),var(--ln-ai)) center/12px 2px no-repeat,linear-gradient(var(--ln-ai),var(--ln-ai)) center/2px 12px no-repeat}
+ details[open]>.rg-maru::before{background:linear-gradient(var(--ln-ai),var(--ln-ai)) center/12px 2px no-repeat}
+ /* たたみのうち、名前のあるもの：薄い地の行。右の端に「開く」「閉じる」の字と山形 */
+ .ln-rp .rg-tatami>summary{display:flex;align-items:center;gap:8px;position:relative;box-sizing:border-box;min-height:40px;padding:8px 40px 8px 12px;background:#F6F8FB;border:1px solid var(--ln-line);color:var(--ln-ink);font-size:var(--ln-fs);font-weight:700;text-decoration:none;list-style:none}
+ .ln-rp .rg-tatami>summary:hover{background:#E4ECF7}
+ .rg-hk{display:block;flex:none;margin-left:auto;color:var(--ln-ai);font-size:var(--ln-fs-sub);font-weight:400}
+ .rg-tatami>summary::after{content:"";position:absolute;right:16px;top:calc(50% - 8px);width:9px;height:9px;border-right:2px solid var(--ln-ai);border-bottom:2px solid var(--ln-ai);transform:rotate(45deg)}
+ .rg-tatami[open]>summary::after{transform:rotate(-135deg);top:calc(50% - 2px)}
+ .rg-sb:focus-visible,.rg-modoru:focus-visible,.rg-maru:focus-visible,.rg-tatami>summary:focus-visible{outline:2px solid #000;box-shadow:0 0 0 4px #FFD43D;outline-offset:1px}
  .rg-sen .ln-sech{background:var(--ln-card);color:var(--ln-ink);border:1px solid var(--ln-line);border-bottom:2px solid var(--ln-ink)}
  .rg-sen .ln-sech h2{color:var(--ln-ink)}
  .rg-sen .ln-sech .ln-hosoku{color:var(--ln-muted)}
@@ -294,10 +399,20 @@ details.rg-pcg{margin:0 0 var(--ln-sp1)}
  .rg-hyo .rg-onaji{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
 }
 @media screen and (min-width:1248px){
+ /* 質問と答弁：要約を左、引用を右に並べる（引用のある行だけ） */
+ .ln-qa>.body:has(>.ln-turn){display:grid;grid-template-columns:repeat(2,minmax(0,1fr));grid-template-rows:auto auto 1fr;gap:0 var(--ln-sp3);align-items:start}
+ .ln-qa>.body:has(>.ln-turn)>*{grid-column:1;min-width:0}
+ .ln-qa>.body:has(>.ln-turn)>.rg-dl{grid-row:1/span 3;grid-template-columns:minmax(0,1fr);gap:0;margin:0}
+ .ln-qa>.body:has(>.ln-turn)>.rg-dl dd{margin:0 0 var(--ln-sp1)}
+ .ln-qa>.body>.ln-turn{grid-column:2;grid-row:1;margin:0}
+ .ln-qa>.body:has(>.ln-turn)>.rg-hokalink{grid-column:2;grid-row:2}
+ .ln-shell.ln-has-side{padding-right:76px}
  .ln-has-side .rg-ue{margin-right:-60px}
- .ln-shell.rg-hiroi{max-width:1560px;padding-right:76px;grid-template-columns:250px minmax(0,1fr)}
- .ln-rp:has(.rg-hiroi) .ln-barin,.ln-rp:has(.rg-hiroi) .ln-bpanelin,.ln-rp:has(.rg-hiroi) .ln-wrap,.ln-rp:has(.rg-hiroi) .rg-mihon p{max-width:1560px;box-sizing:border-box}
- .rg-hiroi .rg-dl,.rg-hiroi .ln-ibun{max-width:var(--ln-honbun)}
+ /* ページの頭の、説明の文と、数の枠を、横に並べる */
+ .rg-atama{display:grid;grid-template-columns:minmax(0,46em) minmax(0,1fr);gap:0 var(--ln-sp4);align-items:start}
+ .rg-atama>.ln-ibun,.ln-page .rg-atama>.ln-kazu{margin-top:0}
+ .rg-atama>.rg-waku{grid-template-columns:repeat(2,minmax(0,1fr))!important}
+ .rg-atama>.rg-waku .rg-kikan{grid-column:1/-1}
  .rg-hiroi .rg-dl{grid-template-columns:10em minmax(0,1fr)}
  .rg-gz{display:flex;gap:var(--ln-sp2);align-items:flex-start}
  .rg-gz>.ln-tg,.rg-gz>.rg-pcg{flex:0 1 auto;min-width:0;margin:0}
@@ -308,18 +423,11 @@ details.rg-pcg{margin:0 0 var(--ln-sp1)}
  .rg-gz .ln-tgw.ln-hiro{width:max-content;max-width:max(100%,600px)}
 }
 @media screen and (max-width:767px){
- .ln-rp{--rg-te:45px}
+ .rg-hiroi-ji{display:none}
  .rg-toji:not([open])>summary{border-radius:0}
  .rg-dai{display:block}
  .ln-sec .ln-sec{margin-left:0;margin-right:0}
- .ln-side{display:none}
- .rg-obi{display:block;position:sticky;top:0;z-index:15;margin:0 calc(-1*var(--ln-sp2));background:var(--ln-card);border-bottom:1px solid var(--ln-line);font-family:var(--ln-font);line-height:1.5}
- .rg-obi ul{display:flex;list-style:none;margin:0;padding:0 var(--ln-sp1);overflow-x:auto;white-space:nowrap;scrollbar-width:none;position:relative}
- .rg-obi ul::-webkit-scrollbar{display:none}
- .rg-obi li{flex:none;position:relative}
- .rg-obi a,.rg-obi a:visited{display:flex;align-items:center;gap:4px;box-sizing:border-box;height:44px;padding:3px 10px 0;border-bottom:3px solid transparent;font-size:var(--ln-fs-sub);color:var(--ln-ink);text-decoration:none}
- .rg-obi a[aria-current]{border-bottom-color:var(--ln-ai);font-weight:700}
- .rg-obi a:focus-visible{outline:2px solid #000;outline-offset:-2px;box-shadow:inset 0 0 0 4px #FFD43D}
+ .rg-obi{margin:0 calc(-1*var(--ln-sp2))}
  .rg-matome{display:flex!important;flex-wrap:wrap;gap:0 12px!important;padding:4px 12px;background:var(--ln-card);border:1px solid var(--ln-line);border-radius:6px}
  .rg-matome a,.rg-matome a:visited{display:flex;align-items:baseline;gap:4px;height:auto;padding:2px 0;border:0;background:none}
  .rg-matome .l{position:relative;white-space:nowrap}

@@ -29,7 +29,7 @@ KUMI = (("pc", 1280, 900), ("sp", 390, 844))      # 画像の組：名前の終�
 ATO = "ato"             # 後半（論点ノートについて）の節
 BAI = 2                 # 画素の数の倍率
 SHIRUSHI = 22           # 番号の印の大きさ（px。tools/ronten_gamen.css の .rg-gz .ln-tm）
-KUMI_HABA = 848         # 幅 1280px のときの、組の2枚を合わせた幅（px。間を除く）
+KUMI_HABA = 1130        # 幅 1280px のときの、組の2枚を合わせた幅（px。間を除く）
 SEMAI = 254             # 幅 320px のときの、画像を表示する幅（px）
 E = gamen.E
 
@@ -81,7 +81,7 @@ class Hyo:
 JS_RAN = """()=>[...document.querySelectorAll('[data-l]')].filter(e=>e.checkVisibility()&&!['none','normal'].includes(getComputedStyle(e,'::before').content)).map(e=>{
 const r=e.getBoundingClientRect(),k=e.firstElementChild.getBoundingClientRect();return [r.left+scrollX,r.top+scrollY,k.left+scrollX,r.bottom+scrollY]})"""
 # 上へ動かして、要素を、画面の上に残る部品の下に出す
-JS_SUSUMU = """s=>new Promise(f=>{const e=document.querySelector(s),b=document.querySelector('.rg-obi'),y=e.getBoundingClientRect().top+scrollY-(b&&b.offsetHeight||document.querySelector('.ln-bar').offsetHeight)-8;
+JS_SUSUMU = """s=>new Promise(f=>{const e=document.querySelector(s),b=document.querySelector('.rg-obi'),y=e.getBoundingClientRect().top+scrollY-(b?b.offsetHeight:0)-8;
 scrollTo({top:y+300,behavior:'instant'});requestAnimationFrame(()=>requestAnimationFrame(()=>{scrollTo({top:y,behavior:'instant'});setTimeout(f,500)}))})"""
 
 

@@ -118,12 +118,48 @@ class TestPage(unittest.TestCase):
         self.assertEqual(P.ikisaki(""), "")
 
     def test_obi(self):
-        # 欄の帯と左のメニューは、同じ欄へのリンク。帯の短い名前には、読み上げのもとの名前を添える
+        # 欄の帯のリンク。短い名前には、読み上げのもとの名前を添える。左のメニューは置かない
         P, y = self.yomu("r00009")
         menu = [rg.koumoku_menu("a", "ながい名前", 3, "名前"), rg.koumoku_menu("b", "欄")]
         self.assertEqual(rk.Yomu(P.obi(menu)).href, ["#a", "#b"])
         self.assertIn('<span aria-hidden="true">名前</span><span class="ln-sr">ながい名前</span><span class="ln-hosoku">3</span>', P.obi(menu))
-        self.assertIn('ながい名前<span class="ln-hosoku">3</span></a>', P.menu(menu))
+        h = P.tsukuru()
+        self.assertEqual((h.count('<nav class="rg-obi"'), "ln-side" in h), (1, False))
+        # 幅の狭い画面では頭のあとに出すので、HTML の中では、頭と本文の間に1つだけ置く
+        self.assertLess(h.index('<div class="ln-page">'), h.index('<nav class="rg-obi"'))
+        self.assertLess(h.index('<nav class="rg-obi"'), h.index("<main"))
+
+    def test_ronten_ichiran(self):
+        # 欄の帯の「論点の一覧」は、経過の欄の論点の全部を、同じ並びで持つ。ボタンと並びは、初めは hidden。論点の無いページと、質問項目のページには置かない
+        P, y = self.yomu("r00009")
+        h = P.tsukuru()
+        self.assertEqual(rk.ichiran_mondai(h, y, P.naka), [])
+        self.assertRegex(h, f'<button type="button" class="rg-ichiran-btn" aria-expanded="false" aria-controls="ronten-ichiran" hidden>{self.D.K.B("sagasu-insatsu-ichiran")}</button>'
+                            '<div class="rg-ichiran" id="ronten-ichiran" hidden>')
+        a, z = [f'<li><a href="#n-{n}">{P.namae(n)}</a></li>' for n in P.naka_jun()[:2]]
+        self.assertIn(a + z, h)
+        self.assertTrue(rk.ichiran_mondai(h.replace(a + z, z + a), y, P.naka))          # 並びを変えるか、1つ除くと、検査が止まる
+        self.assertTrue(rk.ichiran_mondai(h.replace(a, ""), y, P.naka))
+        for h in (rg.Page(self.D, "r01695").tsukuru(), rg.Shitsumon(self.D, next(iter(self.D.shitsumon))).tsukuru()):
+            self.assertNotIn("rg-ichiran", h)
+            self.assertIn("rg-obi", h)
+
+    def test_css(self):
+        # 幅の切り替えは、決めた値だけ。新しい版の側で、折り返しの指定は1か所だけで、画面だけに使う。増やすと、検査が止まる
+        c = rg.css()
+        self.assertEqual(rk.kirikae_mondai(c), [])
+        self.assertTrue(rk.kirikae_mondai(c + "@media screen and (min-width:1400px){a{color:red}}"))
+        with open(rg.CSS_PATH, encoding="utf-8") as f:
+            css = f.read()
+        self.assertEqual((css.count("line-break:strict"), css.count("text-wrap:pretty"), css.count("1560px")), (1, 1, 1))
+        self.assertIn(".ln-rp .ln-bar{position:static}", css)
+
+    def test_youyaku(self):
+        # 要約にだけ、文節で折り返す印を付ける。字は変えない
+        P = rg.Page(self.D, "r00009")
+        h = P.youyaku("質問：あ。答弁：い。")
+        self.assertEqual(h.count('<span class="rg-yo">'), 2)
+        self.assertEqual(rk.Yomu(h).data, ["あ。", "い。"])
 
     def test_toji(self):
         # 初めに開いている欄は、説明と経過だけ。経過の行が無いページは、説明と次の1つ。閉じた欄の中身も、HTML の中にある
@@ -141,12 +177,13 @@ class TestPage(unittest.TestCase):
         self.assertEqual((rk.Yomu(rg.Shitsumon(self.D, k).tsukuru()).toji, rk.Yomu(rg.Ichiran(self.D).bunya("②")).toji), ({}, {}))
 
     def test_owari(self):
-        # 開いた欄の終わりに、次の欄へのリンク。最後の欄には置かない。論点の終わりには、閉じるボタンだけ
+        # 開いた欄の終わりに、次の欄へのリンク。論点の終わりに、次の論点へのリンク。最後には置かない
         P, y = self.yomu("r00009")
         self.assertEqual(y.tsugi, {a: "#" + b for a, b in zip(y.ran, y.ran[1:]) if a in y.toji})
         self.assertNotIn(y.ran[-1], y.tsugi)
         self.assertIn(self.D.K.B("rg-tsugi", name="数値"), y.bun)
         self.assertNotIn("<a", P.owari(ronten=True))
+        self.assertIn(f'<a href="#n-x">{self.D.K.B("rg-tsugi-ronten", name="名前")}</a>', P.owari(True, ("n-x", "名前")))
         self.assertIn(self.D.K.B("rg-toji-ronten"), P.owari(ronten=True))
 
     def test_miseru(self):
@@ -189,6 +226,61 @@ class TestPage(unittest.TestCase):
         h = rg.Buhin(self.D).ue()
         self.assertIn(f'title="{t}"><span class="ln-sr">{t}</span><svg', h)
         self.assertEqual(h.count(t), 2)
+        # 「戻る」は、欄の帯のあるページだけに置き、初めは hidden
+        self.assertNotIn("rg-modoru", h)
+        t = self.D.K.ji("rg-modoru-e")
+        self.assertIn(f'<button type="button" class="rg-modoru" data-e="{t}" hidden>', rg.Buhin(self.D).ue(True))
+        self.assertIn("{name}", t)
+        self.assertEqual([h.count('class="rg-modoru"') for h in (rg.Page(self.D, "r00009").tsukuru(), rg.Ichiran(self.D).top())], [1, 0])
+
+    def test_hidari(self):
+        # 左の一覧は、論点の行と、名前、数、日、並びが同じ。論点の行が2つより少ないページには置かない。わざと変えると、検査が止まる
+        K = self.D.K
+        P, _ = self.yomu("r00009")
+        h = P.tsukuru()
+        self.assertEqual(rk.hidari_mondai(K, h), [])
+        ichi = h.partition('<nav class="rg-hidari"')[2].partition("</nav>")[0]
+        li = ichi.split("<li>")[1]
+        for a, z in (("<li>" + li, ""), (li, li.replace("</span></a>", " 1</span></a>")), ('<div class="rg-owari rg-owari-ronten">', '<div class="rg-owari">'),
+                     ('<span class="rg-zen" hidden>', "<span>")):
+            self.assertIn(a, h)
+            self.assertTrue(rk.hidari_mondai(K, h.replace(a, z, 1)), a[:40])
+        g = rg.group(P.k, "naka")
+        tsugi = [a for a, _ in rk.RE_TSUGI_RONTEN.findall(h)]
+        self.assertEqual(tsugi, [f"n-{n}" for n in P.naka_jun() if n and g.get(n)][1:] + [""] * (1 + bool(g.get(""))))
+        hitotsu = next(i for i in self.D.page if len({x["naka"] for x in self.D.keika[i]}) == 1 and self.D.naka.get(i))
+        for i in (hitotsu, "r01695"):
+            h = rg.Page(self.D, i).tsukuru()
+            self.assertNotIn("rg-hidari", h)
+            self.assertEqual(rk.hidari_mondai(K, h), [])
+
+    def test_sosa(self):
+        # 操作の並びは、初めは hidden で、論点の名前の行と帯に同じものを置く。「すべて開く」は、中のたたみが2つ以上の論点だけ
+        P, _ = self.yomu("r00009")
+        for n, rows in rg.group(P.k, "naka").items():
+            h = P.naka_gyo(n, rows)
+            zen = P.keika_naka(rows).count('<details class="ln-more') > 1
+            self.assertEqual(h.count(P.sosa(zen)), 2)
+            self.assertEqual(h.count(self.D.K.B("gamen-akeru")), 2 * zen)
+            # この中の並び：行き先があり、見出しの字と同じ。種類と年度が1つだけのときは置かない
+            midashi = []
+            P.keika_naka(rows, "h", midashi)
+            f = [x for *_, x in midashi]
+            self.assertEqual("rg-konaka" in h, max(f.count(0), f.count(1)) > 1)
+            y = rk.Yomu(h)
+            self.assertLessEqual({a[1:] for a in y.href if a.startswith("#h-")}, set(y.ids))
+        self.assertNotIn(' id="h', P.keika_naka(P.k))
+
+    def test_maru(self):
+        # 「…を表示」の字と、開いたあとの字は、組になっている。組にならない字と、ほかの形の「…を表示」は、検査が止まる
+        K = self.D.K
+        for a, z in rg.TOJI_JI.items():
+            self.assertEqual(K.ji(z), rk.toji_ji(K.ji(a)))
+            self.assertNotEqual(K.ji(z), K.ji(a))
+        h = rg.Page(self.D, "r00009").tsukuru()
+        self.assertEqual(rk.maru_mondai(h), [])
+        self.assertTrue(rk.maru_mondai(h.replace("引用を閉じる", "引用をたたむ", 1)))
+        self.assertTrue(rk.maru_mondai(h + f'<summary>{K.B("rg-inyo-miru")}</summary>'))
 
     def test_insatsu(self):
         # 印刷のボタンと、印刷だけに出す、作った日とファイルの名前。ボタンは、スクリプトが動くときだけ出す。トップページと検索のページと部品の一覧には置かない
@@ -400,7 +492,7 @@ class TestPage(unittest.TestCase):
             h = P.koumoku(x)
             self.assertIn(self.D.K.B("rg-gian-taisho"), h)
             self.assertEqual((h.count("<li>"), h.partition("<details")[0].count("<li>")), (n, miseru))
-            midashi = f'<summary>{self.D.K.B("rg-gian-taisho")}（{n}）</summary>'
+            midashi = f'<details class="ln-more rg-midasu rg-tatami"><summary>{self.D.K.B("rg-gian-taisho")}（{n}）<span class="rg-hk" aria-hidden="true">'
             self.assertEqual(midashi in h, miseru == 0)
 
     def test_suji(self):
@@ -592,7 +684,7 @@ class TestTsukai(unittest.TestCase):
         self.assertEqual([g["alt"] for g in y.gazo], [r["naiyo"] for r in self.H.gazo.values()])
         self.assertEqual(h.count('class="ln-tm"'), 2 * sum(bool(r["n"]) for r in self.H.gyo))
         # PC の画像は、どれも、たたむ形の中に入れ、スマホの画像は、外に置く。初めは閉じておく
-        self.assertEqual(h.count(f'<details class="ln-more rg-pcg"><summary>{self.D.K.B("rg-pc-gazo")}</summary><figure class="ln-tg">'), len(self.H.gazo) // 2)
+        self.assertEqual(h.count(f'<details class="ln-more rg-pcg">{rg.Buhin(self.D).maru("rg-pc-gazo")}<figure class="ln-tg">'), len(self.H.gazo) // 2)
         for x in h.split('<details class="ln-more rg-pcg">')[1:]:
             pc, _, sp = x.partition("</details>")
             self.assertEqual((pc.count("-pc.png\" width"), pc.count("-sp.png"), sp.partition("</div></figure></div>")[0].count("-sp.png\" width")), (1, 0, 1))
